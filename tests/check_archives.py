@@ -32,8 +32,8 @@ def main() -> None:
             "catalog.py",
             "models.py",
             "server.py",
-            "data/en-US.json",
-            "data/actions/text.replace.json",
+            "data/locales/en-US/text.json",
+            "data/actions/text/replace.json",
         )
     }
 

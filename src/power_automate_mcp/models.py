@@ -1,5 +1,6 @@
 """Strict contracts for maintained catalog data and offline queries."""
 
+import re
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -7,6 +8,37 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 type Key = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
 type ActionId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")]
 type Values = dict[Key, bool | str]
+
+
+def canonical_id(automation_id: str) -> str:
+    """Map supported technical names to portable namespace and action components."""
+    if automation_id == "Variables.CreateNewDatatable":
+        return "variables.create_new_data_table"
+
+    parts = automation_id.split(".")
+
+    if len(parts) == 3 and parts[0] in {"If", "Wait", "While"}:
+        namespace = parts[:2]
+    elif len(parts) == 2:
+        namespace = parts[:1]
+    else:
+        raise ValueError("Unsupported native namespace")
+
+    def snake(name: str) -> str:
+        if not re.fullmatch("[A-Za-z][A-Za-z0-9]*", name):
+            raise ValueError("Unsupported native component")
+
+        words = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", name)
+
+        return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", words).lower()
+
+    components = ["_".join(map(snake, namespace)), snake(parts[-1])]
+
+    for component in components:
+        if len(component) > 250 or re.fullmatch(r"con|prn|aux|nul|(?:com|lpt)[1-9]", component):
+            raise ValueError("Unsafe canonical component")
+
+    return ".".join(components)
 
 
 class Contract(BaseModel):
@@ -129,12 +161,14 @@ class ActionVariant(Contract):
 class ActionDefinition(Contract):
     """Keep native identities and English technical documentation together."""
 
-    id: ActionId = Field(description="Canonical category and action ID.")
+    id: ActionId = Field(description="Canonical namespace and action ID.")
     automation_id: str = Field(min_length=1, description="Exact native tree ID.")
     description: str = Field(min_length=1, description="Action behavior.")
     reference: str = Field(description="Public action documentation URL.")
 
-    parameters: dict[Key, ParameterDefinition] = Field(min_length=1, description="Fields by ID.")
+    parameters: dict[Key, ParameterDefinition] = Field(
+        description="Fields by ID. An empty map confirms zero parameters."
+    )
     outputs: dict[Key, OutputDefinition] = Field(description="Output bindings by ID.")
     variants: dict[Key, ActionVariant] = Field(
         min_length=1, description="Signatures by variant ID."
@@ -143,6 +177,8 @@ class ActionDefinition(Contract):
     @model_validator(mode="after")
     def check_references(self) -> Self:
         """Reject unresolved conditions, dependency cycles and inconsistent native orders."""
+        if self.id != canonical_id(self.automation_id):
+            raise ValueError("Inconsistent canonical ID")
 
         def check(path: str, conditions: Values) -> None:
             for key, value in conditions.items():

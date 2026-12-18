@@ -53,7 +53,15 @@ An optional `--crosswalk FILE` supplies historical priorities and expected assoc
 
 ## Identity and matching
 
-Storage keys are SHA-256 hashes of compact UTF-8 JSON arrays containing node kind, ordered category path and original ID. Native identifiers never become filenames. Keep canonical IDs, localized terms and native signatures independent.
+Reviewed IDs use `namespace.action`. Start with the exact AutomationId. Split ASCII alphanumeric components before an uppercase letter following lowercase or a digit and at the end of an acronym before a capitalized word. Lowercase and join words with underscores. For example, `UIAutomation.ReadCSVFile` becomes `ui_automation.read_csv_file`. Preserve digits in their word. For three components, fold the recognized `If`, `Wait` or `While` prefix into the namespace (`If.File.IfFile` becomes `if_file.if_file`). The reviewed spelling exception `Variables.CreateNewDatatable` maps to `variables.create_new_data_table`. These examples illustrate naming only.
+
+Reject unsupported shapes, unsafe Windows components, canonical collisions and path mismatches at review or loading. Provider paths remain observations pending explicit mapping. Never derive a name from the visual tree or a translation. An explicitly empty reviewed `parameters` map confirms zero inputs. Omitting it is invalid.
+
+Store all variants in `data/actions/<namespace>/<action>.json` and labels keyed by full canonical ID in `data/locales/<locale>/<namespace>.json`. For example, `text.replace` uses `data/actions/text/replace.json` and `data/locales/en-US/text.json`. Resource discovery checks both directory levels in sorted order.
+
+Assignments, branches, loops, block error handlers, delimiters, regions and comments may use distinct native forms. A signature alone cannot establish a grammar. Custom names and notes preceding a serialized occurrence belong to that occurrence. They never determine identity. Support for each capability remains unknown until independently observed.
+
+Observation storage keys are SHA-256 hashes of compact UTF-8 JSON arrays containing node kind, ordered category path and original ID. Native identifiers never become filenames. Keep canonical IDs, localized terms and native signatures independent.
 
 Match whole technical families by case folding. Local prefixes `If.`, `Wait.` and `While.` select Condition, Wait and While respectively. Other entries use Action. Remove only an external ID's terminal dot and declared selector when present. Match kinds exactly. An identical original ID is exact. Other family matches are normalized. Exact takes precedence among siblings. Shared ownership is ambiguous. Keep all candidate edges, unmatched leaves and external-only IDs. Neither a match nor an observed signature implies successful execution.
 

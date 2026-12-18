@@ -17,19 +17,19 @@ Consider a client looking for the native signature `Text.Replace.ReplaceTextWith
 
 Paths below are relative to `src/power_automate_mcp/` unless marked as tests.
 
-| Location                  | Responsibility                                               | Boundary to preserve                                                 |
-| ------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `__main__.py`             | Compose the process                                          | Keep installation and startup separate from query rules              |
-| `server.py`               | Register tools, validate requests and translate results      | Keep transport objects and SDK details out of the catalog            |
-| `models.py`               | Typed requests, results and catalog definitions              | Reject invalid structure and broken internal references              |
-| `catalog.py`              | Load records, index terms, rank matches and resolve variants | Query behavior stays testable without an MCP session                 |
-| `data/actions/`           | Reviewed action records                                      | Preserve canonical IDs, native signatures and ordered argument lists |
-| `data/en-US.json`         | Display labels, aliases, keywords and option names           | Translating a label must preserve the technical ID                   |
-| `tests/test_catalog.py`   | Catalog behavior and request rejection                       | Include ownership, alias, condition and invalid-record cases         |
-| `tests/test_stdio.py`     | Process-level client behavior                                | Check tool discovery, calls, errors, schemas and EOF                 |
-| `tests/check_archives.py` | Distribution contents                                        | Review the wheel and source archive independently                    |
-| `tests/check_install.py`  | Clean wheel installation                                     | Run the protocol tests against the installed executable              |
-| `tests/test_docs.py`      | Public documentation links                                   | Check local targets and heading fragments offline                    |
+| Location                         | Responsibility                                               | Boundary to preserve                                                 |
+| -------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `__main__.py`                    | Compose the process                                          | Keep installation and startup separate from query rules              |
+| `server.py`                      | Register tools, validate requests and translate results      | Keep transport objects and SDK details out of the catalog            |
+| `models.py`                      | Typed requests, results and catalog definitions              | Reject invalid structure and broken internal references              |
+| `catalog.py`                     | Load records, index terms, rank matches and resolve variants | Query behavior stays testable without an MCP session                 |
+| `data/actions/text/replace.json` | Reviewed action records                                      | Preserve canonical IDs, native signatures and ordered argument lists |
+| `data/locales/en-US/text.json`   | Display labels, aliases, keywords and option names           | Translating a label must preserve the technical ID                   |
+| `tests/test_catalog.py`          | Catalog behavior and request rejection                       | Include ownership, alias, condition and invalid-record cases         |
+| `tests/test_stdio.py`            | Process-level client behavior                                | Check tool discovery, calls, errors, schemas and EOF                 |
+| `tests/check_archives.py`        | Distribution contents                                        | Review the wheel and source archive independently                    |
+| `tests/check_install.py`         | Clean wheel installation                                     | Run the protocol tests against the installed executable              |
+| `tests/test_docs.py`             | Public documentation links                                   | Check local targets and heading fragments offline                    |
 
 The entry point connects the adapter and catalog. Both use shared contracts. A change to framing or SDK registration belongs in the adapter. A change to which variants remain possible belongs in catalog logic. Neither query requires a Windows import.
 

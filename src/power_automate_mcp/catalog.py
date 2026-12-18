@@ -3,6 +3,7 @@
 import json
 import re
 from importlib.resources import files
+from importlib.resources.abc import Traversable
 
 from pydantic import TypeAdapter
 
@@ -183,24 +184,60 @@ class Catalog:
         )
 
 
-def load_catalog() -> Catalog:
-    """Read packaged JSON, rejecting duplicate keys before model validation."""
-    data = files(__package__).joinpath("data")
+def _children(parent: Traversable, *, directories: bool) -> list[Traversable]:
+    entries = sorted(parent.iterdir(), key=lambda entry: entry.name)
+    seen: set[str] = set()
 
-    actions = [
-        ActionDefinition.model_validate(
-            json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique)
-        )
-        for path in data.joinpath("actions").iterdir()
-        if path.name.endswith(".json")
-    ]
+    for entry in entries:
+        folded = entry.name.casefold()
 
-    packs = {
-        path.name.removesuffix(".json"): TypeAdapter(dict[str, Labels]).validate_python(
-            json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique), strict=True
-        )
-        for path in data.iterdir()
-        if path.name.endswith(".json")
-    }
+        if folded in seen:
+            raise ValueError("Ambiguous resource path")
+
+        seen.add(folded)
+
+        if directories:
+            if not entry.is_dir() or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", entry.name):
+                raise ValueError("Expected catalog directory")
+        elif not entry.is_file() or not entry.name.endswith(".json"):
+            raise ValueError("Expected catalog JSON")
+
+    return entries
+
+
+def _load_resources(data: Traversable) -> Catalog:
+    actions = []
+    packs: dict[str, dict[str, Labels]] = {}
+    adapter = TypeAdapter(dict[str, Labels])
+
+    for namespace in _children(data.joinpath("actions"), directories=True):
+        for path in _children(namespace, directories=False):
+            action = ActionDefinition.model_validate(
+                json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique)
+            )
+
+            if action.id.split(".") != [namespace.name, path.name.removesuffix(".json")]:
+                raise ValueError("Action path disagrees with canonical ID")
+
+            actions.append(action)
+
+    for locale in _children(data.joinpath("locales"), directories=True):
+        pack: dict[str, Labels] = {}
+        packs[locale.name] = pack
+
+        for path in _children(locale, directories=False):
+            labels = adapter.validate_python(
+                json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique), strict=True
+            )
+
+            if not labels or any(key.split(".")[0] + ".json" != path.name for key in labels):
+                raise ValueError("Locale namespace disagrees with canonical ID")
+
+            pack.update(labels)
 
     return Catalog(actions, packs)
+
+
+def load_catalog() -> Catalog:
+    """Read reviewed definitions and locale packs from installed resources."""
+    return _load_resources(files(__package__).joinpath("data"))

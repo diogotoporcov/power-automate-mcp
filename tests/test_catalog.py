@@ -2,19 +2,20 @@
 
 import json
 from importlib.resources import files
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 from mcp import types
 from pydantic import ValidationError
 
-from power_automate_mcp.catalog import Catalog, QueryError, _unique, load_catalog
-from power_automate_mcp.models import ActionDefinition, Describe, Labels, Search
+from power_automate_mcp.catalog import Catalog, QueryError, _load_resources, _unique, load_catalog
+from power_automate_mcp.models import ActionDefinition, Describe, Labels, Search, canonical_id
 from power_automate_mcp.server import DESCRIBE, SEARCH, call
 
 
 def _action() -> ActionDefinition:
-    path = files("power_automate_mcp").joinpath("data", "actions", "text.replace.json")
+    path = files("power_automate_mcp").joinpath("data", "actions", "text", "replace.json")
     return ActionDefinition.model_validate_json(path.read_bytes())
 
 
@@ -46,7 +47,7 @@ def test_locale_and_ownership() -> None:
 def test_ranking() -> None:
     """Rank names over aliases, bound results and preserve ties by ID."""
     first = _action()
-    second = first.model_copy(update={"id": "text.other", "automation_id": "Other"})
+    second = first.model_copy(update={"id": "text.other", "automation_id": "Text.Other"})
 
     pack = {
         first.id: Labels(name="Example", keywords=["common"]),
@@ -97,6 +98,7 @@ def test_exclusive_fields_without_selector() -> None:
     """Explore both alternatives but reject inputs that cannot coexist."""
     record = _action().model_dump(exclude_unset=True)
     record["id"] = "example.exclusive"
+    record["automation_id"] = "Example.Exclusive"
     record["parameters"]["pattern"] = {
         "kind": "text",
         "description": "Only available in pattern mode.",
@@ -160,3 +162,74 @@ def test_no_dispatch_on_invalid_shape() -> None:
 
     catalog.search.assert_not_called()
     catalog.describe.assert_not_called()
+
+
+def test_identity() -> None:
+    """Keep acronym runs and digits while rejecting unknown or unsafe shapes."""
+    assert canonical_id("UIAutomation.ReadCSVFile") == "ui_automation.read_csv_file"
+    assert canonical_id("AWS.StartEC2Instance") == "aws.start_ec2_instance"
+    assert canonical_id("If.File.IfFile") == "if_file.if_file"
+    assert canonical_id("LanguageConstructs.Loop") == "language_constructs.loop"
+    assert canonical_id("Variables.CreateNewDatatable") == "variables.create_new_data_table"
+
+    for invalid in ("Name", "Other.A.B", "A..B", "A.B/C", "CON.Test", "A.Lpt1", "A.B_"):
+        with pytest.raises(ValueError):
+            canonical_id(invalid)
+
+    first = _action()
+    second = first.model_copy(update={"automation_id": "TEXT.Replace"})
+
+    assert canonical_id(second.automation_id) == first.id
+
+    with pytest.raises(ValueError, match="Duplicate action"):
+        Catalog([first, second], {})
+
+    with pytest.raises(ValueError, match="canonical"):
+        ActionDefinition.model_validate({**first.model_dump(exclude_unset=True), "id": "x.y"})
+
+
+def test_nested_resources(tmp_path: Path) -> None:
+    """Require exact action paths and namespace ownership in localized search."""
+    actions = tmp_path / "actions" / "text"
+    locale = tmp_path / "locales" / "pt-BR"
+    actions.mkdir(parents=True)
+    locale.mkdir(parents=True)
+
+    record = actions / "replace.json"
+    record.write_text(_action().model_dump_json(exclude_unset=True), encoding="utf-8")
+    labels = locale / "text.json"
+    labels.write_text('{"text.replace":{"aliases":["synthetic"]}}', encoding="utf-8")
+
+    assert _load_resources(tmp_path).search(Search(query="synthetic")).total == 1
+
+    labels.rename(locale / "other.json")
+
+    with pytest.raises(ValueError, match="Locale namespace"):
+        _load_resources(tmp_path)
+
+    record.rename(actions / "other.json")
+
+    with pytest.raises(ValueError, match="Action path"):
+        _load_resources(tmp_path)
+
+
+def test_parameterless_definition() -> None:
+    """Require an explicit empty map and keep validating references."""
+    record = _action().model_dump(exclude_unset=True)
+    record.pop("parameters")
+    record["variants"] = {
+        "only": {"signature": "Demo", "when": {}, "parameter_order": [], "outputs": []}
+    }
+
+    with pytest.raises(ValidationError, match="parameters"):
+        ActionDefinition.model_validate(record)
+
+    record["parameters"] = {}
+    action = ActionDefinition.model_validate(record)
+
+    assert Catalog([action], {}).describe(Describe(action=action.id)).parameters == {}
+
+    record["variants"]["only"]["parameter_order"] = ["missing"]
+
+    with pytest.raises(ValidationError, match="parameter_order"):
+        ActionDefinition.model_validate(record)

@@ -10,6 +10,8 @@ A single Designer action can have several native signatures. Replace text change
 
 Represent reviewed actions with shared typed definitions and separate locale records. Preserve canonical IDs, exact native tree IDs, ordered arguments, outputs and variant conditions. Use common search and description tools for ordinary records.
 
+Derive reviewed IDs from native AutomationIds using the [namespace rules](../catalog.md#identity-and-matching). Group resources by canonical namespace. Moving an action in the visual hierarchy preserves its public identity. Keep occurrence metadata separate from reusable definitions.
+
 Keep incomplete observations and external matches outside the reviewed runtime set until their meaning and redistribution status are established.
 
 The [offline builder](../catalog.md) keeps partial observations separate from complete runtime definitions. A candidate edge, a verification claim and redistribution approval represent independent decisions. Comparison preserves the baseline for explicit review.
