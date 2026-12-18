@@ -49,6 +49,7 @@ source-include = [
     "tests/test_docs.py",
     "tests/test_stdio.py",
     "tests/test_sessions.py",
+    "tests/test_subflows.py",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "docs/architecture.md",

@@ -48,6 +48,7 @@ def main() -> None:
             "server.py",
             "environment.py",
             "sessions.py",
+            "subflows.py",
             "worker.py",
             "windows.py",
             "data/locales/en-US/text.json",
@@ -98,6 +99,7 @@ def main() -> None:
         "tests/test_docs.py",
         "tests/test_stdio.py",
         "tests/test_sessions.py",
+        "tests/test_subflows.py",
     }
 
     with zipfile.ZipFile(wheel) as binary:
