@@ -38,7 +38,7 @@ Expanding the dropdown can bring a background Designer to the foreground. When t
 
 `subflows.py` reconciles three sources independently.
 
-- **Available** comes from the dropdown's ordered list and its logical `NameText` labels. A closed subflow can still be available.
+- **Available** comes from the dropdown's ordered list and its logical `NameText` labels. A closed subflow can still be available. Its `inventory_index` counts from zero across the complete inventory before pagination. Incomplete inventories and unmatched tabs have null inventory positions.
 - **Open** comes from the tab strip. `tab_index` preserves its independent zero-based order. A tab without an inventory match retains its observed label. A missing tab under incomplete coverage has unknown open state.
 - **Active** comes from selection evidence, including per-tab selection and the strip's selection pattern when available. Zero active tabs is valid. Unknown values are null. Multiple active entries or a selection outside a complete strip produce `MULTIPLE_ACTIVE_SUBFLOWS` or `ACTIVE_SUBFLOW_CLOSED`. The server retries transient observations and blocks selection on unresolved conflicts.
 
@@ -46,11 +46,21 @@ Users can reorder the dropdown inventory and drag open tabs independently. The t
 
 Use exact, case-sensitive logical names within the current session. No permanent native subflow ID is assumed. Commas, Unicode and whitespace are significant. A decorated tab maps to a logical name only through an unambiguous match with its list entry. Re-list after renaming or interference.
 
-Pages contain up to 25 entries by default and 100 on request. Coverage flags describe the observed collection before pagination. A null `next_cursor` ends the observed pages even when coverage is partial. Each continuation reobserves the view. A keyed fingerprint covers the session and reconciled evidence, including order and selection. Restart listing on `STALE_CURSOR`. A revision identifies observed state, not changes that disappeared between reads.
+### View revisions and pages
+
+`view_revision` identifies a complete, consistent navigation state within one binding. The keyed fingerprint covers the session, logical names, membership and order of both collections, and the active selection, including a confirmed empty selection. A change anywhere in either collection affects every page. A dropdown cleanup warning alone does not change this state.
+
+Partial or conflicting observations, a detected view change during dispatch and uncertain selection return a null revision. Two nulls establish no equivalence. A successful selection uses the inventory verified during that operation and fresh tab readback. No previous request supplies missing evidence. Returning to the same observed state can reproduce a revision. A revision cannot prove continuous stability or detect edits to actions.
+
+Pages contain up to 25 entries by default and 100 on request. Coverage flags describe the collection before pagination. A null `next_cursor` ends the observed pages even when coverage is partial. Each continuation reobserves the view and authenticates its offset against the binding and fingerprint.
+
+For partial pages the worker preserves the count reported by the dropdown button, even if expansion fails. The private cursor check includes this count alongside the reconciled entries, coverage and diagnostics. A different count, loss of a known count or discovery of a previously unknown count invalidates the cursor even if the same rows remain visible. Restart listing on `STALE_CURSOR`.
 
 ### Switching tabs
 
-An already active exact tab can be confirmed passively. Otherwise the server checks inventory and selection, rejects ambiguous names and reports `SUBFLOW_NOT_FOUND` only with sufficient coverage. A pre-existing open popup blocks a switch. An open tab uses UI Automation selection. For a closed entry the adapter prefers invocation, with targeted window messages for a double-click when invocation is unavailable. This fallback requires foreground ownership, visibility, enabled controls, valid geometry and a matching hit test. It never moves the pointer or sends global keystrokes.
+An exact active tab with an undecorated name can be confirmed passively. This returns `already_selected`, `changed: false`, `inventory_complete: false` and a null revision. Skipping the inventory produces no warning. An attempted read with missing or partial inventory evidence retains `INCOMPLETE_INVENTORY`. If the operation fails before a view can be returned, inspect the status first.
+
+Otherwise the server checks inventory and selection, rejects ambiguous names and reports `SUBFLOW_NOT_FOUND` only with sufficient coverage. A pre-existing open popup blocks a switch. An open tab uses UI Automation selection. For a closed entry the adapter prefers invocation. On the tested Designer, list items lacked invocation. Selecting a row through UI Automation or sending one click only changed the highlight. Two targeted press/release pairs opened the tab without an explicit double-click message. Each click requires foreground ownership, visibility, enabled controls, valid geometry and a matching hit test. The adapter never moves the pointer or sends global keystrokes.
 
 The server dispatches selection once and checks the resulting active tab. A successful switch leaves the tab active. `SELECTION_UNCERTAIN`, an interrupted worker or a timeout may leave a changed selection or an open dropdown. Check `previous`, `current`, `dropdown` and diagnostics, then inspect again. Never assume cancellation restored the view. Provider behavior, virtualized lists and direct window messages require verification on the target installation.
 

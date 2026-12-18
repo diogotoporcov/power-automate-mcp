@@ -153,6 +153,8 @@ Call `desktop_subflow_list` with the session ID returned by binding.
 
 Pass `next_cursor` back as `cursor` until it is null. Check `inventory_complete` and `tabs_complete` before treating a missing entry as absent. The server may briefly expand the dropdown. Leave the Designer in the foreground and avoid interacting during navigation.
 
+`inventory_index` gives the zero-based dropdown position across all pages when the inventory is complete. `tab_index` tracks the independent tab order. A closed subflow can have an inventory position and a null tab position. Use the exact name for selection.
+
 Call `desktop_subflow_select` with the exact name from the list.
 
 ```jsonc
@@ -160,6 +162,8 @@ Call `desktop_subflow_select` with the exact name from the list.
 ```
 
 A confirmed switch returns `selected`. Selecting the active subflow returns `already_selected` with `changed: false`. Newly opened tabs stay open. If the result is uncertain, [inspect the view again](docs/architecture.md#subflow-navigation) before retrying.
+
+The server can confirm an active tab without expanding the dropdown. In that case `inventory_complete` is false, `view_revision` is null and there is no inventory warning. List again for a complete revision. Compare only non-null revisions from the same session.
 
 </details>
 
