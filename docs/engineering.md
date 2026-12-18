@@ -86,6 +86,17 @@ Simple, closely related alternatives such as assigning a label or mapping cases 
 - Name measured values with units, such as `timeout_ms`, `duration_seconds` and `size_bytes`. Match the underlying setting where practical. Document its bounds, unit and the meaning of zero.
 - Use UTF-8, LF and a target width of 100 columns. Ruff formats Python with four spaces and double quotes. Prettier handles authored Markdown, JSON and YAML with two-space indentation. Preserve byte-sensitive inputs and generated output.
 
+### Constants and native identifiers
+
+Keep definitions with the code that owns their meaning. Share a definition only when callers depend on the same behavior. Avoid a general constants module and add compatibility rules only for observed differences.
+
+- Use verified dependency symbols such as `win32con.GW_OWNER` and the generated UI Automation library's `UIA_SelectionItemPatternId`. Keep Windows imports and COM initialization inside the native boundary.
+- Use `IntEnum` for related numeric identifiers the project must supply, such as the signed HRESULTs in `UiaError`. Reserve `IntFlag` for project-owned flags that callers combine bitwise. Combine existing access rights directly with `|`.
+- Use Python `StrEnum` groups for Power Automate AutomationIds. Preserve spelling and case, such as `SubflowControl.DROPDOWN_BUTTON` with value `SubFlowDropDownButton`. Pass the string value to COM.
+- Keep display labels and localized patterns such as the English subflow count in JSON. Keep canonical action IDs and Robin signatures in the action catalog. Neither localized text nor collection position establishes a control's identity.
+- Use private `Final` constants for operational limits. Match the API units, such as `_POPUP_TIMEOUT_S` for monotonic deadlines and `_MESSAGE_TIMEOUT_MS` for Win32 messages. Convert explicitly at boundaries when units differ.
+- Ordinary literals are appropriate for indexing, arithmetic and simple cardinality checks. Name a value when it encodes a platform rule or a deliberate operating limit.
+
 ## Model the contract
 
 | Need                                                   | Starting point                                                                 |
