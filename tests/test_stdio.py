@@ -1,0 +1,289 @@
+"""Exercise the installed executable from an independent JSON-RPC client."""
+
+import json
+import os
+import re
+import subprocess
+import sys
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from threading import Timer
+from typing import Any
+
+import pytest
+from jsonschema import Draft202012Validator
+
+# Raw wire objects intentionally bypass SDK and application models.
+type Message = dict[str, Any]
+type Send = Callable[[str, Message], Message]
+
+MODERN = "2026-07-28"
+LEGACY = "2025-11-25"
+CLIENT = {"name": "catalog-test", "version": "1"}
+
+SEARCH = "desktop_action_search"
+DESCRIBE = "desktop_action_describe"
+MARKER = "synthetic_canary_987"
+ACTION = "text.replace"
+
+
+@contextmanager
+def _client(cwd: Path, protocol: str = MODERN) -> Iterator[Send]:
+    binary = Path(sys.executable).with_name(
+        "power-automate-mcp" + (".exe" if os.name == "nt" else "")
+    )
+    command = os.environ.get("POWER_AUTOMATE_MCP_EXECUTABLE", str(binary))
+
+    with subprocess.Popen(
+        [command],
+        cwd=cwd,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        env={k: v for k, v in os.environ.items() if k not in {"PYTHONPATH", "PYTHONHOME"}},
+    ) as proc:
+        stdin, stdout = proc.stdin, proc.stdout
+        assert stdin and stdout and proc.stderr
+
+        timer = Timer(30, proc.kill)
+        timer.start()
+
+        sequence = 0
+
+        def send(method: str, params: Message) -> Message:
+            nonlocal sequence
+            sequence += 1
+
+            if protocol != LEGACY:
+                params = {
+                    **params,
+                    "_meta": {
+                        "io.modelcontextprotocol/protocolVersion": protocol,
+                        "io.modelcontextprotocol/clientInfo": CLIENT,
+                        "io.modelcontextprotocol/clientCapabilities": {},
+                    },
+                }
+
+            message: Message = {"jsonrpc": "2.0", "method": method, "params": params}
+            notification = method.startswith("notifications/")
+
+            if not notification:
+                message["id"] = sequence
+
+            print(json.dumps(message), file=stdin, flush=True)
+
+            if notification:
+                return {}
+
+            line = stdout.readline()
+            assert MARKER not in line
+
+            response: Message = json.loads(line)
+            assert response["jsonrpc"] == "2.0" and response["id"] == sequence
+
+            return response
+
+        try:
+            yield send
+        finally:
+            stdin.close()
+
+            try:
+                assert proc.wait(timeout=10) == 0
+                assert stdout.read() == ""
+
+                logs = proc.stderr.read()
+                assert MARKER not in logs
+                assert not logs
+            finally:
+                timer.cancel()
+
+
+@pytest.mark.parametrize("mode", ["discover", "direct", "legacy"])
+def test_tools(tmp_path: Path, mode: str) -> None:
+    """Check discovery, schemas, valid calls and private failures in each protocol mode."""
+    with _client(tmp_path, LEGACY if mode == "legacy" else MODERN) as send:
+        if mode == "discover":
+            info = send("server/discover", {})["result"]
+            assert info["supportedVersions"] == [MODERN]
+            assert (
+                info["_meta"]["io.modelcontextprotocol/serverInfo"]["name"] == "power-automate-mcp"
+            )
+        elif mode == "legacy":
+            info = send(
+                "initialize", {"clientInfo": CLIENT, "capabilities": {}, "protocolVersion": LEGACY}
+            )["result"]
+            assert info["protocolVersion"] == LEGACY
+
+            send("notifications/initialized", {})
+
+        tools = send("tools/list", {})["result"]["tools"]
+        assert tools == send("tools/list", {})["result"]["tools"]
+        assert [t["name"] for t in tools] == [SEARCH, DESCRIBE]
+
+        validators = {}
+
+        for tool in tools:
+            assert "offline" in tool["description"]
+
+            for field in ("inputSchema", "outputSchema"):
+                schema = tool[field]
+                Draft202012Validator.check_schema(schema)
+                assert schema["additionalProperties"] is False
+                assert all(p["description"] for p in schema["properties"].values())
+
+            validators[tool["name"]] = Draft202012Validator(tool["outputSchema"])
+
+        limit = tools[0]["inputSchema"]["properties"]["limit"]
+        assert (limit["type"], limit["minimum"], limit["maximum"], limit["examples"]) == (
+            "integer",
+            1,
+            100,
+            [10],
+        )
+        assert tools[1]["inputSchema"]["properties"]["inputs"]["examples"] == [{"use_regex": False}]
+
+        def invoke(name: str, args: Message, *, error: bool = False) -> Message:
+            result: Message = send("tools/call", {"name": name, "arguments": args})["result"]
+            assert result.get("isError", False) is error
+
+            text = result["content"][0]["text"]
+
+            if error:
+                assert ":" in text and "structuredContent" not in result
+
+                return result
+
+            data: Message = result["structuredContent"]
+            validators[name].validate(data)
+            assert json.loads(text) == data
+
+            return data
+
+        for query, variant in [
+            ("text.replace", None),
+            ("Text.Replace", None),
+            ("Replace text", None),
+            ("substitute", None),
+            ("Text.Replace.ReplaceText", "literal"),
+            ("Text.Replace.ReplaceTextWithRegex", "regex"),
+        ]:
+            page = invoke(SEARCH, {"query": query})
+            assert page["total"] == len(page["matches"]) == 1
+
+            match = page["matches"][0]
+            assert match["id"] == ACTION and match.get("variant") == variant
+
+        assert invoke(SEARCH, {"query": "absent"}) == {"matches": [], "total": 0}
+
+        both = invoke(DESCRIBE, {"action": ACTION})
+        assert set(both["variants"]) == {"literal", "regex"}
+        assert both["status"] == "multiple_variants"
+        assert both["parameters"]["use_regex"]["default"] is False
+        assert both["parameters"]["comparison_type"]["available_when"] == {"use_regex": False}
+
+        for regex in (False, True):
+            result = invoke(DESCRIBE, {"action": ACTION, "inputs": {"use_regex": regex}})
+            assert result["status"] == "resolved"
+            assert list(result["variants"]) == ["regex" if regex else "literal"]
+
+            variant = next(iter(result["variants"].values()))
+            assert variant["signature"] == "Text.Replace.ReplaceText" + (
+                "WithRegex" if regex else ""
+            )
+
+            order = ["text", "find", "ignore_case", "replacement", "escape_sequences"]
+
+            if not regex:
+                order.append("comparison_type")
+                assert set(result["parameters"]["comparison_type"]["options"]) == {
+                    "ordinal",
+                    "culture_sensitive",
+                }
+
+            assert variant["parameter_order"] == order
+            assert set(result["parameters"]) == set(order + ["use_regex"])
+
+            assert variant["outputs"] == ["result"]
+            assert (
+                result["outputs"]
+                == both["outputs"]
+                == {
+                    "result": {
+                        "data_type": "text",
+                        "native_name": "Result",
+                        "default_variable": "Replaced",
+                    }
+                }
+            )
+
+        for bad in (False, True, 0, 101, "2", None, 2.5):
+            invoke(SEARCH, {"query": MARKER, "limit": bad}, error=True)
+
+        for args in ({MARKER: MARKER, "query": "x"}, {"query": " "}, {"query": "a" * 201}, {}):
+            invoke(SEARCH, args, error=True)
+
+        bad_inputs: object
+        for bad_inputs in [
+            None,
+            [],
+            '{"use_regex":true}',
+            {MARKER: MARKER},
+            {"use_regx": True},
+            {"use_regex": 1},
+            {"use_regex": 0},
+            {"use_regex": "true"},
+            {"comparison_type": MARKER},
+            {"text": {MARKER: MARKER}},
+            {"use_regex": True, "comparison_type": "ordinal"},
+        ]:
+            invoke(DESCRIBE, {"action": ACTION, "inputs": bad_inputs}, error=True)
+
+        invoke(DESCRIBE, {"action": "unknown.action"}, error=True)
+        invoke(DESCRIBE, {"action": ACTION, MARKER: MARKER}, error=True)
+
+        for params in ({"name": MARKER}, {"name": SEARCH, "arguments": [MARKER]}):
+            assert send("tools/call", params)["error"]["code"] == -32602
+
+
+def test_readme_examples(tmp_path: Path) -> None:
+    """Run the four published argument objects in order against a fresh process."""
+    readme = Path(__file__).resolve().parents[1] / "README.md"
+    examples = re.findall(r"```json\n(.*?)\n```", readme.read_text(encoding="utf-8"), re.DOTALL)
+
+    with _client(tmp_path) as send:
+        results = []
+
+        for name, example in zip((SEARCH, DESCRIBE, DESCRIBE, DESCRIBE), examples, strict=True):
+            params = {"name": name, "arguments": json.loads(example)}
+            result = send("tools/call", params)["result"]
+            assert not result.get("isError")
+            results.append(result["structuredContent"])
+
+    search, both, literal, regex = results
+    (match,) = search["matches"]
+    assert match["id"] == ACTION and match["automation_id"] == "Text.Replace"
+
+    assert both["status"] == "multiple_variants"
+    assert set(both["variants"]) == {"literal", "regex"}
+    assert both["parameters"]["use_regex"]["default"] is False
+
+    assert literal["variants"]["literal"]["signature"] == "Text.Replace.ReplaceText"
+    assert set(literal["parameters"]["comparison_type"]["options"]) == {
+        "ordinal",
+        "culture_sensitive",
+    }
+
+    assert regex["variants"]["regex"]["signature"] == "Text.Replace.ReplaceTextWithRegex"
+    assert "comparison_type" not in regex["parameters"]
+
+
+def test_unsupported_version(tmp_path: Path) -> None:
+    """Check the supported version hint without retrying the operation."""
+    with _client(tmp_path, "2099-01-01") as send:
+        error = send("tools/list", {})["error"]
+        assert error["code"] == -32022
+        assert error["data"]["supported"] == [MODERN]

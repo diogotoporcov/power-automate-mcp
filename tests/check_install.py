@@ -1,0 +1,35 @@
+"""Run protocol tests against a fresh installation of the built wheel."""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+def main() -> None:
+    """Install only the wheel and its runtime dependencies outside the checkout."""
+    (wheel,) = Path("dist").glob("power_automate_mcp-*.whl")
+
+    with TemporaryDirectory(prefix="wheel check ") as directory:
+        env = Path(directory) / "install"
+        subprocess.run(["uv", "venv", "--python", sys.executable, env], check=True)
+        subprocess.run(["uv", "pip", "install", "--python", env, wheel], check=True)
+        subprocess.run(["uv", "pip", "check", "--python", env], check=True)
+
+        executable = env / (
+            "Scripts/power-automate-mcp.exe" if os.name == "nt" else "bin/power-automate-mcp"
+        )
+
+        if not executable.is_file():
+            raise FileNotFoundError(executable)
+
+        subprocess.run(
+            [sys.executable, "-m", "pytest", "tests/test_stdio.py"],
+            env={**os.environ, "POWER_AUTOMATE_MCP_EXECUTABLE": str(executable)},
+            check=True,
+        )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,60 @@
+{
+  "source": {
+    "name": "Synthetic inventory",
+    "revision": "1",
+    "locale": "en-US",
+    "redistribution": "approved"
+  },
+  "complete": true,
+  "actions": [
+    { "id": "Demo.Scan", "path": ["Demo"], "enabled": true, "label": "Scan", "priority": "P1" },
+    {
+      "id": "Demo.Check",
+      "path": ["Demo"],
+      "enabled": true,
+      "label": "Check",
+      "variants": [
+        {
+          "signature": "Demo.Check.Basic",
+          "arguments": ["Strict"],
+          "outputs": [],
+          "source": "Synthetic copy",
+          "confidence": "observed"
+        }
+      ],
+      "verification": { "Demo.Check.Basic": { "readback": "synthetic-case-1" } },
+      "review": {
+        "redistribution": "approved",
+        "locales": { "en-US": { "name": "Check", "parameters": { "strict": "Strict mode" } } },
+        "definition": {
+          "id": "demo.check",
+          "automation_id": "Demo.Check",
+          "description": "Check a synthetic value.",
+          "reference": "https://example.org/demo",
+          "parameters": {
+            "strict": {
+              "kind": "boolean",
+              "native_name": "Strict",
+              "default": false,
+              "description": "Apply strict checks."
+            }
+          },
+          "outputs": {},
+          "variants": {
+            "basic": {
+              "when": {},
+              "signature": "Demo.Check.Basic",
+              "parameter_order": ["strict"],
+              "outputs": []
+            }
+          }
+        }
+      }
+    }
+  ],
+  "reference": { "name": "Synthetic reference", "revision": "1", "attribution": "Example dataset" },
+  "candidates": [
+    { "kind": "Action", "id": "Demo.Scan.Fast", "selector": "Fast" },
+    { "kind": "Action", "id": "Demo.Scan.Full", "selector": "Full" }
+  ]
+}

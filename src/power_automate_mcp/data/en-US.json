@@ -1,0 +1,22 @@
+{
+  "text.replace": {
+    "name": "Replace text",
+    "aliases": ["substitute", "find and replace"],
+    "keywords": ["regex", "substitution", "regular expression"],
+    "parameters": {
+      "text": "Text to parse",
+      "find": "Text to find",
+      "replacement": "Replace with",
+      "use_regex": "Use regular expressions",
+      "ignore_case": "Ignore case",
+      "escape_sequences": "Activate escape sequences",
+      "comparison_type": "Comparison type"
+    },
+    "options": {
+      "comparison_type": {
+        "culture_sensitive": "Culture-sensitive",
+        "ordinal": "Ordinal (exact character match)"
+      }
+    }
+  }
+}

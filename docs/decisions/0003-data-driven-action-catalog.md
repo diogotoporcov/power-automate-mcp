@@ -1,0 +1,31 @@
+# ADR 0003 — Describe actions with catalog records
+
+**Status:** Accepted · **Recorded:** 2026-12-18
+
+## Context
+
+A single Designer action can have several native signatures. Replace text changes its signature and its available arguments when regular expressions are enabled. A localized display name adds another identity with a different purpose.
+
+## Decision
+
+Represent reviewed actions with shared typed definitions and separate locale records. Preserve canonical IDs, exact native tree IDs, ordered arguments, outputs and variant conditions. Use common search and description tools for ordinary records.
+
+Keep incomplete observations and external matches outside the reviewed runtime set until their meaning and redistribution status are established.
+
+The [offline builder](../catalog.md) keeps partial observations separate from complete runtime definitions. A candidate edge, a verification claim and redistribution approval represent independent decisions. Comparison preserves the baseline for explicit review.
+
+## Alternatives
+
+A Python class or MCP tool for every action could express specialized behavior, but ordinary additions would require code changes and a growing public tool surface. A flat list of signatures would lose the conditions that explain when to choose each one.
+
+## Consequences
+
+A common record can describe multiple variants. The project must validate references, conditional availability, output bindings and ambiguous identities. The format may eventually need extensions for specialized editors. The existence of an entry proves neither successful insertion nor execution.
+
+Exercise omitted, literal, regex and conflicting inputs against the same record. Verify exact native identifiers after localization changes.
+
+## Revisit when
+
+A demonstrated action family cannot be described clearly with shared records, or third-party catalog authors need a separately versioned interchange format.
+
+[Decision index](README.md) · [Strict validation](0004-strict-validation-at-external-boundaries.md)

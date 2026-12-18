@@ -1,0 +1,70 @@
+{
+  "id": "text.replace",
+  "automation_id": "Text.Replace",
+  "description": "Substitute new text for literal matches or matches of a regular expression.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#replace-text",
+  "parameters": {
+    "text": { "kind": "text", "native_name": "Text", "description": "Source string to search." },
+    "find": {
+      "kind": "text",
+      "native_name": "TextToFind",
+      "description": "Literal substring or regular expression to match."
+    },
+    "replacement": {
+      "kind": "text",
+      "native_name": "ReplaceWith",
+      "description": "Text to insert for each match."
+    },
+    "use_regex": {
+      "kind": "boolean",
+      "default": false,
+      "description": "Interpret the search string as a regular expression. This switch selects the native signature."
+    },
+    "ignore_case": {
+      "kind": "boolean",
+      "default": false,
+      "native_name": "IgnoreCase",
+      "description": "Allow matches with different letter casing."
+    },
+    "escape_sequences": {
+      "kind": "boolean",
+      "default": false,
+      "native_name": "ActivateEscapeSequences",
+      "description": "Interpret escape sequences in replacement text."
+    },
+    "comparison_type": {
+      "kind": "enum",
+      "native_name": "ComparisonType",
+      "description": "Choose cultural or ordinal comparison for literal matches.",
+      "available_when": { "use_regex": false },
+      "options": {
+        "culture_sensitive": "Use culture-aware comparison.",
+        "ordinal": "Compare character codes."
+      }
+    }
+  },
+  "outputs": {
+    "result": { "data_type": "text", "native_name": "Result", "default_variable": "Replaced" }
+  },
+  "variants": {
+    "literal": {
+      "when": { "use_regex": false },
+      "signature": "Text.Replace.ReplaceText",
+      "parameter_order": [
+        "text",
+        "find",
+        "ignore_case",
+        "replacement",
+        "escape_sequences",
+        "comparison_type"
+      ],
+      "outputs": ["result"]
+    },
+    "regex": {
+      "when": { "use_regex": true },
+      "signature": "Text.Replace.ReplaceTextWithRegex",
+      "parameter_order": ["text", "find", "ignore_case", "replacement", "escape_sequences"],
+      "outputs": ["result"]
+    }
+  }
+}

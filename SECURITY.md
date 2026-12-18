@@ -1,0 +1,23 @@
+# Security policy
+
+Power Automate MCP is an independent project. Use this policy for concerns about this repository, its packages or its handling of data.
+
+## Report a possible vulnerability privately
+
+1. On the repository's GitHub page, open **Security** and look for **Report a vulnerability**. Use that private channel when available.
+2. If the option is unavailable, look for a verified private contact published by the repository owner. If no channel is listed, request a private reporting channel without disclosing the finding, affected data or reproduction steps.
+3. Keep technical details out of public issues, discussions, pull requests and attachments. Wait for a private channel before sharing them.
+
+For the private report, include the affected version or commit, installation method, impact, prerequisites and a minimal synthetic reproduction. Describe the affected information by category. Omit live credentials, customer data and working session material.
+
+## Scope and support
+
+The project is in initial development. Reports concerning the current development line are welcome. There is no published maintenance schedule for earlier releases or guaranteed response time.
+
+The current server queries packaged data over local stdio. It has no desktop automation or account operations. A client may retain messages in its own history or logs. Use synthetic inputs even when testing locally.
+
+Treat disclosure through validation errors, diagnostic output or packaged files as a potential security issue. For an ordinary catalog mismatch with no sensitive impact, use the [contribution guide](CONTRIBUTING.md).
+
+## Before sharing evidence
+
+Review keys and values in nested objects, local paths, usernames, URLs, command lines and screenshots. Replace sensitive content at the source of your example. Avoid full flow exports, clipboard dumps, profile directories and unfiltered logs. If a credential was exposed, follow the issuer's revocation or rotation procedure.

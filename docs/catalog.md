@@ -1,0 +1,78 @@
+# Offline catalog builder
+
+Use the builder from a development checkout or an extracted source distribution. It compiles local evidence for review and compares two compilations. The installed server reads only reviewed package resources. It never opens a build artifact or exposes a maintenance tool.
+
+## Try a synthetic update
+
+Run `uv sync --locked --python 3.12` once in a dedicated checkout. Choose a new output name for each command. The parent directory must already exist. These examples use the ignored build directory.
+
+```sh
+mkdir build
+uv run --offline python -m tools.catalog build --input tests/fixtures/catalog/baseline.json --out build/baseline.json
+uv run --offline python -m tools.catalog build --input tests/fixtures/catalog/partial.json --out build/partial.json
+uv run --offline python -m tools.catalog diff build/baseline.json build/partial.json --out build/changes.json
+```
+
+The [baseline](../tests/fixtures/catalog/baseline.json) includes an incomplete observation.
+
+```json
+{ "id": "Demo.Scan", "path": ["Demo"], "enabled": true, "label": "Scan", "priority": "P1" }
+```
+
+Two external candidates match this family. Its native variants remain empty and its parameters remain unknown. The other action, `Demo.Check`, carries a reviewed definition, an observed signature and a synthetic readback reference. Neither external candidate acquires that evidence.
+
+The [partial update](../tests/fixtures/catalog/partial.json) disables Scan and omits Check. Expect one changed path, `~/enabled`, one unconfirmed identity and zero confirmed removals. Find the omitted record in the baseline by its key under `content.actions`. Its digest appears in `preserved`. Keep the baseline and its source material. A diff is a review plan and contains no replacement records.
+
+## Inputs and ownership
+
+Use only authorized, sanitized data. Keep raw snapshots, reference files, outputs and diffs in a private directory outside the checkout. Reports may contain labels, help, defaults, references and technical identifiers. The builder does not sanitize arbitrary text. Remove credentials, private paths, usernames, timestamps and session values before preparing inputs. Never commit an entire report.
+
+Choose one input format. Optionally supply `--sha256` with the expected lowercase SHA-256 of the input or root manifest from an independent source. A checksum detects change. Authenticity depends on the origin of that checksum.
+
+### Evidence JSON
+
+The [typed models](../tools/catalog/models.py) define the input contract. Inspect it locally with `uv run --offline python -c "from tools.catalog.models import Dataset; print(Dataset.model_json_schema())"`.
+
+- Supply `source` with a name and revision, `complete` for the observed inventory scope and an `actions` array. Include build, locale, method, limitations, rights and attribution when known. Completeness says nothing about form or signature coverage.
+- Identify a leaf by its exact `id` and ordered parent `path`. Optional `categories` use the same format. When supplied, include the full ancestor chain. Category anchors, action labels, aliases and priority remain separate.
+- Omit an unknown parameter or output map. Use `{}` only for a known empty set. Map stable keys to observed facts such as native name, type, limits, units, requiredness, section and options. Omit unknown defaults. Empty strings, zero and false are explicit values. Record disabled, unavailable, absent, redacted and not-applicable states explicitly. Leave connection and license flags unknown unless observed.
+- A `form` records controls with their parent, container, visibility, enabled state and observation status. Preserve nested controls and unexplored sections. Record observed transitions separately from reviewed equalities. Do not infer a required field, default or executable signature from a widget.
+- A native `variant` records an exact signature, ordered arguments and output names with source and confidence. Under `verification`, key synthetic or independently verified evidence IDs by signature and capability. Rendering, insertion, readback and execution each require their own evidence.
+- A `review` contains a complete runtime definition, locale records and a separate redistribution decision. Validation reuses the server models and catalog checks. A declaration of approval requires human review of every contributing source.
+- Optional `candidates` require an attributed `reference`. Each candidate has an ID, kind and optional declared selector and ordered input/output facts. No canonical ID is assigned from display text.
+
+### Manifest inventory
+
+Pass `--snapshot DIRECTORY` for a version-one inventory. The root `manifest.json` supplies the schema and catalog versions, build, locale, coverage and a map of relative JSON filenames to SHA-256 digests. The loader checks each listed file before interpreting it. Use the [synthetic adapter test](../tests/test_builder.py) as a minimal example.
+
+The snapshot includes `inventory.json`, `sources.json`, `locales/<language>.json`, `locales/<language>.labels.json`, optional `forms/*.json`, `combo_transitions.json` and `variants.json`. Locale labels use JSON-encoded arrays of kind, parent IDs and native ID. Forms join by full identity. Transitions identified by a display query require a unique local association. Source text for native copies is discarded. Scan time and file locations stay outside semantic content.
+
+To add a pinned classic reference, provide `--reference FILE --metadata PIN --attribution CREDIT`. The pin records `repository`, `commit` and `files` keyed by filename with `bytes` and `sha256`. The adapter reads action IDs, kinds, selectors and parameter facts from the reference's `actions` array. It excludes template and example bodies. All inputs are data. No reference code runs.
+
+An optional `--crosswalk FILE` supplies historical priorities and expected associations for the same reference revision. Its `source` identifies the commit. Each `local` row has a path, ID, priority, enabled flag, classification and candidate IDs. The builder recomputes the edges and checks them and `EXTERNAL_ONLY` against the supplied expectations. Omit this option when investigating changed associations.
+
+## Identity and matching
+
+Storage keys are SHA-256 hashes of compact UTF-8 JSON arrays containing node kind, ordered category path and original ID. Native identifiers never become filenames. Keep canonical IDs, localized terms and native signatures independent.
+
+Match whole technical families by case folding. Local prefixes `If.`, `Wait.` and `While.` select Condition, Wait and While respectively. Other entries use Action. Remove only an external ID's terminal dot and declared selector when present. Match kinds exactly. An identical original ID is exact. Other family matches are normalized. Exact takes precedence among siblings. Shared ownership is ambiguous. Keep all candidate edges, unmatched leaves and external-only IDs. Neither a match nor an observed signature implies successful execution.
+
+## Read the report
+
+The artifact contains `sha256` over canonical `content`, including the schema version, sources, categories, observations, candidates, lookup tables, priority mapping digest and coverage. Lookup separates exact technical keys from case-folded terms. Record order, alias order and equivalent widget ordering do not affect the digest. Paths, option order and native argument sequences retain their meaning.
+
+Use `coverage.all.inventory` as the denominator for action counts. Each top-level category and priority bucket has its own inventory denominator. Missing bucket counters mean zero. A leaf counts once per capability. Overlapping measures must not be summed.
+
+- Description counts nonempty help or reviewed documentation. Inspection counts observed forms. Options and transitions measure recorded evidence, including widget observations.
+- Parameters and outputs count supplied maps or reviewed definitions, including known empty maps. Numeric limits count observed bounds. Conditions count declared field predicates separately from sampled transitions.
+- Native counts actions with observed signatures. The separate signature count has no assumed universe. Verified capabilities count actions with at least one referenced signature for that capability.
+- Reviewed and review-approved counts distinguish technical review from its redistribution flag. Private evidence stays private regardless of coverage. Inspect diagnostics and source rights before any promotion.
+
+Comparison validates both digests and recomputes derived content. Changes use JSON Pointer paths prefixed by `+`, `-` or `~`. Ordered arrays are compared as units. Build or locale changes and missing evidence can mark observations stale. Complete inventories can report removals. Partial inventories report missing records as unconfirmed. Changes within a record always require review. The builder never updates a baseline in place.
+
+## Promote a reviewed correction
+
+1. Resolve conflicts and inspect the original evidence. Confirm identity, conditions, defaults, options, exact argument order and output bindings. Document remaining uncertainty.
+2. Confirm redistribution rights and attribution. Write original descriptions. Keep third-party prose, examples and translations private pending clearance.
+3. Explicitly add or edit only the reviewed definition in `src/power_automate_mcp/data/actions/` and its labels in the locale pack. Update the archive allowlist for a new file. Never copy an observation bundle into runtime data.
+4. Add regression tests for omitted, explicit and incompatible choices. Follow the [contribution checks](../CONTRIBUTING.md#check-your-change), including a clean installed process.

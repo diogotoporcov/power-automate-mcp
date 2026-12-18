@@ -1,0 +1,17 @@
+{
+  "source": {
+    "name": "Synthetic inventory",
+    "revision": "2",
+    "locale": "en-US",
+    "redistribution": "approved"
+  },
+  "complete": false,
+  "actions": [
+    { "id": "Demo.Scan", "path": ["Demo"], "enabled": false, "label": "Scan", "priority": "P1" }
+  ],
+  "reference": { "name": "Synthetic reference", "revision": "1", "attribution": "Example dataset" },
+  "candidates": [
+    { "kind": "Action", "id": "Demo.Scan.Full", "selector": "Full" },
+    { "kind": "Action", "id": "Demo.Scan.Fast", "selector": "Fast" }
+  ]
+}

@@ -1,0 +1,207 @@
+"""Strict contracts for maintained catalog data and offline queries."""
+
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+type Key = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
+type ActionId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")]
+type Values = dict[Key, bool | str]
+
+
+class Contract(BaseModel):
+    """Reject coercion and undeclared properties at every model boundary."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True, hide_input_in_errors=True)
+
+
+class Search(Contract):
+    """Find actions by technical identity or localized terms."""
+
+    query: str = Field(
+        min_length=1,
+        max_length=200,
+        pattern=r"\S",
+        description="Nonblank name, alias, keywords, action ID, tree ID or native signature.",
+        examples=["Replace text"],
+    )
+    limit: int = Field(
+        default=20,
+        ge=1,
+        le=100,
+        description="Maximum number of distinct actions to return.",
+        examples=[10],
+    )
+
+
+class Describe(Contract):
+    """Inspect matching signatures without applying observed defaults."""
+
+    action: ActionId = Field(
+        description="Canonical ID returned by search.", examples=["text.replace"]
+    )
+    inputs: Values = Field(
+        default_factory=dict,
+        description="Partial parameter values by ID. Omit unknown choices. "
+        "Use JSON Booleans for switches and option IDs for enums.",
+        examples=[{"use_regex": False}],
+    )
+
+
+class Match(Contract):
+    """Identify one action and any exact signature match."""
+
+    id: ActionId = Field(description="Stable action ID for description requests.")
+    name: str = Field(description="English action label.")
+    automation_id: str = Field(description="Native tree identifier.")
+    variant: Key | None = Field(default=None, description="Variant ID for an exact signature only.")
+
+
+class SearchResult(Contract):
+    """Rank distinct actions with an explicit result count."""
+
+    matches: list[Match] = Field(description="Ranked actions, empty for a miss.")
+    total: int = Field(ge=0, description="Number of matching actions before limiting.")
+
+
+class Labels(Contract):
+    """Supply display and search terms independently of native identifiers."""
+
+    name: str | None = None
+    aliases: list[str] = Field(default_factory=list)
+    keywords: list[str] = Field(default_factory=list)
+    parameters: dict[Key, str] = Field(default_factory=dict)
+    options: dict[Key, dict[Key, str]] = Field(default_factory=dict)
+
+
+class ParameterDefinition(Contract):
+    """Describe a configurable field, including selectors without native arguments."""
+
+    description: str = Field(min_length=1, description="Purpose of the field.")
+    kind: Literal["boolean", "text", "enum"] = Field(description="Accepted value family.")
+    native_name: str | None = Field(
+        default=None, description="Native argument, absent for selectors."
+    )
+    default: bool | str | None = Field(default=None, description="Observed default if known.")
+    available_when: Values = Field(
+        default_factory=dict, description="Required selector equalities."
+    )
+    options: dict[Key, str] = Field(default_factory=dict, description="Option IDs and meanings.")
+
+    def accepts(self, value: bool | str) -> bool:
+        """Check an exact input type and any option membership."""
+        if self.kind == "boolean":
+            return isinstance(value, bool)
+
+        return isinstance(value, str) and (self.kind == "text" or value in self.options)
+
+    @model_validator(mode="after")
+    def check_options(self) -> Self:
+        """Require choices for enums and validate any explicit default."""
+        if (self.kind == "enum") != bool(self.options):
+            raise ValueError("Only enum fields require options")
+
+        if "default" in self.model_fields_set and (
+            self.default is None or not self.accepts(self.default)
+        ):
+            raise ValueError("Invalid default")
+
+        return self
+
+
+class OutputDefinition(Contract):
+    """Identify a native result binding."""
+
+    data_type: Literal["text", "boolean"] = Field(description="Produced value type.")
+    native_name: str = Field(description="Native output binding.")
+    default_variable: str = Field(description="Suggested variable name.")
+
+
+class ActionVariant(Contract):
+    """Map selector equalities to one ordered native signature."""
+
+    when: Values = Field(description="Explicit choices selecting this signature.")
+    signature: str = Field(min_length=1, description="Exact native signature.")
+    parameter_order: list[Key] = Field(description="Native argument IDs in serialization order.")
+    outputs: list[Key] = Field(description="Output IDs in binding order.")
+
+
+class ActionDefinition(Contract):
+    """Keep native identities and English technical documentation together."""
+
+    id: ActionId = Field(description="Canonical category and action ID.")
+    automation_id: str = Field(min_length=1, description="Exact native tree ID.")
+    description: str = Field(min_length=1, description="Action behavior.")
+    reference: str = Field(description="Public action documentation URL.")
+
+    parameters: dict[Key, ParameterDefinition] = Field(min_length=1, description="Fields by ID.")
+    outputs: dict[Key, OutputDefinition] = Field(description="Output bindings by ID.")
+    variants: dict[Key, ActionVariant] = Field(
+        min_length=1, description="Signatures by variant ID."
+    )
+
+    @model_validator(mode="after")
+    def check_references(self) -> Self:
+        """Reject unresolved conditions, dependency cycles and inconsistent native orders."""
+
+        def check(path: str, conditions: Values) -> None:
+            for key, value in conditions.items():
+                if key not in self.parameters or not self.parameters[key].accepts(value):
+                    raise ValueError(f"{self.id}.{path}.{key} invalid selector")
+
+        def visit(key: str, stack: set[str]) -> None:
+            if key in stack:
+                raise ValueError(f"{self.id}.parameters.{key}.available_when cycle")
+
+            for parent in self.parameters[key].available_when:
+                visit(parent, stack | {key})
+
+        for key, param in self.parameters.items():
+            check(f"parameters.{key}.available_when", param.available_when)
+
+        for key in self.parameters:
+            visit(key, set())
+
+        signatures = set()
+
+        for key, variant in self.variants.items():
+            path = f"{self.id}.variants.{key}"
+
+            check(f"variants.{key}.when", variant.when)
+
+            if variant.signature in signatures:
+                raise ValueError(f"{path}.signature duplicated")
+
+            signatures.add(variant.signature)
+
+            expected = {
+                k
+                for k, p in self.parameters.items()
+                if p.native_name and p.available_when.items() <= variant.when.items()
+            }
+
+            if set(variant.parameter_order) != expected or len(variant.parameter_order) != len(
+                expected
+            ):
+                raise ValueError(f"{path}.parameter_order inconsistent with active arguments")
+
+            if (
+                len(set(variant.outputs)) != len(variant.outputs)
+                or set(variant.outputs) - self.outputs.keys()
+            ):
+                raise ValueError(f"{path}.outputs invalid references")
+
+        return self
+
+
+class Description(ActionDefinition):
+    """Show the remaining signatures and the union of their available fields."""
+
+    name: str = Field(description="English action label.")
+    parameter_names: dict[Key, str] = Field(description="Display labels by available parameter ID.")
+    option_names: dict[Key, dict[Key, str]] = Field(
+        description="Option labels by field and option ID."
+    )
+    status: Literal["resolved", "multiple_variants"] = Field(
+        description="Signature selection state."
+    )

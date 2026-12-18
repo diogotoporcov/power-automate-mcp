@@ -1,0 +1,86 @@
+[build-system]
+requires = ["uv_build==0.13.17"]
+build-backend = "uv_build"
+
+[project]
+name = "power-automate-mcp"
+version = "0.1.0.dev0"
+description = "Unofficial offline MCP catalog for Power Automate for desktop"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["mcp==2.3.0", "pydantic>=2.14.4,<3"]
+
+[project.scripts]
+power-automate-mcp = "power_automate_mcp.__main__:main"
+
+[dependency-groups]
+dev = [
+    "jsonschema==4.26.0",
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.8",
+    "types-jsonschema==4.26.0.20261006",
+]
+
+[tool.uv.build-backend]
+source-include = [
+    "docs/catalog.md",
+    "tests/test_builder.py",
+    "tests/fixtures/catalog/baseline.json",
+    "tests/fixtures/catalog/partial.json",
+    "tools/__init__.py",
+    "tools/catalog/__init__.py",
+    "tools/catalog/__main__.py",
+    "tools/catalog/ingest.py",
+    "tools/catalog/models.py",
+    "tools/catalog/compiler.py",
+    "tools/catalog/compare.py",
+    "tests/check_archives.py",
+    "tests/check_install.py",
+    "tests/test_catalog.py",
+    "tests/test_docs.py",
+    "tests/test_stdio.py",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "docs/architecture.md",
+    "docs/engineering.md",
+    "docs/decisions/README.md",
+    "docs/decisions/0001-single-python-distribution.md",
+    "docs/decisions/0002-core-and-transport-separation.md",
+    "docs/decisions/0003-data-driven-action-catalog.md",
+    "docs/decisions/0004-strict-validation-at-external-boundaries.md",
+    "uv.lock",
+    ".editorconfig",
+    ".prettierrc.json",
+]
+source-exclude = ["**/*.log", "**/.env*", "**/__pycache__"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["power_automate_mcp", "tools"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_typed = true
+init_forbid_extra = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--strict-markers"
