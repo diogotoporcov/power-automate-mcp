@@ -30,6 +30,24 @@ def main() -> None:
             check=True,
         )
 
+        subprocess.run(
+            [
+                python,
+                "-I",
+                "-c",
+                """
+from importlib.metadata import distribution
+from pathlib import Path
+
+package = distribution("power-automate-mcp")
+assert package.metadata["License-Expression"] == "GPL-3.0-only"
+assert package.metadata.get_all("License-File") == ["LICENSE"]
+assert package.read_text("licenses/LICENSE") == Path("LICENSE").read_text(encoding="utf-8")
+""",
+            ],
+            check=True,
+        )
+
         executable = env / (
             "Scripts/power-automate-mcp.exe" if os.name == "nt" else "bin/power-automate-mcp"
         )

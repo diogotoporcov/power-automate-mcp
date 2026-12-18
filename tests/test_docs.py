@@ -77,6 +77,7 @@ def test_public_links() -> None:
             "tests/fixtures/catalog/*.json",
             "tools/**/*.py",
             "pyproject.toml",
+            "LICENSE",
         )
         for path in ROOT.glob(pattern)
         if path.is_file()

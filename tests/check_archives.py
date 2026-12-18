@@ -2,6 +2,7 @@
 
 import tarfile
 import zipfile
+from email.parser import BytesHeaderParser
 from pathlib import Path
 
 
@@ -15,6 +16,19 @@ def _verify(names: list[str], expected: set[str]) -> None:
         raise ValueError(
             f"Unexpected files: {actual - expected}, missing files: {expected - actual}"
         )
+
+
+def _verify_license(metadata: bytes, license_text: bytes) -> None:
+    headers = BytesHeaderParser().parsebytes(metadata)
+
+    if headers.get_all("License-Expression") != ["GPL-3.0-only"]:
+        raise ValueError("Unexpected SPDX license expression")
+
+    if headers.get_all("License-File") != ["LICENSE"]:
+        raise ValueError("Unexpected license file declaration")
+
+    if license_text != Path("LICENSE").read_bytes():
+        raise ValueError("Packaged license differs from checkout")
 
 
 def main() -> None:
@@ -43,7 +57,7 @@ def main() -> None:
 
     metadata = {
         f"{release}.dist-info/{name}"
-        for name in ("WHEEL", "METADATA", "entry_points.txt", "RECORD")
+        for name in ("WHEEL", "METADATA", "entry_points.txt", "RECORD", "licenses/LICENSE")
     }
 
     documents = {
@@ -61,6 +75,7 @@ def main() -> None:
     }
 
     public = documents | {
+        "LICENSE",
         "tests/test_builder.py",
         "tests/fixtures/catalog/baseline.json",
         "tests/fixtures/catalog/partial.json",
@@ -88,6 +103,11 @@ def main() -> None:
     with zipfile.ZipFile(wheel) as binary:
         _verify([n for n in binary.namelist() if not n.endswith("/")], runtime | metadata)
 
+        _verify_license(
+            binary.read(f"{release}.dist-info/METADATA"),
+            binary.read(f"{release}.dist-info/licenses/LICENSE"),
+        )
+
         for path in runtime:
             if binary.read(path) != (Path("src") / path).read_bytes():
                 raise ValueError(f"Wheel differs from source: {path}")
@@ -102,6 +122,14 @@ def main() -> None:
             [m.name for m in archive if not m.isdir()],
             {f"{release}/{n}" for n in public | sources},
         )
+
+        info = archive.extractfile(f"{release}/PKG-INFO")
+        license_file = archive.extractfile(f"{release}/LICENSE")
+
+        if info is None or license_file is None:
+            raise ValueError("Missing source metadata or license")
+
+        _verify_license(info.read(), license_file.read())
 
         for path in documents | sources:
             member = archive.extractfile(f"{release}/{path}")

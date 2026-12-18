@@ -6,12 +6,11 @@
 [![Development Preview](https://img.shields.io/badge/Status-Development_Preview-B45309?style=flat)](#compatibility)
 [![Ruff](https://img.shields.io/badge/Lint-Ruff-5B21B6?style=flat&logo=ruff&logoColor=white)](CONTRIBUTING.md#check-your-change)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-166534?style=flat)](CONTRIBUTING.md#check-your-change)
+[![GPLv3 only](https://img.shields.io/badge/License-GPLv3_only-245B91?style=flat)](LICENSE)
 
 Connect an MCP-compatible AI assistant to Microsoft Power Automate through a local Model Context Protocol (MCP) server. The current focus is **Power Automate for desktop**.
 
 Ask your assistant how to configure an action or which subflow is open in a Designer window you choose. Designer access is read-only.
-
-Power Automate MCP is an independent, unofficial project.
 
 ## Key features
 
@@ -164,8 +163,12 @@ Designer tools can return flow and subflow names to your MCP client. Review how 
 
 Found a missing action or a difference between the catalog and your Designer? We welcome compatibility reports, catalog improvements, bug reports, feature requests and documentation fixes. Start with the [contribution guide](CONTRIBUTING.md) to choose an issue form or set up a development checkout.
 
-## License and disclaimer
+## License
 
-GPL-3.0-only is the intended license for original project code, pending release review. Third-party materials retain their own terms.
+This project is licensed under the [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). Third-party materials retain their own terms.
 
-This project is not affiliated with or endorsed by Microsoft.
+## Disclaimer
+
+Power Automate MCP is an independent, unofficial project. It is not affiliated with, endorsed by or sponsored by Microsoft.
+
+Microsoft and Power Automate are trademarks of Microsoft Corporation.
