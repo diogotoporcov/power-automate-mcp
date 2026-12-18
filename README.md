@@ -1,62 +1,171 @@
 # Power Automate MCP
 
-[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat&logo=python&logoColor=white)](#installation)
-[![MCP stdio](https://img.shields.io/badge/MCP-stdio-333333?style=flat&logo=modelcontextprotocol&logoColor=white)](#installation)
-[![Development Preview](https://img.shields.io/badge/Status-Development_Preview-B45309?style=flat)](#offline-catalog)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat&logo=python&logoColor=white)](#getting-started)
+[![Platform Windows](https://img.shields.io/badge/Platform-Windows-0078D4?style=flat)](#compatibility)
+[![MCP stdio](https://img.shields.io/badge/MCP-stdio-333333?style=flat&logo=modelcontextprotocol&logoColor=white)](#configure-your-mcp-client)
+[![Development Preview](https://img.shields.io/badge/Status-Development_Preview-B45309?style=flat)](#compatibility)
+[![Ruff](https://img.shields.io/badge/Lint-Ruff-5B21B6?style=flat&logo=ruff&logoColor=white)](CONTRIBUTING.md#check-your-change)
+[![mypy strict](https://img.shields.io/badge/mypy-strict-166534?style=flat)](CONTRIBUTING.md#check-your-change)
 
-Connect an MCP assistant to a local catalog of Power Automate for desktop actions. This development preview includes one synthetic example, **Replace text**, with literal and regular expression variants.
+Connect an MCP-compatible AI assistant to Microsoft Power Automate through a local Model Context Protocol (MCP) server. The current focus is **Power Automate for desktop**.
 
-## Installation
+Ask your assistant how to configure an action or which subflow is open in a Designer window you choose. Designer access is read-only.
 
-From a source checkout, use Python 3.12 or later in a virtual environment.
+Power Automate MCP is an independent, unofficial project.
 
-```sh
-python -m pip install .
+## Key features
+
+- **Look up actions offline.** Search by name, alias or native identifier without opening Power Automate.
+- **Compare action variants.** See how a setting changes the available parameters and the native serialization signature.
+- **Inspect a Designer.** Find open windows by flow name, check the active subflow and bind to a specific window. Review the detected build, interface language and any unresolved environment details.
+
+The development preview includes one reviewed synthetic action definition, **Replace text**, with literal and regular expression variants.
+
+## Getting started
+
+Open PowerShell in the root of a fresh checkout. Use **Python 3.12 or later** and choose either pip or uv. The examples use Python 3.12 on Windows.
+
+**Using pip**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
 ```
 
-Configure your MCP client to run the installed `power-automate-mcp` executable over stdio with no arguments.
+<details>
+<summary>Using uv instead</summary>
 
-## Offline catalog
+```powershell
+uv venv --python 3.12 .venv
+uv pip install --python .\.venv\Scripts\python.exe .
+```
 
-Use `desktop_action_search` to find an action by name or alias. Pass its ID to `desktop_action_describe` to compare parameters and native signatures. Both tools work without Power Automate installed.
+</details>
+
+Both methods install `pywin32` and `comtypes` automatically on Windows. You can run the server without activating the virtual environment.
+
+## Configure your MCP client
+
+Add a local **stdio** server in your client's settings. Run this PowerShell command to get the full executable path.
+
+```powershell
+(Resolve-Path .\.venv\Scripts\power-automate-mcp.exe).Path
+```
+
+For clients that use an `mcpServers` configuration, replace the example path below with your own. Double each backslash in JSON.
+
+```jsonc
+{
+  "mcpServers": {
+    "power-automate": {
+      "command": "C:\\Projects\\power-automate-mcp\\.venv\\Scripts\\power-automate-mcp.exe",
+      "args": []
+    }
+  }
+}
+```
+
+If your client uses a form, paste the path as printed by PowerShell and leave arguments empty. The client starts the server and communicates over standard input and output.
+
+## Usage examples
+
+Ask your assistant for help configuring **Replace text** using the offline catalog.
+
+> My phone numbers look like (11) 91234-5678. How can I keep just the digits in Power Automate Desktop?
+
+> I need to replace each sequence of digits in a string with a single asterisk. Which action and settings should I use?
+
+With your flow open in the Windows Designer, try a read-only check.
+
+> Connect to my Order Processing flow and tell me which subflow is open.
+
+## Available tools
+
+| Tool                       | What it does                                                                       | Requires                          |
+| -------------------------- | ---------------------------------------------------------------------------------- | --------------------------------- |
+| `desktop_action_search`    | Finds catalog entries and returns stable action IDs.                               | Packaged catalog                  |
+| `desktop_action_describe`  | Shows parameters, outputs and variants for the supplied settings.                  | Packaged catalog                  |
+| `desktop_session_discover` | Lists open Designers, optionally filtered by flow name, and returns candidate IDs. | Interactive Windows desktop       |
+| `desktop_session_bind`     | Rechecks a selected candidate and returns a session ID and environment details.    | Windows and a discovered Designer |
 
 <details>
-<summary>Example tool arguments</summary>
+<summary>Example arguments for action search and description</summary>
 
-Search for an alias.
+Call `desktop_action_search` with an alias.
 
 ```json
 { "query": "substitute", "limit": 10 }
 ```
 
-Describe both variants.
+Pass the returned ID to `desktop_action_describe`. Omitting the selector keeps both variants visible.
 
 ```json
 { "action": "text.replace" }
 ```
 
-Choose literal matching with ordinal comparison.
+Compare a literal search using ordinal comparison with a regular expression search.
 
 ```json
 { "action": "text.replace", "inputs": { "use_regex": false, "comparison_type": "ordinal" } }
 ```
 
-Choose regular expressions.
-
 ```json
 { "action": "text.replace", "inputs": { "use_regex": true } }
 ```
 
+The native signatures are `Text.Replace.ReplaceText` and `Text.Replace.ReplaceTextWithRegex`, respectively. See Microsoft's [Replace text reference](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#replace) for the action itself.
+
 </details>
 
-## Read-only Designer sessions
+<details>
+<summary>Example arguments for Designer discovery and binding</summary>
 
-On Windows, installation also selects the automation dependencies. Use the same unlocked desktop as your open Designer. Call `desktop_session_discover` to list candidates, then pass a chosen `candidate_id` to `desktop_session_bind` on the same connection.
+Call `desktop_session_discover` with `{}` for all eligible windows or supply a case-insensitive flow name filter.
 
-Binding reports session metadata, including the selected subflow and available build and language evidence. Flow mode can remain unknown. The server cannot edit or run flows. Set `POWER_AUTOMATE_MCP_DESKTOP=disabled` for catalog-only use.
+```jsonc
+{ "flow_hint": "ExampleFlow" }
+```
+
+Check the flow name, active tab and foreground indicator before choosing. If you cannot distinguish the windows, stop and confirm the target. Call `desktop_session_bind` with the chosen candidate ID on the same connection.
+
+```jsonc
+{ "candidate_id": "<returned candidate ID>", "locale": "en-US" }
+```
+
+A successful bind returns `BOUND` and a fresh `session_id`. The optional locale selects language resources without changing Designer settings. A successful discovery replaces earlier candidate IDs. Rediscover a closed or replaced target. Sessions end when the connection closes.
+
+</details>
+
+## Compatibility
+
+| Area               | Development preview                                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                             |
+| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                           |
+| Session binding    | Requires an accessible window with a uniquely identified active tab. Only session metadata is available.                |
+| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                         |
+| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings. |
+| Flow operations    | The server cannot create, edit, execute or debug flows.                                                                 |
+
+## Privacy and security
+
+For catalog-only use, set `POWER_AUTOMATE_MCP_DESKTOP=disabled` in the server's environment. Catalog queries never inspect the desktop.
+
+Designer tools can return flow and subflow names to your MCP client. Review how your client handles tool results before connecting. Keep names, session tokens and screenshots with sensitive details out of public reports. Follow the [security policy](SECURITY.md) for private disclosures.
 
 ## Documentation
 
-[Architecture](docs/architecture.md) | [Catalog guide](docs/catalog.md) | [Contributing](CONTRIBUTING.md) | [Security](SECURITY.md)
+- [Architecture and session lifecycle](docs/architecture.md#designer-sessions) explains identity checks, timeouts and diagnostics.
+- [Catalog guide](docs/catalog.md) covers offline compilation, comparison and review.
+- [Engineering guidelines](docs/engineering.md) describe the project's coding and validation conventions.
+- [Architecture decisions](docs/decisions/README.md) explain the reasoning behind the design.
 
-Power Automate MCP is an independent, unofficial project unaffiliated with Microsoft.
+## Contributing
+
+Found a missing action or a difference between the catalog and your Designer? We welcome compatibility reports, catalog improvements, bug reports, feature requests and documentation fixes. Start with the [contribution guide](CONTRIBUTING.md) to choose an issue form or set up a development checkout.
+
+## License and disclaimer
+
+GPL-3.0-only is the intended license for original project code, pending release review. Third-party materials retain their own terms.
+
+This project is not affiliated with or endorsed by Microsoft.
