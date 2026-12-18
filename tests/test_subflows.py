@@ -17,6 +17,7 @@ from power_automate_mcp.subflows import (
     Entry,
     ListSubflows,
     Observation,
+    Outcome,
     SelectSubflow,
     Tab,
     UnsafeView,
@@ -74,6 +75,7 @@ def test_inventory_order() -> None:
 
     assert not view.diagnostics and view.current == "Main"
     assert [item.name for item in view.items] == ["Main", "Review", "Hidden", "Check", "End"]
+    assert [item.inventory_index for item in view.items] == list(range(5))
     assert [item.tab_index for item in view.items] == [0, 2, None, 1, 3]
     assert view.items[2].available and view.items[2].open is False
     assert view.items[1].open and not view.items[1].active
@@ -106,8 +108,15 @@ def test_unknown() -> None:
 
     assert result.status == "INCOMPLETE_VIEW"
     assert not result.view.inventory_complete and result.view.items[2].open is None
+    assert all(item.inventory_index is None for item in result.view.items)
+    assert "INCOMPLETE_INVENTORY" in result.view.diagnostics
     assert result.view.selection == "unknown"
     assert not surface.actions
+
+    unmatched = reconcile(_observe(tabs=("Main", "Other")))
+    assert unmatched.inventory_complete and not unmatched.complete
+    assert unmatched.items[-1].available is False
+    assert unmatched.items[-1].inventory_index is None
 
 
 def test_names() -> None:
@@ -274,6 +283,8 @@ def test_pages_and_identity() -> None:
         query = ListSubflows(session_id=session, cursor=first.next_cursor)
         rest = await service.subflows(query)
         assert len(rest.items) == 3 and rest.next_cursor is None
+        assert [item.inventory_index for item in rest.items] == [2, 3, 4]
+        assert rest.items[0].tab_index is None
         assert rest.view_revision == first.view_revision
         assert (
             await service.subflows(query.model_copy(update={"session_id": other}))
@@ -290,6 +301,189 @@ def test_pages_and_identity() -> None:
         adapter.identity = adapter.identity.model_copy(update={"created": "restart"})
         assert (await service.subflows(query)).status == "TARGET_CHANGED"
         assert (await service.subflows(query)).status == "INVALID_SESSION"
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "status"),
+    [
+        (6, 7, "STALE_CURSOR"),
+        (6, None, "STALE_CURSOR"),
+        (None, 6, "STALE_CURSOR"),
+        (6, 6, "listed"),
+        (None, None, "listed"),
+        (6, 5, "STALE_CURSOR"),
+        (5, 6, "STALE_CURSOR"),
+    ],
+)
+def test_inventory_count_cursor(before: int | None, after: int | None, status: str) -> None:
+    """Authenticate the observed count across the worker JSON boundary with identical rows."""
+
+    async def run() -> None:
+        adapter = Adapter()
+        service = Sessions(adapter)
+        session = await _bind(service)
+        rows = _observe()
+        scan = adapter.scan
+
+        async def round_trip(request: Navigation) -> Scan:
+            result = await scan(request)
+
+            return Scan.model_validate_json(result.model_dump_json().encode("utf-8"))
+
+        with patch.object(adapter, "scan", side_effect=round_trip):
+            adapter.raw = rows.model_copy(update={"expected_count": before})
+            first = await service.subflows(ListSubflows(session_id=session, limit=2))
+            assert first.next_cursor and len(first.items) == 2
+            assert (first.view_revision is not None) == (before == len(rows.entries))
+
+            adapter.raw = rows.model_copy(update={"expected_count": after})
+            query = ListSubflows(session_id=session, cursor=first.next_cursor)
+            page = await service.subflows(query)
+
+        assert page.status == status and page.view_revision is None
+        assert "expected_count" not in page.model_dump()
+
+        if status == "listed":
+            assert [item.name for item in page.items] == ["Hidden", "Check", "End"]
+
+        else:
+            assert not page.items and page.next_cursor is None
+
+    asyncio.run(run())
+
+
+def test_revision_scope() -> None:
+    """Bind cursors to evidence while exposing revisions only for comparable states."""
+
+    async def run() -> None:
+        adapter = Adapter()
+        service = Sessions(adapter)
+        session = await _bind(service)
+        query = ListSubflows(session_id=session, limit=2)
+        first = await service.subflows(query)
+        assert first.view_revision and first.next_cursor
+
+        continuation = ListSubflows(session_id=session, cursor=first.next_cursor)
+        observed = navigate(Fake(adapter.raw), None)
+        observed.view.diagnostics.append("DROPDOWN_NOT_RESTORED")
+
+        with patch.object(adapter, "scan", return_value=Scan(outcome=observed)):
+            page = await service.subflows(continuation)
+            assert page.status == "listed" and page.view_revision == first.view_revision
+            assert page.diagnostics == ["DROPDOWN_NOT_RESTORED"]
+
+        partial = _observe().model_copy(update={"expected_count": 6})
+        adapter.raw = partial
+        assert (await service.subflows(continuation)).status == "STALE_CURSOR"
+
+        start = await service.subflows(query)
+        assert start.view_revision is None and start.next_cursor
+        assert "INCOMPLETE_INVENTORY" in start.diagnostics
+
+        resume = ListSubflows(session_id=session, cursor=start.next_cursor)
+        tail = await service.subflows(resume)
+        assert tail.status == "listed" and tail.view_revision is None
+        assert all(item.inventory_index is None for item in tail.items)
+
+        adapter.raw = partial.model_copy(update={"selection": ["Check"]})
+        assert (await service.subflows(resume)).status == "STALE_CURSOR"
+
+        adapter.raw = _observe()
+        assert (await service.subflows(resume)).status == "STALE_CURSOR"
+        assert (await service.subflows(query)).view_revision == first.view_revision
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        _observe(names=("Main", "Review", "New", "Check", "End")),
+        _observe(tabs=("Main", "Check", "Review", "End", "Hidden")),
+        _observe(active=()),
+        _observe(active=("Review",)),
+    ],
+)
+def test_navigation_revision(changed: Observation) -> None:
+    """Membership and selection changes outside the first page also invalidate cursors."""
+
+    async def run() -> None:
+        adapter = Adapter()
+        service = Sessions(adapter)
+        session = await _bind(service)
+        query = ListSubflows(session_id=session, limit=1)
+        first = await service.subflows(query)
+        assert first.next_cursor and first.view_revision
+
+        adapter.raw = changed
+        fresh = await service.subflows(query)
+        assert fresh.view_revision and fresh.view_revision != first.view_revision
+
+        continuation = ListSubflows(session_id=session, cursor=first.next_cursor)
+        assert (await service.subflows(continuation)).status == "STALE_CURSOR"
+
+    asyncio.run(run())
+
+
+def test_passive_revision() -> None:
+    """Compare passive confirmation with a failed read and two equivalent full reads."""
+
+    async def run() -> None:
+        adapter = Adapter()
+        service = Sessions(adapter)
+        session = await _bind(service)
+        query = ListSubflows(session_id=session)
+        first = await service.subflows(query)
+        assert first.view_revision
+
+        with patch.object(navigation, "import_module", return_value=Mock()):
+            surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+
+        raw = _observe().model_copy(update={"entries": [], "expected_count": None})
+
+        with patch.object(surface, "_snapshot", return_value=raw):
+            passive = surface.run("Main")
+
+        with patch.object(adapter, "scan", return_value=Scan(outcome=passive)):
+            result = await service.subflows(SelectSubflow(session_id=session, name="Main"))
+            assert result.status == "already_selected" and result.changed is False
+            assert not result.inventory_complete and result.tabs_complete
+            assert result.view_revision is None and not result.diagnostics
+
+        assert (await service.subflows(query)).view_revision == first.view_revision
+
+        adapter.raw = raw
+        failed = await service.subflows(query)
+        assert failed.view_revision is None and not failed.inventory_complete
+        assert failed.diagnostics == ["INCOMPLETE_INVENTORY"]
+
+    asyncio.run(run())
+
+
+def test_inconsistent_revision() -> None:
+    """Withhold a public revision when coverage, reconciliation or dispatch is uncertain."""
+
+    async def run() -> None:
+        adapter = Adapter()
+        service = Sessions(adapter)
+        session = await _bind(service)
+        query = ListSubflows(session_id=session)
+
+        for raw in (
+            _observe().model_copy(update={"tabs_complete": False}),
+            _observe(active=("Main", "Review")),
+            _observe(tabs=("Main", "Other")),
+        ):
+            adapter.raw = raw
+            assert (await service.subflows(query)).view_revision is None
+
+        uncertain = Outcome(status="SELECTION_UNCERTAIN", view=reconcile(_observe()))
+
+        with patch.object(adapter, "scan", return_value=Scan(outcome=uncertain)):
+            result = await service.subflows(SelectSubflow(session_id=session, name="Hidden"))
+            assert result.view_revision is None
 
     asyncio.run(run())
 
@@ -318,6 +512,7 @@ def test_independent_reordering(move_tab: bool) -> None:
         assert fresh.current == first.current == "Main"
         assert fresh.view_revision != first.view_revision
         assert [item.name for item in fresh.items] == [entry.name for entry in adapter.raw.entries]
+        assert [item.inventory_index for item in fresh.items] == list(range(5))
         assert [item.tab_index for item in fresh.items] == (
             [1, 2, None, 0, 3] if move_tab else [2, 0, None, 1, 3]
         )
@@ -410,6 +605,90 @@ def test_offscreen_tabs() -> None:
         entry = Entry(name="Main", display="Main")
         assert reconcile(surface._snapshot([entry], 1)).current == "Main"
         assert not reconcile(surface._snapshot([entry], 1)).tabs_complete
+
+
+@pytest.mark.parametrize("count", [0, 6])
+def test_failed_expansion_count(count: int) -> None:
+    """Keep button evidence across retries without treating a failed read as an empty list."""
+    with patch.object(navigation, "import_module", return_value=Mock()):
+        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+
+    button = Mock(CurrentName=f"Subflows ({count})")
+
+    with (
+        patch.object(navigation, "_one", side_effect=[button, None, button]),
+        patch.object(surface, "_popup", return_value=None),
+        patch.object(surface, "_toggle", side_effect=UnsafeView("FOCUS_REQUIRED")) as toggle,
+        patch.object(navigation, "tabs", return_value=(Mock(), [], _observe().tabs)),
+        patch.object(navigation, "_pattern", return_value=None),
+    ):
+        for _ in range(2):
+            raw = surface.observe()
+            assert raw.expected_count == count
+            assert not reconcile(raw).inventory_complete
+
+    toggle.assert_called_once_with(True)
+
+
+@pytest.mark.parametrize("count, has_tab", [(0, False), (0, True), (6, False)])
+def test_popup_timeout(count: int, has_tab: bool) -> None:
+    """An announced count cannot establish coverage without a materialized list."""
+    with patch.object(navigation, "import_module", return_value=Mock()):
+        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+
+    button = Mock(CurrentName=f"Subflows ({count})")
+    tabs = [Tab(display="Main", selected=True)] if has_tab else []
+
+    with (
+        patch.object(navigation, "_one", side_effect=[button, None, button]),
+        patch.object(surface, "_popup", return_value=None),
+        patch.object(surface, "_toggle") as toggle,
+        patch.object(navigation, "monotonic", side_effect=[0.0, 1.0]),
+        patch.object(navigation, "tabs", return_value=(Mock(), [], tabs)),
+        patch.object(navigation, "_pattern", return_value=None),
+    ):
+        raw = surface.observe()
+        assert raw.expected_count == count and raw.inventory_read_failed
+
+        result = navigate(surface, None, 0)
+
+    toggle.assert_called_once_with(True)
+    assert result.view.expected_count == count and result.view.tabs_complete
+    assert not result.view.inventory_complete and not result.view.complete
+    assert result.view.diagnostics == ["INCOMPLETE_INVENTORY", "DROPDOWN_NOT_RESTORED"]
+    assert result.dropdown == "unknown"
+
+
+@pytest.mark.parametrize("delayed", [False, True])
+def test_empty_popup_materialization(delayed: bool) -> None:
+    """Accept an observed empty list even when it first appears after the expansion wait."""
+    with patch.object(navigation, "import_module", return_value=Mock()):
+        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+
+    button = Mock(CurrentName="Subflows (0)")
+    box = Mock(GetRuntimeId=lambda: [7])
+    controls = [button, None, button] if delayed else [button, None]
+    popups = [None, box, box] if delayed else [None, box]
+    waits = [None, None] if delayed else [box, None]
+
+    with (
+        patch.object(navigation, "_one", side_effect=controls),
+        patch.object(surface, "_popup", side_effect=popups),
+        patch.object(surface, "_wait_popup", side_effect=waits),
+        patch.object(surface, "_toggle") as toggle,
+        patch.object(surface, "_rows", return_value=[]) as rows,
+        patch.object(navigation, "tabs", return_value=(Mock(), [], [])),
+        patch.object(navigation, "_pattern", return_value=None),
+    ):
+        if delayed:
+            assert not reconcile(surface.observe()).complete
+
+        result = navigate(surface, None, 0)
+
+    rows.assert_called_once_with(box)
+    assert toggle.call_args_list == [call(True), call(False)]
+    assert result.view.complete and not result.view.items
+    assert result.dropdown == "restored" and not result.view.diagnostics
 
 
 def test_passive_idempotency() -> None:
@@ -536,7 +815,7 @@ def test_popup_dismissed_before_dispatch() -> None:
         outcome = navigate(surface, "Hidden", 0)
 
     assert outcome.status == "BLOCKED" and outcome.changed is False
-    assert outcome.view.diagnostics == ["VIEW_CHANGED"]
+    assert outcome.view.diagnostics == ["VIEW_CHANGED"] and not outcome.view.complete
     toggle.assert_not_called()
     click.assert_not_called()
 

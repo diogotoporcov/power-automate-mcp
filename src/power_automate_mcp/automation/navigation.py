@@ -279,7 +279,8 @@ class NativeSurface:
 
         return [] if find else collected
 
-    def _snapshot(self, entries: list[Entry], count: int | None) -> Observation:
+    def _snapshot(self, entries: list[Entry] | None, count: int | None) -> Observation:
+        """Use None for an unavailable collection and an empty list for zero observed rows."""
         strip, nodes, records = tabs(self.uia, self.lib, self.root())
         complete = bool(strip)
 
@@ -305,8 +306,9 @@ class NativeSurface:
                     selected = [array.GetElement(i).CurrentName for i in range(array.Length)]
 
         return Observation(
-            entries=entries,
+            entries=entries if entries is not None else [],
             expected_count=count,
+            inventory_read_failed=entries is None,
             tabs=records,
             tabs_complete=complete,
             selection=selected,
@@ -315,9 +317,9 @@ class NativeSurface:
     def run(self, name: str | None) -> Outcome:
         """Avoid expansion for an already selected, undecorated exact tab."""
         if name and "," not in name:
-            passive = reconcile(self._snapshot([], None))
+            passive = reconcile(self._snapshot([], None), inventory_requested=False)
 
-            if passive.current == name and passive.diagnostics == ["INCOMPLETE_INVENTORY"]:
+            if passive.current == name and not passive.diagnostics:
                 return Outcome(
                     status="already_selected", view=passive, previous=name, changed=False
                 )
@@ -356,18 +358,18 @@ class NativeSurface:
 
                     self.open_failed = True
 
-                    return self._snapshot([], None)
+                    return self._snapshot(None, count)
 
                 self.opened = True
                 box = self._wait_popup(True)
 
-        if self.open_failed:
-            return self._snapshot([], None)
+        if self.open_failed or not box:
+            return self._snapshot(None, count)
 
-        if box and self.popup_id is None:
+        if self.popup_id is None:
             self.popup_id = list(box.GetRuntimeId())
 
-        entries = [item for item, _ in self._inventory(box, count)] if box else []
+        entries = [item for item, _ in self._inventory(box, count)]
 
         return self._snapshot(entries, count)
 

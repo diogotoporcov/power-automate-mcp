@@ -74,6 +74,7 @@ class Observation(Contract):
 
     entries: list[Entry]
     expected_count: int | None
+    inventory_read_failed: bool = False
     tabs: list[Tab]
     tabs_complete: bool
     selection: list[str] | None = None
@@ -86,6 +87,11 @@ class Subflow(Contract):
     available: bool | None = Field(description="Present in the dropdown, null if unknown.")
     open: bool | None = Field(description="Present in the tab strip, null if unknown.")
     active: bool | None = Field(description="Confirmed selected tab, null if unresolved.")
+    inventory_index: int | None = Field(
+        default=None,
+        ge=0,
+        description="Zero-based position in the complete dropdown, before pagination.",
+    )
     tab_index: int | None = Field(description="Zero-based observed tab position when known.")
 
 
@@ -93,14 +99,26 @@ class View(Contract):
     """Reconciled evidence before pagination."""
 
     items: list[Subflow]
+    expected_count: int | None
     inventory_complete: bool
     tabs_complete: bool
     selection: Selection
     current: str | None
     diagnostics: list[Problem]
 
+    @property
+    def complete(self) -> bool:
+        """Require consistent membership, both orders and a known selection."""
+        return (
+            self.inventory_complete
+            and self.tabs_complete
+            and self.selection in {"one", "none"}
+            and "VIEW_CHANGED" not in self.diagnostics
+            and all(item.available for item in self.items)
+        )
 
-def reconcile(raw: Observation) -> View:
+
+def reconcile(raw: Observation, *, inventory_requested: bool = True) -> View:
     """Never split names at punctuation or interpret missing evidence as absence."""
     names = [item.name for item in raw.entries]
     labels: dict[str, set[str]] = {}
@@ -126,13 +144,18 @@ def reconcile(raw: Observation) -> View:
         or len(indices) != len(tabs)
         or any(len(v) > 1 for v in labels.values())
     )
-    inventory = raw.expected_count == len(names) and all(names) and not ambiguous
+    inventory = (
+        not raw.inventory_read_failed
+        and raw.expected_count == len(names)
+        and all(names)
+        and not ambiguous
+    )
     complete_tabs = raw.tabs_complete and not ambiguous and all(tabs)
 
     if ambiguous:
         problems.append("AMBIGUOUS_SUBFLOW")
 
-    if not inventory:
+    if inventory_requested and not inventory:
         problems.append("INCOMPLETE_INVENTORY")
 
     if not complete_tabs:
@@ -181,7 +204,9 @@ def reconcile(raw: Observation) -> View:
 
     items = []
 
-    for name in [*names, *(t for t in tabs if t not in names)]:
+    ordered = [*names, *(t for t in tabs if t not in names)]
+
+    for position, name in enumerate(ordered):
         index = indices.get(name) if not ambiguous else None
         opened = True if index is not None else False if complete_tabs else None
         active = name == current if state in {"one", "none"} else None
@@ -192,12 +217,14 @@ def reconcile(raw: Observation) -> View:
                 available=True if name in names else False if inventory else None,
                 open=opened,
                 active=active,
+                inventory_index=position if inventory and position < len(names) else None,
                 tab_index=index,
             )
         )
 
     return View(
         items=items,
+        expected_count=raw.expected_count,
         inventory_complete=inventory,
         tabs_complete=complete_tabs,
         selection=state,

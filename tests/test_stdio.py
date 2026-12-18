@@ -340,6 +340,9 @@ def test_navigation_sequence(tmp_path: Path) -> None:
         tail = call(LIST, session_id=session, cursor=page["next_cursor"])
         items = page["items"] + tail["items"]
         assert len(items) == 5 and sum(row["open"] for row in items) == 4
+        assert [row["inventory_index"] for row in items] == list(range(5))
+        assert [row["tab_index"] for row in items] == [0, 2, None, 1, 3]
+        assert page["view_revision"] and page["view_revision"] == tail["view_revision"]
         assert page["current"] == "Main" and not items[2]["open"]
 
         change = call(SELECT, session_id=session, name="Review")
@@ -352,5 +355,8 @@ def test_navigation_sequence(tmp_path: Path) -> None:
 
         opened = call(SELECT, session_id=session, name="Validate Customer")
         assert opened["current"] == "Validate Customer"
-        assert all(item["open"] for item in call(LIST, session_id=session)["items"])
+        updated = call(LIST, session_id=session)
+        assert all(item["open"] for item in updated["items"])
+        assert updated["items"][2]["tab_index"] == 4
+        assert updated["view_revision"] == opened["view_revision"] != change["view_revision"]
         assert call(SELECT, session_id=session, name="Main")["current"] == "Main"

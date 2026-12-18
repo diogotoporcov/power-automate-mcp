@@ -109,7 +109,8 @@ class SubflowResult(Contract):
         default_factory=list, description="Inventory page in observed order."
     )
     inventory_complete: bool = Field(
-        default=False, description="Inventory coverage before pagination."
+        default=False,
+        description="Full inventory observed before paging. False on passive confirmation.",
     )
     tabs_complete: bool = Field(default=False, description="Coverage of the open tab collection.")
     selection: Selection = Field(default="unknown", description="Quality of active tab evidence.")
@@ -121,7 +122,8 @@ class SubflowResult(Contract):
         default=None, description="Confirmed selection change, null if uncertain or listing."
     )
     view_revision: str | None = Field(
-        default=None, description="Opaque session-specific snapshot fingerprint."
+        default=None,
+        description="Session-specific revision, null without a complete and consistent view.",
     )
     next_cursor: str | None = Field(
         default=None, description="Continuation token, null on the last observed page."
@@ -411,15 +413,25 @@ class Sessions:
             return SubflowResult(status="AUTOMATION_FAILED")
 
         view = outcome.view
-        payload = session.encode() + view.model_dump_json().encode()
-        revision = hmac.digest(self._secret, payload, _DIGEST).hex()
+        # Partial pages still need a cursor bound to all observed evidence. Only complete
+        # views have a public revision, independent of incidental operation diagnostics.
+        complete = view.complete and outcome.status != "SELECTION_UNCERTAIN"
+
+        if complete:
+            evidence = view.model_dump_json(include={"items", "selection", "current"})
+
+        else:
+            evidence = view.model_dump_json()
+
+        payload = session.encode() + evidence.encode()
+        fingerprint = hmac.digest(self._secret, payload, _DIGEST).hex()
         page = []
         more = None
 
         if isinstance(request, ListSubflows):
 
             def token(offset: int) -> str:
-                return hmac.digest(self._secret, f"{revision}:{offset}".encode(), _DIGEST).hex()
+                return hmac.digest(self._secret, f"{fingerprint}:{offset}".encode(), _DIGEST).hex()
 
             start = 0
 
@@ -451,7 +463,7 @@ class Sessions:
             previous=outcome.previous,
             current=view.current,
             changed=outcome.changed,
-            view_revision=revision,
+            view_revision=fingerprint if complete else None,
             next_cursor=more,
             dropdown=outcome.dropdown,
             diagnostics=view.diagnostics,
