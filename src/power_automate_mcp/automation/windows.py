@@ -3,27 +3,23 @@
 import sys
 from importlib import import_module
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
-from .environment import ENGLISH, Evidence
-from .navigation import (
-    AUTOMATION_ID,
-    CHILDREN,
-    CONTROL_TYPE,
-    DESCENDANTS,
-    WINDOW,
-    NativeSurface,
-    elements,
-    tabs,
-)
-from .sessions import Identity, Navigation, Scan, Window
-from .subflows import UnsafeView
+from ..designer import ENGLISH_ANCHORS, DesignerControl
+from ..environment import Evidence
+from ..sessions import Identity, Navigation, Scan, Window
+from ..subflows import UnsafeView
+from .navigation import NativeSurface, tabs
+from .uia import POPUP_CLASS, UiaError, child_windows
 
-GW_OWNER = 4
-DESKTOP_READOBJECTS = 1
-PROCESS_QUERY_INFORMATION = 0x0400
-PROCESS_VM_READ = 0x0010
-STILL_ACTIVE = 259
+_EXECUTABLE: Final = "pad.designer.exe"
+_WINDOW_CLASS_PREFIX: Final = "HwndWrapper[PAD.Designer;"
+_WINDOW_CLASS: Final = "WinAutomationWindow"
+_TITLE_PREFIX: Final = "Power Automate"
+_TITLE_SEPARATOR: Final = " | "
+
+# comtypes reads this flag during its own import, before its constants are available.
+_COINIT_MULTITHREADED: Final = 0
 
 
 def _build(api: Any, path: str) -> str | None:
@@ -43,8 +39,8 @@ def _build(api: Any, path: str) -> str | None:
     return None
 
 
-def _tab(uia: Any, root: Any) -> tuple[str | None, bool]:
-    strip, _, records = tabs(uia, root)
+def _tab(uia: Any, lib: Any, root: Any) -> tuple[str | None, bool]:
+    strip, _, records = tabs(uia, lib, root)
     selected = [t.display for t in records if t.selected]
 
     if not strip or any(t.selected is None for t in records):
@@ -53,22 +49,23 @@ def _tab(uia: Any, root: Any) -> tuple[str | None, bool]:
     return (selected[0] if len(selected) == 1 else None, not selected)
 
 
-def _anchors(uia: Any, root: Any) -> dict[str, str]:
+def _anchors(uia: Any, lib: Any, root: Any) -> dict[str, str]:
     labels = {}
 
-    for key in ENGLISH:
-        condition = uia.CreatePropertyCondition(AUTOMATION_ID, key)
-        node = root.FindFirst(DESCENDANTS, condition)
+    for key in ENGLISH_ANCHORS:
+        condition = uia.CreatePropertyCondition(lib.UIA_AutomationIdPropertyId, key.value)
+        node = root.FindFirst(lib.TreeScope_Descendants, condition)
 
         if node:
-            labels[key] = str(node.CurrentName)
+            labels[key.value] = str(node.CurrentName)
 
     return labels
 
 
-def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -> Scan:
+def _inspect(uia: Any, library: Any, request: Navigation | None = None) -> Scan:
     api = import_module("win32api")
     gui = import_module("win32gui")
+    con = import_module("win32con")
     proc = import_module("win32process")
     terminal = import_module("win32ts")
     service = import_module("win32service")
@@ -78,7 +75,7 @@ def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -
         return Scan(failure="DESKTOP_UNAVAILABLE")
 
     try:
-        desktop = service.OpenInputDesktop(0, False, DESKTOP_READOBJECTS)
+        desktop = service.OpenInputDesktop(0, False, con.DESKTOP_READOBJECTS)
 
         try:
             current = service.GetThreadDesktop(api.GetCurrentThreadId())
@@ -100,10 +97,7 @@ def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -
         if gui.IsWindowVisible(hwnd):
             window_class = gui.GetClassName(hwnd)
 
-            if (
-                window_class.startswith("HwndWrapper[PAD.Designer;")
-                or window_class == "WinAutomationWindow"
-            ):
+            if window_class.startswith(_WINDOW_CLASS_PREFIX) or window_class == _WINDOW_CLASS:
                 handles.append(hwnd)
 
         return True
@@ -112,16 +106,16 @@ def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -
         if not gui.IsWindowEnabled(window) or not gui.IsWindowVisible(window):
             return True
 
-        dialogs = elements(element, CHILDREN, uia.CreatePropertyCondition(CONTROL_TYPE, WINDOW))
+        dialogs = child_windows(uia, library, element)
 
-        if any(dialog.CurrentClassName != "Popup" for dialog in dialogs):
+        if any(dialog.CurrentClassName != POPUP_CLASS for dialog in dialogs):
             return True
 
         popup_handles = {dialog.CurrentNativeWindowHandle for dialog in dialogs}
         owners = set()
 
         def check_owner(child: int, _: object) -> bool:
-            if gui.IsWindowVisible(child) and gui.GetWindow(child, GW_OWNER) == window:
+            if gui.IsWindowVisible(child) and gui.GetWindow(child, con.GW_OWNER) == window:
                 owners.add(child)
 
             return True
@@ -142,24 +136,27 @@ def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -
         if terminal.ProcessIdToSessionId(pid) != session:
             continue
 
-        handle = api.OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, False, pid)
+        handle = api.OpenProcess(con.PROCESS_QUERY_INFORMATION | con.PROCESS_VM_READ, False, pid)
 
         try:
             path = proc.GetModuleFileNameEx(handle, 0)
 
-            if Path(path).name.casefold() != "pad.designer.exe":
+            if Path(path).name.casefold() != _EXECUTABLE:
                 continue
 
             created = proc.GetProcessTimes(handle)["CreationTime"].isoformat()
             title = gui.GetWindowText(hwnd)
-            prefix, _, flow = title.partition(" | ")
+            prefix, _, flow = title.partition(_TITLE_SEPARATOR)
 
-            if prefix != "Power Automate" or not flow.strip():
+            if prefix != _TITLE_PREFIX or not flow.strip():
                 continue
 
             root = uia.ElementFromHandle(hwnd)
 
-            if root.CurrentAutomationId != "DesignerMainWindow" or root.CurrentProcessId != pid:
+            if (
+                root.CurrentAutomationId != DesignerControl.MAIN_WINDOW
+                or root.CurrentProcessId != pid
+            ):
                 continue
 
             identity = Identity(
@@ -182,14 +179,15 @@ def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -
 
                 def guard(target: Identity = identity, process: Any = handle) -> Any:
                     window = target.hwnd
+                    expected_title = _TITLE_PREFIX + _TITLE_SEPARATOR + target.flow
                     current = uia.ElementFromHandle(window)
 
                     if (
-                        proc.GetExitCodeProcess(process) != STILL_ACTIVE
+                        proc.GetExitCodeProcess(process) != con.STILL_ACTIVE
                         or proc.GetWindowThreadProcessId(window)[1] != target.pid
-                        or gui.GetWindowText(window) != "Power Automate | " + target.flow
+                        or gui.GetWindowText(window) != expected_title
                         or current.CurrentProcessId != target.pid
-                        or current.CurrentAutomationId != "DesignerMainWindow"
+                        or current.CurrentAutomationId != DesignerControl.MAIN_WINDOW
                         or list(current.GetRuntimeId()) != target.runtime_id
                     ):
                         raise UnsafeView("VIEW_CHANGED")
@@ -205,19 +203,19 @@ def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -
 
                 return Scan(outcome=outcome)
 
-            tab, empty = (None, False) if blocked else _tab(uia, root)
+            tab, empty = (None, False) if blocked else _tab(uia, library, root)
             evidence = Evidence(
-                build=_build(api, path), anchors={} if blocked else _anchors(uia, root)
+                build=_build(api, path), anchors={} if blocked else _anchors(uia, library, root)
             )
 
             current_root = uia.ElementFromHandle(hwnd)
 
             if (
-                current_root.CurrentAutomationId != "DesignerMainWindow"
+                current_root.CurrentAutomationId != DesignerControl.MAIN_WINDOW
                 or current_root.CurrentProcessId != pid
                 or proc.GetWindowThreadProcessId(hwnd)[1] != pid
                 or gui.GetWindowText(hwnd) != title
-                or proc.GetExitCodeProcess(handle) != STILL_ACTIVE
+                or proc.GetExitCodeProcess(handle) != con.STILL_ACTIVE
                 or list(current_root.GetRuntimeId()) != identity.runtime_id
             ):
                 return Scan(failure="TARGET_CHANGED")
@@ -244,12 +242,13 @@ def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -
 
 def _run(request: Navigation | None = None) -> Scan:
     # comtypes also initializes on import. Its own matching release runs at process exit.
-    vars(sys)["coinit_flags"] = 0
+    vars(sys)["coinit_flags"] = _COINIT_MULTITHREADED
 
     try:
         com = import_module("comtypes")
         client: Any = import_module("comtypes.client")
         api = import_module("win32api")
+        errors = import_module("winerror")
         client.gen_dir = None
         library = client.GetModule(str(Path(api.GetSystemDirectory()) / "UIAutomationCore.dll"))
         com.CoInitializeEx(com.COINIT_MULTITHREADED)
@@ -265,7 +264,7 @@ def _run(request: Navigation | None = None) -> Scan:
             return Scan(failure="AUTOMATION_UNAVAILABLE")
 
         try:
-            return _inspect(uia, request, library)
+            return _inspect(uia, library, request)
 
         finally:
             del uia
@@ -283,11 +282,10 @@ def _run(request: Navigation | None = None) -> Scan:
         code = getattr(error, "winerror", None)
         hresult = getattr(error, "hresult", None)
 
-        # Invalid window handle or UIA_E_ELEMENTNOTAVAILABLE during a scan.
-        if code == 1400 or hresult == -2147220991:
+        if code == errors.ERROR_INVALID_WINDOW_HANDLE or hresult == UiaError.ELEMENT_NOT_AVAILABLE:
             return Scan(failure="TARGET_CHANGED")
 
-        if code == 5 or hresult == -2147024891:
+        if code == errors.ERROR_ACCESS_DENIED or hresult == errors.E_ACCESSDENIED:
             return Scan(failure="ACCESS_DENIED")
 
         return Scan(failure="AUTOMATION_FAILED")

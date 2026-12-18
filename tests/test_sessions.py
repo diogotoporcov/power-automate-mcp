@@ -2,16 +2,16 @@
 
 import asyncio
 import sys
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import pytest
 from mcp import types
 
+from power_automate_mcp.automation import windows as native_windows
+from power_automate_mcp.automation.worker import Worker
 from power_automate_mcp.environment import Environment, Evidence, identify
 from power_automate_mcp.server import BIND, DISCOVER, session_call
 from power_automate_mcp.sessions import Bind, Discover, Identity, Navigation, Scan, Sessions, Window
-from power_automate_mcp.windows import _inspect, _run
-from power_automate_mcp.worker import Worker
 
 
 def _window(hwnd: int = 10, flow: str = "Example") -> Window:
@@ -160,10 +160,10 @@ def test_environment() -> None:
 def test_worker_failures() -> None:
     """Keep native errors and malformed child output out of diagnostics."""
     with (
-        patch("power_automate_mcp.windows.import_module", side_effect=ImportError("private")),
+        patch.object(native_windows, "import_module", side_effect=ImportError("private")),
         patch.dict(vars(sys)),
     ):
-        assert _run().failure == "AUTOMATION_UNAVAILABLE"
+        assert native_windows._run().failure == "AUTOMATION_UNAVAILABLE"
 
     with patch.object(sys, "platform", "linux"):
         assert asyncio.run(Worker().scan()).failure == "UNSUPPORTED_PLATFORM"
@@ -236,6 +236,7 @@ def test_child_shutdown() -> None:
 
         with (
             patch.object(sys, "platform", "win32"),
+            patch("subprocess.CREATE_NO_WINDOW", create=True),
             patch("asyncio.create_subprocess_exec", return_value=child),
         ):
             service = Sessions(Worker())
@@ -256,6 +257,8 @@ def test_passive_scan() -> None:
         name: Mock() for name in ("win32api", "win32service", "win32process", "win32gui", "win32ts")
     }
     api, desktop, proc, gui, terminal = modules.values()
+    modules["win32con"] = MagicMock()
+    library = Mock()
     api.error = OSError
     terminal.ProcessIdToSessionId.return_value = 1
     gui.EnumWindows.side_effect = lambda visit, arg: [visit(i, arg) for i in (1, 2, 3)]
@@ -264,7 +267,7 @@ def test_passive_scan() -> None:
     proc.GetWindowThreadProcessId.return_value = (2, 3)
     proc.GetModuleFileNameEx.side_effect = ["other.exe", "PAD.Designer.exe", "PAD.Designer.exe"]
     proc.GetProcessTimes.return_value = {"CreationTime": Mock(isoformat=lambda: "start")}
-    proc.GetExitCodeProcess.return_value = 259
+    proc.GetExitCodeProcess.return_value = modules["win32con"].STILL_ACTIVE
     api.GetFileVersionInfo.side_effect = [[(1033, 1200)], "2.74.00215.26322"]
     gui.GetWindowText.return_value = "Power Automate | Example"
     gui.GetForegroundWindow.return_value = 3
@@ -280,8 +283,8 @@ def test_passive_scan() -> None:
     strip.FindAll.return_value = Mock(Length=1, GetElement=lambda i: tab)
     root.FindAll.side_effect = [Mock(Length=0), Mock(Length=1, GetElement=lambda i: strip)]
 
-    with patch("power_automate_mcp.windows.import_module", side_effect=modules.__getitem__):
-        (window,) = _inspect(uia).windows
+    with patch.object(native_windows, "import_module", side_effect=modules.__getitem__):
+        (window,) = native_windows._inspect(uia, library).windows
         assert window.identity.hwnd == 3 and window.active_tab == "Main, selected"
         assert window.evidence.build == "2.74.00215.26322"
         assert window.foreground and not window.blocked
@@ -289,7 +292,7 @@ def test_passive_scan() -> None:
 
         desktop.OpenInputDesktop.return_value.CloseDesktop.assert_called_once()
         desktop.OpenInputDesktop.side_effect = OSError()
-        assert _inspect(uia).failure == "DESKTOP_UNAVAILABLE"
+        assert native_windows._inspect(uia, library).failure == "DESKTOP_UNAVAILABLE"
 
 
 def test_structured_session_calls() -> None:

@@ -1,11 +1,14 @@
 """Reconcile independent Designer observations and verify navigation outcomes."""
 
 from time import monotonic, sleep
-from typing import Literal, Protocol
+from typing import Final, Literal, Protocol
 
 from pydantic import Field
 
 from .models import Contract
+
+_VIEW_TIMEOUT_S: Final = 0.8
+_VIEW_POLL_INTERVAL_S: Final = 0.05
 
 type Problem = Literal[
     "MULTIPLE_ACTIVE_SUBFLOWS",
@@ -260,7 +263,7 @@ def _operate(surface: Surface, name: str | None, wait_s: float) -> Outcome:
         if not view.diagnostics or monotonic() >= deadline:
             break
 
-        sleep(0.05)
+        sleep(_VIEW_POLL_INTERVAL_S)
 
     if name is None:
         return Outcome(status="listed", view=view)
@@ -312,14 +315,14 @@ def _operate(surface: Surface, name: str | None, wait_s: float) -> Outcome:
         if monotonic() >= deadline:
             break
 
-        sleep(0.05)
+        sleep(_VIEW_POLL_INTERVAL_S)
 
     view.diagnostics.append("SELECTION_UNCONFIRMED")
 
     return Outcome(status="SELECTION_UNCERTAIN", view=view, previous=initial)
 
 
-def navigate(surface: Surface, name: str | None, wait_s: float = 0.8) -> Outcome:
+def navigate(surface: Surface, name: str | None, wait_s: float = _VIEW_TIMEOUT_S) -> Outcome:
     """Reconcile before acting and clean up even on native failure."""
     try:
         result = _operate(surface, name, wait_s)

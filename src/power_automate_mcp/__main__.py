@@ -3,10 +3,10 @@
 import asyncio
 import os
 
+from .automation.worker import Worker
 from .catalog import load_catalog
 from .server import serve
 from .sessions import Sessions
-from .worker import Worker
 
 
 def main() -> None:

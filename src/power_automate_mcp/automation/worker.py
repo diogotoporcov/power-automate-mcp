@@ -1,10 +1,14 @@
 """Isolate synchronous MTA operations in a short-lived child."""
 
 import asyncio
+import subprocess
 import sys
 from contextlib import suppress
+from typing import Final
 
-from .sessions import Navigation, Scan
+from ..sessions import Navigation, Scan
+
+_CHILD_EXIT_TIMEOUT_S: Final = 1.0
 
 
 class Worker:
@@ -26,11 +30,11 @@ class Worker:
             sys.executable,
             "-I",
             "-m",
-            "power_automate_mcp.windows",
+            "power_automate_mcp.automation.windows",
             stdin=asyncio.subprocess.PIPE if request else asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
-            creationflags=0x08000000,
+            creationflags=subprocess.CREATE_NO_WINDOW,
         )
 
         try:
@@ -46,7 +50,7 @@ class Worker:
                     process.kill()
 
                 with suppress(TimeoutError):
-                    await asyncio.wait_for(process.wait(), timeout=1)
+                    await asyncio.wait_for(process.wait(), timeout=_CHILD_EXIT_TIMEOUT_S)
 
         if process.returncode:
             return Scan(failure="AUTOMATION_UNAVAILABLE")

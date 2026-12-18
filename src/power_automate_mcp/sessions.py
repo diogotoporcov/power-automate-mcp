@@ -3,13 +3,20 @@
 import asyncio
 import hmac
 from secrets import token_urlsafe
-from typing import Annotated, Literal, Protocol
+from typing import Annotated, Final, Literal, Protocol
 
 from pydantic import Field, TypeAdapter, ValidationError
 
 from .environment import Environment, Evidence, identify
 from .models import Contract
 from .subflows import Dropdown, ListSubflows, Outcome, Problem, Selection, SelectSubflow, Subflow
+
+_SCAN_TIMEOUT_S: Final = 10.0
+_SHUTDOWN_TIMEOUT_S: Final = 1.5
+_TOKEN_BYTES: Final = 24
+_SIGNING_KEY_BYTES: Final = 32
+_MAX_CURSOR_DIGITS: Final = 10
+_DIGEST: Final = "sha256"
 
 type Locale = Annotated[str, Field(pattern=r"^[a-z]{2}(?:-[A-Z]{2})?$")]
 type Failure = Literal[
@@ -196,11 +203,11 @@ class Sessions:
     """Serialize scans and commit state only on the caller's event loop."""
 
     def __init__(
-        self, scanner: Scanner, configured: str | None = None, timeout_s: float = 10
+        self, scanner: Scanner, configured: str | None = None, timeout_s: float = _SCAN_TIMEOUT_S
     ) -> None:
         """Set a deadline in seconds including time waiting for the scanner."""
         self._scanner = scanner
-        self._secret = token_urlsafe(32).encode()
+        self._secret = token_urlsafe(_SIGNING_KEY_BYTES).encode()
 
         try:
             self._configured = (
@@ -300,7 +307,7 @@ class Sessions:
             if hint not in window.identity.flow.casefold():
                 continue
 
-            token = token_urlsafe(24)
+            token = token_urlsafe(_TOKEN_BYTES)
             self._choices[token] = window.identity
             info = self._describe(window, None)
             candidates.append(Candidate(candidate_id=token, **info.model_dump()))
@@ -369,7 +376,7 @@ class Sessions:
         if not window.active_tab and not window.no_selection:
             return Binding(status="ACTIVE_TAB_UNKNOWN")
 
-        token = session or token_urlsafe(24)
+        token = session or token_urlsafe(_TOKEN_BYTES)
         self._bindings[token] = (target, locale)
 
         return Binding(
@@ -405,14 +412,14 @@ class Sessions:
 
         view = outcome.view
         payload = session.encode() + view.model_dump_json().encode()
-        revision = hmac.digest(self._secret, payload, "sha256").hex()
+        revision = hmac.digest(self._secret, payload, _DIGEST).hex()
         page = []
         more = None
 
         if isinstance(request, ListSubflows):
 
             def token(offset: int) -> str:
-                return hmac.digest(self._secret, f"{revision}:{offset}".encode(), "sha256").hex()
+                return hmac.digest(self._secret, f"{revision}:{offset}".encode(), _DIGEST).hex()
 
             start = 0
 
@@ -422,7 +429,7 @@ class Sessions:
                 if (
                     not position.isascii()
                     or not position.isdecimal()
-                    or len(position) > 10
+                    or len(position) > _MAX_CURSOR_DIGITS
                     or signature != token(int(position))
                 ):
                     return SubflowResult(status="STALE_CURSOR", dropdown=outcome.dropdown)
@@ -460,4 +467,4 @@ class Sessions:
             task.cancel()
 
         if self._pending:
-            await asyncio.wait(self._pending, timeout=1.5)
+            await asyncio.wait(self._pending, timeout=_SHUTDOWN_TIMEOUT_S)

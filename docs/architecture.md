@@ -42,6 +42,8 @@ Expanding the dropdown can bring a background Designer to the foreground. When t
 - **Open** comes from the tab strip. `tab_index` preserves its independent zero-based order. A tab without an inventory match retains its observed label. A missing tab under incomplete coverage has unknown open state.
 - **Active** comes from selection evidence, including per-tab selection and the strip's selection pattern when available. Zero active tabs is valid. Unknown values are null. Multiple active entries or a selection outside a complete strip produce `MULTIPLE_ACTIVE_SUBFLOWS` or `ACTIVE_SUBFLOW_CLOSED`. The server retries transient observations and blocks selection on unresolved conflicts.
 
+Users can reorder the dropdown inventory and drag open tabs independently. The tab strip may contain only part of the inventory. Moving an entry in either collection changes the observed view and invalidates its cursors. A position change alone gives no evidence of a rename or replacement. Never use `tab_index` as a permanent identifier or as a dropdown position.
+
 Use exact, case-sensitive logical names within the current session. No permanent native subflow ID is assumed. Commas, Unicode and whitespace are significant. A decorated tab maps to a logical name only through an unambiguous match with its list entry. Re-list after renaming or interference.
 
 Pages contain up to 25 entries by default and 100 on request. Coverage flags describe the observed collection before pagination. A null `next_cursor` ends the observed pages even when coverage is partial. Each continuation reobserves the view. A keyed fingerprint covers the session and reconciled evidence, including order and selection. Restart listing on `STALE_CURSOR`. A revision identifies observed state, not changes that disappeared between reads.
@@ -56,19 +58,28 @@ The server dispatches selection once and checks the resulting active tab. A succ
 
 Paths below are relative to `src/power_automate_mcp/` unless marked as tests.
 
-| Location                         | Responsibility                                               | Boundary to preserve                                                 |
-| -------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `__main__.py`                    | Compose the process                                          | Keep installation and startup separate from query rules              |
-| `server.py`                      | Register tools, validate requests and translate results      | Keep transport objects and SDK details out of the catalog            |
-| `models.py`                      | Typed requests, results and catalog definitions              | Reject invalid structure and broken internal references              |
-| `catalog.py`                     | Load records, index terms, rank matches and resolve variants | Query behavior stays testable without an MCP session                 |
-| `data/actions/text/replace.json` | Reviewed action records                                      | Preserve canonical IDs, native signatures and ordered argument lists |
-| `data/locales/en-US/text.json`   | Display labels, aliases, keywords and option names           | Translating a label must preserve the technical ID                   |
-| `tests/test_catalog.py`          | Catalog behavior and request rejection                       | Include ownership, alias, condition and invalid-record cases         |
-| `tests/test_stdio.py`            | Process-level client behavior                                | Check tool discovery, calls, errors, schemas and EOF                 |
-| `tests/check_archives.py`        | Distribution contents                                        | Review the wheel and source archive independently                    |
-| `tests/check_install.py`         | Clean wheel installation                                     | Run the protocol tests against the installed executable              |
-| `tests/test_docs.py`             | Public documentation links                                   | Check local targets and heading fragments offline                    |
+The session and subflow models use portable Python dependencies. The composition root supplies the worker from the internal `automation/` package. Only the isolated worker initializes UI Automation. The MCP SDK uses pywin32 independently for Windows stdio. The generated UI Automation library supplies property, control, pattern, tree scope and scroll identifiers at runtime.
+
+| Location                         | Responsibility                                                | Boundary to preserve                                                 |
+| -------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `__main__.py`                    | Compose the process                                           | Keep installation and startup separate from query rules              |
+| `sessions.py`, `subflows.py`     | Own bindings, reconcile observations and verify outcomes      | Keep native objects out of domain models                             |
+| `designer.py`, `environment.py`  | Map native IDs to English evidence and interpret observations | Keep platform imports out of portable definitions                    |
+| `data/designer/en-US.json`       | English Designer labels and count pattern                     | Keep UI evidence separate from action search resources               |
+| `automation/worker.py`           | Launch `power_automate_mcp.automation.windows` in isolation   | Exchange validated data over private pipes                           |
+| `automation/windows.py`          | Initialize COM and verify the Designer                        | Revalidate identity before interacting                               |
+| `automation/uia.py`              | Share UIA queries and provider error codes                    | Keep COM objects on the worker thread                                |
+| `automation/navigation.py`       | Read the subflow controls and dispatch verified navigation    | Preserve focus, popup ownership and hit testing safeguards           |
+| `server.py`                      | Register tools, validate requests and translate results       | Keep transport objects and SDK details out of the catalog            |
+| `models.py`                      | Typed requests, results and catalog definitions               | Reject invalid structure and broken internal references              |
+| `catalog.py`                     | Load records, index terms, rank matches and resolve variants  | Query behavior stays testable without an MCP session                 |
+| `data/actions/text/replace.json` | Reviewed action records                                       | Preserve canonical IDs, native signatures and ordered argument lists |
+| `data/locales/en-US/text.json`   | Display labels, aliases, keywords and option names            | Translating a label must preserve the technical ID                   |
+| `tests/test_catalog.py`          | Catalog behavior and request rejection                        | Include ownership, alias, condition and invalid-record cases         |
+| `tests/test_stdio.py`            | Process-level client behavior                                 | Check tool discovery, calls, errors, schemas and EOF                 |
+| `tests/check_archives.py`        | Distribution contents                                         | Review the wheel and source archive independently                    |
+| `tests/check_install.py`         | Clean wheel installation                                      | Run the protocol tests against the installed executable              |
+| `tests/test_docs.py`             | Public documentation links                                    | Check local targets and heading fragments offline                    |
 
 The entry point connects the adapter and catalog. Both use shared contracts. A change to framing or SDK registration belongs in the adapter. A change to which variants remain possible belongs in catalog logic. Neither query requires a Windows import.
 

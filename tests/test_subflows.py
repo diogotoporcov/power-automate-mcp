@@ -2,12 +2,15 @@
 
 import asyncio
 import sys
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import pytest
 
+from power_automate_mcp.automation import navigation
+from power_automate_mcp.automation.navigation import NativeSurface, _pattern
+from power_automate_mcp.automation.worker import Worker
+from power_automate_mcp.designer import SubflowControl
 from power_automate_mcp.environment import Evidence
-from power_automate_mcp.navigation import NativeSurface, _pattern
 from power_automate_mcp.sessions import Bind, Discover, Identity, Navigation, Scan, Sessions, Window
 from power_automate_mcp.subflows import (
     Dropdown,
@@ -20,7 +23,6 @@ from power_automate_mcp.subflows import (
     navigate,
     reconcile,
 )
-from power_automate_mcp.worker import Worker
 
 
 def _observe(
@@ -110,7 +112,7 @@ def test_unknown() -> None:
 
 def test_names() -> None:
     """Resolve decorations only with a matching logical and accessible name pair."""
-    name = "  São, Paulo!  "
+    name = "  SÃ£o, Paulo!  "
     label = name + ", Local, Has error"
     raw = _observe((name,), (label,), (label,))
     raw.entries[0] = Entry(name=name, display=label)
@@ -255,6 +257,37 @@ def test_pages_and_identity() -> None:
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("move_tab", [True, False])
+def test_independent_reordering(move_tab: bool) -> None:
+    """Reordering either collection invalidates cursors while preserving logical identity."""
+
+    async def run() -> None:
+        adapter = Adapter()
+        service = Sessions(adapter)
+        session = await _bind(service)
+        first = await service.subflows(ListSubflows(session_id=session, limit=2))
+        assert first.next_cursor
+
+        if move_tab:
+            adapter.raw = _observe(tabs=("Check", "Main", "Review", "End"))
+
+        else:
+            adapter.raw = _observe(names=("Review", "Main", "Hidden", "Check", "End"))
+
+        stale = await service.subflows(ListSubflows(session_id=session, cursor=first.next_cursor))
+        assert stale.status == "STALE_CURSOR"
+
+        fresh = await service.subflows(ListSubflows(session_id=session))
+        assert fresh.current == first.current == "Main"
+        assert fresh.view_revision != first.view_revision
+        assert [item.name for item in fresh.items] == [entry.name for entry in adapter.raw.entries]
+        assert [item.tab_index for item in fresh.items] == (
+            [1, 2, None, 0, 3] if move_tab else [2, 0, None, 1, 3]
+        )
+
+    asyncio.run(run())
+
+
 def test_serialized_navigation() -> None:
     """Serialize list and select and abandon cancelled requests without a late commit."""
 
@@ -297,7 +330,7 @@ def test_navigation_platform() -> None:
 
 def test_virtualized_inventory() -> None:
     """Recover only contiguous pages and avoid scrolling a pre-existing popup."""
-    with patch("power_automate_mcp.navigation.import_module", return_value=Mock()):
+    with patch.object(navigation, "import_module", return_value=Mock()):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
 
     first, second, third = [(e, Mock()) for e in _observe().entries[:3]]
@@ -305,7 +338,7 @@ def test_virtualized_inventory() -> None:
     scroll.Scroll.side_effect = lambda *args: setattr(scroll, "CurrentVerticalScrollPercent", 100)
 
     with (
-        patch("power_automate_mcp.navigation._pattern", return_value=scroll),
+        patch.object(navigation, "_pattern", return_value=scroll),
         patch.object(surface, "_popup", return_value=Mock()),
         patch.object(surface, "_guard"),
         patch.object(
@@ -318,12 +351,15 @@ def test_virtualized_inventory() -> None:
         surface.preexisting = True
         assert surface._inventory(Mock(), 3) == [first, second]
         assert surface.restore() == "unchanged"
-        scroll.Scroll.assert_called_once()
+        scroll.SetScrollPercent.assert_called_once_with(-1.0, 0.0)
+        scroll.Scroll.assert_called_once_with(
+            surface.lib.ScrollAmount_NoAmount, surface.lib.ScrollAmount_SmallIncrement
+        )
 
 
 def test_offscreen_tabs() -> None:
     """Keep materialized offscreen tabs and flag incomplete virtualized collections."""
-    with patch("power_automate_mcp.navigation.import_module", return_value=Mock()):
+    with patch.object(navigation, "import_module", return_value=Mock()):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
 
     node = Mock(CurrentIsOffscreen=True)
@@ -331,8 +367,8 @@ def test_offscreen_tabs() -> None:
     tab = Tab(display="Main", selected=True)
 
     with (
-        patch("power_automate_mcp.navigation.tabs", return_value=(Mock(), [node], [tab])),
-        patch("power_automate_mcp.navigation._pattern", return_value=None),
+        patch.object(navigation, "tabs", return_value=(Mock(), [node], [tab])),
+        patch.object(navigation, "_pattern", return_value=None),
     ):
         entry = Entry(name="Main", display="Main")
         assert reconcile(surface._snapshot([entry], 1)).current == "Main"
@@ -341,7 +377,7 @@ def test_offscreen_tabs() -> None:
 
 def test_passive_idempotency() -> None:
     """Do not expand a dropdown to reselect an unambiguous active tab."""
-    with patch("power_automate_mcp.navigation.import_module", return_value=Mock()):
+    with patch.object(navigation, "import_module", return_value=Mock()):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
 
     raw = _observe().model_copy(update={"entries": [], "expected_count": None})
@@ -357,7 +393,7 @@ def test_passive_idempotency() -> None:
 
 def test_open_tab_pattern() -> None:
     """Reacquire the specific tab and verify the resulting selection."""
-    with patch("power_automate_mcp.navigation.import_module", return_value=Mock()):
+    with patch.object(navigation, "import_module", return_value=Mock()):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
 
     initial = _observe()
@@ -369,8 +405,12 @@ def test_open_tab_pattern() -> None:
         patch.object(surface, "observe", return_value=initial),
         patch.object(surface, "readback", return_value=after),
         patch.object(surface, "_guard"),
-        patch("power_automate_mcp.navigation.tabs", return_value=(Mock(), nodes, initial.tabs)),
-        patch("power_automate_mcp.navigation._pattern", return_value=pattern) as resolve,
+        patch.object(
+            navigation,
+            "tabs",
+            return_value=(Mock(), nodes, initial.tabs),
+        ),
+        patch.object(navigation, "_pattern", return_value=pattern) as resolve,
     ):
         result = navigate(surface, "Review", 0)
         assert result.status == "selected"
@@ -380,7 +420,7 @@ def test_open_tab_pattern() -> None:
 
 def test_dropdown_ownership() -> None:
     """Preserve an existing dropdown and collapse a newly opened one only once."""
-    with patch("power_automate_mcp.navigation.import_module", return_value=Mock()):
+    with patch.object(navigation, "import_module", return_value=Mock()):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
 
     box = Mock(GetRuntimeId=lambda: [1])
@@ -393,13 +433,13 @@ def test_dropdown_ownership() -> None:
         patch.object(surface, "_toggle") as toggle,
         patch.object(surface, "_rows", return_value=[(entry, Mock())]),
         patch.object(surface, "_snapshot", return_value=raw),
-        patch("power_automate_mcp.navigation._one", return_value=button),
+        patch.object(navigation, "_one", return_value=button),
     ):
         result = navigate(surface, None, 0)
         assert result.dropdown == "unchanged"
         toggle.assert_not_called()
 
-    with patch("power_automate_mcp.navigation.import_module", return_value=Mock()):
+    with patch.object(navigation, "import_module", return_value=Mock()):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
 
     with (
@@ -408,7 +448,7 @@ def test_dropdown_ownership() -> None:
         patch.object(surface, "_toggle") as toggle,
         patch.object(surface, "_rows", return_value=[(entry, Mock())]),
         patch.object(surface, "_snapshot", return_value=raw),
-        patch("power_automate_mcp.navigation._one", side_effect=[button, None]),
+        patch.object(navigation, "_one", side_effect=[button, None]),
     ):
         result = navigate(surface, None, 0)
         assert result.dropdown == "restored"
@@ -417,7 +457,7 @@ def test_dropdown_ownership() -> None:
 
 def test_closed_row() -> None:
     """Select by exact NameText in the popup and require independent tab readback."""
-    with patch("power_automate_mcp.navigation.import_module", return_value=Mock()):
+    with patch.object(navigation, "import_module", return_value=Mock()):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
 
     initial = _observe()
@@ -430,8 +470,8 @@ def test_closed_row() -> None:
         patch.object(surface, "_guard"),
         patch.object(surface, "_popup", return_value=Mock()),
         patch.object(surface, "_inventory", return_value=[(initial.entries[2], item)]),
-        patch("power_automate_mcp.navigation._pattern", return_value=None),
-        patch("power_automate_mcp.navigation._one", return_value=Mock(CurrentName="Hidden")),
+        patch.object(navigation, "_pattern", return_value=None),
+        patch.object(navigation, "_one", return_value=Mock(CurrentName="Hidden")),
         patch.object(surface, "_click") as click,
     ):
         outcome = navigate(surface, "Hidden", 0)
@@ -450,7 +490,7 @@ def test_expansion_focus(foreground: int, owner: int, process: int, restored: bo
     gui.GetForegroundWindow.return_value = 9
     gui.GetWindow.return_value = owner
 
-    with patch("power_automate_mcp.navigation.import_module", return_value=gui):
+    with patch.object(navigation, "import_module", return_value=gui):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
 
     popup = Mock(CurrentClassName="Popup", CurrentNativeWindowHandle=8, CurrentProcessId=process)
@@ -465,18 +505,22 @@ def test_expansion_focus(foreground: int, owner: int, process: int, restored: bo
         gui.GetForegroundWindow.return_value = foreground
         windows.append(popup)
 
-    def control(uia: object, parent: object, key: str) -> Mock | None:
-        return {"SubFlowDropDownButton": button, "SubFlowListView": box if windows else None}.get(
-            key
-        )
+    def control(uia: object, lib: object, parent: object, key: SubflowControl) -> Mock | None:
+        if key == SubflowControl.DROPDOWN_BUTTON:
+            return button
+
+        if key == SubflowControl.LIST_VIEW and windows:
+            return box
+
+        return None
 
     pattern.Expand.side_effect = expand
     pattern.Collapse.side_effect = windows.clear
 
     with (
-        patch("power_automate_mcp.navigation.elements", return_value=windows),
-        patch("power_automate_mcp.navigation._one", side_effect=control),
-        patch("power_automate_mcp.navigation._pattern", return_value=pattern),
+        patch.object(navigation, "child_windows", return_value=windows),
+        patch.object(navigation, "_one", side_effect=control),
+        patch.object(navigation, "_pattern", return_value=pattern),
         patch.object(surface, "_rows", return_value=[(entry, Mock())]),
         patch.object(surface, "_snapshot", return_value=raw),
     ):
@@ -495,12 +539,42 @@ def test_expansion_focus(foreground: int, owner: int, process: int, restored: bo
             pattern.Collapse.assert_not_called()
 
 
+def test_targeted_click() -> None:
+    """Send one bounded press and release to the hit-tested window at client coordinates."""
+    gui = Mock()
+    gui.GetForegroundWindow.return_value = 1
+    gui.WindowFromPoint.return_value = 8
+    gui.GetAncestor.return_value = 1
+    gui.ScreenToClient.return_value = (7, 11)
+
+    proc = Mock()
+    proc.GetWindowThreadProcessId.return_value = (9, 2)
+    con = Mock()
+    api = Mock()
+    modules = {"win32gui": gui, "win32con": con, "win32process": proc, "win32api": api}
+    label = Mock(CurrentProcessId=2, CurrentIsOffscreen=False)
+    label.CurrentBoundingRectangle = Mock(left=10, right=30, top=40, bottom=50)
+
+    with patch.object(navigation, "import_module", side_effect=modules.__getitem__):
+        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+        surface._click(label, label, 1)
+
+    gui.GetAncestor.assert_called_once_with(8, con.GA_ROOTOWNER)
+    gui.ScreenToClient.assert_called_once_with(8, (20, 45))
+    api.MAKELONG.assert_called_once_with(7, 11)
+    location = api.MAKELONG.return_value
+    assert gui.SendMessageTimeout.call_args_list == [
+        call(8, con.WM_LBUTTONDOWN, con.MK_LBUTTON, location, con.SMTO_ABORTIFHUNG, 200),
+        call(8, con.WM_LBUTTONUP, 0, location, con.SMTO_ABORTIFHUNG, 200),
+    ]
+
+
 def test_lost_focus() -> None:
     """Do not send a window message when the operator has switched applications."""
     gui = Mock()
     gui.GetForegroundWindow.side_effect = [1, 3]
 
-    with patch("power_automate_mcp.navigation.import_module", return_value=gui):
+    with patch.object(navigation, "import_module", return_value=gui):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
 
         with pytest.raises(UnsafeView):

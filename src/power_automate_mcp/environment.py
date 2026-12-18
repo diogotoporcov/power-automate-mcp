@@ -1,10 +1,11 @@
 """Interpret passive Designer evidence without inferring authoring permissions."""
 
 import re
-from typing import Literal
+from typing import Final, Literal
 
 from pydantic import Field
 
+from .designer import ENGLISH_ANCHORS, ENGLISH_LOCALE
 from .models import Contract
 
 type Mode = Literal["unknown", "classic_sequence", "power_fx", "flowchart"]
@@ -18,12 +19,7 @@ type Diagnostic = Literal[
     "UNKNOWN_BUILD",
 ]
 
-ENGLISH = {
-    "Variables": "Variables",
-    "LanguageConstructs.Loops": "Loops",
-    "UIAutomation": "UI automation",
-    "WebAutomation": "Browser automation",
-}
+_MIN_ENGLISH_ANCHORS: Final = 2
 
 
 class Evidence(Contract):
@@ -70,15 +66,15 @@ def identify(evidence: Evidence, configured: str | None, preference: str | None)
     matches = []
     conflicts = []
 
-    for key, expected in ENGLISH.items():
+    for key, expected in ENGLISH_ANCHORS.items():
         label = evidence.anchors.get(key, "").strip()
 
         if label == expected:
-            matches.append(key)
+            matches.append(key.value)
         elif label:
-            conflicts.append(key)
+            conflicts.append(key.value)
 
-    detected = "en-US" if len(matches) >= 2 else None
+    detected = ENGLISH_LOCALE if len(matches) >= _MIN_ENGLISH_ANCHORS else None
     locale = preference or configured or detected
     source: Literal["explicit", "configured", "detected", "unknown"] = "unknown"
 
@@ -91,10 +87,10 @@ def identify(evidence: Evidence, configured: str | None, preference: str | None)
 
     if locale is None:
         diagnostics.append("UNKNOWN_LOCALE")
-    elif locale != "en-US":
+    elif locale != ENGLISH_LOCALE:
         diagnostics.append("UNSUPPORTED_LOCALE")
 
-    if (conflicts and (matches or locale == "en-US")) or (detected and locale != detected):
+    if (conflicts and (matches or locale == ENGLISH_LOCALE)) or (detected and locale != detected):
         diagnostics.append("LOCALE_CONFLICT")
 
     return Environment(

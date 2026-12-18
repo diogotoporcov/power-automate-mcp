@@ -1,46 +1,38 @@
 """Operate only on the verified Designer tab strip and its subflow popup."""
 
-import re
 from collections.abc import Callable
 from importlib import import_module
 from time import monotonic, sleep
-from typing import Any
+from typing import Any, Final
 
-from .subflows import Dropdown, Entry, Observation, Outcome, Tab, UnsafeView, navigate, reconcile
+from ..designer import SUBFLOW_COUNT, SubflowControl
+from ..subflows import Dropdown, Entry, Observation, Outcome, Tab, UnsafeView, navigate, reconcile
+from .uia import NO_SCROLL_PERCENT, POPUP_CLASS, UiaError, child_windows, elements
 
-# UI Automation property, control and scope IDs from UIAutomationClient.h.
-AUTOMATION_ID = 30011
-CONTROL_TYPE = 30003
-IS_SELECTED = 30079
-SIZE_OF_SET = 30153
-VIRTUALIZED = 30109
-LIST_ITEM = 50007
-TAB_ITEM = 50019
-WINDOW = 50032
-CHILDREN = 2
-DESCENDANTS = 4
+_POPUP_TIMEOUT_S: Final = 0.7
+_POPUP_POLL_INTERVAL_S: Final = 0.04
+_MAX_SCROLL_PAGES: Final = 32
+_MESSAGE_TIMEOUT_MS: Final = 200
+_MAX_CLIENT_COORDINATE: Final = 32767  # Mouse messages encode signed 16-bit coordinates.
 
 
-def elements(parent: Any, scope: int, condition: Any) -> list[Any]:
-    """Materialize matching controls without filtering offscreen items."""
-    found = parent.FindAll(scope, condition)
-
-    return [found.GetElement(i) for i in range(found.Length)]
-
-
-def _one(uia: Any, parent: Any, key: str) -> Any:
-    nodes = elements(parent, DESCENDANTS, uia.CreatePropertyCondition(AUTOMATION_ID, key))
+def _one(uia: Any, lib: Any, parent: Any, key: SubflowControl) -> Any:
+    nodes = elements(
+        parent,
+        lib.TreeScope_Descendants,
+        uia.CreatePropertyCondition(lib.UIA_AutomationIdPropertyId, key.value),
+    )
 
     return nodes[0] if len(nodes) == 1 else None
 
 
-def _pattern(node: Any, number: int, interface: Any) -> Any:
+def _pattern(node: Any, pattern_id: int, interface: Any) -> Any:
     try:
-        unknown = node.GetCurrentPattern(number)
+        unknown = node.GetCurrentPattern(pattern_id)
 
     except Exception as error:
         # Older providers can return UIA_E_NOTSUPPORTED instead of a null pointer.
-        if getattr(error, "hresult", None) == -2147220988:
+        if getattr(error, "hresult", None) == UiaError.NOT_SUPPORTED:
             return None
 
         raise
@@ -48,18 +40,22 @@ def _pattern(node: Any, number: int, interface: Any) -> Any:
     return unknown.QueryInterface(interface) if unknown else None
 
 
-def tabs(uia: Any, root: Any) -> tuple[Any, list[Any], list[Tab]]:
+def tabs(uia: Any, lib: Any, root: Any) -> tuple[Any, list[Any], list[Tab]]:
     """Read selection separately from display names. Keep punctuation and whitespace."""
-    strip = _one(uia, root, "SubflowTabControl")
+    strip = _one(uia, lib, root, SubflowControl.TAB_CONTROL)
 
     if not strip:
         return None, [], []
 
-    nodes = elements(strip, CHILDREN, uia.CreatePropertyCondition(CONTROL_TYPE, TAB_ITEM))
+    nodes = elements(
+        strip,
+        lib.TreeScope_Children,
+        uia.CreatePropertyCondition(lib.UIA_ControlTypePropertyId, lib.UIA_TabItemControlTypeId),
+    )
     records = []
 
     for node in nodes:
-        value = node.GetCurrentPropertyValue(IS_SELECTED)
+        value = node.GetCurrentPropertyValue(lib.UIA_SelectionItemIsSelectedPropertyId)
         records.append(
             Tab(display=node.CurrentName or "", selected=value if type(value) is bool else None)
         )
@@ -80,6 +76,7 @@ class NativeSurface:
         self.hwnd = hwnd
         self.pid = pid
         self.gui = import_module("win32gui")
+        self.con = import_module("win32con")
         self.expected_focus = self.gui.GetForegroundWindow()
         self.opened = False
         self.popup_id: list[int] | None = None
@@ -90,8 +87,8 @@ class NativeSurface:
 
     def _popup(self) -> Any:
         root = self.root()
-        windows = elements(root, CHILDREN, self.uia.CreatePropertyCondition(CONTROL_TYPE, WINDOW))
-        popups = [w for w in windows if w.CurrentClassName == "Popup"]
+        windows = child_windows(self.uia, self.lib, root)
+        popups = [w for w in windows if w.CurrentClassName == POPUP_CLASS]
 
         if not popups:
             return None
@@ -100,7 +97,7 @@ class NativeSurface:
             raise UnsafeView("DESIGNER_BLOCKED")
 
         popup = popups[0]
-        box = _one(self.uia, popup, "SubFlowListView")
+        box = _one(self.uia, self.lib, popup, SubflowControl.LIST_VIEW)
         opening = self.opened and self.popup_id is None
 
         if not box:
@@ -125,7 +122,7 @@ class NativeSurface:
                 not handle
                 or popup.CurrentProcessId != self.pid
                 or box.CurrentProcessId != self.pid
-                or self.gui.GetWindow(handle, 4) != self.hwnd  # GW_OWNER
+                or self.gui.GetWindow(handle, self.con.GW_OWNER) != self.hwnd
             ):
                 raise UnsafeView("FOCUS_REQUIRED")
 
@@ -143,13 +140,17 @@ class NativeSurface:
             raise UnsafeView("CONTROL_UNAVAILABLE")
 
     def _toggle(self, expand: bool) -> None:
-        button = _one(self.uia, self.root(), "SubFlowDropDownButton")
+        button = _one(self.uia, self.lib, self.root(), SubflowControl.DROPDOWN_BUTTON)
         self._guard(button)
 
         if bool(self._popup()) == expand:
             raise UnsafeView("VIEW_CHANGED")
 
-        pattern = _pattern(button, 10005, self.lib.IUIAutomationExpandCollapsePattern)
+        pattern = _pattern(
+            button,
+            self.lib.UIA_ExpandCollapsePatternId,
+            self.lib.IUIAutomationExpandCollapsePattern,
+        )
 
         if pattern:
             if expand:
@@ -157,18 +158,22 @@ class NativeSurface:
 
             else:
                 pattern.Collapse()
+
             return
 
-        toggle = _pattern(button, 10015, self.lib.IUIAutomationTogglePattern)
+        toggle = _pattern(button, self.lib.UIA_TogglePatternId, self.lib.IUIAutomationTogglePattern)
 
         if toggle:
-            if toggle.CurrentToggleState != int(not expand):
+            expected = self.lib.ToggleState_Off if expand else self.lib.ToggleState_On
+
+            if toggle.CurrentToggleState != expected:
                 raise UnsafeView("VIEW_CHANGED")
 
             toggle.Toggle()
+
             return
 
-        invoke = _pattern(button, 10000, self.lib.IUIAutomationInvokePattern)
+        invoke = _pattern(button, self.lib.UIA_InvokePatternId, self.lib.IUIAutomationInvokePattern)
 
         if invoke:
             invoke.Invoke()
@@ -177,7 +182,7 @@ class NativeSurface:
             self._click(button, button, 1)
 
     def _wait_popup(self, visible: bool) -> Any:
-        deadline = monotonic() + 0.7
+        deadline = monotonic() + _POPUP_TIMEOUT_S
 
         while True:
             popup = self._popup()
@@ -185,15 +190,19 @@ class NativeSurface:
             if bool(popup) == visible or monotonic() >= deadline:
                 return popup
 
-            sleep(0.04)
+            sleep(_POPUP_POLL_INTERVAL_S)
 
     def _rows(self, box: Any) -> list[tuple[Entry, Any]]:
         rows = []
 
         for item in elements(
-            box, CHILDREN, self.uia.CreatePropertyCondition(CONTROL_TYPE, LIST_ITEM)
+            box,
+            self.lib.TreeScope_Children,
+            self.uia.CreatePropertyCondition(
+                self.lib.UIA_ControlTypePropertyId, self.lib.UIA_ListItemControlTypeId
+            ),
         ):
-            text = _one(self.uia, item, "NameText")
+            text = _one(self.uia, self.lib, item, SubflowControl.NAME_TEXT)
 
             if text and text.CurrentName:
                 rows.append(
@@ -213,24 +222,26 @@ class NativeSurface:
         if self.preexisting or count is None or len(rows) >= count:
             return rows
 
-        scroll = _pattern(box, 10004, self.lib.IUIAutomationScrollPattern)
+        scroll = _pattern(box, self.lib.UIA_ScrollPatternId, self.lib.IUIAutomationScrollPattern)
 
         if not scroll or not scroll.CurrentVerticallyScrollable:
             return rows
 
         # Only merge overlapping pages with a unique boundary. Never fill a gap by guessing.
         self._guard(box)
-        scroll.SetScrollPercent(-1.0, 0.0)
+        scroll.SetScrollPercent(NO_SCROLL_PERCENT, 0.0)
         collected: list[tuple[Entry, Any]] = []
         previous = -1.0
 
-        for _ in range(32):
+        for _ in range(_MAX_SCROLL_PAGES):
             box = self._popup()
 
             if not box:
                 raise UnsafeView("VIEW_CHANGED")
 
-            scroll = _pattern(box, 10004, self.lib.IUIAutomationScrollPattern)
+            scroll = _pattern(
+                box, self.lib.UIA_ScrollPatternId, self.lib.IUIAutomationScrollPattern
+            )
             page = self._rows(box)
 
             if not scroll or not page:
@@ -264,26 +275,28 @@ class NativeSurface:
 
             previous = position
             self._guard(box)
-            scroll.Scroll(2, 4)  # NoAmount horizontally, SmallIncrement vertically.
+            scroll.Scroll(self.lib.ScrollAmount_NoAmount, self.lib.ScrollAmount_SmallIncrement)
 
         return [] if find else collected
 
     def _snapshot(self, entries: list[Entry], count: int | None) -> Observation:
-        strip, nodes, records = tabs(self.uia, self.root())
+        strip, nodes, records = tabs(self.uia, self.lib, self.root())
         complete = bool(strip)
 
         for node in nodes:
-            size = node.GetCurrentPropertyValue(SIZE_OF_SET)
+            size = node.GetCurrentPropertyValue(self.lib.UIA_SizeOfSetPropertyId)
 
             if (isinstance(size, int) and size > len(nodes)) or node.GetCurrentPropertyValue(
-                VIRTUALIZED
+                self.lib.UIA_IsVirtualizedItemPatternAvailablePropertyId
             ) is True:
                 complete = False
 
         selected = None
 
         if strip:
-            selection = _pattern(strip, 10001, self.lib.IUIAutomationSelectionPattern)
+            selection = _pattern(
+                strip, self.lib.UIA_SelectionPatternId, self.lib.IUIAutomationSelectionPattern
+            )
 
             if selection:
                 array = selection.GetCurrentSelection()
@@ -313,10 +326,8 @@ class NativeSurface:
 
     def observe(self) -> Observation:
         """Try an existing popup first and check the independent total before claiming coverage."""
-        button = _one(self.uia, self.root(), "SubFlowDropDownButton")
-        match = (
-            re.fullmatch(r"Subflows\s*\(([0-9]+)\)", button.CurrentName or "") if button else None
-        )
+        button = _one(self.uia, self.lib, self.root(), SubflowControl.DROPDOWN_BUTTON)
+        match = SUBFLOW_COUNT.fullmatch(button.CurrentName or "") if button else None
         count = int(match[1]) if match else None
         box = self._popup()
 
@@ -325,7 +336,7 @@ class NativeSurface:
             self.toggle_attempted = True
 
             if not box:
-                passive = _one(self.uia, self.root(), "SubFlowListView")
+                passive = _one(self.uia, self.lib, self.root(), SubflowControl.LIST_VIEW)
 
                 if passive:
                     entries = [item for item, _ in self._rows(passive)]
@@ -376,6 +387,7 @@ class NativeSurface:
         point = ((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2)
         handle = self.gui.WindowFromPoint(point)
         proc = import_module("win32process")
+        api = import_module("win32api")
 
         expected = text.CurrentName
 
@@ -388,7 +400,7 @@ class NativeSurface:
                 or not handle
                 or self.gui.WindowFromPoint(point) != handle
                 or proc.GetWindowThreadProcessId(handle)[1] != self.pid
-                or self.gui.GetAncestor(handle, 3) != self.hwnd
+                or self.gui.GetAncestor(handle, self.con.GA_ROOTOWNER) != self.hwnd
                 or not self.gui.IsWindowEnabled(handle)
                 or not self.gui.IsWindowVisible(handle)
                 or text.CurrentName != expected
@@ -398,13 +410,26 @@ class NativeSurface:
 
             x, y = self.gui.ScreenToClient(handle, point)
 
-            if not (0 <= x < 32768 and 0 <= y < 32768):
+            if not (0 <= x <= _MAX_CLIENT_COORDINATE and 0 <= y <= _MAX_CLIENT_COORDINATE):
                 raise UnsafeView("CONTROL_UNAVAILABLE")
 
-            location = x | (y << 16)
-            # WM_LBUTTONDOWN and WM_LBUTTONUP use client coordinates and a bounded send.
-            self.gui.SendMessageTimeout(handle, 0x0201, 1, location, 2, 200)
-            self.gui.SendMessageTimeout(handle, 0x0202, 0, location, 2, 200)
+            location = api.MAKELONG(x, y)
+            self.gui.SendMessageTimeout(
+                handle,
+                self.con.WM_LBUTTONDOWN,
+                self.con.MK_LBUTTON,
+                location,
+                self.con.SMTO_ABORTIFHUNG,
+                _MESSAGE_TIMEOUT_MS,
+            )
+            self.gui.SendMessageTimeout(
+                handle,
+                self.con.WM_LBUTTONUP,
+                0,
+                location,
+                self.con.SMTO_ABORTIFHUNG,
+                _MESSAGE_TIMEOUT_MS,
+            )
 
     def activate(self, name: str, before: Observation) -> None:
         """Select a verified tab or open a uniquely matched dropdown row."""
@@ -420,20 +445,23 @@ class NativeSurface:
             if self.restore() not in {"unchanged", "restored"}:
                 raise UnsafeView("CONTROL_UNAVAILABLE")
 
-            _, nodes, observed = tabs(self.uia, self.root())
+            _, nodes, observed = tabs(self.uia, self.lib, self.root())
 
             if observed != before.tabs:
                 raise UnsafeView("VIEW_CHANGED")
 
             tab = nodes[target.tab_index]
             self._guard(tab)
-            selection = _pattern(tab, 10010, self.lib.IUIAutomationSelectionItemPattern)
+            selection = _pattern(
+                tab, self.lib.UIA_SelectionItemPatternId, self.lib.IUIAutomationSelectionItemPattern
+            )
 
             if not selection:
                 raise UnsafeView("CONTROL_UNAVAILABLE")
 
             self._guard(tab)
             selection.Select()
+
             return
 
         box = self._popup()
@@ -458,7 +486,9 @@ class NativeSurface:
         item = matches[0]
 
         if item.CurrentIsOffscreen:
-            scroll_item = _pattern(item, 10017, self.lib.IUIAutomationScrollItemPattern)
+            scroll_item = _pattern(
+                item, self.lib.UIA_ScrollItemPatternId, self.lib.IUIAutomationScrollItemPattern
+            )
 
             if scroll_item:
                 self._guard(item)
@@ -475,7 +505,7 @@ class NativeSurface:
 
                 item = visible[0]
 
-        label = _one(self.uia, item, "NameText")
+        label = _one(self.uia, self.lib, item, SubflowControl.NAME_TEXT)
 
         if not label or label.CurrentName != name:
             raise UnsafeView("VIEW_CHANGED")
@@ -484,7 +514,7 @@ class NativeSurface:
             raise UnsafeView("VIEW_CHANGED")
 
         self._guard(item)
-        invoke = _pattern(item, 10000, self.lib.IUIAutomationInvokePattern)
+        invoke = _pattern(item, self.lib.UIA_InvokePatternId, self.lib.IUIAutomationInvokePattern)
 
         if invoke:
             self._guard(item)

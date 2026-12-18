@@ -36,6 +36,29 @@ def main() -> None:
                 "-I",
                 "-c",
                 """
+import sys
+
+for module in (
+    "comtypes", "win32api", "win32con", "win32gui", "win32process", "win32service",
+    "win32ts", "winerror",
+):
+    sys.modules[module] = None
+
+from power_automate_mcp import catalog, environment, sessions, subflows
+from power_automate_mcp.automation import navigation, windows, worker
+
+catalog.load_catalog()
+""",
+            ],
+            check=True,
+        )
+
+        subprocess.run(
+            [
+                python,
+                "-I",
+                "-c",
+                """
 from importlib.metadata import distribution
 from pathlib import Path
 

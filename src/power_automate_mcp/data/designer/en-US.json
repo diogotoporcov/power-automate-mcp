@@ -1,0 +1,7 @@
+{
+  "variables": "Variables",
+  "loops": "Loops",
+  "ui_automation": "UI automation",
+  "browser_automation": "Browser automation",
+  "subflow_count": "Subflows\\s*\\(([0-9]+)\\)"
+}
