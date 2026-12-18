@@ -9,7 +9,7 @@ from mcp import types
 
 from power_automate_mcp.environment import Environment, Evidence, identify
 from power_automate_mcp.server import BIND, DISCOVER, session_call
-from power_automate_mcp.sessions import Bind, Discover, Identity, Scan, Sessions, Window
+from power_automate_mcp.sessions import Bind, Discover, Identity, Navigation, Scan, Sessions, Window
 from power_automate_mcp.windows import _inspect, _run
 from power_automate_mcp.worker import Worker
 
@@ -37,7 +37,7 @@ class Fake:
         """Start with the specified synthetic windows."""
         self.result = Scan(windows=list(windows))
 
-    async def scan(self) -> Scan:
+    async def scan(self, request: Navigation | None = None) -> Scan:
         """Return this synthetic observation."""
         return self.result
 
@@ -281,7 +281,7 @@ def test_passive_scan() -> None:
 
     with patch("power_automate_mcp.windows.import_module", side_effect=modules.__getitem__):
         (window,) = _inspect(uia).windows
-        assert window.identity.hwnd == 3 and window.active_tab == "Main"
+        assert window.identity.hwnd == 3 and window.active_tab == "Main, selected"
         assert window.evidence.build == "2.74.00215.26322"
         assert window.foreground and not window.blocked
         assert gui.GetWindowText.call_count == 3

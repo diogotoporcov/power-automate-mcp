@@ -1,0 +1,490 @@
+"""Operate only on the verified Designer tab strip and its subflow popup."""
+
+import re
+from collections.abc import Callable
+from importlib import import_module
+from time import monotonic, sleep
+from typing import Any
+
+from .subflows import Dropdown, Entry, Observation, Outcome, Tab, UnsafeView, navigate, reconcile
+
+# UI Automation property, control and scope IDs from UIAutomationClient.h.
+AUTOMATION_ID = 30011
+CONTROL_TYPE = 30003
+IS_SELECTED = 30079
+SIZE_OF_SET = 30153
+VIRTUALIZED = 30109
+LIST_ITEM = 50007
+TAB_ITEM = 50019
+WINDOW = 50032
+CHILDREN = 2
+DESCENDANTS = 4
+
+
+def elements(parent: Any, scope: int, condition: Any) -> list[Any]:
+    """Materialize matching controls without filtering offscreen items."""
+    found = parent.FindAll(scope, condition)
+
+    return [found.GetElement(i) for i in range(found.Length)]
+
+
+def _one(uia: Any, parent: Any, key: str) -> Any:
+    nodes = elements(parent, DESCENDANTS, uia.CreatePropertyCondition(AUTOMATION_ID, key))
+
+    return nodes[0] if len(nodes) == 1 else None
+
+
+def _pattern(node: Any, number: int, interface: Any) -> Any:
+    try:
+        unknown = node.GetCurrentPattern(number)
+    except Exception as error:
+        # Older providers can return UIA_E_NOTSUPPORTED instead of a null pointer.
+        if getattr(error, "hresult", None) == -2147220988:
+            return None
+
+        raise
+
+    return unknown.QueryInterface(interface) if unknown else None
+
+
+def tabs(uia: Any, root: Any) -> tuple[Any, list[Any], list[Tab]]:
+    """Read selection separately from display names. Keep punctuation and whitespace."""
+    strip = _one(uia, root, "SubflowTabControl")
+
+    if not strip:
+        return None, [], []
+
+    nodes = elements(strip, CHILDREN, uia.CreatePropertyCondition(CONTROL_TYPE, TAB_ITEM))
+    records = []
+
+    for node in nodes:
+        value = node.GetCurrentPropertyValue(IS_SELECTED)
+        records.append(
+            Tab(display=node.CurrentName or "", selected=value if type(value) is bool else None)
+        )
+
+    return strip, nodes, records
+
+
+class NativeSurface:
+    """Reacquire controls after each transition. Never use global mouse or keyboard input."""
+
+    def __init__(
+        self, uia: Any, library: Any, root: Callable[[], Any], hwnd: int, pid: int
+    ) -> None:
+        """Use the owning worker's COM interfaces and a live window identity guard."""
+        self.uia = uia
+        self.lib = library
+        self.root = root
+        self.hwnd = hwnd
+        self.pid = pid
+        self.gui = import_module("win32gui")
+        self.initial_focus = self.gui.GetForegroundWindow()
+        self.opened = False
+        self.popup_id: list[int] | None = None
+        self.preexisting = False
+        self.toggle_attempted = False
+        self.collapse_attempted = False
+        self.open_failed = False
+
+    def _popup(self) -> Any:
+        root = self.root()
+        windows = elements(root, CHILDREN, self.uia.CreatePropertyCondition(CONTROL_TYPE, WINDOW))
+        lists = [
+            _one(self.uia, w, "SubFlowListView") for w in windows if w.CurrentClassName == "Popup"
+        ]
+
+        if lists and len(lists) == 1 and not lists[0] and self.opened and self.popup_id is None:
+            return None
+
+        if len(lists) > 1 or (lists and not lists[0]):
+            raise UnsafeView("DESIGNER_BLOCKED")
+
+        if not lists:
+            return None
+
+        box = lists[0]
+
+        if self.popup_id is not None and list(box.GetRuntimeId()) != self.popup_id:
+            raise UnsafeView("VIEW_CHANGED")
+
+        return box
+
+    def _guard(self, node: Any) -> None:
+        self.root()
+
+        if self.gui.GetForegroundWindow() != self.initial_focus:
+            raise UnsafeView("FOCUS_REQUIRED")
+
+        if not node or node.CurrentProcessId != self.pid or not node.CurrentIsEnabled:
+            raise UnsafeView("CONTROL_UNAVAILABLE")
+
+    def _toggle(self, expand: bool) -> None:
+        button = _one(self.uia, self.root(), "SubFlowDropDownButton")
+        self._guard(button)
+
+        if bool(self._popup()) == expand:
+            raise UnsafeView("VIEW_CHANGED")
+
+        pattern = _pattern(button, 10005, self.lib.IUIAutomationExpandCollapsePattern)
+
+        if pattern:
+            if expand:
+                pattern.Expand()
+            else:
+                pattern.Collapse()
+            return
+
+        toggle = _pattern(button, 10015, self.lib.IUIAutomationTogglePattern)
+
+        if toggle:
+            if toggle.CurrentToggleState != int(not expand):
+                raise UnsafeView("VIEW_CHANGED")
+
+            toggle.Toggle()
+            return
+
+        invoke = _pattern(button, 10000, self.lib.IUIAutomationInvokePattern)
+
+        if invoke:
+            invoke.Invoke()
+        else:
+            self._click(button, button, 1)
+
+    def _wait_popup(self, visible: bool) -> Any:
+        deadline = monotonic() + 0.7
+
+        while True:
+            popup = self._popup()
+
+            if bool(popup) == visible or monotonic() >= deadline:
+                return popup
+
+            sleep(0.04)
+
+    def _rows(self, box: Any) -> list[tuple[Entry, Any]]:
+        rows = []
+
+        for item in elements(
+            box, CHILDREN, self.uia.CreatePropertyCondition(CONTROL_TYPE, LIST_ITEM)
+        ):
+            text = _one(self.uia, item, "NameText")
+
+            if text and text.CurrentName:
+                rows.append(
+                    (
+                        Entry(name=text.CurrentName, display=item.CurrentName or text.CurrentName),
+                        item,
+                    )
+                )
+
+        return rows
+
+    def _inventory(
+        self, box: Any, count: int | None, find: str | None = None
+    ) -> list[tuple[Entry, Any]]:
+        rows = self._rows(box)
+
+        if self.preexisting or count is None or len(rows) >= count:
+            return rows
+
+        scroll = _pattern(box, 10004, self.lib.IUIAutomationScrollPattern)
+
+        if not scroll or not scroll.CurrentVerticallyScrollable:
+            return rows
+
+        # Only merge overlapping pages with a unique boundary. Never fill a gap by guessing.
+        self._guard(box)
+        scroll.SetScrollPercent(-1.0, 0.0)
+        collected: list[tuple[Entry, Any]] = []
+        previous = -1.0
+
+        for _ in range(32):
+            box = self._popup()
+
+            if not box:
+                raise UnsafeView("VIEW_CHANGED")
+
+            scroll = _pattern(box, 10004, self.lib.IUIAutomationScrollPattern)
+            page = self._rows(box)
+
+            if not scroll or not page:
+                break
+
+            position = scroll.CurrentVerticalScrollPercent
+
+            if find and any(item.name == find for item, _ in page):
+                return page
+
+            if not collected:
+                if position != 0:
+                    break
+
+                collected = page
+            else:
+                overlaps = [
+                    n
+                    for n in range(1, min(len(page), len(collected)) + 1)
+                    if [x for x, _ in collected[-n:]] == [x for x, _ in page[:n]]
+                ]
+
+                if len(overlaps) != 1:
+                    break
+
+                collected.extend(page[overlaps[0] :])
+
+            if len(collected) >= count or position >= 100 or position <= previous:
+                break
+
+            previous = position
+            self._guard(box)
+            scroll.Scroll(2, 4)  # NoAmount horizontally, SmallIncrement vertically.
+
+        return [] if find else collected
+
+    def _snapshot(self, entries: list[Entry], count: int | None) -> Observation:
+        strip, nodes, records = tabs(self.uia, self.root())
+        complete = bool(strip)
+
+        for node in nodes:
+            size = node.GetCurrentPropertyValue(SIZE_OF_SET)
+
+            if (isinstance(size, int) and size > len(nodes)) or node.GetCurrentPropertyValue(
+                VIRTUALIZED
+            ) is True:
+                complete = False
+
+        selected = None
+
+        if strip:
+            selection = _pattern(strip, 10001, self.lib.IUIAutomationSelectionPattern)
+
+            if selection:
+                array = selection.GetCurrentSelection()
+                if array:
+                    selected = [array.GetElement(i).CurrentName for i in range(array.Length)]
+
+        return Observation(
+            entries=entries,
+            expected_count=count,
+            tabs=records,
+            tabs_complete=complete,
+            selection=selected,
+        )
+
+    def run(self, name: str | None) -> Outcome:
+        """Avoid expansion for an already selected, undecorated exact tab."""
+        if name and "," not in name:
+            passive = reconcile(self._snapshot([], None))
+
+            if passive.current == name and passive.diagnostics == ["INCOMPLETE_INVENTORY"]:
+                return Outcome(
+                    status="already_selected", view=passive, previous=name, changed=False
+                )
+
+        return navigate(self, name)
+
+    def observe(self) -> Observation:
+        """Try an existing popup first and check the independent total before claiming coverage."""
+        button = _one(self.uia, self.root(), "SubFlowDropDownButton")
+        match = (
+            re.fullmatch(r"Subflows\s*\(([0-9]+)\)", button.CurrentName or "") if button else None
+        )
+        count = int(match[1]) if match else None
+        box = self._popup()
+
+        if not self.toggle_attempted:
+            self.preexisting = bool(box)
+            self.toggle_attempted = True
+
+            if not box:
+                passive = _one(self.uia, self.root(), "SubFlowListView")
+
+                if passive:
+                    entries = [item for item, _ in self._rows(passive)]
+
+                    if count == len(entries):
+                        self.toggle_attempted = False
+                        return self._snapshot(entries, count)
+
+            if not box and button:
+                try:
+                    self._toggle(True)
+                except UnsafeView as error:
+                    if error.reason not in {"CONTROL_UNAVAILABLE", "FOCUS_REQUIRED"}:
+                        raise
+
+                    self.open_failed = True
+                    return self._snapshot([], None)
+
+                self.opened = True
+                box = self._wait_popup(True)
+
+        if self.open_failed:
+            return self._snapshot([], None)
+
+        if box and self.popup_id is None:
+            self.popup_id = list(box.GetRuntimeId())
+
+        entries = [item for item, _ in self._inventory(box, count)] if box else []
+
+        return self._snapshot(entries, count)
+
+    def _click(self, item: Any, text: Any, count: int) -> None:
+        # Selecting a dropdown row alone does not open a tab. Route both clicks directly
+        # to the verified popup window so focus loss cannot redirect physical input.
+        self._guard(text)
+
+        if text.CurrentIsOffscreen or item.CurrentIsOffscreen:
+            raise UnsafeView("CONTROL_UNAVAILABLE")
+
+        rect = text.CurrentBoundingRectangle
+
+        if rect.left >= rect.right or rect.top >= rect.bottom:
+            raise UnsafeView("CONTROL_UNAVAILABLE")
+
+        point = ((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2)
+        handle = self.gui.WindowFromPoint(point)
+        proc = import_module("win32process")
+
+        expected = text.CurrentName
+
+        for _ in range(count):
+            hit = self.uia.ElementFromPoint(self.lib.tagPOINT(*point))
+            self._guard(item)
+
+            if (
+                self.gui.GetForegroundWindow() != self.hwnd
+                or not handle
+                or self.gui.WindowFromPoint(point) != handle
+                or proc.GetWindowThreadProcessId(handle)[1] != self.pid
+                or self.gui.GetAncestor(handle, 3) != self.hwnd
+                or not self.gui.IsWindowEnabled(handle)
+                or not self.gui.IsWindowVisible(handle)
+                or text.CurrentName != expected
+                or not self.uia.CompareElements(hit, text)
+            ):
+                raise UnsafeView("FOCUS_REQUIRED")
+
+            x, y = self.gui.ScreenToClient(handle, point)
+
+            if not (0 <= x < 32768 and 0 <= y < 32768):
+                raise UnsafeView("CONTROL_UNAVAILABLE")
+
+            location = x | (y << 16)
+            # WM_LBUTTONDOWN and WM_LBUTTONUP use client coordinates and a bounded send.
+            self.gui.SendMessageTimeout(handle, 0x0201, 1, location, 2, 200)
+            self.gui.SendMessageTimeout(handle, 0x0202, 0, location, 2, 200)
+
+    def activate(self, name: str, before: Observation) -> None:
+        """Select a verified tab or open a uniquely matched dropdown row."""
+        if self.preexisting:
+            raise UnsafeView("DROPDOWN_ALREADY_OPEN")
+
+        if self.observe() != before:
+            raise UnsafeView("VIEW_CHANGED")
+
+        target = next(item for item in reconcile(before).items if item.name == name)
+
+        if target.tab_index is not None:
+            if self.restore() not in {"unchanged", "restored"}:
+                raise UnsafeView("CONTROL_UNAVAILABLE")
+
+            _, nodes, observed = tabs(self.uia, self.root())
+
+            if observed != before.tabs:
+                raise UnsafeView("VIEW_CHANGED")
+
+            tab = nodes[target.tab_index]
+            self._guard(tab)
+            selection = _pattern(tab, 10010, self.lib.IUIAutomationSelectionItemPattern)
+
+            if not selection:
+                raise UnsafeView("CONTROL_UNAVAILABLE")
+
+            self._guard(tab)
+            selection.Select()
+            return
+
+        box = self._popup()
+
+        if not box and not self.opened:
+            self._toggle(True)
+            self.opened = True
+            box = self._wait_popup(True)
+
+            if box:
+                self.popup_id = list(box.GetRuntimeId())
+
+        if not box:
+            raise UnsafeView("VIEW_CHANGED")
+
+        rows = self._inventory(box, before.expected_count, name)
+        matches = [node for item, node in rows if item.name == name]
+
+        if len(matches) != 1:
+            raise UnsafeView("CONTROL_UNAVAILABLE")
+
+        item = matches[0]
+
+        if item.CurrentIsOffscreen:
+            scroll_item = _pattern(item, 10017, self.lib.IUIAutomationScrollItemPattern)
+
+            if scroll_item:
+                self._guard(item)
+                scroll_item.ScrollIntoView()
+                box = self._popup()
+
+                if not box:
+                    raise UnsafeView("VIEW_CHANGED")
+
+                visible = [node for entry, node in self._rows(box) if entry.name == name]
+
+                if len(visible) != 1:
+                    raise UnsafeView("CONTROL_UNAVAILABLE")
+
+                item = visible[0]
+
+        label = _one(self.uia, item, "NameText")
+
+        if not label or label.CurrentName != name:
+            raise UnsafeView("VIEW_CHANGED")
+
+        if self.readback(before) != before:
+            raise UnsafeView("VIEW_CHANGED")
+
+        self._guard(item)
+        invoke = _pattern(item, 10000, self.lib.IUIAutomationInvokePattern)
+
+        if invoke:
+            self._guard(item)
+            invoke.Invoke()
+        else:
+            self._click(item, label, 2)
+
+    def readback(self, before: Observation) -> Observation:
+        """Reacquire selection without reopening a popup dismissed by activation."""
+        return self._snapshot(before.entries, before.expected_count)
+
+    def restore(self) -> Dropdown:
+        """Leave an operator-owned popup untouched and verify our own collapse."""
+        if not self.opened:
+            return "unchanged"
+
+        if self.popup_id is None:
+            return "unknown"
+
+        try:
+            if self._popup():
+                if self.collapse_attempted:
+                    return "unknown"
+
+                self.collapse_attempted = True
+                self._toggle(False)
+
+                if self._wait_popup(False):
+                    return "open"
+
+            return "restored"
+        except Exception:
+            return "unknown"

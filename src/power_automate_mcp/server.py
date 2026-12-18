@@ -1,4 +1,4 @@
-"""Expose catalog queries and read-only Designer sessions through MCP stdio."""
+"""Expose catalog queries, Designer sessions and subflow navigation through MCP stdio."""
 
 from importlib.metadata import version
 
@@ -9,12 +9,15 @@ from pydantic import ValidationError
 
 from .catalog import Catalog, QueryError
 from .models import Contract, Describe, Description, Search, SearchResult
-from .sessions import Bind, Binding, Discover, Discovery, Sessions
+from .sessions import Bind, Binding, Discover, Discovery, Sessions, SubflowResult
+from .subflows import ListSubflows, SelectSubflow
 
 SEARCH = "desktop_action_search"
 DESCRIBE = "desktop_action_describe"
 DISCOVER = "desktop_session_discover"
 BIND = "desktop_session_bind"
+LIST = "desktop_subflow_list"
+SELECT = "desktop_subflow_select"
 INVALID = "INVALID_ARGUMENTS: Check required fields, types and bounds in tools/list."
 
 
@@ -53,7 +56,7 @@ async def session_call(
     sessions: Sessions, params: types.CallToolRequestParams
 ) -> types.CallToolResult:
     """Keep operational outcomes structured and untrusted validation details private."""
-    result: Discovery | Binding
+    result: Discovery | Binding | SubflowResult
 
     try:
         if params.name == DISCOVER:
@@ -61,6 +64,10 @@ async def session_call(
             result = await sessions.discover(Discover.model_validate(args))
         elif params.name == BIND:
             result = await sessions.bind(Bind.model_validate(params.arguments))
+        elif params.name == LIST:
+            result = await sessions.subflows(ListSubflows.model_validate(params.arguments))
+        elif params.name == SELECT:
+            result = await sessions.subflows(SelectSubflow.model_validate(params.arguments))
         else:
             raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
     except ValidationError:
@@ -95,10 +102,24 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
         ),
         types.Tool(
             name=BIND,
-            description="Revalidate a discovered candidate and allocate a read-only session. "
+            description="Revalidate a discovered Designer without changing its view. "
             "A locale preference selects resources without changing Designer settings.",
             input_schema=Bind.model_json_schema(),
             output_schema=Binding.model_json_schema(),
+        ),
+        types.Tool(
+            name=LIST,
+            description="List available subflows, open tabs and selection in a bound Designer. "
+            "May temporarily expand the dropdown. Check completeness and next_cursor.",
+            input_schema=ListSubflows.model_json_schema(),
+            output_schema=SubflowResult.model_json_schema(),
+        ),
+        types.Tool(
+            name=SELECT,
+            description="Switch the bound Designer to an existing subflow by exact name. "
+            "May open a tab. Check the confirmed selection before continuing.",
+            input_schema=SelectSubflow.model_json_schema(),
+            output_schema=SubflowResult.model_json_schema(),
         ),
     ]
 
@@ -110,7 +131,7 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     async def call_tool(
         _: ServerRequestContext[dict[str, object]], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
-        if params.name in {DISCOVER, BIND}:
+        if params.name in {DISCOVER, BIND, LIST, SELECT}:
             return await session_call(sessions, params)
 
         return call(catalog, params)

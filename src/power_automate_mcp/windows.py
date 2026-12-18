@@ -1,4 +1,4 @@
-"""Read only the verified Designer shell on the worker's main MTA thread."""
+"""Verify the Designer identity and own navigation on the worker MTA thread."""
 
 import sys
 from importlib import import_module
@@ -6,16 +6,18 @@ from pathlib import Path
 from typing import Any
 
 from .environment import ENGLISH, Evidence
-from .sessions import Identity, Scan, Window
-
-# UI Automation property and control IDs from UIAutomationClient.h.
-AUTOMATION_ID = 30011
-CONTROL_TYPE = 30003
-IS_SELECTED = 30079
-TAB_ITEM = 50019
-WINDOW = 50032
-CHILDREN = 2
-DESCENDANTS = 4
+from .navigation import (
+    AUTOMATION_ID,
+    CHILDREN,
+    CONTROL_TYPE,
+    DESCENDANTS,
+    WINDOW,
+    NativeSurface,
+    elements,
+    tabs,
+)
+from .sessions import Identity, Navigation, Scan, Window
+from .subflows import UnsafeView
 
 GW_OWNER = 4
 DESKTOP_READOBJECTS = 1
@@ -40,31 +42,14 @@ def _build(api: Any, path: str) -> str | None:
     return None
 
 
-def _elements(parent: Any, scope: int, condition: Any) -> list[Any]:
-    found = parent.FindAll(scope, condition)
+def _tab(uia: Any, root: Any) -> tuple[str | None, bool]:
+    strip, _, records = tabs(uia, root)
+    selected = [t.display for t in records if t.selected]
 
-    return [found.GetElement(i) for i in range(found.Length)]
+    if not strip or any(t.selected is None for t in records):
+        return None, False
 
-
-def _tab(uia: Any, root: Any) -> str | None:
-    condition = uia.CreatePropertyCondition(AUTOMATION_ID, "SubflowTabControl")
-    strips = _elements(root, DESCENDANTS, condition)
-
-    if len(strips) != 1:
-        return None
-
-    tabs = _elements(strips[0], CHILDREN, uia.CreatePropertyCondition(CONTROL_TYPE, TAB_ITEM))
-    selected = [tab for tab in tabs if tab.GetCurrentPropertyValue(IS_SELECTED) is True]
-
-    if len(selected) != 1:
-        return None
-
-    name = selected[0].CurrentName
-
-    if not isinstance(name, str):
-        return None
-
-    return name.partition(",")[0].strip() or None
+    return (selected[0] if len(selected) == 1 else None, not selected)
 
 
 def _anchors(uia: Any, root: Any) -> dict[str, str]:
@@ -80,7 +65,7 @@ def _anchors(uia: Any, root: Any) -> dict[str, str]:
     return labels
 
 
-def _inspect(uia: Any) -> Scan:
+def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -> Scan:
     api = import_module("win32api")
     gui = import_module("win32gui")
     proc = import_module("win32process")
@@ -107,7 +92,6 @@ def _inspect(uia: Any) -> Scan:
         return Scan(failure="DESKTOP_UNAVAILABLE")
 
     handles: list[int] = []
-    owners: set[int] = set()
 
     def collect(hwnd: int, _: object) -> bool:
         if gui.IsWindowVisible(hwnd):
@@ -119,17 +103,37 @@ def _inspect(uia: Any) -> Scan:
             ):
                 handles.append(hwnd)
 
-            owner = gui.GetWindow(hwnd, GW_OWNER)
-
-            if owner:
-                owners.add(owner)
-
         return True
+
+    def blocked_window(window: int, element: Any) -> bool:
+        if not gui.IsWindowEnabled(window) or not gui.IsWindowVisible(window):
+            return True
+
+        dialogs = elements(element, CHILDREN, uia.CreatePropertyCondition(CONTROL_TYPE, WINDOW))
+
+        if any(dialog.CurrentClassName != "Popup" for dialog in dialogs):
+            return True
+
+        popup_handles = {dialog.CurrentNativeWindowHandle for dialog in dialogs}
+        owners = set()
+
+        def check_owner(child: int, _: object) -> bool:
+            if gui.IsWindowVisible(child) and gui.GetWindow(child, GW_OWNER) == window:
+                owners.add(child)
+
+            return True
+
+        gui.EnumWindows(check_owner, None)
+
+        return bool(owners - popup_handles)
 
     gui.EnumWindows(collect, None)
     windows = []
 
     for hwnd in handles:
+        if request and request.target.hwnd != hwnd:
+            continue
+
         _, pid = proc.GetWindowThreadProcessId(hwnd)
 
         if terminal.ProcessIdToSessionId(pid) != session:
@@ -164,13 +168,41 @@ def _inspect(uia: Any) -> Scan:
                 flow=flow,
                 runtime_id=list(root.GetRuntimeId()),
             )
-            dialogs = _elements(root, CHILDREN, uia.CreatePropertyCondition(CONTROL_TYPE, WINDOW))
-            blocked = (
-                hwnd in owners
-                or not gui.IsWindowEnabled(hwnd)
-                or any(dialog.CurrentClassName != "Popup" for dialog in dialogs)
-            )
-            tab = None if blocked else _tab(uia, root)
+            blocked = blocked_window(hwnd, root)
+
+            if request:
+                if identity != request.target:
+                    return Scan(failure="TARGET_CHANGED")
+
+                if blocked:
+                    return Scan(failure="DESIGNER_BLOCKED")
+
+                def guard(target: Identity = identity, process: Any = handle) -> Any:
+                    window = target.hwnd
+                    current = uia.ElementFromHandle(window)
+
+                    if (
+                        proc.GetExitCodeProcess(process) != STILL_ACTIVE
+                        or proc.GetWindowThreadProcessId(window)[1] != target.pid
+                        or gui.GetWindowText(window) != "Power Automate | " + target.flow
+                        or current.CurrentProcessId != target.pid
+                        or current.CurrentAutomationId != "DesignerMainWindow"
+                        or list(current.GetRuntimeId()) != target.runtime_id
+                    ):
+                        raise UnsafeView("VIEW_CHANGED")
+
+                    if blocked_window(window, current):
+                        raise UnsafeView("DESIGNER_BLOCKED")
+
+                    return current
+
+                surface = NativeSurface(uia, library, guard, hwnd, pid)
+                outcome = surface.run(request.name)
+                guard()
+
+                return Scan(outcome=outcome)
+
+            tab, empty = (None, False) if blocked else _tab(uia, root)
             evidence = Evidence(
                 build=_build(api, path), anchors={} if blocked else _anchors(uia, root)
             )
@@ -192,6 +224,7 @@ def _inspect(uia: Any) -> Scan:
                     identity=identity,
                     blocked=blocked or not gui.IsWindowEnabled(hwnd),
                     active_tab=tab,
+                    no_selection=empty,
                     foreground=gui.GetForegroundWindow() == hwnd,
                     evidence=evidence,
                 )
@@ -199,10 +232,13 @@ def _inspect(uia: Any) -> Scan:
         finally:
             handle.Close()
 
+    if request:
+        return Scan(failure="TARGET_CHANGED")
+
     return Scan(windows=windows)
 
 
-def _run() -> Scan:
+def _run(request: Navigation | None = None) -> Scan:
     # comtypes also initializes on import. Its own matching release runs at process exit.
     vars(sys)["coinit_flags"] = 0
 
@@ -223,9 +259,14 @@ def _run() -> Scan:
             return Scan(failure="AUTOMATION_UNAVAILABLE")
 
         try:
-            return _inspect(uia)
+            return _inspect(uia, request, library)
         finally:
             del uia
+    except UnsafeView as problem:
+        if problem.reason == "VIEW_CHANGED":
+            return Scan(failure="TARGET_CHANGED")
+
+        return Scan(failure="DESIGNER_BLOCKED")
     except ImportError:
         return Scan(failure="AUTOMATION_UNAVAILABLE")
     except Exception as error:
@@ -245,4 +286,6 @@ def _run() -> Scan:
 
 
 if __name__ == "__main__":
-    sys.stdout.buffer.write(_run().model_dump_json().encode("utf-8"))
+    payload = sys.stdin.buffer.read()
+    command = Navigation.model_validate_json(payload) if payload else None
+    sys.stdout.buffer.write(_run(command).model_dump_json().encode("utf-8"))

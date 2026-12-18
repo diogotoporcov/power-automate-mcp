@@ -26,19 +26,27 @@ SEARCH = "desktop_action_search"
 DESCRIBE = "desktop_action_describe"
 DISCOVER = "desktop_session_discover"
 BIND = "desktop_session_bind"
+LIST = "desktop_subflow_list"
+SELECT = "desktop_subflow_select"
 MARKER = "synthetic_canary_987"
 ACTION = "text.replace"
 
 
 @contextmanager
-def _client(cwd: Path, protocol: str = MODERN) -> Iterator[Send]:
+def _client(cwd: Path, protocol: str = MODERN, *, synthetic: bool = False) -> Iterator[Send]:
     binary = Path(sys.executable).with_name(
         "power-automate-mcp" + (".exe" if os.name == "nt" else "")
     )
     command = os.environ.get("POWER_AUTOMATE_MCP_EXECUTABLE", str(binary))
 
+    arguments = [command]
+
+    if synthetic:
+        python = Path(command).with_name("python.exe" if os.name == "nt" else "python")
+        arguments = [str(python), "-I", str(Path(__file__).with_name("synthetic_designer.py"))]
+
     with subprocess.Popen(
-        [command],
+        arguments,
         cwd=cwd,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
@@ -127,7 +135,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         tools = send("tools/list", {})["result"]["tools"]
         assert tools == send("tools/list", {})["result"]["tools"]
-        assert [t["name"] for t in tools] == [SEARCH, DESCRIBE, DISCOVER, BIND]
+        assert [t["name"] for t in tools] == [SEARCH, DESCRIBE, DISCOVER, BIND, LIST, SELECT]
 
         validators = {}
 
@@ -176,6 +184,10 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         invoke(BIND, {"pid": 1, "hwnd": 1}, error=True)
         invoke(BIND, {"candidate_id": 42}, error=True)
         invoke(DISCOVER, {"flow_hint": "  "}, error=True)
+        assert invoke(LIST, {"session_id": MARKER})["status"] == "INVALID_SESSION"
+        assert invoke(SELECT, {"session_id": MARKER, "name": MARKER})["status"] == "INVALID_SESSION"
+        invoke(LIST, {"session_id": "test", "limit": True}, error=True)
+        invoke(SELECT, {"session_id": "test", "name": ""}, error=True)
 
         for query, variant in [
             ("text.replace", None),
@@ -301,3 +313,41 @@ def test_unsupported_version(tmp_path: Path) -> None:
         error = send("tools/list", {})["error"]
         assert error["code"] == -32022
         assert error["data"]["supported"] == [MODERN]
+
+
+def test_navigation_sequence(tmp_path: Path) -> None:
+    """Use the wheel's transport and a synthetic surface without native input."""
+    with _client(tmp_path, synthetic=True) as send:
+        schemas = {
+            t["name"]: Draft202012Validator(t["outputSchema"])
+            for t in send("tools/list", {})["result"]["tools"]
+        }
+
+        def call(tool: str, **args: object) -> Message:
+            response = send("tools/call", {"name": tool, "arguments": args})["result"]
+            data: Message = response["structuredContent"]
+            schemas[tool].validate(data)
+            assert json.loads(response["content"][0]["text"]) == data
+
+            return data
+
+        (choice,) = call(DISCOVER)["candidates"]
+        session = call(BIND, candidate_id=choice["candidate_id"])["session_id"]
+        page = call(LIST, session_id=session, limit=2)
+        tail = call(LIST, session_id=session, cursor=page["next_cursor"])
+        items = page["items"] + tail["items"]
+        assert len(items) == 5 and sum(row["open"] for row in items) == 4
+        assert page["current"] == "Main" and not items[2]["open"]
+
+        change = call(SELECT, session_id=session, name="Review")
+        assert change["changed"] and change["previous"] == "Main"
+        repeat = call(SELECT, session_id=session, name="Review")
+        assert repeat["status"] == "already_selected" and repeat["changed"] is False
+        assert (
+            call(LIST, session_id=session, cursor=page["next_cursor"])["status"] == "STALE_CURSOR"
+        )
+
+        opened = call(SELECT, session_id=session, name="Validate Customer")
+        assert opened["current"] == "Validate Customer"
+        assert all(item["open"] for item in call(LIST, session_id=session)["items"])
+        assert call(SELECT, session_id=session, name="Main")["current"] == "Main"

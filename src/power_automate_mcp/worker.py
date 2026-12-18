@@ -1,20 +1,20 @@
-"""Contain a synchronous MTA scan in a short-lived, non-interactive child."""
+"""Isolate synchronous MTA operations in a short-lived child."""
 
 import asyncio
 import sys
 from contextlib import suppress
 
-from .sessions import Scan
+from .sessions import Navigation, Scan
 
 
 class Worker:
-    """One private pipe per scan. Only the parent can change session state."""
+    """One private pipe per operation. Only the parent can change session state."""
 
     def __init__(self, *, enabled: bool = True) -> None:
         """Allow hosts to disable live access without affecting the catalog."""
         self.enabled = enabled
 
-    async def scan(self) -> Scan:
+    async def scan(self, request: Navigation | None = None) -> Scan:
         """Return typed data only and terminate our helper on cancellation."""
         if not self.enabled:
             return Scan(failure="AUTOMATION_DISABLED")
@@ -27,14 +27,17 @@ class Worker:
             "-I",
             "-m",
             "power_automate_mcp.windows",
-            stdin=asyncio.subprocess.DEVNULL,
+            stdin=asyncio.subprocess.PIPE if request else asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
             creationflags=0x08000000,
         )
 
         try:
-            output, _ = await process.communicate()
+            if request:
+                output, _ = await process.communicate(request.model_dump_json().encode())
+            else:
+                output, _ = await process.communicate()
         finally:
             if process.returncode is None:
                 with suppress(ProcessLookupError):

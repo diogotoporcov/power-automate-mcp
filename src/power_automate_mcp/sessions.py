@@ -1,6 +1,7 @@
 """Own opaque Designer bindings for one client connection."""
 
 import asyncio
+import hmac
 from secrets import token_urlsafe
 from typing import Annotated, Literal, Protocol
 
@@ -8,6 +9,7 @@ from pydantic import Field, TypeAdapter, ValidationError
 
 from .environment import Environment, Evidence, identify
 from .models import Contract
+from .subflows import Dropdown, ListSubflows, Outcome, Problem, Selection, SelectSubflow, Subflow
 
 type Locale = Annotated[str, Field(pattern=r"^[a-z]{2}(?:-[A-Z]{2})?$")]
 type Failure = Literal[
@@ -20,6 +22,7 @@ type Failure = Literal[
     "TARGET_CHANGED",
     "AUTOMATION_DISABLED",
 ]
+type NavigationFailure = Failure | Literal["DESIGNER_BLOCKED", "INVALID_SESSION"]
 
 
 class Discover(Contract):
@@ -65,22 +68,77 @@ class Window(Contract):
 
     identity: Identity
     active_tab: str | None
+    no_selection: bool = False
     blocked: bool
     foreground: bool
     evidence: Evidence
+
+
+class Navigation(Contract):
+    """Pass only a verified identity and an optional exact name to the helper."""
+
+    target: Identity
+    name: str | None
+
+
+class SubflowResult(Contract):
+    """Bounded page or confirmed selection with explicit uncertainty."""
+
+    status: (
+        NavigationFailure
+        | Literal[
+            "listed",
+            "selected",
+            "already_selected",
+            "SUBFLOW_NOT_FOUND",
+            "AMBIGUOUS_SUBFLOW",
+            "INCOMPLETE_VIEW",
+            "SELECTION_UNCERTAIN",
+            "BLOCKED",
+            "STALE_CURSOR",
+        ]
+    ) = Field(description="Outcome. Reinspect uncertain selections before retrying.")
+    items: list[Subflow] = Field(
+        default_factory=list, description="Inventory page in observed order."
+    )
+    inventory_complete: bool = Field(
+        default=False, description="Inventory coverage before pagination."
+    )
+    tabs_complete: bool = Field(default=False, description="Coverage of the open tab collection.")
+    selection: Selection = Field(default="unknown", description="Quality of active tab evidence.")
+    previous: str | None = Field(default=None, description="Confirmed selection before navigation.")
+    current: str | None = Field(
+        default=None, description="Confirmed active subflow after inspection."
+    )
+    changed: bool | None = Field(
+        default=None, description="Confirmed selection change, null if uncertain or listing."
+    )
+    view_revision: str | None = Field(
+        default=None, description="Opaque session-specific snapshot fingerprint."
+    )
+    next_cursor: str | None = Field(
+        default=None, description="Continuation token, null on the last observed page."
+    )
+    dropdown: Dropdown = Field(
+        default="unknown", description="Residual dropdown state after inspection."
+    )
+    diagnostics: list[Problem] = Field(
+        default_factory=list, description="Evidence gaps or navigation safeguards."
+    )
 
 
 class Scan(Contract):
     """A complete scan or a fixed failure code."""
 
     windows: list[Window] = Field(default_factory=list)
-    failure: Failure | None = None
+    failure: NavigationFailure | None = None
+    outcome: Outcome | None = None
 
 
 class Scanner(Protocol):
     """Return one isolated scan. A cancelled request must never publish a later result."""
 
-    async def scan(self) -> Scan:
+    async def scan(self, request: Navigation | None = None) -> Scan:
         """Enumerate only verified Designer windows."""
         ...
 
@@ -142,6 +200,8 @@ class Sessions:
     ) -> None:
         """Set a deadline in seconds including time waiting for the scanner."""
         self._scanner = scanner
+        self._secret = token_urlsafe(32).encode()
+
         try:
             self._configured = (
                 TypeAdapter(Locale).validate_python(configured) if configured else None
@@ -156,18 +216,24 @@ class Sessions:
         self._bindings: dict[str, tuple[Identity, str | None]] = {}
         self._closed = False
 
-    async def _read(self) -> Scan:
+    async def _read(self, command: Navigation | None, session: str | None) -> Scan:
         async with self._lock:
             try:
+                if command:
+                    if session not in self._bindings:
+                        return Scan(failure="INVALID_SESSION")
+
+                    return await self._scanner.scan(command)
+
                 return await self._scanner.scan()
             except Exception:
                 return Scan(failure="AUTOMATION_FAILED")
 
-    async def _scan(self) -> Scan:
+    async def _scan(self, command: Navigation | None = None, session: str | None = None) -> Scan:
         if self._closed:
             return Scan(failure="AUTOMATION_UNAVAILABLE")
 
-        task = asyncio.create_task(self._read())
+        task = asyncio.create_task(self._read(command, session))
         self._pending.add(task)
         task.add_done_callback(self._pending.discard)
 
@@ -197,7 +263,7 @@ class Sessions:
 
         if window.blocked:
             availability = "blocked"
-        elif not window.active_tab:
+        elif not window.active_tab and not window.no_selection:
             availability = "unknown_tab"
 
         return Designer(
@@ -211,6 +277,9 @@ class Sessions:
     async def discover(self, request: Discover) -> Discovery:
         """Replace the candidate list after a successful scan. Never allocate sessions."""
         result = await self._scan()
+
+        if result.failure == "DESIGNER_BLOCKED" or result.failure == "INVALID_SESSION":
+            return Discovery(status="AUTOMATION_FAILED", candidates=[])
 
         if result.failure:
             return Discovery(status=result.failure, candidates=[])
@@ -294,7 +363,7 @@ class Sessions:
         if window.blocked:
             return Binding(status="DESIGNER_BLOCKED")
 
-        if not window.active_tab:
+        if not window.active_tab and not window.no_selection:
             return Binding(status="ACTIVE_TAB_UNKNOWN")
 
         token = session or token_urlsafe(24)
@@ -305,6 +374,77 @@ class Sessions:
             session_id=token,
             designer=self._describe(window, locale),
             capabilities=["session_metadata"],
+        )
+
+    async def subflows(self, request: ListSubflows | SelectSubflow) -> SubflowResult:
+        """Reobserve every page and reject continuations from a different view or binding."""
+        session = request.session_id
+        binding = self._bindings.get(session)
+
+        if not binding:
+            return SubflowResult(status="INVALID_SESSION")
+
+        command = Navigation(
+            target=binding[0], name=request.name if isinstance(request, SelectSubflow) else None
+        )
+        result = await self._scan(command, session)
+
+        if result.failure:
+            return SubflowResult(status=result.failure)
+
+        if session not in self._bindings:
+            return SubflowResult(status="INVALID_SESSION")
+
+        outcome = result.outcome
+
+        if outcome is None:
+            return SubflowResult(status="AUTOMATION_FAILED")
+
+        view = outcome.view
+        payload = session.encode() + view.model_dump_json().encode()
+        revision = hmac.digest(self._secret, payload, "sha256").hex()
+        page = []
+        more = None
+
+        if isinstance(request, ListSubflows):
+
+            def token(offset: int) -> str:
+                return hmac.digest(self._secret, f"{revision}:{offset}".encode(), "sha256").hex()
+
+            start = 0
+
+            if request.cursor:
+                position, _, signature = request.cursor.partition(".")
+
+                if (
+                    not position.isascii()
+                    or not position.isdecimal()
+                    or len(position) > 10
+                    or signature != token(int(position))
+                ):
+                    return SubflowResult(status="STALE_CURSOR", dropdown=outcome.dropdown)
+
+                start = int(position)
+
+            end = start + request.limit
+            page = view.items[start:end]
+
+            if end < len(view.items):
+                more = f"{end}.{token(end)}"
+
+        return SubflowResult(
+            status=outcome.status,
+            items=page,
+            inventory_complete=view.inventory_complete,
+            tabs_complete=view.tabs_complete,
+            selection=view.selection,
+            previous=outcome.previous,
+            current=view.current,
+            changed=outcome.changed,
+            view_revision=revision,
+            next_cursor=more,
+            dropdown=outcome.dropdown,
+            diagnostics=view.diagnostics,
         )
 
     async def close(self) -> None:

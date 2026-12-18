@@ -278,9 +278,15 @@ def _operate(surface: Surface, name: str | None, wait_s: float) -> Outcome:
     try:
         surface.activate(name, raw)
     except UnsafeView as error:
+        view = reconcile(surface.readback(raw))
         view.diagnostics.append(error.reason)
 
-        return Outcome(status="BLOCKED", view=view, previous=initial, changed=False)
+        return Outcome(
+            status="BLOCKED",
+            view=view,
+            previous=initial,
+            changed=False if view.current == initial else None,
+        )
     except Exception:
         # A provider can raise after accepting the request. Never dispatch again.
         pass
