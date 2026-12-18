@@ -160,3 +160,9 @@ Comments should explain a constraint, an unexpected behavior or the reason for p
 Review changes to tool names, argument types, required fields, defaults, diagnostics, result meaning, ordering, limits, installation requirements and side effects. A change can require migration even if the JSON Schema stays identical. Give callers a before-and-after example when their usage needs to change.
 
 Keep the public boundary explicit. The documented executable and MCP calls are user-facing. Internal Python modules can evolve with the implementation. See [Contributing](../CONTRIBUTING.md) for version and commit conventions.
+
+## Native interaction
+
+Follow [ADR 0005](decisions/0005-native-designer-interaction.md) when adding Designer operations. Identify the narrowest programmatic interface that supplies the required evidence. Measure activation, keyboard focus, popup visibility and selection independently. A direct COM call can interrupt another application.
+
+Keep a located parent only within an uninterrupted observation. After a transition, reacquire controls from a verified root. Validate identity and readiness before dispatch and verify the actual result afterward. Test focus drift, minimization, a delayed provider and exceptions after acceptance. If the result is uncertain, observe again without repeating the request. Introduce caching or event subscriptions only when comparable measurements justify their lifetime and cleanup costs.

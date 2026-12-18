@@ -28,13 +28,17 @@ Operational outcomes use structured status codes with matching JSON text. `UNSUP
 
 ## Subflow navigation
 
+[ADR 0005](decisions/0005-native-designer-interaction.md) defines the automatic interaction strategy. The server chooses the route internally. The worker keeps controls local to one operation.
+
 A session identifies a Designer window across tab changes. The binding response describes the metadata read at bind time. Separate calls to `desktop_subflow_list` and `desktop_subflow_select` require its opaque session token. The worker receives the private target over stdin and checks the process lifetime, window, flow and UIA root in the same operation that accesses the controls. Catalog calls remain independent.
 
 ### Reading a view
 
 `navigation.py` looks for a materialized list first. If necessary it expands the subflow dropdown, checks its count against the observed entries and restores a dropdown it opened. A pre-existing popup is left alone. The adapter keeps offscreen items, attempts bounded scrolling with overlapping pages for virtualized rows and reports incomplete observations if it cannot establish coverage. The current count check recognizes the English `Subflows (N)` label.
 
-Expanding the dropdown can bring a background Designer to the foreground. When the list first appears after expansion, the adapter accepts this focus change only if the verified Designer owns the popup and both popup and list belong to its process. Subsequent input still requires stable focus. Restoring the dropdown leaves the Designer in the foreground if expansion activated it.
+Passive discovery, binding and confirmation can run while minimized. Before switching tabs or expanding a hidden inventory, the worker restores an iconic Designer once and checks the live root. Before a switch it compares two new tab observations. The tested provider reverted a selection made while minimized on restoration. The server leaves the window restored and the requested selection active on success.
+
+Expansion and direct selection can activate a covered Designer. The verified Designer must own the popup and both popup and list must belong to its process. A passive read can survive a foreground change. For focus-sensitive input, the worker can request foreground once through Windows, recheck identity and resolve controls again. It abandons unsafe input on denial, continued interference or a changed view. The transition check polls immediately and then at 40 ms intervals for up to 700 ms within the worker budget. Dropdown cleanup only attempts to close the popup opened by the operation. It does not undo selection, minimize the window or reactivate a previous application.
 
 `subflows.py` reconciles three sources independently.
 
@@ -60,9 +64,13 @@ For partial pages the worker preserves the count reported by the dropdown button
 
 An exact active tab with an undecorated name can be confirmed passively. This returns `already_selected`, `changed: false`, `inventory_complete: false` and a null revision. Skipping the inventory produces no warning. An attempted read with missing or partial inventory evidence retains `INCOMPLETE_INVENTORY`. If the operation fails before a view can be returned, inspect the status first.
 
+A different open tab can use the same inventory-free response scope with `selected` and `changed: true`. The adapter requires unique plain labels, explicit size evidence, agreement between selection flags and the selection pattern, and no existing popup. It checks the scoped strip children again before dispatch. It then reacquires the strip from the root and verifies the ordered labels, runtime identities and active selection. Commas can be part of a name or a status decoration, so they require full reconciliation for a switch. An interrupted dispatch leads to readback without replay.
+
 Otherwise the server checks inventory and selection, rejects ambiguous names and reports `SUBFLOW_NOT_FOUND` only with sufficient coverage. A pre-existing open popup blocks a switch. An open tab uses UI Automation selection. For a closed entry the adapter prefers invocation. On the tested Designer, list items lacked invocation. Selecting a row through UI Automation or sending one click only changed the highlight. Two targeted press/release pairs opened the tab without an explicit double-click message. Each click requires foreground ownership, visibility, enabled controls, valid geometry and a matching hit test. The adapter never moves the pointer or sends global keystrokes.
 
-The server dispatches selection once and checks the resulting active tab. A successful switch leaves the tab active. `SELECTION_UNCERTAIN`, an interrupted worker or a timeout may leave a changed selection or an open dropdown. Check `previous`, `current`, `dropdown` and diagnostics, then inspect again. Never assume cancellation restored the view. Provider behavior, virtualized lists and direct window messages require verification on the target installation.
+A failure before the first selection call returns `BLOCKED` when readback is available. The result preserves `previous` and `current`. If an external change selects a different tab, even the requested one, `VIEW_CHANGED` accompanies the failure and `changed` is null. An unchanged, confirmed selection gives `changed: false`.
+
+Once the worker begins `Select`, `Invoke` or the first press on a subflow row, the provider may have accepted the request even if it raises. The server checks the resulting active tab without replaying the interaction. A successful switch leaves the tab active. `SELECTION_UNCERTAIN`, an interrupted worker or a timeout may leave a changed selection or an open dropdown. Check `previous`, `current`, `dropdown` and diagnostics, then inspect again. Never assume cancellation restored the view. Provider behavior, virtualized lists and direct window messages require verification on the target installation.
 
 ## Code map
 
@@ -79,6 +87,7 @@ The session and subflow models use portable Python dependencies. The composition
 | `automation/worker.py`           | Launch `power_automate_mcp.automation.windows` in isolation   | Exchange validated data over private pipes                           |
 | `automation/windows.py`          | Initialize COM and verify the Designer                        | Revalidate identity before interacting                               |
 | `automation/uia.py`              | Share UIA queries and provider error codes                    | Keep COM objects on the worker thread                                |
+| `automation/interaction.py`      | Bound native restoration and foreground requests              | Revalidate the live window and respect Windows refusal               |
 | `automation/navigation.py`       | Read the subflow controls and dispatch verified navigation    | Preserve focus, popup ownership and hit testing safeguards           |
 | `server.py`                      | Register tools, validate requests and translate results       | Keep transport objects and SDK details out of the catalog            |
 | `models.py`                      | Typed requests, results and catalog definitions               | Reject invalid structure and broken internal references              |

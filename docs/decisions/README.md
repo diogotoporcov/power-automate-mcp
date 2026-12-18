@@ -2,12 +2,13 @@
 
 Start with the [architecture map](../architecture.md) for current behavior. Use this index to understand the trade-offs behind it.
 
-| ID   | Decision                                                                              | Status   |
-| ---- | ------------------------------------------------------------------------------------- | -------- |
-| 0001 | [Ship one Python distribution](0001-single-python-distribution.md)                    | Accepted |
-| 0002 | [Separate catalog logic from MCP transport](0002-core-and-transport-separation.md)    | Accepted |
-| 0003 | [Describe actions with catalog records](0003-data-driven-action-catalog.md)           | Accepted |
-| 0004 | [Validate external inputs strictly](0004-strict-validation-at-external-boundaries.md) | Accepted |
+| ID   | Decision                                                                                 | Status   |
+| ---- | ---------------------------------------------------------------------------------------- | -------- |
+| 0001 | [Ship one Python distribution](0001-single-python-distribution.md)                       | Accepted |
+| 0002 | [Separate catalog logic from MCP transport](0002-core-and-transport-separation.md)       | Accepted |
+| 0003 | [Describe actions with catalog records](0003-data-driven-action-catalog.md)              | Accepted |
+| 0004 | [Validate external inputs strictly](0004-strict-validation-at-external-boundaries.md)    | Accepted |
+| 0005 | [Choose native Designer interactions automatically](0005-native-designer-interaction.md) | Accepted |
 
 ## When to write a record
 
