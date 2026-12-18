@@ -1,4 +1,4 @@
-"""Expose offline catalog queries through the official MCP stdio transport."""
+"""Expose catalog queries and read-only Designer sessions through MCP stdio."""
 
 from importlib.metadata import version
 
@@ -8,10 +8,14 @@ from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
 from .catalog import Catalog, QueryError
-from .models import Describe, Description, Search, SearchResult
+from .models import Contract, Describe, Description, Search, SearchResult
+from .sessions import Bind, Binding, Discover, Discovery, Sessions
 
 SEARCH = "desktop_action_search"
 DESCRIBE = "desktop_action_describe"
+DISCOVER = "desktop_session_discover"
+BIND = "desktop_session_bind"
+INVALID = "INVALID_ARGUMENTS: Check required fields, types and bounds in tools/list."
 
 
 def _error(message: str) -> types.CallToolResult:
@@ -31,17 +35,41 @@ def call(catalog: Catalog, params: types.CallToolRequestParams) -> types.CallToo
             raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
     except ValidationError:
         # Locations in validation errors can contain untrusted property names.
-        return _error("INVALID_ARGUMENTS: Check required fields, types and bounds in tools/list.")
+        return _error(INVALID)
     except QueryError as error:
         return _error(str(error))
 
+    return _success(result)
+
+
+def _success(result: Contract, *, include_nulls: bool = False) -> types.CallToolResult:
     return types.CallToolResult(
-        structured_content=result.model_dump(mode="json", exclude_none=True),
-        content=[types.TextContent(text=result.model_dump_json(exclude_none=True))],
+        structured_content=result.model_dump(mode="json", exclude_none=not include_nulls),
+        content=[types.TextContent(text=result.model_dump_json(exclude_none=not include_nulls))],
     )
 
 
-async def serve(catalog: Catalog) -> None:
+async def session_call(
+    sessions: Sessions, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    """Keep operational outcomes structured and untrusted validation details private."""
+    result: Discovery | Binding
+
+    try:
+        if params.name == DISCOVER:
+            args = {} if params.arguments is None else params.arguments
+            result = await sessions.discover(Discover.model_validate(args))
+        elif params.name == BIND:
+            result = await sessions.bind(Bind.model_validate(params.arguments))
+        else:
+            raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
+    except ValidationError:
+        return _error(INVALID)
+
+    return _success(result, include_nulls=True)
+
+
+async def serve(catalog: Catalog, sessions: Sessions) -> None:
     """Serve one stdio connection until the client closes stdin."""
     tools = [
         types.Tool(
@@ -58,6 +86,20 @@ async def serve(catalog: Catalog) -> None:
             input_schema=Describe.model_json_schema(),
             output_schema=Description.model_json_schema(),
         ),
+        types.Tool(
+            name=DISCOVER,
+            description="Inspect open Windows Designers without focusing or binding them. "
+            "Use a flow hint to narrow results and select one candidate explicitly.",
+            input_schema=Discover.model_json_schema(),
+            output_schema=Discovery.model_json_schema(),
+        ),
+        types.Tool(
+            name=BIND,
+            description="Revalidate a discovered candidate and allocate a read-only session. "
+            "A locale preference selects resources without changing Designer settings.",
+            input_schema=Bind.model_json_schema(),
+            output_schema=Binding.model_json_schema(),
+        ),
     ]
 
     async def list_tools(
@@ -68,6 +110,9 @@ async def serve(catalog: Catalog) -> None:
     async def call_tool(
         _: ServerRequestContext[dict[str, object]], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
+        if params.name in {DISCOVER, BIND}:
+            return await session_call(sessions, params)
+
         return call(catalog, params)
 
     server: Server[dict[str, object]] = Server(
@@ -78,5 +123,8 @@ async def serve(catalog: Catalog) -> None:
         on_call_tool=call_tool,
     )
 
-    async with stdio_server() as (reader, writer):
-        await server.run(reader, writer, server.create_initialization_options())
+    try:
+        async with stdio_server() as (reader, writer):
+            await server.run(reader, writer, server.create_initialization_options())
+    finally:
+        await sessions.close()

@@ -8,10 +8,23 @@ Consider a client looking for the native signature `Text.Replace.ReplaceTextWith
 
 1. **Startup.** The `power-automate-mcp` entry point calls `main()` in `__main__.py`. It loads the catalog once and starts the asynchronous stdio server.
 2. **Loading.** `load_catalog()` reads installed package resources. The loader checks for duplicate JSON keys. Typed records check references, conditions, argument membership, duplicates and output references. The record supplies the native argument order, which tests verify against the example. The catalog builds lookup terms from separate language packs.
-3. **Discovery.** `server.serve()` advertises the two tools using input and output schemas from their models.
+3. **Discovery.** `server.serve()` advertises four tools using input and output schemas from their models.
 4. **Search.** The adapter validates a `Search` request. `Catalog.search()` recognizes the exact signature, returns `text.replace` and identifies its `regex` variant. Ranking and the result limit apply to distinct actions.
 5. **Description.** The client calls `desktop_action_describe` with `{"action":"text.replace","inputs":{"use_regex":true}}`. Search did not set any session state. The request supplies the selector explicitly.
 6. **Response.** The catalog reports the regex signature, its active fields, ordered arguments and output metadata. The adapter emits equivalent structured and JSON text results. Closing stdin ends the process.
+
+## Designer sessions
+
+The stdio entry point creates one `Sessions` instance per connection. A successful discovery replaces candidate tokens and expires bindings whose identity disappeared. Binding and internal revalidation rescan the desktop. Session IDs are random, memory-only and independent even across repeated binds. Closing the connection discards all tokens. Refresh discovery after `INVALID_CANDIDATE`, `STALE_CANDIDATE` or `TARGET_CHANGED`. Never choose a replacement automatically.
+
+- `sessions.py` owns selection, tokens and the async lock. The ten-second deadline includes queue time. Requests that time out return `AUTOMATION_TIMEOUT`. The caller stops waiting, and the worker requests termination of its own helper. A timeout cannot prove that a native call stopped. Late results have no path to session state.
+- `worker.py` launches one isolated Python process per scan. Its private pipe carries a validated snapshot. `windows.py` initializes COM on the helper's non-window-owning MTA thread and releases it on normal exit. Forced termination relies on process cleanup. This trades startup time for isolation from hung providers. Catalog requests never start a helper.
+- Win32 checks the input desktop, session, window class, executable path, process ID and creation time. UI Automation verifies the Designer root and process, then inspects selected tab evidence under `SubflowTabControl`. Disabled windows, owned popups and child dialogs can conservatively block binding. A unique selected tab is required. No action rows or variable values are read.
+- Flow evidence comes from the verified window's title. The binding also checks the handle and UIA runtime ID. This identifies a window instance, without proving a persistent flow GUID. An indistinguishable same-name replacement within the same window could escape detection. Window-class and title conventions may vary across builds.
+- `environment.py` retains file version text and compares four numeric components independently of padding. Locale priority is explicit preference, valid `POWER_AUTOMATE_MCP_LOCALE`, two or more English category labels, then unknown. Conflicting labels remain visible as anchor IDs. Only `en-US` resources are supported. Preferences never change Desktop.
+- The target for future authoring is English classic Sequence with Power Fx disabled. Passive shell evidence cannot yet prove mode. Unknown mode and unsupported Power Fx or Flowchart evidence allow metadata only. No build is certified for authoring.
+
+Operational outcomes use structured status codes with matching JSON text. `UNSUPPORTED_PLATFORM`, `DESKTOP_UNAVAILABLE`, `ACCESS_DENIED` and `AUTOMATION_UNAVAILABLE` distinguish platform, desktop, access and initialization failures where detectable. Unexpected worker failures return `AUTOMATION_FAILED`. Invalid argument shapes are tool errors. Native exceptions, paths, process IDs and handles stay private.
 
 ## Code map
 
@@ -69,7 +82,7 @@ The distributed example is synthetic. Use the following criteria when evaluating
 
 An external name match is a candidate association. Preserve uncertainty, unavailable controls and multiple possible signatures. Record what was verified per capability and variant. Give percentages a denominator. Keep redistribution approval independent of technical confidence.
 
-The current runtime has no live discovery, flow editing, rendering or execution path. Those capabilities require separate evidence before appearing in user-facing support claims.
+Live access stops at Designer session metadata. The runtime has no live action discovery, flow editing, rendering or execution path. Those capabilities require separate evidence before appearing in user-facing support claims.
 
 ## Where to change things
 

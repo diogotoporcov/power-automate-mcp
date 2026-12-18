@@ -5,7 +5,7 @@ build-backend = "uv_build"
 [project]
 name = "power-automate-mcp"
 version = "0.1.0.dev0"
-description = "Unofficial offline MCP catalog for Power Automate for desktop"
+description = "Unofficial MCP catalog and read-only Designer sessions for Power Automate for desktop"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

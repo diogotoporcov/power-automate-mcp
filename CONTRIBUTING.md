@@ -40,6 +40,8 @@ When changing catalog data, follow the [offline catalog guide](docs/catalog.md).
 
 Group related statements while writing the code. Review the result again after formatting. The [engineering guide](docs/engineering.md#logical-grouping-and-vertical-whitespace) contains the worked example and full convention.
 
+Exercise session changes with synthetic adapters. Standard protocol tests disable live access. Keep Windows dependencies behind platform markers and verify the installed catalog on both CI platforms. Live Designer inspection requires separate authorization.
+
 ## Check your change
 
 For a documentation edit, run `uv run pytest tests/test_docs.py tests/test_stdio.py` to check local links and exercise the README examples. The link check covers inline links and ordinary Markdown heading fragments without fetching external URLs. Check formatting and any affected package contents. For code changes, run the relevant tests first, followed by the full checks.

@@ -10,6 +10,8 @@ Search ranking and variant selection should be reproducible without starting a p
 
 Keep catalog operations synchronous and independent of MCP types. Share typed request and result models across the application. Let the asynchronous adapter register tools, validate requests and translate query outcomes into MCP results. Compose the process at the entry point.
 
+Keep [session state](../architecture.md#designer-sessions) on the asynchronous connection owner. Serialize passive scans behind a small scanner protocol. Run each native scan in a fresh helper process on its MTA thread. Only validated observations cross the boundary. A caller timeout cannot interrupt a blocked provider reliably inside a shared Python thread.
+
 ## Alternatives
 
 Putting catalog rules directly inside SDK handlers would reduce the initial file count. It would also couple tests of simple domain rules to SDK behavior. A separate service would add deployment and failure modes without an independent consumer.
@@ -22,6 +24,6 @@ Review the adapter for accidental input coercion, sensitive errors and stdout ou
 
 ## Revisit when
 
-A new operation needs blocking platform access, cancellation or session ownership. Decide how that operation should run without forcing unrelated catalog queries to depend on a desktop session.
+Revisit process lifetime if measured startup costs become prohibitive or a verified operation requires long-lived native objects. Preserve request cancellation and session isolation.
 
 [Decision index](README.md) · [Architecture](../architecture.md)

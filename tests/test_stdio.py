@@ -24,6 +24,8 @@ CLIENT = {"name": "catalog-test", "version": "1"}
 
 SEARCH = "desktop_action_search"
 DESCRIBE = "desktop_action_describe"
+DISCOVER = "desktop_session_discover"
+BIND = "desktop_session_bind"
 MARKER = "synthetic_canary_987"
 ACTION = "text.replace"
 
@@ -43,7 +45,10 @@ def _client(cwd: Path, protocol: str = MODERN) -> Iterator[Send]:
         stderr=subprocess.PIPE,
         text=True,
         encoding="utf-8",
-        env={k: v for k, v in os.environ.items() if k not in {"PYTHONPATH", "PYTHONHOME"}},
+        env={
+            **{k: v for k, v in os.environ.items() if k not in {"PYTHONPATH", "PYTHONHOME"}},
+            "POWER_AUTOMATE_MCP_DESKTOP": "disabled",
+        },
     ) as proc:
         stdin, stdout = proc.stdin, proc.stdout
         assert stdin and stdout and proc.stderr
@@ -122,12 +127,15 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         tools = send("tools/list", {})["result"]["tools"]
         assert tools == send("tools/list", {})["result"]["tools"]
-        assert [t["name"] for t in tools] == [SEARCH, DESCRIBE]
+        assert [t["name"] for t in tools] == [SEARCH, DESCRIBE, DISCOVER, BIND]
 
         validators = {}
 
         for tool in tools:
-            assert "offline" in tool["description"]
+            if tool["name"] in {SEARCH, DESCRIBE}:
+                assert "offline" in tool["description"]
+            else:
+                assert "Designer" in tool["description"]
 
             for field in ("inputSchema", "outputSchema"):
                 schema = tool[field]
@@ -162,6 +170,12 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             assert json.loads(text) == data
 
             return data
+
+        assert invoke(DISCOVER, {}) == {"status": "AUTOMATION_DISABLED", "candidates": []}
+        assert invoke(BIND, {"candidate_id": MARKER})["status"] == "INVALID_CANDIDATE"
+        invoke(BIND, {"pid": 1, "hwnd": 1}, error=True)
+        invoke(BIND, {"candidate_id": 42}, error=True)
+        invoke(DISCOVER, {"flow_hint": "  "}, error=True)
 
         for query, variant in [
             ("text.replace", None),

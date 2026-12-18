@@ -5,8 +5,10 @@ import sys
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from mcp import types
 
 from power_automate_mcp.environment import Environment, Evidence, identify
+from power_automate_mcp.server import BIND, DISCOVER, session_call
 from power_automate_mcp.sessions import Bind, Discover, Identity, Scan, Sessions, Window
 from power_automate_mcp.windows import _inspect, _run
 from power_automate_mcp.worker import Worker
@@ -287,3 +289,50 @@ def test_passive_scan() -> None:
         desktop.OpenInputDesktop.return_value.CloseDesktop.assert_called_once()
         desktop.OpenInputDesktop.side_effect = OSError()
         assert _inspect(uia).failure == "DESKTOP_UNAVAILABLE"
+
+
+def test_structured_session_calls() -> None:
+    """Keep private identity fields out of both successful MCP response forms."""
+
+    async def run() -> None:
+        service = Sessions(Fake(_window()))
+        result = await session_call(service, types.CallToolRequestParams(name=DISCOVER))
+        assert result.structured_content
+        candidate = result.structured_content["candidates"][0]["candidate_id"]
+
+        bound = await session_call(
+            service, types.CallToolRequestParams(name=BIND, arguments={"candidate_id": candidate})
+        )
+        assert bound.structured_content and bound.structured_content["status"] == "BOUND"
+        assert "private-marker" not in bound.model_dump_json()
+        assert "private-marker" not in result.model_dump_json()
+        await service.close()
+
+    asyncio.run(run())
+
+
+def test_serialization() -> None:
+    """Concurrent client requests cannot overlap native scans."""
+
+    async def run() -> None:
+        active = 0
+        maximum = 0
+
+        async def read() -> Scan:
+            nonlocal active, maximum
+            active += 1
+            maximum = max(maximum, active)
+            await asyncio.sleep(0)
+            active -= 1
+
+            return Scan()
+
+        scanner = AsyncMock()
+        scanner.scan.side_effect = read
+        service = Sessions(scanner)
+        results = await asyncio.gather(*(service.discover(Discover()) for _ in range(3)))
+
+        assert maximum == 1 and scanner.scan.await_count == 3
+        assert all(r.status == "DESIGNER_NOT_FOUND" for r in results)
+
+    asyncio.run(run())

@@ -49,6 +49,12 @@ Choose regular expressions.
 
 </details>
 
+## Read-only Designer sessions
+
+On Windows, installation also selects the automation dependencies. Use the same unlocked desktop as your open Designer. Call `desktop_session_discover` to list candidates, then pass a chosen `candidate_id` to `desktop_session_bind` on the same connection.
+
+Binding reports session metadata, including the selected subflow and available build and language evidence. Flow mode can remain unknown. The server cannot edit or run flows. Set `POWER_AUTOMATE_MCP_DESKTOP=disabled` for catalog-only use.
+
 ## Documentation
 
 [Architecture](docs/architecture.md) | [Catalog guide](docs/catalog.md) | [Contributing](CONTRIBUTING.md) | [Security](SECURITY.md)

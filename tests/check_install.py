@@ -17,6 +17,19 @@ def main() -> None:
         subprocess.run(["uv", "pip", "install", "--python", env, wheel], check=True)
         subprocess.run(["uv", "pip", "check", "--python", env], check=True)
 
+        python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        subprocess.run(
+            [
+                python,
+                "-I",
+                "-c",
+                "import sys; from importlib.util import find_spec; "
+                "assert all((find_spec(m) is not None) == (sys.platform == 'win32') "
+                "for m in ('comtypes', 'win32gui'))",
+            ],
+            check=True,
+        )
+
         executable = env / (
             "Scripts/power-automate-mcp.exe" if os.name == "nt" else "bin/power-automate-mcp"
         )

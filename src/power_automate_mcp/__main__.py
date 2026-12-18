@@ -1,14 +1,20 @@
 """Start the installed stdio server."""
 
 import asyncio
+import os
 
 from .catalog import load_catalog
 from .server import serve
+from .sessions import Sessions
+from .worker import Worker
 
 
 def main() -> None:
     """Load packaged data once and run the asynchronous transport."""
-    asyncio.run(serve(load_catalog()))
+    worker = Worker(enabled=os.getenv("POWER_AUTOMATE_MCP_DESKTOP") != "disabled")
+    sessions = Sessions(worker, configured=os.getenv("POWER_AUTOMATE_MCP_LOCALE"))
+
+    asyncio.run(serve(load_catalog(), sessions))
 
 
 if __name__ == "__main__":
