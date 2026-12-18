@@ -1,0 +1,105 @@
+name: Missing action
+description: Report a Desktop action with no matching catalog entry.
+title: "[Missing action] "
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Search by display name and, if known, by native ID first. If the action exists but one detail is missing, use Catalog improvement.
+
+        This report is public. Use synthetic examples and remove identifying details. Keep vulnerabilities private and follow SECURITY.md.
+  - type: input
+    id: action-name
+    attributes:
+      label: Action name and category
+      description: Use the visible action label and its category in the Designer.
+      placeholder: Text / Replace text
+    validations:
+      required: true
+  - type: input
+    id: server-version
+    attributes:
+      label: MCP server version or commit
+      description: For a source checkout without a release, give the development version or commit.
+    validations:
+      required: true
+  - type: input
+    id: desktop-build
+    attributes:
+      label: Power Automate for desktop version
+      description: Use the full build if known. Enter “Unknown” or “Not applicable” when appropriate.
+    validations:
+      required: true
+  - type: input
+    id: designer-language
+    attributes:
+      label: Designer language
+      description: Use the interface language, such as en-US or pt-BR. Enter “Unknown” if unavailable.
+    validations:
+      required: true
+  - type: dropdown
+    id: flow-mode
+    attributes:
+      label: Flow mode
+      options:
+        - Classic (Power Fx disabled)
+        - Power Fx enabled
+        - Unknown or not applicable
+    validations:
+      required: true
+  - type: textarea
+    id: lookup
+    attributes:
+      label: Search terms and results
+      description: Include the terms you tried and any close matches. If you only checked documentation, say so.
+    validations:
+      required: true
+  - type: input
+    id: tree-id
+    attributes:
+      label: Native AutomationId
+      description: Only if visible in your inspection. Do not include a full control tree.
+      placeholder: Text.Replace
+    validations:
+      required: false
+  - type: input
+    id: signature
+    attributes:
+      label: Native Robin signature
+      description: Provide just the signature when known. Omit arguments and real values.
+      placeholder: Text.Replace.ReplaceTextWithRegex
+    validations:
+      required: false
+  - type: dropdown
+    id: availability
+    attributes:
+      label: Availability in the Designer
+      options:
+        - Available
+        - Disabled
+        - Requires a connection or license
+        - Seen only in documentation
+        - Unknown
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What does the action do?
+      description: Describe the task in your own words. Mention important options or outputs if known.
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Public reference
+      description: Optional link to public documentation or release notes. Remove private URLs and query tokens.
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before submitting
+      options:
+        - label: I reviewed this report for secrets, personal information and private project data.
+          required: true

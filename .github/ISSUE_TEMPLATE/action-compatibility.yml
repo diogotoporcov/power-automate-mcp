@@ -1,0 +1,139 @@
+name: Action compatibility
+description: Report a mapped action or variant that fails or behaves differently.
+title: "[Compatibility] "
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Use this form for a mismatch. Report what you observed even if the cause is unknown. For a newly available option with no failure, use Catalog improvement.
+
+        This report is public. Use synthetic examples and remove identifying details. Keep vulnerabilities private and follow SECURITY.md.
+  - type: input
+    id: action-name
+    attributes:
+      label: Action name and category
+      description: Use the visible action label and its category in the Designer.
+      placeholder: Text / Replace text
+    validations:
+      required: true
+  - type: input
+    id: action-id
+    attributes:
+      label: Canonical action ID
+      description: If known, use the ID returned by desktop_action_search.
+      placeholder: text.replace
+    validations:
+      required: false
+  - type: input
+    id: tree-id
+    attributes:
+      label: Native AutomationId
+      description: Only if visible in your inspection. Do not include a full control tree.
+      placeholder: Text.Replace
+    validations:
+      required: false
+  - type: input
+    id: signature
+    attributes:
+      label: Native Robin signature
+      description: Provide just the signature when known. Omit arguments and real values.
+      placeholder: Text.Replace.ReplaceTextWithRegex
+    validations:
+      required: false
+  - type: input
+    id: server-version
+    attributes:
+      label: MCP server version or commit
+      description: For a source checkout without a release, give the development version or commit.
+    validations:
+      required: true
+  - type: input
+    id: desktop-build
+    attributes:
+      label: Power Automate for desktop version
+      description: Use the full build if known. Enter “Unknown” or “Not applicable” when appropriate.
+    validations:
+      required: true
+  - type: input
+    id: designer-language
+    attributes:
+      label: Designer language
+      description: Use the interface language, such as en-US or pt-BR. Enter “Unknown” if unavailable.
+    validations:
+      required: true
+  - type: dropdown
+    id: flow-mode
+    attributes:
+      label: Flow mode
+      options:
+        - Classic (Power Fx disabled)
+        - Power Fx enabled
+        - Unknown or not applicable
+    validations:
+      required: true
+  - type: input
+    id: last-working
+    attributes:
+      label: Last known working version
+      description: If known, give the last working server version and Desktop build.
+    validations:
+      required: false
+  - type: dropdown
+    id: difference
+    attributes:
+      label: Observed discrepancy
+      options:
+        - Missing or renamed action
+        - Signature mismatch
+        - Parameter added or removed
+        - Type or required status changed
+        - Default value changed
+        - Conditional behavior changed
+        - Output binding changed
+        - Serialization or paste failure
+        - Designer validation error
+        - Other or cause unknown
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: List the smallest steps or synthetic tool arguments that reproduce the issue. Do not attach a flow export.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Describe the result you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+      description: Describe what happened. Summarize errors without including raw logs.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence
+      description: Optional. Describe the observed controls or include a minimal synthetic snippet. Remove paths, secrets, real values, images and embedded resources.
+    validations:
+      required: false
+  - type: input
+    id: reference
+    attributes:
+      label: Public reference
+      description: Optional link to public documentation or release notes. Remove private URLs and query tokens.
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before submitting
+      options:
+        - label: I reviewed this report for secrets, personal information and private project data.
+          required: true
