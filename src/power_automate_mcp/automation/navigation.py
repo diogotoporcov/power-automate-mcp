@@ -3,10 +3,20 @@
 from collections.abc import Callable
 from importlib import import_module
 from time import monotonic, sleep
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from ..designer import SUBFLOW_COUNT, SubflowControl
-from ..subflows import Dropdown, Entry, Observation, Outcome, Tab, UnsafeView, navigate, reconcile
+from ..subflows import (
+    Dropdown,
+    Entry,
+    Observation,
+    Outcome,
+    Tab,
+    UnsafeView,
+    navigate,
+    reconcile,
+)
+from .interaction import WindowInteraction
 from .uia import NO_SCROLL_PERCENT, POPUP_CLASS, UiaError, child_windows, elements
 
 _POPUP_TIMEOUT_S: Final = 0.7
@@ -40,7 +50,10 @@ def _pattern(node: Any, pattern_id: int, interface: Any) -> Any:
     return unknown.QueryInterface(interface) if unknown else None
 
 
-def tabs(uia: Any, lib: Any, root: Any) -> tuple[Any, list[Any], list[Tab]]:
+type TabControls = tuple[Any, list[Any], list[Tab]]
+
+
+def tabs(uia: Any, lib: Any, root: Any) -> TabControls:
     """Read selection separately from display names. Keep punctuation and whitespace."""
     strip = _one(uia, lib, root, SubflowControl.TAB_CONTROL)
 
@@ -77,6 +90,7 @@ class NativeSurface:
         self.pid = pid
         self.gui = import_module("win32gui")
         self.con = import_module("win32con")
+        self.window = WindowInteraction(self.gui, self.con, hwnd, root)
         self.expected_focus = self.gui.GetForegroundWindow()
         self.opened = False
         self.popup_id: list[int] | None = None
@@ -84,6 +98,7 @@ class NativeSurface:
         self.toggle_attempted = False
         self.collapse_attempted = False
         self.open_failed = False
+        self.dispatched = False
 
     def _popup(self) -> Any:
         root = self.root()
@@ -109,43 +124,70 @@ class NativeSurface:
         if self.popup_id is not None and list(box.GetRuntimeId()) != self.popup_id:
             raise UnsafeView("VIEW_CHANGED")
 
-        # Expand can bring the Designer forward. Accept that transition only when
-        # our own list first materializes in a popup owned by the verified window.
+        handle = popup.CurrentNativeWindowHandle
+
         if (
-            opening
-            and self.expected_focus != self.hwnd
-            and self.gui.GetForegroundWindow() == self.hwnd
+            not handle
+            or popup.CurrentProcessId != self.pid
+            or box.CurrentProcessId != self.pid
+            or self.gui.GetWindow(handle, self.con.GW_OWNER) != self.hwnd
         ):
-            handle = popup.CurrentNativeWindowHandle
+            raise UnsafeView("FOCUS_REQUIRED")
 
-            if (
-                not handle
-                or popup.CurrentProcessId != self.pid
-                or box.CurrentProcessId != self.pid
-                or self.gui.GetWindow(handle, self.con.GW_OWNER) != self.hwnd
-            ):
-                raise UnsafeView("FOCUS_REQUIRED")
-
+        # Expansion itself can activate the verified owner.
+        if opening and self.gui.GetForegroundWindow() == self.hwnd:
             self.expected_focus = self.hwnd
 
         return box
 
-    def _guard(self, node: Any) -> None:
+    def _guard(self, node: Any, *, stable_focus: bool = True) -> None:
         self.root()
 
-        if self.gui.GetForegroundWindow() != self.expected_focus:
+        if self.window.minimized() or (
+            stable_focus and self.gui.GetForegroundWindow() != self.expected_focus
+        ):
             raise UnsafeView("FOCUS_REQUIRED")
 
         if not node or node.CurrentProcessId != self.pid or not node.CurrentIsEnabled:
             raise UnsafeView("CONTROL_UNAVAILABLE")
 
     def _toggle(self, expand: bool) -> None:
-        button = _one(self.uia, self.lib, self.root(), SubflowControl.DROPDOWN_BUTTON)
+        button = self._button(expand)
+        action = self._button_action(button, expand)
+        required = self.hwnd if action is None else self.expected_focus
+
+        if self.gui.GetForegroundWindow() != required:
+            self.window.acquire()
+            self.expected_focus = self.hwnd
+
+            # Activation can dismiss a popup or replace the button and its patterns.
+            button = self._button(expand)
+            action = self._button_action(button, expand)
+
         self._guard(button)
+
+        if action is None:
+            self._click(button, button, 1)
+
+            return
+
+        try:
+            action()
+
+        except Exception:
+            # The provider may have accepted the transition. The caller polls its outcome.
+            return
+
+    def _button(self, expand: bool) -> Any:
+        button = _one(self.uia, self.lib, self.root(), SubflowControl.DROPDOWN_BUTTON)
+        self._guard(button, stable_focus=False)
 
         if bool(self._popup()) == expand:
             raise UnsafeView("VIEW_CHANGED")
 
+        return button
+
+    def _button_action(self, button: Any, expand: bool) -> Callable[[], None] | None:
         pattern = _pattern(
             button,
             self.lib.UIA_ExpandCollapsePatternId,
@@ -153,13 +195,7 @@ class NativeSurface:
         )
 
         if pattern:
-            if expand:
-                pattern.Expand()
-
-            else:
-                pattern.Collapse()
-
-            return
+            return cast(Callable[[], None], pattern.Expand if expand else pattern.Collapse)
 
         toggle = _pattern(button, self.lib.UIA_TogglePatternId, self.lib.IUIAutomationTogglePattern)
 
@@ -169,17 +205,11 @@ class NativeSurface:
             if toggle.CurrentToggleState != expected:
                 raise UnsafeView("VIEW_CHANGED")
 
-            toggle.Toggle()
-
-            return
+            return cast(Callable[[], None], toggle.Toggle)
 
         invoke = _pattern(button, self.lib.UIA_InvokePatternId, self.lib.IUIAutomationInvokePattern)
 
-        if invoke:
-            invoke.Invoke()
-
-        else:
-            self._click(button, button, 1)
+        return invoke.Invoke if invoke else None
 
     def _wait_popup(self, visible: bool) -> Any:
         deadline = monotonic() + _POPUP_TIMEOUT_S
@@ -279,9 +309,15 @@ class NativeSurface:
 
         return [] if find else collected
 
-    def _snapshot(self, entries: list[Entry] | None, count: int | None) -> Observation:
+    def _snapshot(
+        self,
+        entries: list[Entry] | None,
+        count: int | None,
+        *,
+        controls: TabControls | None = None,
+    ) -> Observation:
         """Use None for an unavailable collection and an empty list for zero observed rows."""
-        strip, nodes, records = tabs(self.uia, self.lib, self.root())
+        strip, nodes, records = controls or tabs(self.uia, self.lib, self.root())
         complete = bool(strip)
 
         for node in nodes:
@@ -315,16 +351,47 @@ class NativeSurface:
         )
 
     def run(self, name: str | None) -> Outcome:
-        """Avoid expansion for an already selected, undecorated exact tab."""
-        if name and "," not in name:
-            passive = reconcile(self._snapshot([], None), inventory_requested=False)
+        """Preserve passive confirmation even when the Designer is minimized."""
+        if name is None:
+            return navigate(self, None)
+
+        if "," not in name:
+            controls = tabs(self.uia, self.lib, self.root())
+            raw = self._snapshot([], None, controls=controls)
+            passive = reconcile(raw, inventory_requested=False)
 
             if passive.current == name and not passive.diagnostics:
                 return Outcome(
                     status="already_selected", view=passive, previous=name, changed=False
                 )
 
+        if self.window.minimized() and not self._popup():
+            self.window.restore()
+            self.expected_focus = self.gui.GetForegroundWindow()
+
+            # Restoration can revert even a previously confirmed selection.
+            previous = self._snapshot([], None)
+            controls = tabs(self.uia, self.lib, self.root())
+            raw = self._snapshot([], None, controls=controls)
+
+            if previous != raw or self.window.minimized():
+                raise UnsafeView("CONTROL_UNAVAILABLE")
+
         return navigate(self, name)
+
+    def _select_tab(self, tab: Any) -> None:
+        selection = _pattern(
+            tab, self.lib.UIA_SelectionItemPatternId, self.lib.IUIAutomationSelectionItemPattern
+        )
+
+        if not selection:
+            raise UnsafeView("CONTROL_UNAVAILABLE")
+
+        # SelectionItem targets the verified element even if another application has focus.
+        self._guard(tab, stable_focus=False)
+        select = selection.Select
+        self.dispatched = True
+        select()
 
     def observe(self) -> Observation:
         """Try an existing popup first and check the independent total before claiming coverage."""
@@ -350,6 +417,12 @@ class NativeSurface:
 
             if not box and button:
                 try:
+                    if self.window.restore():
+                        self.expected_focus = self.gui.GetForegroundWindow()
+                        self.toggle_attempted = False
+
+                        return self.observe()
+
                     self._toggle(True)
 
                 except UnsafeView as error:
@@ -416,28 +489,48 @@ class NativeSurface:
                 raise UnsafeView("CONTROL_UNAVAILABLE")
 
             location = api.MAKELONG(x, y)
-            self.gui.SendMessageTimeout(
-                handle,
-                self.con.WM_LBUTTONDOWN,
-                self.con.MK_LBUTTON,
-                location,
-                self.con.SMTO_ABORTIFHUNG,
-                _MESSAGE_TIMEOUT_MS,
-            )
-            self.gui.SendMessageTimeout(
-                handle,
-                self.con.WM_LBUTTONUP,
-                0,
-                location,
-                self.con.SMTO_ABORTIFHUNG,
-                _MESSAGE_TIMEOUT_MS,
-            )
+
+            send = self.gui.SendMessageTimeout
+            down = self.con.WM_LBUTTONDOWN
+            up = self.con.WM_LBUTTONUP
+            pressed = self.con.MK_LBUTTON
+            flags = self.con.SMTO_ABORTIFHUNG
+
+            # A single button click only toggles the dropdown.
+            if count > 1:
+                self.dispatched = True
+
+            send(handle, down, pressed, location, flags, _MESSAGE_TIMEOUT_MS)
+            send(handle, up, 0, location, flags, _MESSAGE_TIMEOUT_MS)
 
     def activate(self, name: str, before: Observation) -> None:
         """Select a verified tab or open a uniquely matched dropdown row."""
         if self.preexisting:
             raise UnsafeView("DROPDOWN_ALREADY_OPEN")
 
+        for recovering in (False, True):
+            try:
+                self._activate(name, before)
+
+                return
+
+            except UnsafeView as error:
+                if self.dispatched:
+                    # A partial click sequence needs readback, never another dispatch.
+                    return
+
+                if (
+                    recovering
+                    or error.reason != "FOCUS_REQUIRED"
+                    or self.window.requested
+                    or self.gui.GetForegroundWindow() == self.hwnd
+                ):
+                    raise
+
+                self.window.acquire()
+                self.expected_focus = self.hwnd
+
+    def _activate(self, name: str, before: Observation) -> None:
         if self.observe() != before:
             raise UnsafeView("VIEW_CHANGED")
 
@@ -452,17 +545,7 @@ class NativeSurface:
             if observed != before.tabs:
                 raise UnsafeView("VIEW_CHANGED")
 
-            tab = nodes[target.tab_index]
-            self._guard(tab)
-            selection = _pattern(
-                tab, self.lib.UIA_SelectionItemPatternId, self.lib.IUIAutomationSelectionItemPattern
-            )
-
-            if not selection:
-                raise UnsafeView("CONTROL_UNAVAILABLE")
-
-            self._guard(tab)
-            selection.Select()
+            self._select_tab(nodes[target.tab_index])
 
             return
 
@@ -520,14 +603,21 @@ class NativeSurface:
 
         if invoke:
             self._guard(item)
-            invoke.Invoke()
+            invoke_row = invoke.Invoke
+            self.dispatched = True
+            invoke_row()
 
         else:
             self._click(item, label, 2)
 
     def readback(self, before: Observation) -> Observation:
         """Reacquire selection without reopening a popup dismissed by activation."""
-        return self._snapshot(before.entries, before.expected_count)
+        raw = self._snapshot(before.entries, before.expected_count)
+
+        if self.dispatched and self.window.minimized():
+            return raw.model_copy(update={"tabs_complete": False})
+
+        return raw
 
     def restore(self) -> Dropdown:
         """Leave an operator-owned popup untouched and verify our own collapse."""

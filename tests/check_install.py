@@ -45,7 +45,7 @@ for module in (
     sys.modules[module] = None
 
 from power_automate_mcp import catalog, environment, sessions, subflows
-from power_automate_mcp.automation import navigation, windows, worker
+from power_automate_mcp.automation import interaction, navigation, windows, worker
 
 catalog.load_catalog()
 """,

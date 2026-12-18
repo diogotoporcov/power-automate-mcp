@@ -51,6 +51,7 @@ def main() -> None:
             "subflows.py",
             "designer.py",
             "automation/__init__.py",
+            "automation/interaction.py",
             "automation/navigation.py",
             "automation/worker.py",
             "automation/windows.py",
@@ -105,6 +106,7 @@ def main() -> None:
         "tests/test_stdio.py",
         "tests/test_sessions.py",
         "tests/test_subflows.py",
+        "tests/test_interaction.py",
         "tests/synthetic_designer.py",
     }
 

@@ -26,6 +26,14 @@ from power_automate_mcp.subflows import (
 )
 
 
+def _surface() -> NativeSurface:
+    gui = Mock()
+    gui.IsIconic.return_value = False
+
+    with patch.object(navigation, "import_module", return_value=gui):
+        return NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+
+
 def _observe(
     names: tuple[str, ...] = ("Main", "Review", "Hidden", "Check", "End"),
     tabs: tuple[str, ...] = ("Main", "Check", "Review", "End"),
@@ -438,12 +446,11 @@ def test_passive_revision() -> None:
         first = await service.subflows(query)
         assert first.view_revision
 
-        with patch.object(navigation, "import_module", return_value=Mock()):
-            surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+        surface = _surface()
 
         raw = _observe().model_copy(update={"entries": [], "expected_count": None})
 
-        with patch.object(surface, "_snapshot", return_value=raw):
+        with patch.object(navigation, "tabs"), patch.object(surface, "_snapshot", return_value=raw):
             passive = surface.run("Main")
 
         with patch.object(adapter, "scan", return_value=Scan(outcome=passive)):
@@ -562,8 +569,7 @@ def test_navigation_platform() -> None:
 
 def test_virtualized_inventory() -> None:
     """Recover only contiguous pages and avoid scrolling a pre-existing popup."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     first, second, third = [(e, Mock()) for e in _observe().entries[:3]]
     scroll = Mock(CurrentVerticalScrollPercent=0)
@@ -591,8 +597,7 @@ def test_virtualized_inventory() -> None:
 
 def test_offscreen_tabs() -> None:
     """Keep materialized offscreen tabs and flag incomplete virtualized collections."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     node = Mock(CurrentIsOffscreen=True)
     node.GetCurrentPropertyValue.side_effect = [1, False, 3, False]
@@ -610,8 +615,7 @@ def test_offscreen_tabs() -> None:
 @pytest.mark.parametrize("count", [0, 6])
 def test_failed_expansion_count(count: int) -> None:
     """Keep button evidence across retries without treating a failed read as an empty list."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     button = Mock(CurrentName=f"Subflows ({count})")
 
@@ -633,8 +637,7 @@ def test_failed_expansion_count(count: int) -> None:
 @pytest.mark.parametrize("count, has_tab", [(0, False), (0, True), (6, False)])
 def test_popup_timeout(count: int, has_tab: bool) -> None:
     """An announced count cannot establish coverage without a materialized list."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     button = Mock(CurrentName=f"Subflows ({count})")
     tabs = [Tab(display="Main", selected=True)] if has_tab else []
@@ -662,8 +665,7 @@ def test_popup_timeout(count: int, has_tab: bool) -> None:
 @pytest.mark.parametrize("delayed", [False, True])
 def test_empty_popup_materialization(delayed: bool) -> None:
     """Accept an observed empty list even when it first appears after the expansion wait."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     button = Mock(CurrentName="Subflows (0)")
     box = Mock(GetRuntimeId=lambda: [7])
@@ -693,12 +695,12 @@ def test_empty_popup_materialization(delayed: bool) -> None:
 
 def test_passive_idempotency() -> None:
     """Do not expand a dropdown to reselect an unambiguous active tab."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     raw = _observe().model_copy(update={"entries": [], "expected_count": None})
 
     with (
+        patch.object(navigation, "tabs"),
         patch.object(surface, "_snapshot", return_value=raw),
         patch.object(surface, "_toggle") as toggle,
     ):
@@ -709,8 +711,7 @@ def test_passive_idempotency() -> None:
 
 def test_open_tab_pattern() -> None:
     """Reacquire the specific tab and verify the resulting selection."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     initial = _observe()
     after = _observe(active=("Review",))
@@ -736,8 +737,7 @@ def test_open_tab_pattern() -> None:
 
 def test_dropdown_ownership() -> None:
     """Preserve an existing dropdown and collapse a newly opened one only once."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     box = Mock(GetRuntimeId=lambda: [1])
     button = Mock(CurrentName="Subflows (1)")
@@ -755,8 +755,7 @@ def test_dropdown_ownership() -> None:
         assert result.dropdown == "unchanged"
         toggle.assert_not_called()
 
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     with (
         patch.object(surface, "_popup", side_effect=[None, box]),
@@ -773,8 +772,7 @@ def test_dropdown_ownership() -> None:
 
 def test_closed_row() -> None:
     """Select by exact NameText in the popup and require independent tab readback."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     initial = _observe()
     after = _observe(tabs=("Main", "Check", "Review", "End", "Hidden"), active=("Hidden",))
@@ -798,8 +796,7 @@ def test_closed_row() -> None:
 
 def test_popup_dismissed_before_dispatch() -> None:
     """Abort when our popup vanishes after validation, without reopening or clicking."""
-    with patch.object(navigation, "import_module", return_value=Mock()):
-        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+    surface = _surface()
 
     initial = _observe()
     surface.opened = True
@@ -827,8 +824,10 @@ def test_popup_dismissed_before_dispatch() -> None:
 def test_expansion_focus(foreground: int, owner: int, process: int, restored: bool) -> None:
     """Allow expansion to focus only the Designer that owns the new popup."""
     gui = Mock()
+    gui.IsIconic.return_value = False
     gui.GetForegroundWindow.return_value = 9
     gui.GetWindow.return_value = owner
+    gui.SetForegroundWindow.side_effect = OSError()
 
     with patch.object(navigation, "import_module", return_value=gui):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
@@ -883,6 +882,7 @@ def test_expansion_focus(foreground: int, owner: int, process: int, restored: bo
 def test_targeted_click(count: int) -> None:
     """Recheck the hit and send one bounded press and release per click."""
     gui = Mock()
+    gui.IsIconic.return_value = False
     gui.GetForegroundWindow.return_value = 1
     gui.WindowFromPoint.return_value = 8
     gui.GetAncestor.return_value = 1
@@ -917,6 +917,7 @@ def test_targeted_click(count: int) -> None:
 def test_lost_focus() -> None:
     """Do not send a window message when the operator has switched applications."""
     gui = Mock()
+    gui.IsIconic.return_value = False
     gui.GetForegroundWindow.side_effect = [1, 3]
 
     with patch.object(navigation, "import_module", return_value=gui):
