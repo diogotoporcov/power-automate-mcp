@@ -1,0 +1,41 @@
+# Repository, CI and editor settings
+.git/
+.idea/
+.vscode/
+
+# Private workspace files
+/.local-research/
+.agents/
+.claude/
+.cursor/
+.ai/
+
+# Environments and dependencies
+.venv/
+venv/
+node_modules/
+.env
+.env.*
+
+# Caches, logs and test reports
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.log
+
+# Build and distribution artifacts
+build/
+dist/
+*.egg-info/
+*.whl
+
+# Merger CLI files
+/merger.txt
+/merger.json

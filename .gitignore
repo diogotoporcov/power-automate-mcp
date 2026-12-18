@@ -1,0 +1,35 @@
+# Local workspace
+/.local-research/
+/.venv/
+/.idea/
+/.codex/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Development tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+node_modules/
+
+# Test coverage
+.coverage
+.coverage.*
+/htmlcov/
+/coverage.xml
+
+# Distribution artifacts
+/build/
+/dist/
+*.egg-info/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
