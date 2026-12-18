@@ -31,6 +31,8 @@ class Source(Contract):
     method: Name = "declared"
     version: Name | None = None
     limitations: list[str] = Field(default_factory=list)
+    scope: Name | None = None
+    execution_mode: Name | None = None
     build: str | None = None
     locale: str | None = None
     attribution: Name | None = None

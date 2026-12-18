@@ -56,6 +56,8 @@ def _summary(result: Record) -> str:
             f"{k}: {len(result[k])}"
             for k in (
                 "added",
+                "relocated",
+                "unresolved",
                 "removed",
                 "unconfirmed",
                 "changed",

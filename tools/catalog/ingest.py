@@ -181,6 +181,8 @@ def inventory(root: Path, expected: str | None = None) -> Dataset:
         name=manifest["evidence"],
         revision=manifest["catalog_version"],
         method="inventory",
+        scope=manifest.get("scope"),
+        execution_mode=manifest.get("execution_mode"),
         limitations=manifest.get("limitations", []),
         locale=language,
         build=manifest["pad_version"],
@@ -204,7 +206,7 @@ def _parameter(item: Record) -> Parameter:
         data_type=item["type"],
         required=item.get("required"),
         options=item.get("enumValues"),
-        default=item.get("default"),
+        **({"default": item["default"]} if "default" in item else {}),
         default_variable=item.get("defaultVariable"),
     )
 

@@ -328,7 +328,10 @@ def test_snapshot(tmp_path: Path) -> None:
                     "actionId": "Demo.Check.Basic",
                     "selector": "Basic",
                     "kind": "Action",
-                    "input_params": [],
+                    "input_params": [
+                        {"name": "Unknown", "type": "text"},
+                        {"name": "Known", "type": "text", "default": None},
+                    ],
                     "output_params": [],
                     "template": "do-not-copy",
                 }
@@ -350,6 +353,15 @@ def test_snapshot(tmp_path: Path) -> None:
     counts = built["content"]["coverage"]["all"]
     assert counts["transitions"] == counts["native"] == counts["conflicts"] == 1
     assert b"do-not-copy" not in encode(built)
+
+    inputs = built["content"]["candidates"]["Demo.Check.Basic"]["inputs"]
+    assert "default" not in inputs[0] and inputs[1]["default"] is None
+
+    changed = enriched.model_dump(exclude_unset=True)
+    changed["candidates"][0]["inputs"][0]["default"] = None
+    updated = _compile(changed)
+
+    assert "candidates" in compare(built, updated)["metadata"]
 
     reference.write_bytes(b"{}")
 
@@ -397,3 +409,99 @@ def test_command(tmp_path: Path) -> None:
     assert result.returncode != 0
     assert "canary" not in result.stdout + result.stderr
     assert not (tmp_path / "bad-output.json").exists()
+
+
+def test_relocation() -> None:
+    """Retain both identities and field changes across compatible builds."""
+    data = _example()
+    original = _compile(data)
+    action = data["actions"][1]
+    old_key = identity(Observation.model_validate(action))
+
+    data["source"]["build"] = "2.0"
+    action.update(path=["Moved"], enabled=False)
+    new_key = identity(Observation.model_validate(action))
+    current = _compile(data)
+    plan = compare(original, current)
+
+    assert plan["relocated"] == {
+        old_key: {"current": new_key, "previous_path": ["Demo"], "current_path": ["Moved"]}
+    }
+    assert plan["changed"][old_key] == ["~/enabled", "~/path"]
+    assert old_key in plan["stale"] and old_key in plan["preserved"]
+    assert not plan["removed"] and not plan["added"]
+
+    data["actions"].reverse()
+    assert encode(compare(original, _compile(data))) == encode(plan)
+
+    action["variants"][0]["arguments"] = []
+    conflict = compare(original, _compile(data))
+
+    assert not conflict["relocated"] and not conflict["removed"]
+    assert old_key in conflict["unconfirmed"] and new_key in conflict["unresolved"]
+
+
+def test_ambiguous_move() -> None:
+    """Even one unmatched pair can share an ID with a stationary observation."""
+    data = _example()
+    data.pop("reference")
+    data.pop("candidates")
+    data["actions"].append({"id": "Demo.Scan", "path": ["Other"]})
+    old = _compile(data)
+    data["actions"][0]["path"] = ["Moved"]
+    plan = compare(old, _compile(data))
+
+    assert not plan["relocated"] and not plan["removed"] and not plan["added"]
+    assert len(plan["unconfirmed"]) == len(plan["unresolved"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("scope", None),
+        ("scope", "filtered"),
+        ("locale", "fr-FR"),
+        ("method", "different"),
+        ("execution_mode", "other"),
+        ("name", "different"),
+        ("build", "unknown"),
+        ("limitations", ["restricted"]),
+    ],
+)
+def test_incompatible_inventory(field: str, value: object) -> None:
+    """Completeness alone does not establish membership changes."""
+    data = _example()
+    old = _compile(data)
+    data["source"][field] = value
+    data["actions"].pop()
+    plan = compare(old, _compile(data))
+
+    assert field in plan["comparison_blockers"]
+    assert not plan["removed"]
+    assert plan["unconfirmed"] == list(plan["preserved"])
+
+
+def test_default_presence() -> None:
+    """Preserve omitted, null and falsy defaults through rebuilding and comparison."""
+    data = _example()
+    data["actions"][0]["parameters"] = {"value": {}}
+    baseline = _compile(data)
+    hashes = {baseline["sha256"]}
+
+    for value in (None, False, 0, ""):
+        data["actions"][0]["parameters"]["value"]["default"] = value
+        current = _compile(data)
+        hashes.add(current["sha256"])
+
+        assert list(compare(baseline, current)["changed"].values()) == [
+            ["+/parameters/value/default"]
+        ]
+        assert not compare(current, current)["changed"]
+
+    assert len(hashes) == 5
+
+    baseline["content"]["schema"] = 1
+    baseline["sha256"] = digest(baseline["content"])
+
+    with pytest.raises(ValueError, match="schema"):
+        compare(baseline, baseline)

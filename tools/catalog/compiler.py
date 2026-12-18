@@ -11,6 +11,8 @@ from power_automate_mcp.models import Labels
 from . import EvidenceError
 from .models import Candidate, Dataset, Node, Observation
 
+ARTIFACT_SCHEMA = 2
+
 # Dynamic dictionaries are confined to the JSON artifact and comparison boundary.
 type Record = dict[str, Any]
 
@@ -361,7 +363,7 @@ def compile_catalog(dataset: Dataset) -> Record:
         reference["limitations"].sort()
 
     content = {
-        "schema": 1,
+        "schema": ARTIFACT_SCHEMA,
         "source": source,
         "reference": reference,
         "complete": dataset.complete,

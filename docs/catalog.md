@@ -35,7 +35,7 @@ The [typed models](../tools/catalog/models.py) define the input contract. Inspec
 
 - Supply `source` with a name and revision, `complete` for the observed inventory scope and an `actions` array. Include build, locale, method, limitations, rights and attribution when known. Completeness says nothing about form or signature coverage.
 - Identify a leaf by its exact `id` and ordered parent `path`. Optional `categories` use the same format. When supplied, include the full ancestor chain. Category anchors, action labels, aliases and priority remain separate.
-- Omit an unknown parameter or output map. Use `{}` only for a known empty set. Map stable keys to observed facts such as native name, type, limits, units, requiredness, section and options. Omit unknown defaults. Empty strings, zero and false are explicit values. Record disabled, unavailable, absent, redacted and not-applicable states explicitly. Leave connection and license flags unknown unless observed.
+- Omit an unknown parameter or output map. Use `{}` only for a known empty set. Map stable keys to observed facts such as native name, type, limits, units, requiredness, section and options. Omit unknown defaults. An explicit null is a recorded observation. Empty strings, zero and false are distinct explicit values. Reviewed defaults must satisfy the declared type. Record disabled, unavailable, absent, redacted and not-applicable states explicitly. Leave connection and license flags unknown unless observed.
 - A `form` records controls with their parent, container, visibility, enabled state and observation status. Preserve nested controls and unexplored sections. Record observed transitions separately from reviewed equalities. Do not infer a required field, default or executable signature from a widget.
 - A native `variant` records an exact signature, ordered arguments and output names with source and confidence. Under `verification`, key synthetic or independently verified evidence IDs by signature and capability. Rendering, insertion, readback and execution each require their own evidence.
 - A `review` contains a complete runtime definition, locale records and a separate redistribution decision. Validation reuses the server models and catalog checks. A declaration of approval requires human review of every contributing source.
@@ -67,6 +67,8 @@ Match whole technical families by case folding. Local prefixes `If.`, `Wait.` an
 
 ## Read the report
 
+Compiled artifact schema 2 records scope and execution mode and preserves omitted external defaults. Recompile schema 1 artifacts from original inputs before comparison. Earlier projections could conflate missing and null defaults. The inventory manifest input remains version 1.
+
 The artifact contains `sha256` over canonical `content`, including the schema version, sources, categories, observations, candidates, lookup tables, priority mapping digest and coverage. Lookup separates exact technical keys from case-folded terms. Record order, alias order and equivalent widget ordering do not affect the digest. Paths, option order and native argument sequences retain their meaning.
 
 Use `coverage.all.inventory` as the denominator for action counts. Each top-level category and priority bucket has its own inventory denominator. Missing bucket counters mean zero. A leaf counts once per capability. Overlapping measures must not be summed.
@@ -76,7 +78,11 @@ Use `coverage.all.inventory` as the denominator for action counts. Each top-leve
 - Native counts actions with observed signatures. The separate signature count has no assumed universe. Verified capabilities count actions with at least one referenced signature for that capability.
 - Reviewed and review-approved counts distinguish technical review from its redistribution flag. Private evidence stays private regardless of coverage. Inspect diagnostics and source rights before any promotion.
 
-Comparison validates both digests and recomputes derived content. Changes use JSON Pointer paths prefixed by `+`, `-` or `~`. Ordered arrays are compared as units. Build or locale changes and missing evidence can mark observations stale. Complete inventories can report removals. Partial inventories report missing records as unconfirmed. Changes within a record always require review. The builder never updates a baseline in place.
+Comparison validates both digests and recomputes derived content. Changes use JSON Pointer paths prefixed by `+`, `-` or `~`. Ordered arrays are compared as units. Build changes and missing evidence can mark observations stale.
+
+Only compare membership when both inventories are complete, with matching source name, method, limitations, locale, `scope` and `execution_mode`. Supply these last two fields on the local source or inventory manifest. Use a stable scope identifying the population, filters, permissions and environment. Leave unknown fields absent. Both builds must be known but can differ, as can revisions. Inspect `comparison_blockers` before interpreting a diff.
+
+Exact observation keys retain field-level differences even across incompatible scans. Within comparable inventories a unique exact native ID can link two paths. The `relocated` map links the baseline key to the current key and both paths. Other changes remain under the baseline key in `changed`. Duplicated or case-ambiguous IDs and diagnostic conflicts prevent automatic reconciliation. Uncertain missing records are `unconfirmed` and uncertain new records are `unresolved`. Only unambiguous differences qualify as `removed` or `added`. Changes within a record always require review. The builder never updates a baseline in place.
 
 ## Promote a reviewed correction
 

@@ -2,6 +2,9 @@
   "source": {
     "name": "Synthetic inventory",
     "revision": "2",
+    "scope": "demo-all",
+    "execution_mode": "classic",
+    "build": "1.0",
     "locale": "en-US",
     "redistribution": "approved"
   },
