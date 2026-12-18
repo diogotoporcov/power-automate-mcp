@@ -58,6 +58,11 @@ class Fake:
         self.actions: list[str] = []
         self.restored = False
 
+    @property
+    def dispatched(self) -> bool:
+        """Report whether this synthetic operation reached activation."""
+        return bool(self.actions)
+
     def observe(self) -> Observation:
         """Read the initial view."""
         return self.before
@@ -129,7 +134,7 @@ def test_unknown() -> None:
 
 def test_names() -> None:
     """Resolve decorations only with a matching logical and accessible name pair."""
-    name = "  SÃ£o, Paulo!  "
+    name = "  SÃƒÂ£o, Paulo!  "
     label = name + ", Local, Has error"
     raw = _observe((name,), (label,), (label,))
     raw.entries[0] = Entry(name=name, display=label)
@@ -786,7 +791,9 @@ def test_closed_row() -> None:
         patch.object(surface, "_inventory", return_value=[(initial.entries[2], item)]),
         patch.object(navigation, "_pattern", return_value=None),
         patch.object(navigation, "_one", return_value=Mock(CurrentName="Hidden")),
-        patch.object(surface, "_click") as click,
+        patch.object(
+            surface, "_click", side_effect=lambda *_: setattr(surface, "dispatched", True)
+        ) as click,
     ):
         outcome = navigate(surface, "Hidden", 0)
         assert outcome.status == "selected" and outcome.view.current == "Hidden"
@@ -945,7 +952,11 @@ def test_dispatch_exception() -> None:
     """A provider failure after dispatch still requires readback, never a second attempt."""
     surface = Fake(_observe(), _observe(active=("Review",)))
 
-    with patch.object(surface, "activate", side_effect=RuntimeError("sensitive")) as dispatch:
+    def fail_after_dispatch(name: str, before: Observation) -> None:
+        Fake.activate(surface, name, before)
+        raise RuntimeError("sensitive")
+
+    with patch.object(surface, "activate", side_effect=fail_after_dispatch) as dispatch:
         outcome = navigate(surface, "Review", 0)
 
     dispatch.assert_called_once()
@@ -969,3 +980,80 @@ def test_pattern_fallback() -> None:
 
     with pytest.raises(NativeError):
         _pattern(node, 10000, Mock())
+
+
+@pytest.mark.parametrize(
+    ("started", "current", "status", "changed", "diagnostics"),
+    [
+        (False, "A", "BLOCKED", False, ["CONTROL_UNAVAILABLE"]),
+        (False, "B", "BLOCKED", None, ["CONTROL_UNAVAILABLE", "VIEW_CHANGED"]),
+        (False, "C", "BLOCKED", None, ["CONTROL_UNAVAILABLE", "VIEW_CHANGED"]),
+        (True, "B", "selected", True, []),
+        (True, "A", "SELECTION_UNCERTAIN", None, ["SELECTION_UNCONFIRMED"]),
+    ],
+)
+def test_selection_provider_failure(
+    started: bool, current: str, status: str, changed: bool | None, diagnostics: list[str]
+) -> None:
+    """Preserve dispatch evidence across private serialization and the public session response."""
+    surface = _surface()
+    labels = ("A", "B") if current != "C" else ("A", "B", "C")
+    nodes = [Mock(CurrentName=name, CurrentProcessId=2) for name in labels]
+    strip = Mock()
+    active = ["A"]
+    pattern = Mock()
+    target = nodes[1]
+    target.GetCurrentPattern.return_value.QueryInterface.return_value = pattern
+    selection = strip.GetCurrentPattern.return_value.QueryInterface.return_value
+
+    for i, node in enumerate(nodes):
+        node.GetRuntimeId.return_value = [i]
+        node.GetCurrentPropertyValue.side_effect = lambda prop: (
+            len(labels) if prop is surface.lib.UIA_SizeOfSetPropertyId else False
+        )
+
+    def inspect(*args: object) -> tuple[Mock, list[Mock], list[Tab]]:
+        chosen = nodes[labels.index(active[0])]
+        selection.GetCurrentSelection.return_value = Mock(Length=1, GetElement=lambda i: chosen)
+
+        return strip, nodes, [Tab(display=n.CurrentName, selected=n is chosen) for n in nodes]
+
+    def fail(*args: object) -> None:
+        active[0] = current
+        raise RuntimeError("private-marker")
+
+    if started:
+        pattern.Select.side_effect = fail
+
+    else:
+        target.GetCurrentPattern.side_effect = fail
+
+    with (
+        patch.object(navigation, "tabs", side_effect=inspect),
+        patch.object(navigation, "_tab_items", side_effect=inspect),
+        patch.object(surface, "_popup", return_value=None),
+        patch("power_automate_mcp.subflows.monotonic", side_effect=[0.0, 1.0]),
+    ):
+        outcome = surface.run("B")
+
+    target.GetCurrentPattern.assert_called_once_with(surface.lib.UIA_SelectionItemPatternId)
+    assert pattern.Select.call_count == int(started)
+    assert surface.dispatched is started
+    scan = Scan.model_validate_json(Scan(outcome=outcome).model_dump_json())
+
+    async def run() -> None:
+        adapter = Adapter()
+        service = Sessions(adapter)
+        session = await _bind(service)
+
+        with patch.object(adapter, "scan", return_value=scan):
+            result = await service.subflows(SelectSubflow(session_id=session, name="B"))
+
+        assert result.previous == "A" and result.current == current
+        assert result.status == status
+        assert result.changed is changed
+        assert result.diagnostics == diagnostics
+        assert result.view_revision is None and not result.inventory_complete
+        assert "private-marker" not in result.model_dump_json()
+
+    asyncio.run(run())

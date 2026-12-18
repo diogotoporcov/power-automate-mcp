@@ -13,8 +13,10 @@ from ..subflows import (
     Outcome,
     Tab,
     UnsafeView,
+    View,
     navigate,
     reconcile,
+    select_observed,
 )
 from .interaction import WindowInteraction
 from .uia import NO_SCROLL_PERCENT, POPUP_CLASS, UiaError, child_windows, elements
@@ -60,6 +62,10 @@ def tabs(uia: Any, lib: Any, root: Any) -> TabControls:
     if not strip:
         return None, [], []
 
+    return _tab_items(uia, lib, strip)
+
+
+def _tab_items(uia: Any, lib: Any, strip: Any) -> TabControls:
     nodes = elements(
         strip,
         lib.TreeScope_Children,
@@ -315,6 +321,7 @@ class NativeSurface:
         count: int | None,
         *,
         controls: TabControls | None = None,
+        require_size: bool = False,
     ) -> Observation:
         """Use None for an unavailable collection and an empty list for zero observed rows."""
         strip, nodes, records = controls or tabs(self.uia, self.lib, self.root())
@@ -322,6 +329,9 @@ class NativeSurface:
 
         for node in nodes:
             size = node.GetCurrentPropertyValue(self.lib.UIA_SizeOfSetPropertyId)
+
+            if require_size and (type(size) is not int or size != len(nodes)):
+                complete = False
 
             if (isinstance(size, int) and size > len(nodes)) or node.GetCurrentPropertyValue(
                 self.lib.UIA_IsVirtualizedItemPatternAvailablePropertyId
@@ -355,6 +365,8 @@ class NativeSurface:
         if name is None:
             return navigate(self, None)
 
+        controls = None
+
         if "," not in name:
             controls = tabs(self.uia, self.lib, self.root())
             raw = self._snapshot([], None, controls=controls)
@@ -377,7 +389,82 @@ class NativeSurface:
             if previous != raw or self.window.minimized():
                 raise UnsafeView("CONTROL_UNAVAILABLE")
 
+        if controls is not None:
+            result = self._direct(name, raw, controls)
+
+            if result is not None:
+                return result
+
         return navigate(self, name)
+
+    def _direct(self, name: str, raw: Observation, original: TabControls) -> Outcome | None:
+        """Switch only between exact plain labels with independent selection evidence."""
+        labels = [tab.display for tab in raw.tabs]
+
+        if name not in labels or any("," in label for label in labels):
+            return None
+
+        view = reconcile(raw, inventory_requested=False)
+
+        if view.diagnostics or not view.current or raw.selection != [view.current]:
+            return None
+
+        if view.current == name:
+            return Outcome(status="already_selected", view=view, previous=name, changed=False)
+
+        if self._popup():
+            return None
+
+        # No UI transition since locating the strip. Re-read only its direct children.
+        controls = _tab_items(self.uia, self.lib, original[0])
+        current = self._snapshot([], None, controls=controls, require_size=True)
+
+        if not current.tabs_complete:
+            return None
+
+        nodes = controls[1]
+        identities = [tuple(n.GetRuntimeId() or ()) for n in nodes]
+
+        if current != raw or identities != [tuple(n.GetRuntimeId() or ()) for n in original[1]]:
+            changed = reconcile(current, inventory_requested=False)
+            changed.diagnostics.append("VIEW_CHANGED")
+
+            return Outcome(status="BLOCKED", previous=view.current, view=changed)
+
+        if (
+            not all(identities)
+            or len(identities) != len(labels)
+            or len(set(identities)) != len(labels)
+        ):
+            return None
+
+        tab = nodes[labels.index(name)]
+
+        def dispatch() -> None:
+            if self._popup() or tab.CurrentName != name:
+                raise UnsafeView("VIEW_CHANGED")
+
+            self._select_tab(tab)
+
+        def read() -> View:
+            fresh = tabs(self.uia, self.lib, self.root())
+            after = self._snapshot([], None, controls=fresh, require_size=True)
+            result = reconcile(after, inventory_requested=False)
+
+            changed = after.tabs_complete and (
+                [t.display for t in after.tabs] != labels
+                or [tuple(n.GetRuntimeId() or ()) for n in fresh[1]] != identities
+            )
+
+            if changed or self.window.minimized() or self._popup():
+                result.diagnostics.append("VIEW_CHANGED")
+
+            if after.selection is None and "UNKNOWN_SELECTION" not in result.diagnostics:
+                result.diagnostics.append("UNKNOWN_SELECTION")
+
+            return result
+
+        return select_observed(self, name, view.current, dispatch, read)
 
     def _select_tab(self, tab: Any) -> None:
         selection = _pattern(

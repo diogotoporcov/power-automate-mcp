@@ -1,5 +1,6 @@
 """Reconcile independent Designer observations and verify navigation outcomes."""
 
+from collections.abc import Callable
 from time import monotonic, sleep
 from typing import Final, Literal, Protocol
 
@@ -263,6 +264,11 @@ class UnsafeView(Exception):
 class Surface(Protocol):
     """Synchronous controls owned by the native worker."""
 
+    @property
+    def dispatched(self) -> bool:
+        """Whether this operation reached its first native selection call."""
+        ...
+
     def observe(self) -> Observation:
         """Capture inventory, tabs and selection."""
         ...
@@ -309,31 +315,65 @@ def _operate(surface: Surface, name: str | None, wait_s: float) -> Outcome:
     if not any(item.name == name for item in view.items):
         return Outcome(status="SUBFLOW_NOT_FOUND", view=view, previous=initial, changed=False)
 
+    return select_observed(
+        surface,
+        name,
+        initial,
+        lambda: surface.activate(name, raw),
+        lambda: reconcile(surface.readback(raw)),
+        wait_s,
+    )
+
+
+def select_observed(
+    surface: Surface,
+    name: str,
+    initial: str | None,
+    dispatch: Callable[[], None],
+    read: Callable[[], View],
+    wait_s: float = _VIEW_TIMEOUT_S,
+) -> Outcome:
+    """Dispatch once and verify from fresh evidence at the chosen observation scope."""
+    reason: Problem = "CONTROL_UNAVAILABLE"
+
     try:
-        surface.activate(name, raw)
+        dispatch()
 
     except UnsafeView as error:
-        view = reconcile(surface.readback(raw))
-        view.diagnostics.append(error.reason)
+        reason = error.reason
+
+    except Exception:
+        # A provider may fail during lookup or after accepting the native call.
+        pass
+
+    if not surface.dispatched:
+        view = read()
+
+        if reason not in view.diagnostics:
+            view.diagnostics.append(reason)
+
+        known = view.selection in {"one", "none"}
+
+        if known and view.current != initial and "VIEW_CHANGED" not in view.diagnostics:
+            view.diagnostics.append("VIEW_CHANGED")
 
         return Outcome(
             status="BLOCKED",
             view=view,
             previous=initial,
-            changed=False if view.current == initial else None,
+            changed=False if known and view.current == initial else None,
         )
-
-    except Exception:
-        # A provider can raise after accepting the request. Never dispatch again.
-        pass
 
     deadline = monotonic() + wait_s
 
     while True:
-        view = reconcile(surface.readback(raw))
+        view = read()
 
         if not view.diagnostics and view.current == name:
             return Outcome(status="selected", view=view, previous=initial, changed=True)
+
+        if "VIEW_CHANGED" in view.diagnostics:
+            break
 
         if view.current not in (None, initial, name):
             view.diagnostics.append("VIEW_CHANGED")

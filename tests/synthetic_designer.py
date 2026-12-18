@@ -26,12 +26,15 @@ class Designer:
         self.names = ["Main", "Review", "Validate Customer", "Check", "End"]
         self.tabs = ["Main", "Check", "Review", "End"]
         self.current = "Main"
+        self.dispatched = False
 
     async def scan(self, request: Navigation | None = None) -> Scan:
         """Exercise identity checks and the production selection policy."""
         if request:
             if request.target != self.target:
                 return Scan(failure="TARGET_CHANGED")
+
+            self.dispatched = False
 
             return Scan(outcome=navigate(self, request.name))
 
@@ -57,6 +60,8 @@ class Designer:
 
     def activate(self, name: str, before: Observation) -> None:
         """Open a tab only when necessary."""
+        self.dispatched = True
+
         if name not in self.tabs:
             self.tabs.append(name)
 
