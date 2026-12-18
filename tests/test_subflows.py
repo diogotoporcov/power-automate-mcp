@@ -162,6 +162,43 @@ def test_uncertain(after: str) -> None:
     assert result.view.current == after and surface.actions == ["Review"]
 
 
+@pytest.mark.parametrize("opened", [None, "Wrong"])
+def test_unconfirmed_closed_target(opened: str | None) -> None:
+    """A highlighted row or an unrelated new tab cannot confirm the requested name."""
+    names = ("Main", "Review", "Hidden", "Check", "End", "Wrong")
+    initial = _observe(names)
+    after = initial
+
+    if opened:
+        after = _observe(names, tabs=("Main", "Check", "Review", "End", opened), active=(opened,))
+
+    surface = Fake(initial, after)
+    result = navigate(surface, "Hidden", 0)
+
+    assert result.status == "SELECTION_UNCERTAIN" and result.changed is None
+    assert "SELECTION_UNCONFIRMED" in result.view.diagnostics
+    assert surface.actions == ["Hidden"] and surface.restored
+
+
+def test_delayed_closed_target() -> None:
+    """Wait through tab creation and selection without dispatching a second time."""
+    initial = _observe()
+    tabs = ("Main", "Check", "Review", "End", "Hidden")
+    created = _observe(tabs=tabs)
+    selected = _observe(tabs=tabs, active=("Hidden",))
+    surface = Fake(initial)
+
+    with (
+        patch.object(surface, "readback", side_effect=[initial, created, selected]),
+        patch("power_automate_mcp.subflows.sleep"),
+        patch("power_automate_mcp.subflows.monotonic", return_value=0.0),
+    ):
+        result = navigate(surface, "Hidden")
+
+    assert surface.actions == ["Hidden"] and result.status == "selected"
+    assert result.view.current == "Hidden" and result.changed
+
+
 class Adapter:
     """Simulate native operations while checking the supplied private target."""
 
@@ -480,6 +517,30 @@ def test_closed_row() -> None:
         assert click.call_args.args[0] is item and click.call_args.args[2] == 2
 
 
+def test_popup_dismissed_before_dispatch() -> None:
+    """Abort when our popup vanishes after validation, without reopening or clicking."""
+    with patch.object(navigation, "import_module", return_value=Mock()):
+        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+
+    initial = _observe()
+    surface.opened = True
+    surface.popup_id = [7]
+
+    with (
+        patch.object(surface, "observe", return_value=initial),
+        patch.object(surface, "readback", return_value=initial),
+        patch.object(surface, "_popup", return_value=None),
+        patch.object(surface, "_toggle") as toggle,
+        patch.object(surface, "_click") as click,
+    ):
+        outcome = navigate(surface, "Hidden", 0)
+
+    assert outcome.status == "BLOCKED" and outcome.changed is False
+    assert outcome.view.diagnostics == ["VIEW_CHANGED"]
+    toggle.assert_not_called()
+    click.assert_not_called()
+
+
 @pytest.mark.parametrize(
     ("foreground", "owner", "process", "restored"),
     [(1, 1, 2, True), (3, 1, 2, False), (1, 4, 2, False), (1, 1, 5, False)],
@@ -539,8 +600,9 @@ def test_expansion_focus(foreground: int, owner: int, process: int, restored: bo
             pattern.Collapse.assert_not_called()
 
 
-def test_targeted_click() -> None:
-    """Send one bounded press and release to the hit-tested window at client coordinates."""
+@pytest.mark.parametrize("count", [1, 2])
+def test_targeted_click(count: int) -> None:
+    """Recheck the hit and send one bounded press and release per click."""
     gui = Mock()
     gui.GetForegroundWindow.return_value = 1
     gui.WindowFromPoint.return_value = 8
@@ -557,16 +619,20 @@ def test_targeted_click() -> None:
 
     with patch.object(navigation, "import_module", side_effect=modules.__getitem__):
         surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
-        surface._click(label, label, 1)
+        surface._click(label, label, count)
 
-    gui.GetAncestor.assert_called_once_with(8, con.GA_ROOTOWNER)
-    gui.ScreenToClient.assert_called_once_with(8, (20, 45))
-    api.MAKELONG.assert_called_once_with(7, 11)
+    assert surface.uia.CompareElements.call_count == count
+    assert gui.GetAncestor.call_args_list == [call(8, con.GA_ROOTOWNER)] * count
+    assert gui.ScreenToClient.call_args_list == [call(8, (20, 45))] * count
+    assert api.MAKELONG.call_args_list == [call(7, 11)] * count
+
     location = api.MAKELONG.return_value
-    assert gui.SendMessageTimeout.call_args_list == [
+    pair = [
         call(8, con.WM_LBUTTONDOWN, con.MK_LBUTTON, location, con.SMTO_ABORTIFHUNG, 200),
         call(8, con.WM_LBUTTONUP, 0, location, con.SMTO_ABORTIFHUNG, 200),
     ]
+
+    assert gui.SendMessageTimeout.call_args_list == pair * count
 
 
 def test_lost_focus() -> None:
