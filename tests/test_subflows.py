@@ -440,6 +440,61 @@ def test_closed_row() -> None:
         assert click.call_args.args[0] is item and click.call_args.args[2] == 2
 
 
+@pytest.mark.parametrize(
+    ("foreground", "owner", "process", "restored"),
+    [(1, 1, 2, True), (3, 1, 2, False), (1, 4, 2, False), (1, 1, 5, False)],
+)
+def test_expansion_focus(foreground: int, owner: int, process: int, restored: bool) -> None:
+    """Allow expansion to focus only the Designer that owns the new popup."""
+    gui = Mock()
+    gui.GetForegroundWindow.return_value = 9
+    gui.GetWindow.return_value = owner
+
+    with patch("power_automate_mcp.navigation.import_module", return_value=gui):
+        surface = NativeSurface(Mock(), Mock(), Mock(), 1, 2)
+
+    popup = Mock(CurrentClassName="Popup", CurrentNativeWindowHandle=8, CurrentProcessId=process)
+    box = Mock(CurrentProcessId=2, GetRuntimeId=lambda: [7])
+    button = Mock(CurrentProcessId=2, CurrentName="Subflows (1)")
+    pattern = Mock()
+    entry = Entry(name="Main", display="Main")
+    raw = _observe(("Main",), ("Main",))
+    windows: list[Mock] = []
+
+    def expand() -> None:
+        gui.GetForegroundWindow.return_value = foreground
+        windows.append(popup)
+
+    def control(uia: object, parent: object, key: str) -> Mock | None:
+        return {"SubFlowDropDownButton": button, "SubFlowListView": box if windows else None}.get(
+            key
+        )
+
+    pattern.Expand.side_effect = expand
+    pattern.Collapse.side_effect = windows.clear
+
+    with (
+        patch("power_automate_mcp.navigation.elements", return_value=windows),
+        patch("power_automate_mcp.navigation._one", side_effect=control),
+        patch("power_automate_mcp.navigation._pattern", return_value=pattern),
+        patch.object(surface, "_rows", return_value=[(entry, Mock())]),
+        patch.object(surface, "_snapshot", return_value=raw),
+    ):
+        if restored:
+            assert navigate(surface, None, 0).dropdown == "restored"
+            pattern.Collapse.assert_called_once()
+
+        elif foreground != 1:
+            assert navigate(surface, None, 0).dropdown == "unknown"
+            pattern.Collapse.assert_not_called()
+
+        else:
+            with pytest.raises(UnsafeView, match="FOCUS_REQUIRED"):
+                navigate(surface, None, 0)
+
+            pattern.Collapse.assert_not_called()
+
+
 def test_lost_focus() -> None:
     """Do not send a window message when the operator has switched applications."""
     gui = Mock()

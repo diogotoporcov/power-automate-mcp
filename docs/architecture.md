@@ -34,6 +34,8 @@ A session identifies a Designer window across tab changes. The binding response 
 
 `navigation.py` looks for a materialized list first. If necessary it expands the subflow dropdown, checks its count against the observed entries and restores a dropdown it opened. A pre-existing popup is left alone. The adapter keeps offscreen items, attempts bounded scrolling with overlapping pages for virtualized rows and reports incomplete observations if it cannot establish coverage. The current count check recognizes the English `Subflows (N)` label.
 
+Expanding the dropdown can bring a background Designer to the foreground. When the list first appears after expansion, the adapter accepts this focus change only if the verified Designer owns the popup and both popup and list belong to its process. Subsequent input still requires stable focus. Restoring the dropdown leaves the Designer in the foreground if expansion activated it.
+
 `subflows.py` reconciles three sources independently.
 
 - **Available** comes from the dropdown's ordered list and its logical `NameText` labels. A closed subflow can still be available.

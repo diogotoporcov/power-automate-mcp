@@ -80,7 +80,7 @@ class NativeSurface:
         self.hwnd = hwnd
         self.pid = pid
         self.gui = import_module("win32gui")
-        self.initial_focus = self.gui.GetForegroundWindow()
+        self.expected_focus = self.gui.GetForegroundWindow()
         self.opened = False
         self.popup_id: list[int] | None = None
         self.preexisting = False
@@ -91,30 +91,52 @@ class NativeSurface:
     def _popup(self) -> Any:
         root = self.root()
         windows = elements(root, CHILDREN, self.uia.CreatePropertyCondition(CONTROL_TYPE, WINDOW))
-        lists = [
-            _one(self.uia, w, "SubFlowListView") for w in windows if w.CurrentClassName == "Popup"
-        ]
+        popups = [w for w in windows if w.CurrentClassName == "Popup"]
 
-        if lists and len(lists) == 1 and not lists[0] and self.opened and self.popup_id is None:
+        if not popups:
             return None
 
-        if len(lists) > 1 or (lists and not lists[0]):
+        if len(popups) > 1:
             raise UnsafeView("DESIGNER_BLOCKED")
 
-        if not lists:
-            return None
+        popup = popups[0]
+        box = _one(self.uia, popup, "SubFlowListView")
+        opening = self.opened and self.popup_id is None
 
-        box = lists[0]
+        if not box:
+            if opening:
+                return None
+
+            raise UnsafeView("DESIGNER_BLOCKED")
 
         if self.popup_id is not None and list(box.GetRuntimeId()) != self.popup_id:
             raise UnsafeView("VIEW_CHANGED")
+
+        # Expand can bring the Designer forward. Accept that transition only when
+        # our own list first materializes in a popup owned by the verified window.
+        if (
+            opening
+            and self.expected_focus != self.hwnd
+            and self.gui.GetForegroundWindow() == self.hwnd
+        ):
+            handle = popup.CurrentNativeWindowHandle
+
+            if (
+                not handle
+                or popup.CurrentProcessId != self.pid
+                or box.CurrentProcessId != self.pid
+                or self.gui.GetWindow(handle, 4) != self.hwnd  # GW_OWNER
+            ):
+                raise UnsafeView("FOCUS_REQUIRED")
+
+            self.expected_focus = self.hwnd
 
         return box
 
     def _guard(self, node: Any) -> None:
         self.root()
 
-        if self.gui.GetForegroundWindow() != self.initial_focus:
+        if self.gui.GetForegroundWindow() != self.expected_focus:
             raise UnsafeView("FOCUS_REQUIRED")
 
         if not node or node.CurrentProcessId != self.pid or not node.CurrentIsEnabled:
