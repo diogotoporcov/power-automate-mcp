@@ -10,13 +10,14 @@
 
 Connect an MCP-compatible AI assistant to Microsoft Power Automate through a local Model Context Protocol (MCP) server. The current focus is **Power Automate for desktop**.
 
-Ask your assistant how to configure an action or which subflow is open in a Designer window you choose. Designer access is read-only.
+Ask your assistant how to configure an action or which subflow is open in a Designer window you choose. You can switch subflows without changing flow content.
 
 ## Key features
 
 - **Look up actions offline.** Search by name, alias or native identifier without opening Power Automate.
 - **Compare action variants.** See how a setting changes the available parameters and the native serialization signature.
 - **Inspect a Designer.** Find open windows by flow name, check the active subflow and bind to a specific window. Review the detected build, interface language and any unresolved environment details.
+- **Navigate subflows.** Find subflows even when their tabs are closed. Switch to an open tab or open an existing subflow by name.
 
 The development preview includes one reviewed synthetic action definition, **Replace text**, with literal and regular expression variants.
 
@@ -74,9 +75,13 @@ Ask your assistant for help configuring **Replace text** using the offline catal
 
 > I need to replace each sequence of digits in a string with a single asterisk. Which action and settings should I use?
 
-With your flow open in the Windows Designer, try a read-only check.
+With your flow open in the Windows Designer, try these requests.
 
-> Connect to my Order Processing flow and tell me which subflow is open.
+> Connect to my Order Processing flow. Which subflows exist, including the ones that aren't open?
+
+> Open the Validate Customer subflow.
+
+> Switch back to Main.
 
 ## Available tools
 
@@ -86,6 +91,8 @@ With your flow open in the Windows Designer, try a read-only check.
 | `desktop_action_describe`  | Shows parameters, outputs and variants for the supplied settings.                  | Packaged catalog                  |
 | `desktop_session_discover` | Lists open Designers, optionally filtered by flow name, and returns candidate IDs. | Interactive Windows desktop       |
 | `desktop_session_bind`     | Rechecks a selected candidate and returns a session ID and environment details.    | Windows and a discovered Designer |
+| `desktop_subflow_list`     | Lists available subflows, open tabs and the active selection.                      | Bound Windows Designer            |
+| `desktop_subflow_select`   | Opens or switches to an existing subflow by exact name.                            | Bound Windows Designer            |
 
 <details>
 <summary>Example arguments for action search and description</summary>
@@ -135,16 +142,37 @@ A successful bind returns `BOUND` and a fresh `session_id`. The optional locale 
 
 </details>
 
+<details>
+<summary>Example arguments for subflow navigation</summary>
+
+Call `desktop_subflow_list` with the session ID returned by binding.
+
+```jsonc
+{ "session_id": "<session ID>", "limit": 25 }
+```
+
+Pass `next_cursor` back as `cursor` until it is null. Check `inventory_complete` and `tabs_complete` before treating a missing entry as absent. The server may briefly expand the dropdown. Leave the Designer in the foreground and avoid interacting during navigation.
+
+Call `desktop_subflow_select` with the exact name from the list.
+
+```jsonc
+{ "session_id": "<session ID>", "name": "Validate Customer" }
+```
+
+A confirmed switch returns `selected`. Selecting the active subflow returns `already_selected` with `changed: false`. Newly opened tabs stay open. If the result is uncertain, [inspect the view again](docs/architecture.md#subflow-navigation) before retrying.
+
+</details>
+
 ## Compatibility
 
-| Area               | Development preview                                                                                                     |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                             |
-| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                           |
-| Session binding    | Requires an accessible window with a uniquely identified active tab. Only session metadata is available.                |
-| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                         |
-| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings. |
-| Flow operations    | The server cannot create, edit, execute or debug flows.                                                                 |
+| Area               | Development preview                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                                       |
+| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                     |
+| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow. |
+| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                                   |
+| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.           |
+| Flow operations    | The server cannot modify flow content, create or delete subflows, save, execute or debug flows.                                   |
 
 ## Privacy and security
 
