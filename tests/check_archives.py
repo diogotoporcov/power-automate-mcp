@@ -32,6 +32,10 @@ def main() -> None:
             "catalog.py",
             "models.py",
             "server.py",
+            "environment.py",
+            "sessions.py",
+            "worker.py",
+            "windows.py",
             "data/locales/en-US/text.json",
             "data/actions/text/replace.json",
         )
@@ -78,6 +82,7 @@ def main() -> None:
         "tests/test_catalog.py",
         "tests/test_docs.py",
         "tests/test_stdio.py",
+        "tests/test_sessions.py",
     }
 
     with zipfile.ZipFile(wheel) as binary:

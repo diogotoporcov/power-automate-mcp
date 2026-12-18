@@ -1,0 +1,289 @@
+"""Exercise passive Designer selection with synthetic window observations."""
+
+import asyncio
+import sys
+from unittest.mock import AsyncMock, Mock, patch
+
+import pytest
+
+from power_automate_mcp.environment import Environment, Evidence, identify
+from power_automate_mcp.sessions import Bind, Discover, Identity, Scan, Sessions, Window
+from power_automate_mcp.windows import _inspect, _run
+from power_automate_mcp.worker import Worker
+
+
+def _window(hwnd: int = 10, flow: str = "Example") -> Window:
+    identity = Identity(
+        pid=8,
+        hwnd=hwnd,
+        desktop_session=2,
+        created="start",
+        executable="private-marker",
+        flow=flow,
+        runtime_id=[42, hwnd],
+    )
+
+    return Window(
+        identity=identity, active_tab="Main", blocked=False, foreground=False, evidence=Evidence()
+    )
+
+
+class Fake:
+    """Return a replaceable set of windows without touching a real desktop."""
+
+    def __init__(self, *windows: Window) -> None:
+        """Start with the specified synthetic windows."""
+        self.result = Scan(windows=list(windows))
+
+    async def scan(self) -> Scan:
+        """Return this synthetic observation."""
+        return self.result
+
+
+def test_selection() -> None:
+    """Identical names require separate choices. Multiple binds have independent tokens."""
+
+    async def run() -> None:
+        fake = Fake(_window(), _window(11), _window(12, "Other"))
+        service = Sessions(fake)
+        result = await service.discover(Discover(flow_hint="AMPLE"))
+
+        assert result.status == "MULTIPLE_DESIGNERS"
+        assert "private-marker" not in result.model_dump_json()
+        first, second = result.candidates
+        assert first.candidate_id != second.candidate_id
+        assert (await service.bind(Bind(candidate_id="10"))).status == "INVALID_CANDIDATE"
+        request = Bind(candidate_id=second.candidate_id, locale="en-US")
+        assert (await Sessions(fake).bind(request)).status == "INVALID_CANDIDATE"
+
+        bound = await service.bind(request)
+        assert bound.status == "BOUND" and bound.designer and bound.session_id
+        assert bound.designer.environment.locale_source == "explicit"
+        assert bound.capabilities == ["session_metadata"]
+        assert (await service.bind(request)).session_id != bound.session_id
+
+        fake.result = Scan(windows=[_window(11)])
+        assert (await service.revalidate(bound.session_id)).status == "BOUND"
+        assert (await service.discover(Discover())).status == "FOUND"
+        assert (await service.bind(request)).status == "INVALID_CANDIDATE"
+
+        await service.close()
+        assert (await service.revalidate(bound.session_id)).status == "INVALID_SESSION"
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "field", ["pid", "created", "hwnd", "flow", "desktop_session", "executable", "runtime_id"]
+)
+def test_replacement(field: str) -> None:
+    """Reject recycled handles and restarted processes, even with an identical title."""
+
+    async def run() -> None:
+        original = _window()
+        fake = Fake(original)
+        service = Sessions(fake)
+        (choice,) = (await service.discover(Discover())).candidates
+        request = Bind(candidate_id=choice.candidate_id)
+        token = (await service.bind(request)).session_id
+        assert token
+
+        identity = original.identity.model_dump()
+        identity[field] = {"pid": 5, "hwnd": 4, "desktop_session": 3, "runtime_id": [1]}.get(
+            field, "new"
+        )
+        fake.result = Scan(
+            windows=[original.model_copy(update={"identity": Identity.model_validate(identity)})]
+        )
+
+        assert (await service.revalidate(token)).status == "TARGET_CHANGED"
+
+        fake.result = Scan(windows=[original])
+        assert (await service.revalidate(token)).status == "INVALID_SESSION"
+        assert (await service.bind(request)).status == "INVALID_CANDIDATE"
+
+    asyncio.run(run())
+
+
+def test_availability() -> None:
+    """Do not bind closed, ambiguous, blocked or uninspectable windows."""
+
+    async def run() -> None:
+        fake = Fake()
+        sessions = Sessions(fake)
+        assert (await sessions.discover(Discover())).status == "DESIGNER_NOT_FOUND"
+
+        for windows, expected in [
+            ([], "STALE_CANDIDATE"),
+            ([_window(), _window()], "AMBIGUOUS_TARGET"),
+            ([_window().model_copy(update={"blocked": True})], "DESIGNER_BLOCKED"),
+            ([_window().model_copy(update={"active_tab": None})], "ACTIVE_TAB_UNKNOWN"),
+        ]:
+            fake.result = Scan(windows=[_window()])
+            (choice,) = (await sessions.discover(Discover())).candidates
+            fake.result = Scan(windows=windows)
+
+            assert (await sessions.bind(Bind(candidate_id=choice.candidate_id))).status == expected
+
+    asyncio.run(run())
+
+
+def test_environment() -> None:
+    """Preserve raw builds, distinguish unknown modes and resolve conflicting preferences."""
+
+    def detect(build: str) -> Environment:
+        return identify(Evidence(build=build), None, None)
+
+    padded = detect("2.74.00215.26322")
+    assert padded.version == detect("2.74.215.26322").version == [2, 74, 215, 26322]
+    assert padded.build == "2.74.00215.26322"
+    assert detect("unavailable").version is None
+    assert "UNKNOWN_MODE" in padded.diagnostics and padded.locale is None
+
+    evidence = Evidence(anchors={"Variables": "Variables", "LanguageConstructs.Loops": "Loops"})
+    assert identify(evidence, None, None).locale_source == "detected"
+    assert identify(evidence, "en-US", None).locale_source == "configured"
+    conflict = identify(evidence, "en-US", "pt-BR")
+    assert conflict.locale == "pt-BR"
+    assert {"LOCALE_CONFLICT", "UNSUPPORTED_LOCALE"} <= set(conflict.diagnostics)
+
+    evidence.anchors["UIAutomation"] = "unexpected"
+    assert "LOCALE_CONFLICT" in identify(evidence, None, None).diagnostics
+
+    for mode in ("power_fx", "flowchart"):
+        result = identify(Evidence.model_validate({"mode": mode}), None, None)
+        assert "UNSUPPORTED_MODE" in result.diagnostics
+
+
+def test_worker_failures() -> None:
+    """Keep native errors and malformed child output out of diagnostics."""
+    with (
+        patch("power_automate_mcp.windows.import_module", side_effect=ImportError("private")),
+        patch.dict(vars(sys)),
+    ):
+        assert _run().failure == "AUTOMATION_UNAVAILABLE"
+
+    with patch.object(sys, "platform", "linux"):
+        assert asyncio.run(Worker().scan()).failure == "UNSUPPORTED_PLATFORM"
+
+    fake = AsyncMock()
+    fake.scan.side_effect = RuntimeError("private")
+    failure = asyncio.run(Sessions(fake).discover(Discover()))
+
+    assert failure.status == "AUTOMATION_FAILED"
+    assert "private" not in failure.model_dump_json()
+
+
+def test_timeout_and_cancellation() -> None:
+    """A late response cannot clear choices or allocate a session after a deadline."""
+
+    async def run() -> None:
+        fake = AsyncMock()
+        fake.scan.return_value = Scan(windows=[_window()])
+        service = Sessions(fake, timeout_s=0.1)
+        (candidate,) = (await service.discover(Discover())).candidates
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def late() -> Scan:
+            started.set()
+
+            try:
+                await release.wait()
+            except asyncio.CancelledError:
+                await release.wait()
+
+            return Scan()
+
+        fake.scan.side_effect = late
+        assert (await service.discover(Discover())).status == "AUTOMATION_TIMEOUT"
+        release.set()
+        await asyncio.sleep(0)
+        started.clear()
+        release.clear()
+        pending = asyncio.create_task(service.discover(Discover()))
+        await started.wait()
+        pending.cancel()
+
+        with pytest.raises(asyncio.CancelledError):
+            await pending
+
+        release.set()
+        fake.scan.side_effect = None
+        bound = await service.bind(Bind(candidate_id=candidate.candidate_id))
+        assert bound.status == "BOUND"
+        await service.close()
+
+    asyncio.run(run())
+
+
+def test_child_shutdown() -> None:
+    """A cancelled scan terminates only its owned child and awaits exit."""
+
+    async def run() -> None:
+        child = Mock(returncode=None)
+        started = asyncio.Event()
+
+        async def stalled() -> None:
+            started.set()
+            await asyncio.Event().wait()
+
+        child.communicate = stalled
+        child.wait = AsyncMock()
+
+        with (
+            patch.object(sys, "platform", "win32"),
+            patch("asyncio.create_subprocess_exec", return_value=child),
+        ):
+            service = Sessions(Worker())
+            task = asyncio.create_task(service.discover(Discover()))
+            await started.wait()
+            await service.close()
+
+            assert (await task).status == "AUTOMATION_UNAVAILABLE"
+            child.kill.assert_called_once()
+            child.wait.assert_awaited_once()
+
+    asyncio.run(run())
+
+
+def test_passive_scan() -> None:
+    """Only inspect UIA for matching executables and verify the root before the tab."""
+    modules = {
+        name: Mock() for name in ("win32api", "win32service", "win32process", "win32gui", "win32ts")
+    }
+    api, desktop, proc, gui, terminal = modules.values()
+    api.error = OSError
+    terminal.ProcessIdToSessionId.return_value = 1
+    gui.EnumWindows.side_effect = lambda visit, arg: [visit(i, arg) for i in (1, 2, 3)]
+    gui.GetClassName.return_value = "HwndWrapper[PAD.Designer;;synthetic]"
+    gui.GetWindow.return_value = 0
+    proc.GetWindowThreadProcessId.return_value = (2, 3)
+    proc.GetModuleFileNameEx.side_effect = ["other.exe", "PAD.Designer.exe", "PAD.Designer.exe"]
+    proc.GetProcessTimes.return_value = {"CreationTime": Mock(isoformat=lambda: "start")}
+    proc.GetExitCodeProcess.return_value = 259
+    api.GetFileVersionInfo.side_effect = [[(1033, 1200)], "2.74.00215.26322"]
+    gui.GetWindowText.return_value = "Power Automate | Example"
+    gui.GetForegroundWindow.return_value = 3
+
+    uia = Mock()
+    root = Mock(CurrentAutomationId="DesignerMainWindow", CurrentProcessId=3)
+    root.GetRuntimeId.return_value = [1, 2]
+    root.FindFirst.return_value = None
+    uia.ElementFromHandle.side_effect = [Mock(CurrentAutomationId="Other"), root, root]
+    tab = Mock(CurrentName="Main, selected")
+    tab.GetCurrentPropertyValue.return_value = True
+    strip = Mock()
+    strip.FindAll.return_value = Mock(Length=1, GetElement=lambda i: tab)
+    root.FindAll.side_effect = [Mock(Length=0), Mock(Length=1, GetElement=lambda i: strip)]
+
+    with patch("power_automate_mcp.windows.import_module", side_effect=modules.__getitem__):
+        (window,) = _inspect(uia).windows
+        assert window.identity.hwnd == 3 and window.active_tab == "Main"
+        assert window.evidence.build == "2.74.00215.26322"
+        assert window.foreground and not window.blocked
+        assert gui.GetWindowText.call_count == 3
+
+        desktop.OpenInputDesktop.return_value.CloseDesktop.assert_called_once()
+        desktop.OpenInputDesktop.side_effect = OSError()
+        assert _inspect(uia).failure == "DESKTOP_UNAVAILABLE"
