@@ -180,7 +180,14 @@ class Sessions:
             if not done:
                 return Scan(failure="AUTOMATION_TIMEOUT")
 
-            return task.result()
+            result = task.result()
+
+            # An interrupted identity check cannot identify which prior tokens remain safe.
+            if result.failure == "TARGET_CHANGED":
+                self._choices.clear()
+                self._bindings.clear()
+
+            return result
         finally:
             if not task.done():
                 task.cancel()

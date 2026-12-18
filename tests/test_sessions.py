@@ -336,3 +336,24 @@ def test_serialization() -> None:
         assert all(r.status == "DESIGNER_NOT_FOUND" for r in results)
 
     asyncio.run(run())
+
+
+def test_mid_scan_replacement() -> None:
+    """A failed identity check expires prior choices even if the title reappears."""
+
+    async def run() -> None:
+        fake = Fake(_window())
+        service = Sessions(fake)
+        (choice,) = (await service.discover(Discover())).candidates
+        request = Bind(candidate_id=choice.candidate_id)
+        token = (await service.bind(request)).session_id
+        assert token
+
+        fake.result = Scan(failure="TARGET_CHANGED")
+        assert (await service.revalidate(token)).status == "TARGET_CHANGED"
+
+        fake.result = Scan(windows=[_window()])
+        assert (await service.bind(request)).status == "INVALID_CANDIDATE"
+        assert (await service.revalidate(token)).status == "INVALID_SESSION"
+
+    asyncio.run(run())

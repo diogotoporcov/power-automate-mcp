@@ -175,18 +175,22 @@ def _inspect(uia: Any) -> Scan:
                 build=_build(api, path), anchors={} if blocked else _anchors(uia, root)
             )
 
+            current_root = uia.ElementFromHandle(hwnd)
+
             if (
-                proc.GetWindowThreadProcessId(hwnd)[1] != pid
+                current_root.CurrentAutomationId != "DesignerMainWindow"
+                or current_root.CurrentProcessId != pid
+                or proc.GetWindowThreadProcessId(hwnd)[1] != pid
                 or gui.GetWindowText(hwnd) != title
                 or proc.GetExitCodeProcess(handle) != STILL_ACTIVE
-                or list(uia.ElementFromHandle(hwnd).GetRuntimeId()) != identity.runtime_id
+                or list(current_root.GetRuntimeId()) != identity.runtime_id
             ):
                 return Scan(failure="TARGET_CHANGED")
 
             windows.append(
                 Window(
                     identity=identity,
-                    blocked=blocked,
+                    blocked=blocked or not gui.IsWindowEnabled(hwnd),
                     active_tab=tab,
                     foreground=gui.GetForegroundWindow() == hwnd,
                     evidence=evidence,
@@ -225,7 +229,14 @@ def _run() -> Scan:
     except ImportError:
         return Scan(failure="AUTOMATION_UNAVAILABLE")
     except Exception as error:
-        if getattr(error, "winerror", None) == 5 or getattr(error, "hresult", None) == -2147024891:
+        code = getattr(error, "winerror", None)
+        hresult = getattr(error, "hresult", None)
+
+        # Invalid window handle or UIA_E_ELEMENTNOTAVAILABLE during a scan.
+        if code == 1400 or hresult == -2147220991:
+            return Scan(failure="TARGET_CHANGED")
+
+        if code == 5 or hresult == -2147024891:
             return Scan(failure="ACCESS_DENIED")
 
         return Scan(failure="AUTOMATION_FAILED")
