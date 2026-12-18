@@ -206,6 +206,7 @@ class Sessions:
             self._configured = (
                 TypeAdapter(Locale).validate_python(configured) if configured else None
             )
+
         except ValidationError:
             self._configured = None
 
@@ -226,6 +227,7 @@ class Sessions:
                     return await self._scanner.scan(command)
 
                 return await self._scanner.scan()
+
             except Exception:
                 return Scan(failure="AUTOMATION_FAILED")
 
@@ -254,6 +256,7 @@ class Sessions:
                 self._bindings.clear()
 
             return result
+
         finally:
             if not task.done():
                 task.cancel()

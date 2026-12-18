@@ -36,6 +36,7 @@ def _build(api: Any, path: str) -> str | None:
 
             if isinstance(value, str) and value:
                 return value
+
     except (OSError, api.error):
         pass
 
@@ -86,8 +87,10 @@ def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -
                 service.GetUserObjectInformation(current, service.UOI_NAME)
             ):
                 return Scan(failure="DESKTOP_UNAVAILABLE")
+
         finally:
             desktop.CloseDesktop()
+
     except (OSError, api.error):
         return Scan(failure="DESKTOP_UNAVAILABLE")
 
@@ -229,6 +232,7 @@ def _inspect(uia: Any, request: Navigation | None = None, library: Any = None) -
                     evidence=evidence,
                 )
             )
+
         finally:
             handle.Close()
 
@@ -249,26 +253,32 @@ def _run(request: Navigation | None = None) -> Scan:
         client.gen_dir = None
         library = client.GetModule(str(Path(api.GetSystemDirectory()) / "UIAutomationCore.dll"))
         com.CoInitializeEx(com.COINIT_MULTITHREADED)
+
     except Exception:
         return Scan(failure="AUTOMATION_UNAVAILABLE")
 
     try:
         try:
             uia = client.CreateObject(library.CUIAutomation, interface=library.IUIAutomation)
+
         except Exception:
             return Scan(failure="AUTOMATION_UNAVAILABLE")
 
         try:
             return _inspect(uia, request, library)
+
         finally:
             del uia
+
     except UnsafeView as problem:
         if problem.reason == "VIEW_CHANGED":
             return Scan(failure="TARGET_CHANGED")
 
         return Scan(failure="DESIGNER_BLOCKED")
+
     except ImportError:
         return Scan(failure="AUTOMATION_UNAVAILABLE")
+
     except Exception as error:
         code = getattr(error, "winerror", None)
         hresult = getattr(error, "hresult", None)
@@ -281,6 +291,7 @@ def _run(request: Navigation | None = None) -> Scan:
             return Scan(failure="ACCESS_DENIED")
 
         return Scan(failure="AUTOMATION_FAILED")
+
     finally:
         com.CoUninitialize()
 

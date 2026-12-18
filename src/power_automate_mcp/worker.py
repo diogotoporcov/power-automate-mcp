@@ -36,8 +36,10 @@ class Worker:
         try:
             if request:
                 output, _ = await process.communicate(request.model_dump_json().encode())
+
             else:
                 output, _ = await process.communicate()
+
         finally:
             if process.returncode is None:
                 with suppress(ProcessLookupError):

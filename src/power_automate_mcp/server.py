@@ -32,13 +32,17 @@ def call(catalog: Catalog, params: types.CallToolRequestParams) -> types.CallToo
     try:
         if params.name == SEARCH:
             result = catalog.search(Search.model_validate(params.arguments))
+
         elif params.name == DESCRIBE:
             result = catalog.describe(Describe.model_validate(params.arguments))
+
         else:
             raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
+
     except ValidationError:
         # Locations in validation errors can contain untrusted property names.
         return _error(INVALID)
+
     except QueryError as error:
         return _error(str(error))
 
@@ -62,14 +66,19 @@ async def session_call(
         if params.name == DISCOVER:
             args = {} if params.arguments is None else params.arguments
             result = await sessions.discover(Discover.model_validate(args))
+
         elif params.name == BIND:
             result = await sessions.bind(Bind.model_validate(params.arguments))
+
         elif params.name == LIST:
             result = await sessions.subflows(ListSubflows.model_validate(params.arguments))
+
         elif params.name == SELECT:
             result = await sessions.subflows(SelectSubflow.model_validate(params.arguments))
+
         else:
             raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
+
     except ValidationError:
         return _error(INVALID)
 
@@ -147,5 +156,6 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     try:
         async with stdio_server() as (reader, writer):
             await server.run(reader, writer, server.create_initialization_options())
+
     finally:
         await sessions.close()

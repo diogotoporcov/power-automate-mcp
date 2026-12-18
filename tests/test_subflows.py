@@ -208,6 +208,7 @@ class Adapter:
             await asyncio.sleep(self.delay)
 
             return Scan(outcome=navigate(Fake(self.raw), request.name, 0))
+
         finally:
             self.busy = False
 

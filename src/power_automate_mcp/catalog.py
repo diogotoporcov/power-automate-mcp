@@ -97,10 +97,13 @@ class Catalog:
 
             if query in technical:
                 rank = 0
+
             elif folded in terms:
                 rank = terms[folded]
+
             elif tokens and tokens <= _tokens(" ".join([*technical, *terms])):
                 rank = 3
+
             else:
                 continue
 
@@ -199,6 +202,7 @@ def _children(parent: Traversable, *, directories: bool) -> list[Traversable]:
         if directories:
             if not entry.is_dir() or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", entry.name):
                 raise ValueError("Expected catalog directory")
+
         elif not entry.is_file() or not entry.name.endswith(".json"):
             raise ValueError("Expected catalog JSON")
 

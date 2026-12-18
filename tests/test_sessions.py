@@ -192,6 +192,7 @@ def test_timeout_and_cancellation() -> None:
 
             try:
                 await release.wait()
+
             except asyncio.CancelledError:
                 await release.wait()
 

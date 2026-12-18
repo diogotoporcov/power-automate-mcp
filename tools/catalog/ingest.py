@@ -105,8 +105,10 @@ def inventory(root: Path, expected: str | None = None) -> Dataset:
 
         if kind == "category":
             groups.append(node)
+
         elif kind == "action":
             actions.append(Observation(**node.model_dump(), aliases=[], variants=[]))
+
         else:
             raise EvidenceError("Unknown inventory node kind")
 

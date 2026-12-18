@@ -101,6 +101,7 @@ def _client(cwd: Path, protocol: str = MODERN, *, synthetic: bool = False) -> It
 
         try:
             yield send
+
         finally:
             stdin.close()
 
@@ -111,6 +112,7 @@ def _client(cwd: Path, protocol: str = MODERN, *, synthetic: bool = False) -> It
                 logs = proc.stderr.read()
                 assert MARKER not in logs
                 assert not logs
+
             finally:
                 timer.cancel()
 
@@ -125,6 +127,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             assert (
                 info["_meta"]["io.modelcontextprotocol/serverInfo"]["name"] == "power-automate-mcp"
             )
+
         elif mode == "legacy":
             info = send(
                 "initialize", {"clientInfo": CLIENT, "capabilities": {}, "protocolVersion": LEGACY}

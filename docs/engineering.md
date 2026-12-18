@@ -47,7 +47,36 @@ for action in actions:
     self._terms[action.id] = {}
 ```
 
-Keep related branches and exception handlers together. Avoid padding after block headers and extra space in trivial functions. Leave blank lines empty. Read the result before and after formatting.
+Avoid padding after block headers and extra space in trivial functions. Leave blank lines empty. Read the result before and after formatting.
+
+#### Control flow and branch spacing
+
+Use exactly one blank line between branches of a nontrivial `if`/`elif`/`else` chain. Apply the same spacing throughout the chain when any branch contains nested logic, guards or internal blank lines, or when the branches perform distinct operations. Even a single statement can represent a separate operation.
+
+```python
+if params.name == SEARCH:
+    result = catalog.search(Search.model_validate(params.arguments))
+
+elif params.name == DESCRIBE:
+    result = catalog.describe(Describe.model_validate(params.arguments))
+
+else:
+    raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
+```
+
+Always leave exactly one blank line before each `except`, `except*`, `else` and `finally` clause of a `try` statement, including in nested handlers.
+
+```python
+try:
+    result = _operate(surface, name, wait_s)
+
+finally:
+    dropdown = surface.restore()
+```
+
+Use one blank line between nontrivial `case` branches, starting the first `case` directly below `match`. Leave one blank line before the `else` of a nontrivial `for`, `async for` or `while` loop.
+
+Simple, closely related alternatives such as assigning a label or mapping cases to constants can stay compact. If a branch takes on several responsibilities, consider extracting a function based on what the work does, regardless of line count.
 
 ### Names and formatting
 

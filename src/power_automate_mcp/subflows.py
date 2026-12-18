@@ -147,6 +147,7 @@ def reconcile(raw: Observation) -> View:
     if evidence is not None:
         if complete_tabs and set(evidence) - set(tabs):
             problems.append("ACTIVE_SUBFLOW_CLOSED")
+
         elif not uncertain and evidence != selected:
             problems.append("SELECTION_CONFLICT")
 
@@ -163,12 +164,15 @@ def reconcile(raw: Observation) -> View:
         )
     ):
         state = "inconsistent"
+
     elif uncertain:
         state = "unknown"
         problems.append("UNKNOWN_SELECTION")
+
     elif selected:
         state = "one"
         (current,) = selected
+
     else:
         state = "none"
 
@@ -277,6 +281,7 @@ def _operate(surface: Surface, name: str | None, wait_s: float) -> Outcome:
 
     try:
         surface.activate(name, raw)
+
     except UnsafeView as error:
         view = reconcile(surface.readback(raw))
         view.diagnostics.append(error.reason)
@@ -287,6 +292,7 @@ def _operate(surface: Surface, name: str | None, wait_s: float) -> Outcome:
             previous=initial,
             changed=False if view.current == initial else None,
         )
+
     except Exception:
         # A provider can raise after accepting the request. Never dispatch again.
         pass
@@ -317,6 +323,7 @@ def navigate(surface: Surface, name: str | None, wait_s: float = 0.8) -> Outcome
     """Reconcile before acting and clean up even on native failure."""
     try:
         result = _operate(surface, name, wait_s)
+
     finally:
         dropdown = surface.restore()
 

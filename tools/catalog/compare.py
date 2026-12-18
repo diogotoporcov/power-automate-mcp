@@ -53,8 +53,10 @@ def _changes(before: object, after: object, path: str = "") -> list[str]:
 
             if key not in before:
                 result.append(f"+{field}")
+
             elif key not in after:
                 result.append(f"-{field}")
+
             else:
                 result.extend(_changes(before[key], after[key], field))
 
@@ -79,6 +81,7 @@ def _blockers(old: Record, new: Record) -> list[str]:
             for value in (left, right)
         ):
             reasons.append(field)
+
         elif field != "build" and left != right:
             reasons.append(field)
 

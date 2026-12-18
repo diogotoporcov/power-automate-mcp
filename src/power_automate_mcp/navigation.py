@@ -37,6 +37,7 @@ def _one(uia: Any, parent: Any, key: str) -> Any:
 def _pattern(node: Any, number: int, interface: Any) -> Any:
     try:
         unknown = node.GetCurrentPattern(number)
+
     except Exception as error:
         # Older providers can return UIA_E_NOTSUPPORTED instead of a null pointer.
         if getattr(error, "hresult", None) == -2147220988:
@@ -131,6 +132,7 @@ class NativeSurface:
         if pattern:
             if expand:
                 pattern.Expand()
+
             else:
                 pattern.Collapse()
             return
@@ -148,6 +150,7 @@ class NativeSurface:
 
         if invoke:
             invoke.Invoke()
+
         else:
             self._click(button, button, 1)
 
@@ -221,6 +224,7 @@ class NativeSurface:
                     break
 
                 collected = page
+
             else:
                 overlaps = [
                     n
@@ -261,6 +265,7 @@ class NativeSurface:
 
             if selection:
                 array = selection.GetCurrentSelection()
+
                 if array:
                     selected = [array.GetElement(i).CurrentName for i in range(array.Length)]
 
@@ -305,16 +310,19 @@ class NativeSurface:
 
                     if count == len(entries):
                         self.toggle_attempted = False
+
                         return self._snapshot(entries, count)
 
             if not box and button:
                 try:
                     self._toggle(True)
+
                 except UnsafeView as error:
                     if error.reason not in {"CONTROL_UNAVAILABLE", "FOCUS_REQUIRED"}:
                         raise
 
                     self.open_failed = True
+
                     return self._snapshot([], None)
 
                 self.opened = True
@@ -459,6 +467,7 @@ class NativeSurface:
         if invoke:
             self._guard(item)
             invoke.Invoke()
+
         else:
             self._click(item, label, 2)
 
@@ -486,5 +495,6 @@ class NativeSurface:
                     return "open"
 
             return "restored"
+
         except Exception:
             return "unknown"

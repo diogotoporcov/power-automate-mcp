@@ -14,6 +14,7 @@ from .models import Dataset
 def _build(args: argparse.Namespace) -> Record:
     if args.snapshot:
         data = inventory(args.snapshot, args.sha256)
+
     else:
         data = Dataset.model_validate(read_json(args.input, args.sha256))
 
@@ -107,31 +108,41 @@ def main() -> int:
     try:
         if args.operation == "build":
             result = _build(args)
+
         else:
             result = compare(read_json(args.baseline), read_json(args.candidate))
 
         payload = encode(result) + b"\n"
         summary = _summary(result)
+
     except EvidenceError as error:
         print(f"Invalid evidence: {error}. Check the supplied sources.", file=sys.stderr)
+
         return 2
+
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError, OverflowError):
         print(
             "Invalid evidence. Check schema, references, unique IDs and digests.", file=sys.stderr
         )
+
         return 2
+
     except OSError:
         print("Cannot read input. Check paths and access.", file=sys.stderr)
+
         return 2
 
     try:
         with args.out.open("xb") as output:
             output.write(payload)
+
     except OSError:
         print("Cannot write output. Choose a new file in a writable directory.", file=sys.stderr)
+
         return 2
 
     print(summary)
+
     return 0
 
 

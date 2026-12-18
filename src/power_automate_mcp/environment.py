@@ -58,6 +58,7 @@ def identify(evidence: Evidence, configured: str | None, preference: str | None)
 
     if evidence.build and re.fullmatch(r"[0-9]{1,9}(?:\.[0-9]{1,9}){3}", evidence.build):
         version = [int(part) for part in evidence.build.split(".")]
+
     else:
         diagnostics.append("UNKNOWN_BUILD")
 

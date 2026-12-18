@@ -336,11 +336,14 @@ def compile_catalog(dataset: Dataset) -> Record:
 
         if not dataset.reference:
             match = "not_compared"
+
         elif any(owners[i] > 1 for i in ids):
             match = "ambiguous"
             diagnostics.append("SHARED_CANDIDATE")
+
         elif action.id in edges:
             match = "exact"
+
         else:
             match = "normalized" if edges else "unmatched"
 

@@ -19,8 +19,10 @@ def canonical_id(automation_id: str) -> str:
 
     if len(parts) == 3 and parts[0] in {"If", "Wait", "While"}:
         namespace = parts[:2]
+
     elif len(parts) == 2:
         namespace = parts[:1]
+
     else:
         raise ValueError("Unsupported native namespace")
 
