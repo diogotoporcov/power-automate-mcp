@@ -47,6 +47,7 @@ def main() -> None:
             "console.py",
             "automation/console.py",
             "automation/commands.py",
+            "automation/environments.py",
             "automation/library.py",
             "data/console/en-US.json",
             "models.py",

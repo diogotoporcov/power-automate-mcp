@@ -550,6 +550,7 @@ class Desktop:
 
 def operate(uia: Any, lib: Any, job: Job) -> Scan:
     """Run one operation on the worker's MTA, with fixed diagnostics on failure."""
+    from .environments import environments
     from .library import Library
 
     desk = Desktop(uia, lib, job)
@@ -580,6 +581,12 @@ def operate(uia: Any, lib: Any, job: Job) -> Scan:
 
         if job.operation == Operation.REFRESH:
             return desk.result(desk.refresh())
+
+        if job.operation == Operation.CURRENT:
+            return desk.result("current")
+
+        if job.operation in (Operation.ENVIRONMENTS, Operation.SWITCH):
+            return environments(desk, job)
 
         library = Library(desk)
 

@@ -283,6 +283,16 @@ TOOLS: Final[dict[Operation, tuple[type[Contract], str]]] = {
         Listing,
         "Search own or shared templates. Library presence does not prove creation eligibility.",
     ),
+    Operation.CURRENT: (Bound, "Read the active environment label from the verified Console."),
+    Operation.ENVIRONMENTS: (
+        EnvironmentListing,
+        "List environments by name. May focus the Console. Check complete, active and next_cursor.",
+    ),
+    Operation.SWITCH: (
+        SelectEnvironment,
+        "Switch to one exact environment. Use the returned console_id and list again. "
+        "Never dismiss dialogs or close Designers.",
+    ),
 }
 
 

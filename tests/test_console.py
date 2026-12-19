@@ -6,12 +6,13 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
-from power_automate_mcp.automation import commands, console
+from power_automate_mcp.automation import commands, console, environments
 from power_automate_mcp.automation.console import Desktop, Shell
 from power_automate_mcp.automation.library import Library, View, premium_required, resolve
 from power_automate_mcp.console import (
     Blocked,
     Context,
+    EnvironmentListing,
     Job,
     Listing,
     Observation,
@@ -20,6 +21,7 @@ from power_automate_mcp.console import (
     References,
     Result,
     Row,
+    SelectEnvironment,
     Target,
 )
 from power_automate_mcp.environment import Evidence
@@ -260,6 +262,230 @@ def test_premium_evidence() -> None:
     assert not premium_required(d, Mock())
 
 
+@pytest.mark.parametrize(
+    ("names", "complete", "status"),
+    [
+        (["Lab", "Other", "Other"], True, "AMBIGUOUS_ENVIRONMENT"),
+        (["Lab", "Lab", "Other"], True, "AMBIGUOUS_ENVIRONMENT"),
+        (["Lab", "Other"], False, "INCOMPLETE_VIEW"),
+        (["Lab", "Other Test"], True, "NOT_FOUND"),
+    ],
+)
+def test_environment_resolution(names: list[str], complete: bool, status: str) -> None:
+    """Never use a substring, duplicate or incomplete observation for a switch."""
+    items = environments.entries([(name, True) for name in names], "Lab", complete)
+    job = Job(operation=Operation.SWITCH, name="Other")
+
+    with pytest.raises(Blocked) as issue:
+        environments.resolve(items, complete, job)
+
+    assert issue.value.status == status
+
+
+def test_environment_inventory() -> None:
+    """Distinguish a missing list, a visible empty marker and incomplete virtualization."""
+    d = _desk()
+    panel = environments.Panel(d)
+    panel.query = ""
+    empty = _visible("No environments found")
+    box = Mock()
+    d.nodes.return_value = []
+    d.pattern.return_value = None
+
+    with (
+        patch.object(panel, "_panel"),
+        patch.object(panel, "_field", return_value=Mock(CurrentValue="")),
+    ):
+        d.find.side_effect = [box, None, box, empty]
+        assert panel._read() is None
+        assert panel._read() == ([], True)
+
+        row = _visible("Lab")
+        row.GetCurrentPropertyValue.side_effect = [1, 2, 1, 2]
+        d.nodes.return_value = [row]
+        d.find.side_effect = [box, box]
+        items, complete = panel.inventory()
+        assert not complete and items[0].active is None
+
+        d.deadline = 0
+        d.find.side_effect = [None]
+
+        with pytest.raises(Blocked) as issue:
+            panel.inventory()
+
+        assert issue.value.status == "LOADING"
+
+
+def test_environment_guard() -> None:
+    """Keep a Designer, a pending refresh and a disabled row untouched."""
+    d = _desk()
+    panel = environments.Panel(d)
+    panel.query = ""
+    target = environments.entries([("Other", True)], "Lab", True)[0]
+    d.nodes.return_value = [_visible("Other")]
+    d.find.return_value = Mock(CurrentIsEnabled=False)
+
+    with (
+        patch.object(panel, "_panel"),
+        patch.object(panel, "_field", return_value=Mock(CurrentValue="")),
+    ):
+        with pytest.raises(Blocked) as issue:
+            panel.switch(target.model_copy(update={"enabled": False}))
+
+        assert issue.value.status == "COMMAND_DISABLED"
+
+        with pytest.raises(Blocked) as issue:
+            panel.switch(target)
+
+        assert issue.value.status == "LOADING"
+        d.find.return_value = None
+
+        with (
+            patch.object(environments, "_inspect", return_value=Scan(windows=[WINDOW])),
+            pytest.raises(Blocked) as issue,
+        ):
+            panel.switch(target)
+
+        assert issue.value.status == "DESIGNER_BLOCKED"
+
+    d.dispatch.assert_not_called()
+
+
+def test_environment_transition() -> None:
+    """Only a rechecked page and enabled selector confirm readiness."""
+    d = _desk()
+    d.check.side_effect = [Blocked("LOADING"), Mock(), Mock(), Mock()]
+    assert environments._transition(d, "Other") is None
+
+    with patch.object(environments, "_side", return_value=None):
+        d.find.return_value = Mock(CurrentIsEnabled=False)
+        assert environments._transition(d, "Other") is None
+        d.find.return_value = Mock(CurrentIsEnabled=True)
+        d.active.return_value = "home"
+        assert environments._transition(d, "Other") is None
+        d.context = CONTEXT.model_copy(update={"environment": "Other"})
+        assert environments._transition(d, "Other")
+
+    d.root.assert_called_once()
+
+
+@pytest.mark.parametrize("outcome", ["intentional", "unexpected", "timeout", "dialog"])
+def test_environment_lifetime(outcome: str) -> None:
+    """Retire Console and Designer capabilities on a changed or uncertain destination."""
+
+    async def scenario() -> None:
+        worker = Mock()
+        worker.scan = AsyncMock(return_value=Scan(windows=[WINDOW]))
+        destination = CONTEXT.model_copy(update={"environment": "Other"})
+        results = iter(
+            [
+                Scan(console=Observation(context=CONTEXT, result=Result(status="opened"))),
+                Scan(
+                    console=Observation(context=CONTEXT, result=Result(status="editing")),
+                    windows=[WINDOW],
+                ),
+            ]
+        )
+
+        async def native(job: Job) -> Scan:
+            if job.operation != Operation.SWITCH:
+                return next(results)
+
+            if outcome == "timeout":
+                await asyncio.Event().wait()
+
+            if outcome == "dialog":
+                return Scan(
+                    console=Observation(
+                        context=CONTEXT, result=Result(status="BLOCKED", dispatched=True)
+                    )
+                )
+
+            observed = (
+                destination
+                if outcome == "intentional"
+                else destination.model_copy(update={"pid": 739})
+            )
+            return Scan(
+                console=Observation(
+                    context=observed,
+                    result=Result(status="selected", changed=True, dispatched=True),
+                )
+            )
+
+        service = Sessions(worker, console_scan=native, timeout_s=0.1)
+        token = (await service.console(Operation.OPEN, Open())).console_id
+        assert token
+        edit = await service.console(Operation.EDIT, Target(console_id=token, name=FLOW.name))
+        assert edit.session_id
+        selection = SelectEnvironment(console_id=token, name="Other")
+        result = await service.console(Operation.SWITCH, selection)
+        assert (
+            result.status
+            == {
+                "intentional": "selected",
+                "unexpected": "CONTEXT_CHANGED",
+                "timeout": "AUTOMATION_TIMEOUT",
+                "dialog": "BLOCKED",
+            }[outcome]
+        )
+
+        if outcome == "intentional":
+            assert result.console_id and result.console_id != token
+            assert result.environment == "Other"
+
+        else:
+            assert not result.console_id
+
+        assert (await service.console(Operation.SWITCH, selection)).status == "INVALID_CONSOLE"
+        assert edit.session_id not in service._bindings
+        await service.close()
+
+    asyncio.run(scenario())
+
+
+def test_scope_rotation() -> None:
+    """Invalidate references across libraries and all old continuation pages."""
+    refs = References()
+    opened = Observation(context=CONTEXT, result=Result(status="opened"))
+    token = refs.project(Job(operation=Operation.OPEN), Open(), opened).console_id
+    assert token
+
+    args = Listing(console_id=token, limit=1)
+    listed = Observation(
+        context=CONTEXT, result=Result(status="listed", complete=True), rows=[FLOW, RUNNING]
+    )
+    flow = refs.project(refs.prepare(Operation.FLOWS, args), args, listed)
+    template = refs.project(refs.prepare(Operation.TEMPLATES, args), args, listed)
+
+    env = EnvironmentListing(console_id=token, limit=1)
+    choices = environments.entries([("Other", True), ("Lab", True)], "Lab", True)
+    inventory = Observation(
+        context=CONTEXT, result=Result(status="listed", complete=True, environments=choices)
+    )
+    page = refs.project(refs.prepare(Operation.ENVIRONMENTS, env), env, inventory)
+
+    target = SelectEnvironment(
+        console_id=token, environment_ref=page.environments[0].environment_ref
+    )
+    switch = refs.prepare(Operation.SWITCH, target)
+    assert switch.name == "Other" and switch.by_reference
+
+    observed = Observation(
+        context=CONTEXT.model_copy(update={"environment": "Other"}),
+        result=Result(status="selected", changed=True, dispatched=True),
+    )
+    new = refs.project(switch, target, observed)
+    assert new.console_id and new.console_id != token
+    assert flow.next_cursor and template.next_cursor and page.next_cursor
+    assert not refs.pages and not refs.refs and not refs.environments
+
+    with pytest.raises(Blocked) as issue:
+        refs.prepare(Operation.SWITCH, target.model_copy(update={"console_id": new.console_id}))
+
+    assert issue.value.status == "STALE_REFERENCE"
+
+
 def test_access_denied() -> None:
     """Preserve native access errors without inferring subscription status."""
 
@@ -269,6 +495,61 @@ def test_access_denied() -> None:
         assert result.status == "ACCESS_DENIED"
 
     asyncio.run(scenario())
+
+
+def test_environment_selector_availability() -> None:
+    """Distinguish a disabled command on a ready page from a loading workspace."""
+    d = _desk()
+    d.active.return_value = "flows"
+    disabled = Mock(CurrentIsEnabled=False)
+    d.find.side_effect = [disabled, disabled, disabled, Mock(CurrentIsEnabled=True)]
+    assert Desktop.ready(d, 5) is None
+    assert Desktop.ready(d, 5) == "flows"
+
+    panel = environments.Panel(d)
+    d.find.side_effect = [disabled, None]
+
+    with patch.object(environments, "_side", return_value=None):
+        with pytest.raises(Blocked) as issue:
+            panel.open("")
+
+        assert issue.value.status == "COMMAND_DISABLED"
+
+        with pytest.raises(Blocked) as issue:
+            panel.open("")
+
+        assert issue.value.status == "UNAVAILABLE"
+
+    d.gui.SendMessageTimeout.assert_not_called()
+
+
+def test_environment_virtual_pages() -> None:
+    """Reconcile overlapping panel rows and reject a conflicting ordinal."""
+    d = _desk()
+    panel = environments.Panel(d)
+    panel.query = ""
+    scroll = d.pattern.return_value
+    scroll.CurrentVerticalScrollPercent = 0
+    scroll.CurrentVerticalViewSize = 50
+    first = _visible("Lab")
+    second = _visible("Second")
+    third = _visible("Third")
+    first.GetCurrentPropertyValue.side_effect = [1, 3, 1, 3]
+    second.GetCurrentPropertyValue.side_effect = [2, 3, 2, 3, 2, 3]
+    third.GetCurrentPropertyValue.side_effect = [3, 3, 2, 3]
+    d.nodes.side_effect = [[first, second], [second, third], [first, second], [third]]
+
+    with (
+        patch.object(panel, "_panel"),
+        patch.object(panel, "_field", return_value=Mock(CurrentValue="")),
+        patch.object(environments, "sleep"),
+    ):
+        assert panel._read() == ([("Lab", True), ("Second", True), ("Third", True)], True)
+
+        with pytest.raises(Blocked) as issue:
+            panel._read()
+
+        assert issue.value.status == "CONTEXT_CHANGED"
 
 
 def test_disappearing_grid_cannot_clear_name_conflict() -> None:
@@ -288,6 +569,28 @@ def test_disappearing_grid_cannot_clear_name_conflict() -> None:
         commands._available(view, FLOW.name)
 
     assert issue.value.status == "NAME_CONFLICT"
+
+
+def test_environment_key_preparation_failure() -> None:
+    """Preparing Enter must not mark a switch as attempted."""
+    d = _desk()
+    d.job = Job(operation=Operation.SWITCH, context=CONTEXT, name="Other")
+    node = _visible("Other")
+    node.CurrentProcessId = CONTEXT.pid
+    d.gui.GetForegroundWindow.return_value = CONTEXT.hwnd
+    d.uia.GetFocusedElement.return_value = node
+    d.uia.CompareElements.return_value = True
+    d.selected.return_value = True
+    d.con.WM_KEYDOWN = 256
+    d.con.WM_KEYUP = 257
+    d.con.VK_RETURN = 13
+    d.api.MAKELONG.side_effect = OSError("Unable to prepare input")
+
+    with patch.object(environments, "WindowInteraction"), pytest.raises(OSError):
+        environments._key(d, node, d.con.VK_RETURN, effect=True)
+
+    d.gui.SendMessageTimeout.assert_not_called()
+    assert d.sent is False
 
 
 @pytest.mark.parametrize("marker", [True, False])
@@ -367,3 +670,119 @@ def test_filter_transition_reobserves_empty() -> None:
         assert Library.read(lib, False, "mine", "Missing") == View([], True)
 
     assert lib._collect.call_count == 3
+
+
+def _key_target() -> tuple[Mock, Mock]:
+    d = _desk()
+    d.job = Job(operation=Operation.SWITCH, context=CONTEXT, name="Other")
+    node = _visible("Other")
+    node.CurrentProcessId = CONTEXT.pid
+    d.gui.GetForegroundWindow.return_value = CONTEXT.hwnd
+    d.proc.GetWindowThreadProcessId.return_value = (1, CONTEXT.pid)
+    d.uia.GetFocusedElement.return_value = node
+    d.uia.CompareElements.return_value = True
+    d.selected.return_value = True
+    d.con.KF_REPEAT = 1
+    d.con.KF_UP = 2
+    d.con.VK_RETURN = 13
+    d.api.MAKELONG.side_effect = [1, 2]
+
+    return d, node
+
+
+@pytest.mark.parametrize("failure", ["down", "up", "interrupted", "focus", "expired", "panel"])
+def test_key_boundary(failure: str) -> None:
+    """Prepare both messages before sending, and never replay a possible press."""
+    d, node = _key_target()
+    sent = []
+    effect = failure != "panel"
+
+    def send(*args: object) -> None:
+        assert d.api.MAKELONG.call_count == 2 and d.sent is effect
+        sent.append(args[1])
+
+        if failure == "interrupted":
+            d.gui.IsWindow.return_value = False
+
+        if (failure == "down" and len(sent) == 1) or (failure == "up" and len(sent) == 2):
+            raise OSError("Provider error")
+
+    d.gui.SendMessageTimeout.side_effect = send
+
+    if failure == "focus":
+        d.uia.CompareElements.return_value = False
+
+    if failure == "expired":
+        d.deadline = 0
+
+    with patch.object(environments, "WindowInteraction"):
+        if failure in ("focus", "expired", "interrupted"):
+            with pytest.raises(Blocked) as issue:
+                environments._key(d, node, d.con.VK_RETURN, effect=True)
+
+            assert (
+                issue.value.status
+                == {
+                    "focus": "FOCUS_REQUIRED",
+                    "expired": "LOADING",
+                    "interrupted": "CONTEXT_CHANGED",
+                }[failure]
+            )
+
+        else:
+            environments._key(d, node, d.con.VK_RETURN if effect else d.con.VK_SPACE, effect=effect)
+
+    if failure in ("focus", "expired"):
+        assert not sent and not d.sent
+
+    elif failure == "interrupted":
+        assert sent == [d.con.WM_KEYDOWN] and d.sent
+
+    else:
+        assert sent == [d.con.WM_KEYDOWN, d.con.WM_KEYUP] and d.sent is effect
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_key_failure_restoration(external: bool) -> None:
+    """An unsent switch permits cleanup and retains only the original verified scope."""
+    d, node = _key_target()
+    d.api.MAKELONG.side_effect = [1, OSError("Cannot prepare release")]
+    refs = References()
+    opened = Observation(context=CONTEXT, result=Result(status="reused"))
+    token = refs.project(Job(operation=Operation.OPEN), Open(), opened).console_id
+    assert token
+    args = SelectEnvironment(console_id=token, name="Other")
+    job = refs.prepare(Operation.SWITCH, args)
+    items = environments.entries([("Lab", True), ("Other", True)], "Lab", True)
+
+    with (
+        patch.object(console, "desktop_session", return_value=1),
+        patch.object(console, "Desktop", return_value=d),
+        patch.object(environments, "Panel") as panel,
+        patch.object(environments, "WindowInteraction"),
+    ):
+        d.discover.return_value = CONTEXT.hwnd
+        d.gui.IsIconic.return_value = False
+        d.ready.return_value = "home"
+        panel.return_value.inventory.return_value = (items, True)
+        panel.return_value.switch.side_effect = lambda _: environments._key(
+            d, node, d.con.VK_RETURN, effect=True
+        )
+        panel.return_value.restore.return_value = True
+
+        if external:
+            d.root.side_effect = Blocked("CONTEXT_CHANGED")
+
+        scan = console.operate(d.uia, d.lib, job)
+        panel.return_value.restore.assert_called_once()
+
+    d.gui.SendMessageTimeout.assert_not_called()
+    assert scan.console and scan.console.result.dispatched is False
+    result = refs.project(job, args, scan.console)
+
+    if external:
+        assert result.status == "CONTEXT_CHANGED" and refs.token is None
+
+    else:
+        assert result.status == "AUTOMATION_FAILED" and result.restored
+        assert result.console_id == token and refs.prepare(Operation.SWITCH, args) == job

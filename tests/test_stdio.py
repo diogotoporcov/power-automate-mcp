@@ -26,6 +26,9 @@ CONSOLE_TOOLS = [
     "desktop_console_refresh",
     "desktop_flow_list",
     "desktop_template_list",
+    "desktop_environment_current",
+    "desktop_environment_list",
+    "desktop_environment_select",
 ]
 CLIENT = {"name": "catalog-test", "version": "1"}
 
@@ -415,6 +418,17 @@ def test_console_cycle(tmp_path: Path, protocol: str) -> None:
 
         cid = call("console_open")["console_id"]
         assert cid and call("console_open")["console_id"] == cid
+        assert call("environment_current", console_id=cid)["environment"] == "Lab"
+        options = call("environment_list", console_id=cid, limit=1)
+        assert options["environments"][0]["active"]
+        tail = call("environment_list", console_id=cid, cursor=options["next_cursor"])
+        other = tail["environments"][0]["environment_ref"]
+        assert call("environment_select", console_id=cid, name="Lab")["changed"] is False
+        switched = call("environment_select", console_id=cid, environment_ref=other)
+        assert switched["changed"] and switched["console_id"] != cid
+        cid = switched["console_id"]
+        assert call("environment_current", console_id=cid)["environment"] == "Second"
+
         result = call("flow_list", console_id=cid, query="Exam")
         (flow,) = result["items"]
         assert not call("console_navigate", console_id=cid, page="flows")["changed"]
