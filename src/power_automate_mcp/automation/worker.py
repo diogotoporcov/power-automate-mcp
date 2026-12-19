@@ -41,7 +41,9 @@ class Worker:
 
         try:
             if request:
-                output, _ = await process.communicate(request.model_dump_json().encode())
+                partial_view = isinstance(request, Navigation) and request.update is not None
+                payload = request.model_dump_json(exclude_unset=partial_view).encode()
+                output, _ = await process.communicate(payload)
 
             else:
                 output, _ = await process.communicate()

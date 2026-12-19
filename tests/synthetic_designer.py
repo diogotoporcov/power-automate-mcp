@@ -24,6 +24,7 @@ from power_automate_mcp.environment import Evidence
 from power_automate_mcp.server import serve
 from power_automate_mcp.sessions import Identity, Navigation, Scan, Sessions, Window
 from power_automate_mcp.subflows import Dropdown, Entry, Observation, Tab, navigate
+from power_automate_mcp.view import Panels, ViewUpdateResult
 
 
 class FlatCanvas:
@@ -108,6 +109,7 @@ class Designer:
         self.tabs = ["Main", "Check", "Review", "End"]
         self.current = "Main"
         self.review_canvas = FlatCanvas()
+        self.actions_open = True
         self.dispatched = False
 
     async def console(self, job: Job) -> Scan:
@@ -245,6 +247,25 @@ class Designer:
         if request:
             if request.target != self.target:
                 return Scan(failure="TARGET_CHANGED")
+
+            if request.update:
+                command = Navigation.model_validate_json(
+                    request.model_dump_json(exclude_unset=True)
+                )
+                assert command.update and command.update.panels
+                panels = command.update.panels
+                assert panels.model_fields_set == {"actions"} and panels.actions is not None
+                changed = self.actions_open != panels.actions
+                self.actions_open = panels.actions
+                return Scan(
+                    update=ViewUpdateResult(
+                        status="updated" if changed else "unchanged",
+                        changed=changed,
+                        applied=["panels.actions"] if changed else [],
+                        active_subflow=self.current,
+                        panels=Panels(actions=self.actions_open),
+                    )
+                )
 
             if request.canvas:
                 if request.name != self.current:

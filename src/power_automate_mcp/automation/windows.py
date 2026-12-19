@@ -1,15 +1,18 @@
 """Verify the Designer identity and own navigation on the worker MTA thread."""
 
+import re
 import sys
 from importlib import import_module
 from pathlib import Path
-from typing import Any, Final
+from time import monotonic, sleep
+from typing import Any, Final, Literal
 
 from ..console import Job
 from ..designer import ENGLISH_ANCHORS, DesignerControl
 from ..environment import Evidence
 from ..sessions import Identity, Navigation, Scan, Window
 from ..subflows import UnsafeView
+from ..view import Panels, UpdateView, ViewEvidence, ViewUpdateResult
 from .canvas import Canvas
 from .navigation import NativeSurface, tab_name, tabs
 from .uia import POPUP_CLASS, UiaError, child_windows
@@ -22,6 +25,316 @@ _TITLE_SEPARATOR: Final = " | "
 
 # comtypes reads this flag during its own import, before its constants are available.
 _COINIT_MULTITHREADED: Final = 0
+
+
+def _status_counts(labels: list[str]) -> tuple[int | None, int | None, int | None]:
+    """Read exact English status labels and reject contradictory observations."""
+    groups: dict[str, set[int]] = {"selected": set(), "actions": set(), "subflows": set()}
+    for label in labels:
+        match = re.fullmatch(r"(\d+) (Selected actions?|Actions?|Subflows?)", label)
+
+        if not match:
+            continue
+
+        count = int(match[1])
+        unit = match[2]
+        singular = not unit.endswith("s")
+
+        if singular != (count == 1):
+            continue
+
+        key = (
+            "selected"
+            if unit.startswith("Selected")
+            else "actions"
+            if unit.startswith("Action")
+            else "subflows"
+        )
+        groups[key].add(count)
+
+    def single(key: str) -> int | None:
+        values = groups[key]
+        return next(iter(values)) if len(values) == 1 else None
+
+    return single("selected"), single("actions"), single("subflows")
+
+
+def _view_evidence(uia: Any, library: Any, root: Any, *, panels_only: bool = False) -> ViewEvidence:
+    """Read independent status controls without changing the Designer."""
+    run_delay_ms = None
+    execution_status = None
+    actions = None
+    sidebar: Literal["variables", "ui_elements", "images", "closed"] | None = None
+    selected_actions = None
+    total_actions = None
+    total_subflows = None
+
+    def find(automation_id: str) -> Any:
+        condition = uia.CreatePropertyCondition(library.UIA_AutomationIdPropertyId, automation_id)
+        return root.FindFirst(library.TreeScope_Descendants, condition)
+
+    try:
+        action_panel = find("ActionsSidePanelItem")
+
+        if action_panel:
+            raw = action_panel.GetCurrentPattern(library.UIA_ExpandCollapsePatternId)
+
+            if raw:
+                pattern = raw.QueryInterface(library.IUIAutomationExpandCollapsePattern)
+                state = pattern.CurrentExpandCollapseState
+
+                if state == library.ExpandCollapseState_Expanded:
+                    actions = True
+                elif state == library.ExpandCollapseState_Collapsed:
+                    actions = False
+
+    except Exception:
+        pass
+
+    try:
+        panel = find("RightSidePanel")
+        states: list[tuple[str, str, str | None, int, bool]] = []
+        candidates = (
+            ("VariablesSidePanelItem", "Variables", "variables"),
+            ("ControlsRepoSidePanelItem", "UI elements", "ui_elements"),
+            ("ImagesRepoSidePanelItem", "Images", "images"),
+            ("CopilotSidePanelItem", "Copilot", None),
+            ("VersionsHistorySidePanelItem", "Version history", None),
+        )
+
+        for key, name, public in candidates:
+            condition = uia.CreatePropertyCondition(library.UIA_AutomationIdPropertyId, key)
+            item = panel.FindFirst(library.TreeScope_Children, condition) if panel else None
+
+            if not item:
+                raise ValueError("Incomplete sidebar controls")
+
+            raw = item.GetCurrentPattern(library.UIA_SelectionItemPatternId)
+            selected = raw.QueryInterface(library.IUIAutomationSelectionItemPattern)
+            raw = item.GetCurrentPattern(library.UIA_ExpandCollapsePatternId)
+            expanded = raw.QueryInterface(library.IUIAutomationExpandCollapsePattern)
+            states.append(
+                (key, name, public, expanded.CurrentExpandCollapseState, selected.CurrentIsSelected)
+            )
+
+        opened = [state for state in states if state[3] == library.ExpandCollapseState_Expanded]
+
+        if panel and all(state[3] == library.ExpandCollapseState_Collapsed for state in states):
+            if not find("SidePanelCollapseButton"):
+                sidebar = "closed"
+
+        elif len(opened) == 1 and panel:
+            _, name, public, _, selected = opened[0]
+
+            if selected and panel.CurrentName == name:
+                if public == "variables":
+                    sidebar = "variables"
+                elif public == "ui_elements":
+                    sidebar = "ui_elements"
+                elif public == "images":
+                    sidebar = "images"
+
+    except Exception:
+        pass
+
+    if panels_only:
+        return ViewEvidence(panels=Panels(actions=actions, sidebar=sidebar))
+
+    try:
+        status_bar = find("StatusBar")
+
+        if status_bar:
+            items = status_bar.FindAll(library.TreeScope_Descendants, uia.CreateTrueCondition())
+            labels = [items.GetElement(i).CurrentName or "" for i in range(items.Length)]
+            selected_actions, total_actions, total_subflows = _status_counts(labels)
+
+    except Exception:
+        pass
+
+    try:
+        delay = find("ExecutionDelayEditorDelayNumericUpDown")
+
+        if delay:
+            pattern = delay.GetCurrentPattern(library.UIA_RangeValuePatternId)
+
+            if pattern:
+                value = pattern.QueryInterface(library.IUIAutomationRangeValuePattern).CurrentValue
+
+                if value >= 0 and value.is_integer():
+                    run_delay_ms = int(value)
+
+        ready = find("Flow_status_ready")
+
+        if ready and not ready.CurrentIsOffscreen and ready.CurrentName == "Status: Ready":
+            execution_status = "ready"
+
+    except Exception:
+        # Missing or inaccessible controls are unknown, not a failed session.
+        pass
+
+    return ViewEvidence(
+        panels=Panels(actions=actions, sidebar=sidebar),
+        selected_actions=selected_actions,
+        total_actions=total_actions,
+        total_subflows=total_subflows,
+        run_delay_ms=run_delay_ms,
+        execution_status=execution_status,
+    )
+
+
+def _update_view(
+    uia: Any, library: Any, guard: Any, hwnd: int, pid: int, request: UpdateView
+) -> ViewUpdateResult:
+    """Apply independently confirmed view changes without undoing partial effects."""
+    applied: list[str] = []
+    refused: list[str] = []
+    unknown: list[str] = []
+
+    if request.active_subflow is not None:
+        outcome = NativeSurface(uia, library, guard, hwnd, pid).run(request.active_subflow)
+        active = outcome.view.current
+
+        if (
+            outcome.status not in ("selected", "already_selected")
+            or active != request.active_subflow
+        ):
+            refused.extend(
+                f"panels.{name}"
+                for name in (request.panels.model_fields_set if request.panels else ())
+            )
+            unknown.append("active_subflow")
+            return ViewUpdateResult(
+                status=outcome.status, changed=None, refused=refused, unknown=unknown
+            )
+
+        if outcome.changed:
+            applied.append("active_subflow")
+
+    evidence = _view_evidence(uia, library, guard(), panels_only=True)
+    changes = request.panels
+
+    if changes:
+        controls = {
+            "variables": "VariablesSidePanelItem",
+            "ui_elements": "ControlsRepoSidePanelItem",
+            "images": "ImagesRepoSidePanelItem",
+        }
+
+        for field in ("actions", "sidebar", "bottom"):
+            if field not in changes.model_fields_set:
+                continue
+
+            key = f"panels.{field}"
+            wanted = getattr(changes, field)
+            previous = getattr(evidence.panels, field)
+
+            if previous == wanted:
+                continue
+
+            if previous is None or field == "bottom":
+                refused.append(key)
+                continue
+
+            automation_id = (
+                "ActionsSidePanelItem"
+                if field == "actions"
+                else "SidePanelCollapseButton"
+                if wanted == "closed"
+                else controls.get(wanted)
+            )
+            root = guard()
+            condition = uia.CreatePropertyCondition(
+                library.UIA_AutomationIdPropertyId, automation_id
+            )
+            item = root.FindFirst(library.TreeScope_Descendants, condition)
+
+            if not item or item.CurrentProcessId != pid or not item.CurrentIsEnabled:
+                refused.append(key)
+                continue
+
+            try:
+                if field == "actions":
+                    raw = item.GetCurrentPattern(library.UIA_ExpandCollapsePatternId)
+                    pattern = raw.QueryInterface(library.IUIAutomationExpandCollapsePattern)
+                    command = pattern.Expand if wanted else pattern.Collapse
+
+                elif wanted == "closed":
+                    raw = item.GetCurrentPattern(library.UIA_InvokePatternId)
+                    pattern = raw.QueryInterface(library.IUIAutomationInvokePattern)
+                    command = pattern.Invoke
+
+                else:
+                    raw = item.GetCurrentPattern(library.UIA_ExpandCollapsePatternId)
+                    pattern = raw.QueryInterface(library.IUIAutomationExpandCollapsePattern)
+                    command = pattern.Expand
+
+            except Exception:
+                refused.append(key)
+                continue
+
+            checked_root = guard()
+            if request.active_subflow is not None:
+                current, _ = _tab(uia, library, checked_root)
+                if current != request.active_subflow:
+                    refused.append(key)
+                    continue
+
+            fresh = _view_evidence(uia, library, checked_root, panels_only=True)
+
+            if getattr(fresh.panels, field) != previous:
+                refused.append(key)
+                evidence = fresh
+                continue
+
+            try:
+                command()
+
+            except Exception:
+                # A provider error can follow acceptance; observe without retrying.
+                pass
+
+            deadline = monotonic() + 1.0
+
+            while True:
+                evidence = _view_evidence(uia, library, guard(), panels_only=True)
+
+                if getattr(evidence.panels, field) == wanted:
+                    applied.append(key)
+                    break
+
+                if monotonic() >= deadline:
+                    unknown.append(key)
+                    break
+
+                sleep(0.05)
+
+    evidence = _view_evidence(uia, library, guard(), panels_only=True)
+    active, _ = _tab(uia, library, guard())
+
+    # A later effect or outside interaction can reverse an earlier confirmation.
+    def check(key: str, matches: bool) -> None:
+        if not matches and key not in refused and key not in unknown:
+            if key in applied:
+                applied.remove(key)
+
+            unknown.append(key)
+
+    if request.active_subflow is not None:
+        check("active_subflow", active == request.active_subflow)
+
+    if changes:
+        for field, wanted in changes.model_dump(exclude_unset=True).items():
+            check(f"panels.{field}", getattr(evidence.panels, field) == wanted)
+
+    return ViewUpdateResult(
+        status="partial" if refused or unknown else "updated" if applied else "unchanged",
+        changed=True if applied else None if unknown else False,
+        applied=applied,
+        refused=refused,
+        unknown=unknown,
+        active_subflow=active,
+        panels=evidence.panels,
+    )
 
 
 def _build(api: Any, path: str) -> str | None:
@@ -256,6 +569,11 @@ def _inspect(
 
                     return current
 
+                if request.update:
+                    update = _update_view(uia, library, guard, hwnd, pid, request.update)
+                    guard()
+                    return Scan(update=update)
+
                 if request.canvas and request.name:
                     canvas = Canvas(uia, library, guard, hwnd, pid, request.name)
                     observation = canvas.run(request.canvas)
@@ -274,6 +592,7 @@ def _inspect(
                 build=_build(api, path) if metadata else None,
                 anchors=_anchors(uia, library, root) if metadata and not blocked else {},
             )
+            view = _view_evidence(uia, library, root) if not blocked else ViewEvidence()
 
             current_root = uia.ElementFromHandle(hwnd)
 
@@ -296,6 +615,7 @@ def _inspect(
                     no_selection=empty,
                     foreground=gui.GetForegroundWindow() == hwnd,
                     evidence=evidence,
+                    view=view,
                 )
             )
 

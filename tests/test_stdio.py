@@ -37,6 +37,8 @@ BIND = "desktop_session_bind"
 LIST = "desktop_subflow_list"
 SELECT = "desktop_subflow_select"
 READ = "desktop_action_read"
+STATUS = "desktop_designer_status"
+UPDATE_VIEW = "desktop_designer_update_view"
 MARKER = "synthetic_canary_987"
 ACTION = "text.replace"
 
@@ -155,6 +157,8 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             LIST,
             SELECT,
             READ,
+            STATUS,
+            UPDATE_VIEW,
             *CONSOLE_TOOLS,
         ]
 
@@ -210,6 +214,11 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         assert invoke(DISCOVER, {}) == {"status": "AUTOMATION_DISABLED", "candidates": []}
         assert invoke(BIND, {"candidate_id": MARKER})["status"] == "INVALID_CANDIDATE"
+        assert invoke(STATUS, {"session_id": MARKER})["status"] == "INVALID_SESSION"
+        assert (
+            invoke(UPDATE_VIEW, {"session_id": MARKER, "panels": {"actions": False}})["status"]
+            == "INVALID_SESSION"
+        )
         invoke(BIND, {"pid": 1, "hwnd": 1}, error=True)
         invoke(BIND, {"candidate_id": 42}, error=True)
         invoke(DISCOVER, {"flow_hint": "  "}, error=True)
@@ -555,6 +564,9 @@ def test_canvas_continuation(tmp_path: Path, protocol: str) -> None:
         (candidate,) = call(DISCOVER)["candidates"]
         session = call(BIND, candidate_id=candidate["candidate_id"])["session_id"]
         assert call(SELECT, session_id=session, name="Review")["current"] == "Review"
+        status = call(STATUS, session_id=session)
+        assert status["status"] == "observed" and status["active_subflow"] == "Review"
+        assert status["flow"] == "Example" and status["environment_name"] == "Lab"
         bounds: Message = {"start": 1, "end": 321}
 
         for start in range(1, 322, 25):
@@ -571,3 +583,22 @@ def test_canvas_continuation(tmp_path: Path, protocol: str) -> None:
 
             else:
                 assert page["logical_total"] == 321 and page["next_cursor"] is None
+
+
+def test_view_update_over_stdio(tmp_path: Path) -> None:
+    """Keep nested omissions through MCP and the synthetic worker boundary."""
+    with _client(tmp_path, synthetic=True) as send:
+
+        def call(tool: str, **args: object) -> Message:
+            result: Message = send("tools/call", {"name": tool, "arguments": args})["result"]
+            return result
+
+        (candidate,) = call(DISCOVER)["structuredContent"]["candidates"]
+        session = call(BIND, candidate_id=candidate["candidate_id"])["structuredContent"][
+            "session_id"
+        ]
+        result = call(UPDATE_VIEW, session_id=session, panels={"actions": False})
+        assert result["structuredContent"]["applied"] == ["panels.actions"]
+        assert result["structuredContent"]["panels"]["actions"] is False
+        invalid = call(UPDATE_VIEW, session_id=session, panels={"actions": None})
+        assert invalid["isError"]

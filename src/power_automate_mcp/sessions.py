@@ -26,6 +26,7 @@ from .console import Observation as ConsoleObservation
 from .environment import Environment, Evidence, identify
 from .models import Contract
 from .subflows import Dropdown, ListSubflows, Outcome, Problem, Selection, SelectSubflow, Subflow
+from .view import DesignerStatusRequest, UpdateView, ViewEvidence, ViewUpdateResult
 
 _SCAN_TIMEOUT_S: Final = 10.0
 _STARTUP_TIMEOUT_S: Final = 35.0
@@ -102,6 +103,7 @@ class Window(Contract):
     blocked: bool
     foreground: bool
     evidence: Evidence
+    view: ViewEvidence = Field(default_factory=ViewEvidence)
 
 
 class Navigation(Contract):
@@ -110,6 +112,7 @@ class Navigation(Contract):
     target: Identity
     name: str | None
     canvas: CanvasRequest | None = None
+    update: UpdateView | None = None
 
 
 class SubflowResult(Contract):
@@ -216,6 +219,17 @@ class Scan(Contract):
     outcome: Outcome | None = None
     canvas: CanvasOutcome | None = None
     console: ConsoleObservation | None = None
+    update: ViewUpdateResult | None = None
+
+
+class DesignerStatus(Contract):
+    """Passive status of a revalidated Designer."""
+
+    status: str = Field(description="Outcome of identity validation and observation.")
+    flow: str | None = Field(default=None, description="Bound flow name.")
+    environment_name: str | None = Field(default=None, description="Designer's environment name.")
+    active_subflow: str | None = Field(default=None, description="Observed active subflow.")
+    view: ViewEvidence | None = Field(default=None, description="Available view evidence.")
 
 
 class Scanner(Protocol):
@@ -425,6 +439,46 @@ class Sessions:
             return Binding(status="INVALID_SESSION")
 
         return await self._verify(*binding, session=session_id)
+
+    async def status(self, request: DesignerStatusRequest) -> DesignerStatus:
+        """Read only the currently bound window after fresh identity validation."""
+        binding = self._bindings.get(request.session_id)
+
+        if binding is None:
+            return DesignerStatus(status="INVALID_SESSION")
+
+        result = await self._scan()
+        checked = self._bind_scan(result, *binding, session=request.session_id)
+
+        if checked.status != "BOUND":
+            return DesignerStatus(status=checked.status)
+
+        window = next(w for w in result.windows if w.identity == binding[0])
+        return DesignerStatus(
+            status="observed",
+            flow=window.identity.flow,
+            environment_name=window.identity.environment_name,
+            active_subflow=window.active_tab,
+            view=window.view,
+        )
+
+    async def update_view(self, request: UpdateView) -> ViewUpdateResult:
+        """Send all requested view changes in one serialized worker operation."""
+        binding = self._bindings.get(request.session_id)
+
+        if not binding:
+            return ViewUpdateResult(status="INVALID_SESSION")
+
+        command = Navigation(target=binding[0], name=None, update=request)
+        result = await self._scan(command, request.session_id)
+
+        if result.failure:
+            return ViewUpdateResult(status=result.failure, changed=None)
+
+        if self._bindings.get(request.session_id) != binding:
+            return ViewUpdateResult(status="INVALID_SESSION", changed=None)
+
+        return result.update or ViewUpdateResult(status="AUTOMATION_FAILED", changed=None)
 
     async def _verify(
         self,

@@ -11,8 +11,18 @@ from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
 from .models import Contract, Describe, Description, Search, SearchResult
-from .sessions import ActionResult, Bind, Binding, Discover, Discovery, Sessions, SubflowResult
+from .sessions import (
+    ActionResult,
+    Bind,
+    Binding,
+    DesignerStatus,
+    Discover,
+    Discovery,
+    Sessions,
+    SubflowResult,
+)
 from .subflows import ListSubflows, SelectSubflow
+from .view import DesignerStatusRequest, UpdateView, ViewUpdateResult
 
 SEARCH = "desktop_action_search"
 DESCRIBE = "desktop_action_describe"
@@ -21,6 +31,8 @@ BIND = "desktop_session_bind"
 LIST = "desktop_subflow_list"
 SELECT = "desktop_subflow_select"
 READ = "desktop_action_read"
+STATUS = "desktop_designer_status"
+UPDATE_VIEW = "desktop_designer_update_view"
 INVALID = "INVALID_ARGUMENTS: Check required fields, types and bounds in tools/list."
 
 
@@ -63,7 +75,7 @@ async def session_call(
     sessions: Sessions, params: types.CallToolRequestParams
 ) -> types.CallToolResult:
     """Keep operational outcomes structured and untrusted validation details private."""
-    result: Discovery | Binding | SubflowResult | ActionResult
+    result: Discovery | Binding | SubflowResult | ActionResult | DesignerStatus | ViewUpdateResult
 
     try:
         if params.name == DISCOVER:
@@ -81,6 +93,12 @@ async def session_call(
 
         elif params.name == READ:
             result = await sessions.actions(ReadActions.model_validate(params.arguments))
+
+        elif params.name == STATUS:
+            result = await sessions.status(DesignerStatusRequest.model_validate(params.arguments))
+
+        elif params.name == UPDATE_VIEW:
+            result = await sessions.update_view(UpdateView.model_validate(params.arguments))
 
         else:
             raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
@@ -144,6 +162,20 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             input_schema=ReadActions.model_json_schema(),
             output_schema=ActionResult.model_json_schema(),
         ),
+        types.Tool(
+            name=STATUS,
+            description="Inspect the bound Designer without changing its view. "
+            "Unknown values are null.",
+            input_schema=DesignerStatusRequest.model_json_schema(),
+            output_schema=DesignerStatus.model_json_schema(),
+        ),
+        types.Tool(
+            name=UPDATE_VIEW,
+            description="Update requested Designer panels or the active subflow. "
+            "Inspect refused and unknown fields after partial results.",
+            input_schema=UpdateView.model_json_schema(),
+            output_schema=ViewUpdateResult.model_json_schema(),
+        ),
     ]
 
     for op, (model, description) in TOOLS.items():
@@ -200,7 +232,7 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
 
             return reply
 
-        if params.name in {DISCOVER, BIND, LIST, SELECT, READ}:
+        if params.name in {DISCOVER, BIND, LIST, SELECT, READ, STATUS, UPDATE_VIEW}:
             return await session_call(sessions, params)
 
         return call(catalog, params)

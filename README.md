@@ -97,30 +97,45 @@ With your flow open in the Windows Designer, try these requests.
 
 ## Available tools
 
-| Tool                          | What it does                                                                              | Requires                          |
-| ----------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------- |
-| `desktop_action_search`       | Finds catalog entries and returns stable action IDs.                                      | Packaged catalog                  |
-| `desktop_action_describe`     | Shows parameters, outputs and variants for the supplied settings.                         | Packaged catalog                  |
-| `desktop_console_open`        | Starts or reuses the app and returns a Console ID, current page and observed environment. | Interactive Windows desktop       |
-| `desktop_console_navigate`    | Selects and checks Home, Flows or Templates.                                              | Console ID                        |
-| `desktop_console_refresh`     | Requests a library refresh and checks for completion.                                     | Console ID                        |
-| `desktop_environment_current` | Reads the active environment label.                                                       | Console ID                        |
-| `desktop_environment_list`    | Searches the environment panel and reports coverage and active rows.                      | Console ID                        |
-| `desktop_environment_select`  | Switches to a verified environment and returns the applicable Console ID.                 | Console ID and exact destination  |
-| `desktop_flow_list`           | Searches own or shared flows by name and reports observed status.                         | Console ID                        |
-| `desktop_flow_edit`           | Opens or reuses the matching Designer and returns a session ID.                           | Console ID and exact target       |
-| `desktop_flow_create`         | Starts a blank flow or uses a selectable template.                                        | Console ID and new name           |
-| `desktop_flow_rename`         | Renames a flow after checking for collisions.                                             | Console ID and exact target       |
-| `desktop_flow_copy`           | Requests a separate copy and checks the observed name and source.                         | Console ID and exact target       |
-| `desktop_flow_run`            | Starts an authorized flow or reports an input prompt.                                     | Console ID and exact target       |
-| `desktop_flow_stop`           | Requests Stop for a verified execution.                                                   | Console ID and exact target       |
-| `desktop_template_list`       | Searches the template library by name and ownership.                                      | Console ID                        |
-| `desktop_template_create`     | Saves a new template from a blank automation or an exact source flow.                     | Console ID and new name           |
-| `desktop_session_discover`    | Lists open Designers, optionally filtered by flow name, and returns candidate IDs.        | Interactive Windows desktop       |
-| `desktop_session_bind`        | Rechecks a selected candidate and returns a session ID and environment details.           | Windows and a discovered Designer |
-| `desktop_subflow_list`        | Lists available subflows, open tabs and the active selection.                             | Bound Windows Designer            |
-| `desktop_subflow_select`      | Opens or switches to an existing subflow by exact name.                                   | Bound Windows Designer            |
-| `desktop_action_read`         | Reads a page of numbered actions and reports structural evidence and gaps.                | Bound Windows Designer            |
+| Tool                           | What it does                                                                              | Requires                          |
+| ------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------- |
+| `desktop_action_search`        | Finds catalog entries and returns stable action IDs.                                      | Packaged catalog                  |
+| `desktop_action_describe`      | Shows parameters, outputs and variants for the supplied settings.                         | Packaged catalog                  |
+| `desktop_console_open`         | Starts or reuses the app and returns a Console ID, current page and observed environment. | Interactive Windows desktop       |
+| `desktop_console_navigate`     | Selects and checks Home, Flows or Templates.                                              | Console ID                        |
+| `desktop_console_refresh`      | Requests a library refresh and checks for completion.                                     | Console ID                        |
+| `desktop_environment_current`  | Reads the active environment label.                                                       | Console ID                        |
+| `desktop_environment_list`     | Searches the environment panel and reports coverage and active rows.                      | Console ID                        |
+| `desktop_environment_select`   | Switches to a verified environment and returns the applicable Console ID.                 | Console ID and exact destination  |
+| `desktop_flow_list`            | Searches own or shared flows by name and reports observed status.                         | Console ID                        |
+| `desktop_flow_edit`            | Opens or reuses the matching Designer and returns a session ID.                           | Console ID and exact target       |
+| `desktop_flow_create`          | Starts a blank flow or uses a selectable template.                                        | Console ID and new name           |
+| `desktop_flow_rename`          | Renames a flow after checking for collisions.                                             | Console ID and exact target       |
+| `desktop_flow_copy`            | Requests a separate copy and checks the observed name and source.                         | Console ID and exact target       |
+| `desktop_flow_run`             | Starts an authorized flow or reports an input prompt.                                     | Console ID and exact target       |
+| `desktop_flow_stop`            | Requests Stop for a verified execution.                                                   | Console ID and exact target       |
+| `desktop_template_list`        | Searches the template library by name and ownership.                                      | Console ID                        |
+| `desktop_template_create`      | Saves a new template from a blank automation or an exact source flow.                     | Console ID and new name           |
+| `desktop_session_discover`     | Lists open Designers, optionally filtered by flow name, and returns candidate IDs.        | Interactive Windows desktop       |
+| `desktop_session_bind`         | Rechecks a selected candidate and returns a session ID and environment details.           | Windows and a discovered Designer |
+| `desktop_subflow_list`         | Lists available subflows, open tabs and the active selection.                             | Bound Windows Designer            |
+| `desktop_subflow_select`       | Opens or switches to an existing subflow by exact name.                                   | Bound Windows Designer            |
+| `desktop_action_read`          | Reads a page of numbered actions and reports structural evidence and gaps.                | Bound Windows Designer            |
+| `desktop_designer_status`      | Reads available state from a bound Designer without changing its view.                    | Bound Windows Designer            |
+| `desktop_designer_update_view` | Applies supported partial Designer view changes and reports uncertain effects.            | Bound Windows Designer            |
+
+### Inspect or change the Designer view
+
+For a bound Designer, `desktop_designer_status` accepts `{"session_id":"S"}` and returns
+observed view information. Unknown values are `null`; the bottom panel is not yet established by
+this implementation. The English status-bar action count was observed to follow the active subflow
+and include actions inside a collapsed block. `desktop_designer_update_view` accepts partial changes such as
+`{"session_id":"S","panels":{"actions":false}}` or
+`{"session_id":"S","panels":{"sidebar":"variables"}}`. It supports selecting a subflow,
+opening or closing Actions, and opening or closing the Variables, UI elements or Images sidebar.
+Changes to the bottom panel are currently refused. Check `applied`, `refused` and `unknown` before
+continuing; effects are not atomic. Errors and Find results were disabled in the investigated
+Designer and are not bypassed.
 
 ### Choose an environment
 

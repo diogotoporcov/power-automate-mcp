@@ -28,6 +28,7 @@ from power_automate_mcp.designer import CanvasControl, action_count
 from power_automate_mcp.environment import Evidence
 from power_automate_mcp.sessions import Bind, Discover, Identity, Navigation, Scan, Sessions, Window
 from power_automate_mcp.subflows import Tab
+from power_automate_mcp.view import DesignerStatusRequest
 
 
 def _request(start: int = 1, end: int = 5, previous: CanvasPage | None = None) -> CanvasRequest:
@@ -187,6 +188,27 @@ async def _bind(service: Sessions) -> str:
     token = (await service.bind(Bind(candidate_id=choice.candidate_id))).session_id
     assert token
     return token
+
+
+def test_designer_status_revalidates_binding() -> None:
+    """Passive status reports identity and does not invent unobserved panel states."""
+
+    async def exercise() -> None:
+        fixture = Fixture()
+        service = Sessions(Scanner(fixture))
+        session = await _bind(service)
+        result = await service.status(DesignerStatusRequest(session_id=session))
+
+        assert result.status == "observed"
+        assert result.flow == "Test" and result.active_subflow == "Main"
+        assert result.view and result.view.panels.actions is None
+        assert not fixture.calls and not fixture.travels
+        assert (await service.status(DesignerStatusRequest(session_id="missing"))).status == (
+            "INVALID_SESSION"
+        )
+        await service.close()
+
+    asyncio.run(exercise())
 
 
 @pytest.mark.parametrize(
