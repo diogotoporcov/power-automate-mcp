@@ -401,7 +401,7 @@ def test_save_guard() -> None:
         patch.object(commands, "_template_selected", return_value=False),
         pytest.raises(Blocked) as issue,
     ):
-        commands._submit(d, dialog, "New", Operation.TEMPLATE, save_as=True)
+        commands._submit(d, dialog, "New", Operation.TEMPLATE, save_as=_in_environment("Lab"))
 
     assert issue.value.status == "TEMPLATE_UNAVAILABLE"
     d.dispatch.assert_not_called()
@@ -423,14 +423,21 @@ def test_template_routes(route: str) -> None:
     reads.append(View([template], True))
     lib.read.side_effect = reads
     d.find.return_value = Mock() if route == "direct" else None
+    identity = WINDOW.identity.model_copy(update={"flow": template.name, "environment_name": "Lab"})
+    draft = WINDOW.model_copy(update={"identity": identity})
+
+    if route == "blank":
+        d.required.side_effect = [_visible("Create a template"), Mock(), _visible("Save draft")]
+        d.find.side_effect = [None, _visible("Saved")]
 
     with (
+        patch.object(commands, "_designer_scan", side_effect=[[], [draft], [draft]]),
         patch.object(commands, "_new") as new,
         patch.object(commands, "_dialog"),
         patch.object(commands, "_command") as direct,
-        patch.object(commands, "_submit") as submit,
+        patch.object(commands, "_submit", return_value=None) as submit,
         patch.object(commands, "_edit", return_value=(WINDOW, True)),
-        patch.object(commands, "_save_template") as save,
+        patch.object(commands, "_save_template", return_value=True) as save,
     ):
         scan = commands._template(lib, job)
 
@@ -440,6 +447,11 @@ def test_template_routes(route: str) -> None:
     assert submit.call_count + save.call_count == 1
     assert scan.console and scan.console.rows == [template]
     assert scan.console.result.listed and scan.console.result.published is None
+    assert scan.console.result.saved is (None if route == "direct" else True)
+    assert scan.console.result.status == (
+        "EFFECT_UNKNOWN" if route == "direct" else "template_created"
+    )
+    assert scan.console.result.changed is (None if route == "direct" else True)
 
 
 def test_creation_toggles() -> None:
@@ -1806,6 +1818,29 @@ def test_same_name_during_independent_bind(extra: str | None) -> None:
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("case", ["saved", "pending", "other", "cancel"])
+def test_save_as_receipt(case: str) -> None:
+    """Only a matching completed receipt may be dismissed."""
+    d = _desk()
+    dialog = Mock()
+    d.gui.IsWindowVisible.return_value = True
+    d.uia.CompareElements.return_value = case != "other"
+    close = _visible("Cancel" if case == "cancel" else "Close")
+    d.find.side_effect = [_visible("Saving" if case == "pending" else "Saved"), close]
+    d.deadline = 0
+
+    with patch.object(commands, "_owned", return_value=dialog):
+        if case == "saved":
+            commands._acknowledge_save(d, dialog, 4, 2, 5)
+            d.dispatch.assert_called_once_with(close)
+
+        else:
+            with pytest.raises(Blocked, match="EFFECT_UNKNOWN"):
+                commands._acknowledge_save(d, dialog, 4, 2, 5)
+
+            d.dispatch.assert_not_called()
+
+
 @pytest.mark.parametrize("case", ["confirmed", "other", "source", "multiple", "heading"])
 def test_draft_rename_confirmation(case: str) -> None:
     """Refuse other prompts or another selected source after inline editing."""
@@ -1827,6 +1862,109 @@ def test_draft_rename_confirmation(case: str) -> None:
                 commands._confirm_rename(d, Mock(), FLOW.name)
 
             d.dispatch.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "saved",
+        "pending",
+        "wrong_button",
+        "old",
+        "different",
+        "hidden",
+        "empty",
+        "stale",
+        "revealed",
+    ],
+)
+def test_template_draft_receipt(case: str) -> None:
+    """A new template must have its own Designer and a fresh Save draft receipt."""
+    d = _desk()
+    window = _in_environment("Other" if case == "different" else "Lab")
+    before = [window] if case == "old" else []
+    d.required.side_effect = [
+        _visible("Create a template"),
+        Mock(),
+        _visible("Publish" if case == "wrong_button" else "Save draft"),
+    ]
+    status = _visible("Saved")
+    status.CurrentIsOffscreen = case == "hidden"
+
+    if case == "empty":
+        status.CurrentBoundingRectangle.right = status.CurrentBoundingRectangle.left
+
+    initial = status if case == "stale" else None
+
+    if case == "revealed":
+        initial = _visible("Saved")
+        initial.CurrentIsOffscreen = True
+
+    d.find.side_effect = [initial, None if case == "pending" else status]
+    d.deadline = 0
+
+    with (
+        patch.object(commands, "_designer_scan", side_effect=[before, [window], [window]]),
+        patch.object(commands, "_new"),
+        patch.object(commands, "_dialog"),
+        patch.object(commands, "_submit"),
+    ):
+        if case in ("saved", "revealed"):
+            commands._blank_template(d, FLOW.name)
+
+        else:
+            expected = {"old": "NAME_CONFLICT", "different": "BIND_FAILED"}.get(
+                case, "EFFECT_UNKNOWN"
+            )
+
+            with pytest.raises(Blocked, match=expected):
+                commands._blank_template(d, FLOW.name)
+
+    assert d.dispatch.call_count == int(case in ("saved", "pending", "hidden", "empty", "revealed"))
+
+
+@pytest.mark.parametrize("window", [WINDOW, _in_environment("Other")])
+def test_save_as_source_environment(window: Window) -> None:
+    """A same-name Designer alone cannot identify the source selected in the Console."""
+    d = _desk()
+
+    with (
+        patch.object(commands, "_designer_scan", return_value=[window]),
+        patch.object(commands, "_label"),
+        patch.object(commands, "_dialog"),
+        patch.object(commands, "_template_selected", return_value=True),
+        patch.object(commands, "_submit") as submit,
+        pytest.raises(Blocked, match="BIND_FAILED"),
+    ):
+        commands._save_template(d, window, "New")
+
+    d.dispatch.assert_not_called()
+    submit.assert_not_called()
+
+
+@pytest.mark.parametrize("case", ["missing", "unknown", "duplicate", "owner", "pid", "gone"])
+def test_save_as_before_and_after_dispatch(case: str) -> None:
+    """Recheck the modal owner and source, and never infer success from dismissal."""
+    d = _desk()
+    source = _in_environment("Lab")
+    candidates = {"missing": [], "unknown": [WINDOW], "duplicate": [source, WINDOW]}
+    dialog = Mock(CurrentNativeWindowHandle=7, CurrentProcessId=3 if case == "pid" else 2)
+    d.gui.GetWindow.return_value = 5 if case == "owner" else 4
+    d.gui.IsWindowVisible.return_value = False
+    d.pattern.return_value.CurrentIsReadOnly = False
+    d.pattern.return_value.CurrentValue = "New"
+    expected = "EFFECT_UNKNOWN" if case == "gone" else "CONTEXT_CHANGED"
+
+    with (
+        patch.object(commands, "_label"),
+        patch.object(commands, "_owned", return_value=dialog),
+        patch.object(commands, "_template_selected", return_value=True),
+        patch.object(commands, "_designer_scan", return_value=candidates.get(case, [source])),
+        pytest.raises(Blocked, match=expected),
+    ):
+        commands._submit(d, dialog, "New", Operation.TEMPLATE, save_as=source)
+
+    assert d.dispatch.call_count == int(case == "gone")
 
 
 def test_rename_name_limit() -> None:

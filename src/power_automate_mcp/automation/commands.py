@@ -41,6 +41,11 @@ class Control(StrEnum):
     SEQUENCE = "DesignerModeFlowDesignerCard"
     FLOWCHART = "DesignerModeFlowchartDesignerCard"
     FX = "PowerFxEnabledToggleButton"
+    DRAFT = "SaveDraftFlowButton"
+    DRAFT_ACTION = "Button"
+    SAVED = "Flow_status_saved"
+    SAVE_PROGRESS = "SaveProgressText"
+    CLOSE_SAVE_AS = "CancelSaveFlowAsButton"
     TEMPLATE_TYPE = "SaveAsTypeComboBox"
     PICKER = "TemplatePickerDropDown"
     MINE = "TemplatePickerMyTemplatesTab"
@@ -353,9 +358,9 @@ def _submit(
     name: str,
     op: Operation,
     *,
-    save_as: bool = False,
+    save_as: Window | None = None,
     verify_template: Callable[[Any], None] | None = None,
-) -> None:
+) -> bool | None:
     keys = {
         Operation.CREATE: Control.NAME,
         Operation.RENAME: Control.RENAME_NAME,
@@ -418,8 +423,23 @@ def _submit(
     if not save_as and (owner != d.context.hwnd or dialog.CurrentProcessId != d.context.pid):
         raise Blocked("CONTEXT_CHANGED")
 
-    if save_as and not _template_selected(d, dialog):
-        raise Blocked("TEMPLATE_UNAVAILABLE")
+    if save_as:
+        if not _template_selected(d, dialog):
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+        # The owned modal blocks the Designer, but its identity is still readable.
+        target = save_as.identity
+        sources = [w.identity for w in _designer_scan(d) if w.identity.flow == target.flow]
+
+        if (
+            owner != target.hwnd
+            or dialog.CurrentProcessId != target.pid
+            or sources != [target]
+            or value.CurrentValue != name
+        ):
+            raise Blocked("CONTEXT_CHANGED")
+
+        d.check(d.context.hwnd)
 
     if verify_template:
         verify_template(fresh)
@@ -428,8 +448,47 @@ def _submit(
         if value.CurrentValue != name:
             raise Blocked("CONTEXT_CHANGED")
 
+    pid = dialog.CurrentProcessId
     d.dispatch(button, effect=True)
+
+    saved = _acknowledge_save(d, dialog, owner, pid, handle) if save_as else None
     d.wait(lambda: True if not d.gui.IsWindowVisible(handle) else None, "EFFECT_UNKNOWN")
+
+    return saved
+
+
+def _acknowledge_save(d: Desktop, dialog: Any, owner: int, pid: int, handle: int) -> bool:
+    """Dismiss only the completed Save as receipt, never a pending Cancel or overwrite."""
+
+    def completed() -> Any:
+        if not d.gui.IsWindowVisible(handle):
+            raise Blocked("EFFECT_UNKNOWN")
+
+        current = _owned(d, owner, pid, False)
+
+        if not current or not d.uia.CompareElements(current, dialog):
+            raise Blocked("EFFECT_UNKNOWN")
+
+        progress = d.find(current, Control.SAVE_PROGRESS)
+        close = d.find(current, Control.CLOSE_SAVE_AS)
+
+        if (
+            visible(progress)
+            and progress.CurrentName in labels("saved")
+            and visible(close)
+            and close.CurrentName in labels("close")
+            and close.CurrentIsEnabled
+        ):
+            return close
+
+        return None
+
+    receipt = d.wait(completed, "EFFECT_UNKNOWN")
+
+    d.root()
+    d.dispatch(receipt)
+
+    return True
 
 
 def _dropdown_template(d: Desktop, form: Any, template: Row) -> Callable[[Any], None]:
@@ -709,8 +768,17 @@ def _template_selected(d: Desktop, dialog: Any) -> bool:
         expand.Collapse()
 
 
-def _save_template(d: Desktop, window: Window, name: str) -> None:
+def _save_template(d: Desktop, window: Window, name: str) -> bool | None:
     target = window.identity
+
+    # The source was resolved in this Console library. A title alone cannot link it.
+    if (
+        not d.context
+        or not target.environment_name
+        or target.environment_name != d.context.environment
+    ):
+        raise Blocked("BIND_FAILED")
+
     verified = designer([window], _designer_scan(d), target.flow, True)
 
     if not verified:
@@ -741,7 +809,7 @@ def _save_template(d: Desktop, window: Window, name: str) -> None:
     if not _template_selected(d, dialog):
         raise Blocked("TEMPLATE_UNAVAILABLE")
 
-    _submit(d, dialog, name, Operation.TEMPLATE, save_as=True)
+    return _submit(d, dialog, name, Operation.TEMPLATE, save_as=window)
 
 
 def _available(view: View, name: str) -> None:
@@ -750,6 +818,49 @@ def _available(view: View, name: str) -> None:
 
     if not view.complete:
         raise Blocked("INCOMPLETE_VIEW")
+
+
+def _blank_template(d: Desktop, name: str) -> None:
+    """Save only the draft of the new template opened by this request."""
+    assert d.context
+    before = _designer_scan(d)
+
+    if any(w.identity.flow == name for w in before):
+        raise Blocked("NAME_CONFLICT")
+
+    _new(d, Control.NEW_TEMPLATE)
+    dialog = _dialog(d, d.context.hwnd, d.context.pid)
+
+    if d.required(dialog, Control.HEADING).CurrentName not in labels("new_template"):
+        raise Blocked("TEMPLATE_UNAVAILABLE")
+
+    _submit(d, dialog, name, Operation.TEMPLATE)
+    window = d.wait(lambda: designer(before, _designer_scan(d), name, False), "BIND_FAILED")
+    target = window.identity
+
+    if target.environment_name != d.context.environment:
+        raise Blocked("BIND_FAILED")
+
+    root = d.uia.ElementFromHandle(target.hwnd)
+    toolbar = d.required(root, Control.DRAFT)
+    button = d.required(toolbar, Control.DRAFT_ACTION)
+
+    if button.CurrentName not in labels("save_draft"):
+        raise Blocked("EFFECT_UNKNOWN")
+
+    d.root()
+
+    if not designer([window], _designer_scan(d), name, True):
+        raise Blocked("BIND_FAILED")
+
+    def saved() -> bool | None:
+        return True if visible(d.find(root, Control.SAVED)) else None
+
+    if saved():
+        raise Blocked("EFFECT_UNKNOWN")
+
+    d.dispatch(button, effect=True)
+    d.wait(saved, "EFFECT_UNKNOWN")
 
 
 def _template(library: Library, job: Job) -> Scan:
@@ -769,16 +880,15 @@ def _template(library: Library, job: Job) -> Scan:
         if command:
             d.dispatch(command)
             dialog = _dialog(d, d.context.hwnd, d.context.pid)
-            _submit(d, dialog, name, Operation.TEMPLATE)
+            saved = _submit(d, dialog, name, Operation.TEMPLATE)
 
         else:
             window, _ = _edit(library, source)
-            _save_template(d, window, name)
+            saved = _save_template(d, window, name)
 
     else:
-        _new(d, Control.NEW_TEMPLATE)
-        dialog = _dialog(d, d.context.hwnd, d.context.pid)
-        _submit(d, dialog, name, Operation.TEMPLATE)
+        _blank_template(d, name)
+        saved = True
 
     def confirmed() -> Row | None:
         rows = library.read(True, "mine", name)
@@ -790,7 +900,10 @@ def _template(library: Library, job: Job) -> Scan:
 
     created = d.wait(confirmed, "EFFECT_UNKNOWN")
 
-    return d.result("template_created", rows=[created], changed=True, listed=True, saved=True)
+    if saved is not True:
+        return d.result("EFFECT_UNKNOWN", rows=[created], listed=True)
+
+    return d.result("template_created", rows=[created], changed=True, listed=True, saved=saved)
 
 
 def _rename(library: Library, row: Row, name: str) -> None:
