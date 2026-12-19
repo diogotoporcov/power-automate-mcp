@@ -188,7 +188,15 @@ def _command(library: Library, row: Row, op: Operation, *, selected: Any = None)
 
     if op in _DIRECT:
         aid, toolbar = _DIRECT[op]
-        button = d.find(node, aid) or d.required(d.root(), toolbar)
+        button = d.find(node, aid)
+
+        if not button or not button.CurrentIsEnabled:
+            alternate = d.find(d.root(), toolbar)
+
+            if not alternate and not button:
+                raise Blocked("NOT_MATERIALIZED")
+
+            button = alternate or button
 
         if not d.selected(node) or not d.uia.CompareElements(library.locate(row), node):
             raise Blocked("STALE_REFERENCE")
@@ -253,9 +261,6 @@ def _edit(library: Library, row: Row) -> tuple[Window, bool]:
     else:
         if row.state == "editing":
             raise Blocked("BIND_FAILED")
-
-        if row.state != "stopped":
-            raise Blocked("UNKNOWN_STATE")
 
         d.dispatch(_command(library, row, Operation.EDIT), effect=True)
         d.designer_starting()
@@ -759,7 +764,7 @@ def _template(library: Library, job: Job) -> Scan:
 
         command = None
 
-        if source.state == "stopped" and d.find(d.root(), Control.MENU):
+        if source.state != "editing" and d.find(d.root(), Control.MENU):
             command = _command(library, source, Operation.TEMPLATE)
 
         if command:
@@ -1002,18 +1007,36 @@ def _execution(library: Library, job: Job, row: Row) -> Scan:
 
     if stop and row.state == "stopped":
         return d.result(
-            "ended" if job.expected and job.expected.state == "running" else "already_stopped",
+            "ended"
+            if job.expected and job.expected.state in ("running", "paused")
+            else "already_stopped",
             rows=[row],
             changed=False,
         )
 
-    if row.state != ("running" if stop else "stopped") or (stop and not row.run):
+    if stop and row.state == "editing":
+        button = _command(library, row, job.operation)
+        raise Blocked("UNKNOWN_STATE" if button.CurrentIsEnabled else "COMMAND_DISABLED")
+
+    if stop and (row.state not in ("running", "paused") or not row.run):
         raise Blocked("UNKNOWN_STATE")
 
-    if stop and job.expected and (job.expected.state != "running" or job.expected.run != row.run):
+    if (
+        stop
+        and job.expected
+        and (job.expected.state not in ("running", "paused") or job.expected.run != row.run)
+    ):
         raise Blocked("RUN_CHANGED")
 
     button = _command(library, row, job.operation)
+
+    if not button.CurrentIsEnabled:
+        raise Blocked("COMMAND_DISABLED")
+
+    # A running, paused or stopping row cannot establish a new start.
+    if not stop and row.state not in ("stopped", "editing"):
+        raise Blocked("UNKNOWN_STATE" if row.state == "unknown" else "BLOCKED")
+
     d.dispatch(button, effect=True)
     pending = False
 

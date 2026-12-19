@@ -74,6 +74,7 @@ class LibraryControl(StrEnum):
     STATUS = "ProcessStateStatusLabel"
     RUN_ID = "RunIdText"
     PREMIUM = "SharedFlowsPremiumFeatureLabel"
+    ISOLATED = "FlowsListPremiumFeatureLabel"
     PREMIUM_VIEW = "GoPremiumListView"
     PREMIUM_BUTTON = "FlowsListGoPremiumButton"
     EMPTY = "NoResultsView"

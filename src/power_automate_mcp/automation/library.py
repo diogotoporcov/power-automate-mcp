@@ -74,20 +74,20 @@ def visible(node: Any) -> bool:
     return bool(rect.right > rect.left and rect.bottom > rect.top)
 
 
-def premium_required(d: Desktop, tab: Any) -> bool:
+def premium_required(d: Desktop, tab: Any, group: Group = "shared") -> bool:
     """Require the visible upgrade view and its corroborating action."""
     view = d.find(tab, LibraryControl.PREMIUM_VIEW)
 
     if not visible(view):
         return False
 
-    title = d.find(view, LibraryControl.PREMIUM)
+    title = d.find(view, LibraryControl.ISOLATED if group == "mine" else LibraryControl.PREMIUM)
     upgrade = d.find(view, LibraryControl.PREMIUM_BUTTON)
 
     return bool(
         visible(title)
         and visible(upgrade)
-        and title.CurrentName in labels("premium")
+        and title.CurrentName in labels("isolated" if group == "mine" else "premium")
         and upgrade.CurrentName in labels("upgrade")
     )
 
@@ -161,7 +161,10 @@ class Library:
             d.dispatch(node, "SelectionItem")
             d.wait(lambda: True if d.selected(d.required(d.root(), key)) else None)
 
-        self.scope()
+        tab = self.scope()
+
+        if not templates and group == "mine" and premium_required(d, tab, group):
+            raise Blocked("PREMIUM_REQUIRED")
 
         def ready() -> Any:
             root = d.root()

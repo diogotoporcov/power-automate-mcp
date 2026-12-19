@@ -1632,6 +1632,49 @@ def test_environment_identity_revalidation() -> None:
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("enabled", [False, True])
+def test_editing_run(enabled: bool) -> None:
+    """Run during editing follows the verified control and requires a running transition."""
+    library = Mock(spec=Library)
+    d = library.desk = _desk()
+    d.dispatch.side_effect = lambda *a, **kw: Desktop.dispatch(d, *a, **kw)
+    button = Mock(CurrentIsEnabled=enabled)
+    editing = FLOW.model_copy(update={"state": "editing"})
+    library.current.return_value = RUNNING
+
+    with (
+        patch.object(commands, "_command", return_value=button),
+        patch.object(commands, "_owned", return_value=None),
+    ):
+        if not enabled:
+            with pytest.raises(Blocked, match="COMMAND_DISABLED"):
+                commands._execution(library, Job(operation=Operation.RUN), editing)
+
+            assert not d.sent
+            d.pattern.assert_not_called()
+            return
+
+        result = commands._execution(library, Job(operation=Operation.RUN), editing)
+        assert result.console and result.console.result.status == "started"
+        d.pattern.return_value.Invoke.assert_called_once()
+
+
+@pytest.mark.parametrize("visible_title", [True, False])
+def test_isolated_environment_premium(visible_title: bool) -> None:
+    """An isolated environment can restrict My flows independently of sharing."""
+    d = _desk()
+    title = _visible("Secure your flows in isolated environments")
+    title.CurrentIsOffscreen = not visible_title
+    controls = {
+        console.LibraryControl.PREMIUM_VIEW: _visible("Upgrade"),
+        console.LibraryControl.ISOLATED: title,
+        console.LibraryControl.PREMIUM_BUTTON: _visible("Go premium"),
+    }
+    d.find.side_effect = lambda parent, key: controls.get(key)
+    assert premium_required(d, Mock(), "mine") == visible_title
+    assert not premium_required(d, Mock(), "shared")
+
+
 @pytest.mark.parametrize("changed", [False, True])
 def test_panel_opening_context(changed: bool) -> None:
     """Observe transient layout changes without a second Space or hiding drift."""
@@ -1655,6 +1698,77 @@ def test_panel_opening_context(changed: bool) -> None:
             assert panel.previous == ""
 
         key.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "row_enabled,toolbar_enabled", [(True, False), (False, True), (False, False)]
+)
+def test_native_run_buttons(row_enabled: bool, toolbar_enabled: bool) -> None:
+    """Use an available native command only after selection is corroborated."""
+    lib = Mock(spec=Library)
+    d = lib.desk = _desk()
+    node = lib.locate.return_value
+    row_button = Mock(CurrentIsEnabled=row_enabled)
+    toolbar = Mock(CurrentIsEnabled=toolbar_enabled)
+    d.find.side_effect = [row_button, toolbar]
+    d.selected.return_value = True
+    d.uia.CompareElements.side_effect = lambda a, b: a is b
+
+    with patch.object(commands, "_select", return_value=node):
+        chosen = commands._command(lib, FLOW, Operation.RUN)
+
+    assert chosen is (row_button if row_enabled else toolbar)
+
+    if not row_enabled and not toolbar_enabled:
+        with pytest.raises(Blocked, match="COMMAND_DISABLED"):
+            Desktop.dispatch(d, chosen, effect=True)
+
+        assert not d.sent
+        d.pattern.assert_not_called()
+
+
+@pytest.mark.parametrize("state", ["running", "paused", "stopping"])
+@pytest.mark.parametrize("enabled", [True, False])
+def test_no_duplicate_run(state: str, enabled: bool) -> None:
+    """Never dispatch a second start regardless of the observed button."""
+    library = Mock(spec=Library)
+    d = library.desk = _desk()
+    row = RUNNING.model_copy(update={"state": state})
+    reason = "BLOCKED" if enabled else "COMMAND_DISABLED"
+
+    with (
+        patch.object(commands, "_command", return_value=Mock(CurrentIsEnabled=enabled)),
+        pytest.raises(Blocked, match=reason),
+    ):
+        commands._execution(library, Job(operation=Operation.RUN), row)
+
+    d.dispatch.assert_not_called()
+
+
+def test_paused_execution_requires_same_marker() -> None:
+    """A paused execution can be stopped only while its identity is still known."""
+    library = Mock(spec=Library)
+    d = library.desk = _desk()
+    paused = RUNNING.model_copy(update={"state": "paused"})
+    job = Job(operation=Operation.STOP, expected=paused)
+
+    with pytest.raises(Blocked, match="RUN_CHANGED"):
+        commands._execution(library, job, paused.model_copy(update={"run": "new"}))
+
+    with pytest.raises(Blocked, match="UNKNOWN_STATE"):
+        commands._execution(library, job, paused.model_copy(update={"run": None}))
+
+    ended = commands._execution(library, job, FLOW)
+    assert ended.console and ended.console.result.status == "ended"
+    d.dispatch.assert_not_called()
+
+    library.current.side_effect = [paused.model_copy(update={"state": "stopping"}), FLOW]
+
+    with patch.object(commands, "_command"), patch.object(commands, "_owned", return_value=None):
+        result = commands._execution(library, job, paused)
+
+    assert result.console and result.console.result.status == "stopped"
+    d.dispatch.assert_called_once()
 
 
 @pytest.mark.parametrize("extra", ["Other", "Lab", None])
@@ -1690,3 +1804,20 @@ def test_same_name_during_independent_bind(extra: str | None) -> None:
         await service.close()
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_stop_cannot_infer_designer_execution(enabled: bool) -> None:
+    """Editing alone never identifies a Console execution."""
+    lib = Mock(spec=Library)
+    d = lib.desk = _desk()
+    editing = FLOW.model_copy(update={"state": "editing"})
+    status = "UNKNOWN_STATE" if enabled else "COMMAND_DISABLED"
+
+    with (
+        patch.object(commands, "_command", return_value=Mock(CurrentIsEnabled=enabled)),
+        pytest.raises(Blocked, match=status),
+    ):
+        commands._execution(lib, Job(operation=Operation.STOP), editing)
+
+    d.dispatch.assert_not_called()
