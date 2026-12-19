@@ -1806,6 +1806,37 @@ def test_same_name_during_independent_bind(extra: str | None) -> None:
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("case", ["confirmed", "other", "source", "multiple", "heading"])
+def test_draft_rename_confirmation(case: str) -> None:
+    """Refuse other prompts or another selected source after inline editing."""
+    d = _desk()
+    d.required.return_value = _visible("Publish" if case == "heading" else "Confirm update")
+    text = "Other" if case == "other" else console.labels("draft_update")[0]
+    row = _visible("Other" if case == "source" else FLOW.name)
+    d.nodes.side_effect = [[_visible(text)], [row, row] if case == "multiple" else [row]]
+    d.selected.return_value = True
+    d.gui.IsWindowVisible.return_value = False
+
+    with patch.object(commands, "_label") as button:
+        if case == "confirmed":
+            commands._confirm_rename(d, Mock(), FLOW.name)
+            d.dispatch.assert_called_once_with(button.return_value, effect=True)
+
+        else:
+            with pytest.raises(Blocked, match="EFFECT_UNKNOWN"):
+                commands._confirm_rename(d, Mock(), FLOW.name)
+
+            d.dispatch.assert_not_called()
+
+
+def test_rename_name_limit() -> None:
+    """The inline editor reports an error beyond 100 characters."""
+    assert Rename(console_id="C", name="A", new_name="X" * 100).new_name == "X" * 100
+
+    with pytest.raises(ValidationError, match="100"):
+        Rename(console_id="C", name="A", new_name="X" * 101)
+
+
 @pytest.mark.parametrize("enabled", [False, True])
 def test_stop_cannot_infer_designer_execution(enabled: bool) -> None:
     """Editing alone never identifies a Console execution."""

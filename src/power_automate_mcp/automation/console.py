@@ -26,6 +26,7 @@ _STORE_KEY: Final = (
     r"\Windows\CurrentVersion\AppModel\Repository\Packages"
 )
 _STARTUP_S: Final = 30.0
+_MESSAGE_TIMEOUT_MS: Final = 500
 _OPERATION_S: Final = 8.5
 _POLL_S: Final = 0.1
 _LABELS: Final[dict[str, list[str]]] = json.loads(
@@ -163,7 +164,9 @@ class Desktop:
         start = monotonic()
         self._startup_deadline = start + _STARTUP_S
         self.deadline = (
-            self._startup_deadline if job.operation == Operation.OPEN else start + _OPERATION_S
+            self._startup_deadline
+            if job.operation in (Operation.OPEN, Operation.TEMPLATE, Operation.RENAME)
+            else start + _OPERATION_S
         )
 
     def designer_starting(self) -> None:
@@ -592,6 +595,21 @@ class Desktop:
             console=Observation(result=result, context=self.context, rows=rows or []),
             windows=windows or [],
         )
+
+
+def key_messages(
+    d: Desktop, key: int
+) -> tuple[Callable[..., Any], tuple[int, ...], tuple[int, ...]]:
+    """Prepare both targeted messages before any operation marks a possible effect."""
+    assert d.context
+    hwnd = d.context.hwnd
+    send = d.gui.SendMessageTimeout
+    timeout = d.con.SMTO_ABORTIFHUNG
+    flags = d.con.KF_REPEAT | d.con.KF_UP
+    down = (hwnd, d.con.WM_KEYDOWN, key, d.api.MAKELONG(1, 0), timeout, _MESSAGE_TIMEOUT_MS)
+    up = (hwnd, d.con.WM_KEYUP, key, d.api.MAKELONG(1, flags), timeout, _MESSAGE_TIMEOUT_MS)
+
+    return send, down, up
 
 
 def operate(uia: Any, lib: Any, job: Job) -> Scan:

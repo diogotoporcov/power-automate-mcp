@@ -8,6 +8,11 @@
   "editing": ["Currently editing", "Editing"],
   "stopping": ["Stopping"],
   "paused": ["Paused"],
+  "update_title": ["Confirm update"],
+  "update_button": ["Update"],
+  "draft_update": [
+    "A draft version of this flow already exists. Saving your changes will create a new draft based on the existing one. Until you publish the draft in the designer, all edited properties will remain as in the currently published version. Do you want to save your changes?"
+  ],
   "rename_dialog": ["Rename", "Rename flow", "Rename a flow"],
   "new_flow": ["Create a flow", "New flow", "Create a flow from a template"],
   "rename": ["Rename", "Rename..."],

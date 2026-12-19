@@ -8,7 +8,7 @@ from typing import Any, Final
 from ..console import Blocked, Job, Operation, Row
 from ..sessions import Scan, Window
 from ..subflows import UnsafeView
-from .console import Desktop, LibraryControl, Shell, labels
+from .console import Desktop, LibraryControl, Shell, key_messages, labels
 from .interaction import WindowInteraction
 from .library import Library, View, resolve, visible
 from .uia import POPUP_CLASS, child_windows
@@ -63,7 +63,6 @@ _MENU: Final = {
     Operation.COPY: (Control.COPY, "copy"),
     Operation.TEMPLATE: (Control.TEMPLATE, "template_from_flow"),
 }
-_MESSAGE_TIMEOUT_MS: Final = 500
 _DIALOG_S: Final = 2.5
 _SELECTION_S: Final = 1.0
 _COPY_DIALOG_S: Final = 1.0
@@ -863,12 +862,8 @@ def _rename(library: Library, row: Row, name: str) -> None:
             raise Blocked("LOADING")
 
     set_name = value.SetValue
-    send = d.gui.SendMessageTimeout
-    flags = d.con.KF_REPEAT | d.con.KF_UP
-    timeout = d.con.SMTO_ABORTIFHUNG
-    key = d.con.VK_RETURN
-    down = (hwnd, d.con.WM_KEYDOWN, key, d.api.MAKELONG(1, 0), timeout, _MESSAGE_TIMEOUT_MS)
-    up = (hwnd, d.con.WM_KEYUP, key, d.api.MAKELONG(1, flags), timeout, _MESSAGE_TIMEOUT_MS)
+    send, down, up = key_messages(d, d.con.VK_RETURN)
+
     if not callable(send) or not callable(set_name):
         raise Blocked("UNAVAILABLE")
 
@@ -892,7 +887,42 @@ def _rename(library: Library, row: Row, name: str) -> None:
         except Exception:
             pass
 
-    d.wait(lambda: True if not d.find(d.root(), Control.INLINE) else None, "EFFECT_UNKNOWN")
+    def outcome() -> Any:
+        modal = _owned(d, hwnd, pid, False)
+
+        if modal:
+            return modal
+
+        return True if not d.find(d.root(), Control.INLINE) else None
+
+    result = d.wait(outcome, "EFFECT_UNKNOWN")
+
+    if result is not True:
+        _confirm_rename(d, result, row.name)
+
+
+def _confirm_rename(d: Desktop, dialog: Any, name: str) -> None:
+    """Accept only the exact draft update prompt for the selected source."""
+    assert d.context
+    root = d.check(d.context.hwnd, form=dialog)
+    heading = d.required(dialog, Control.HEADING)
+    messages = d.nodes(dialog, "Edit")
+    selected = [n for n in d.nodes(root, "DataItem") if d.selected(n)]
+
+    if (
+        heading.CurrentName not in labels("update_title")
+        or len(messages) != 1
+        or messages[0].CurrentName not in labels("draft_update")
+        or len(selected) != 1
+        or selected[0].CurrentName != name
+    ):
+        raise Blocked("EFFECT_UNKNOWN")
+
+    update = _label(d, dialog, "Button", "update_button")
+    handle = dialog.CurrentNativeWindowHandle
+    d.check(d.context.hwnd, form=dialog)
+    d.dispatch(update, effect=True)
+    d.wait(lambda: True if not d.gui.IsWindowVisible(handle) else None, "EFFECT_UNKNOWN")
 
 
 def _change(library: Library, job: Job, row: Row, before: View) -> Scan:

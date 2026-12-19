@@ -15,6 +15,7 @@ type Page = Literal["home", "flows", "templates"]
 type Group = Literal["mine", "shared"]
 type State = Literal["stopped", "running", "editing", "stopping", "paused", "unknown"]
 type Name = Annotated[str, Field(min_length=1, max_length=256, pattern=r"\S")]
+type FlowName = Annotated[str, Field(min_length=1, max_length=100, pattern=r"\S")]
 type Token = Annotated[str, Field(min_length=1, max_length=128)]
 type Mode = Literal["sequence", "flowchart"]
 type Status = Literal[
@@ -190,8 +191,8 @@ class Target(Grouped):
 class Rename(Target):
     """Set an exact replacement name."""
 
-    new_name: Name = Field(
-        description="Requested flow name. Existing destinations are never overwritten."
+    new_name: FlowName = Field(
+        description="New flow name (up to 100 characters). Never overwrites a destination."
     )
 
 
@@ -207,12 +208,7 @@ class Copy(Target):
 class Create(Bound):
     """Open a new automation without saving or publishing."""
 
-    name: str = Field(
-        min_length=1,
-        max_length=100,
-        pattern=r"\S",
-        description="Name for the new automation (up to 100 characters).",
-    )
+    name: FlowName = Field(description="Name for the new automation (up to 100 characters).")
     mode: Mode | None = Field(
         default=None,
         description="Required Designer mode if specified. Omit to retain the offered mode.",

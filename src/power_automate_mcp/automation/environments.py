@@ -7,14 +7,13 @@ from typing import Any, Final
 from ..console import Blocked, EnvironmentItem, Job, Operation
 from ..sessions import Scan
 from ..subflows import UnsafeView
-from .console import Desktop, Shell, labels
+from .console import Desktop, Shell, key_messages, labels
 from .interaction import WindowInteraction
 from .library import visible
 from .uia import NO_SCROLL_PERCENT
 
 _MODAL_MANAGER: Final = "ModalManager"
 _SIDE_PANEL: Final = "SidePanel"
-_MESSAGE_TIMEOUT_MS: Final = 500
 _PANEL_S: Final = 1.5
 _SCROLL_LIMIT: Final = 32
 _SCROLL_POLL_S: Final = 0.1
@@ -76,11 +75,7 @@ def _key(d: Desktop, node: Any, key: int, *, effect: bool = False) -> None:
         raise Blocked("FOCUS_REQUIRED") from None
 
     try:
-        send = d.gui.SendMessageTimeout
-        timeout = d.con.SMTO_ABORTIFHUNG
-        down = (hwnd, d.con.WM_KEYDOWN, key, d.api.MAKELONG(1, 0), timeout, _MESSAGE_TIMEOUT_MS)
-        flags = d.con.KF_REPEAT | d.con.KF_UP
-        up = (hwnd, d.con.WM_KEYUP, key, d.api.MAKELONG(1, flags), timeout, _MESSAGE_TIMEOUT_MS)
+        send, down, up = key_messages(d, key)
 
     except Exception as error:
         raise _KeyPreparationError() from error

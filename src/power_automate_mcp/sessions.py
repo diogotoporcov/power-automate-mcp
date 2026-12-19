@@ -435,8 +435,18 @@ class Sessions:
         if self._closed or self._console_scan is None:
             return Result(status="AUTOMATION_UNAVAILABLE")
 
-        may_start = op in (Operation.OPEN, Operation.EDIT, Operation.CREATE, Operation.TEMPLATE)
-        timeout = _STARTUP_TIMEOUT_S if may_start else self._timeout_s
+        long_operation = op in (
+            Operation.OPEN,
+            Operation.EDIT,
+            Operation.CREATE,
+            Operation.TEMPLATE,
+            Operation.RENAME,
+        )
+        timeout = (
+            _STARTUP_TIMEOUT_S
+            if long_operation and self._timeout_s == _SCAN_TIMEOUT_S
+            else self._timeout_s
+        )
         task = asyncio.create_task(self._console_request(op, args))
         self._pending.add(task)
         task.add_done_callback(self._pending.discard)
