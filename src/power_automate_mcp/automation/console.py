@@ -444,9 +444,43 @@ class Desktop:
             self.gui.ShowWindow(hwnd, self.con.SW_RESTORE)
             self.wait(lambda: True if not self.gui.IsIconic(hwnd) else None)
 
-        self.page = self.wait(lambda: self.ready(hwnd))
+        # Account and environment controls can materialize several seconds
+        # after the root. Only bind a fresh context once its page is ready.
+        bound = self.context
+        pid = self.proc.GetWindowThreadProcessId(hwnd)[1]
+        lifetime = self.process(pid)
 
-        if self.discover() != hwnd:
+        def initialized() -> Page | None:
+            try:
+                page = self.ready(hwnd)
+
+            except Blocked as issue:
+                if bound or issue.status != "CONTEXT_CHANGED":
+                    raise
+
+                if (
+                    not lifetime
+                    or not self.gui.IsWindow(hwnd)
+                    or self.proc.GetWindowThreadProcessId(hwnd)[1] != pid
+                    or self.process(pid) != lifetime
+                ):
+                    raise
+
+                page = None
+
+            if not page:
+                self.context = bound
+
+            return page
+
+        self.page = self.wait(initialized)
+
+        if (
+            self.discover() != hwnd
+            or self.proc.GetWindowThreadProcessId(hwnd)[1] != pid
+            or not lifetime
+            or self.process(pid) != lifetime
+        ):
             raise Blocked("CONTEXT_CHANGED")
 
         return "opened" if launched else "reused"
@@ -482,7 +516,7 @@ class Desktop:
         previous = self.active(root)
 
         if previous != page:
-            tab = self.required(self.root(), _PAGES[page][0])
+            tab = self.required(root, _PAGES[page][0])
 
             if not self.selected(tab):
                 self.dispatch(tab, "SelectionItem")

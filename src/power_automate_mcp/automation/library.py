@@ -144,7 +144,15 @@ class Library:
         self.templates = templates
         self.group = group
         self.query = query
-        d.navigate("templates" if templates else "flows")
+
+        # ready() already checked the active page. Revalidate the group and
+        # search field below, including on repeated reads during confirmation.
+        if templates and d.page != "templates":
+            d.navigate("templates")
+
+        elif not templates and d.page != "flows":
+            d.navigate("flows")
+
         key = _GROUPS[templates, group][0]
         node = d.required(d.root(), key)
         changed = not d.selected(node)

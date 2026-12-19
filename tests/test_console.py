@@ -70,6 +70,7 @@ def _desk() -> Mock:
 def test_start(visible: bool, pending: bool) -> None:
     """Exercise a single activation, pending startup and minimized reuse."""
     d = _desk()
+    d.proc.GetWindowThreadProcessId.return_value = (1, CONTEXT.pid)
     d.discover.side_effect = [5, 5] if visible else [None, None, 5, 5]
     d.pending.return_value = pending
     d.gui.IsIconic.side_effect = [visible, False]
@@ -1310,3 +1311,26 @@ def test_template_selection_during_form_preparation() -> None:
     field.SetValue.assert_called_once_with("New")
     d.dispatch.assert_called_once_with(card, "SelectionItem")
     assert not d.sent
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_initializing_shell(changed: bool) -> None:
+    """Only a provisional context in the same native lifetime may be retried."""
+    d = _desk()
+    d.context = None
+    d.discover.return_value = CONTEXT.hwnd
+    d.gui.IsIconic.return_value = False
+    d.proc.GetWindowThreadProcessId.return_value = (1, CONTEXT.pid)
+    d.process.side_effect = ["start", "replacement" if changed else "start", "start"]
+    d.ready.side_effect = [Blocked("CONTEXT_CHANGED"), "home"]
+
+    with patch.object(console, "sleep"):
+        if changed:
+            with pytest.raises(Blocked, match="CONTEXT_CHANGED"):
+                Desktop.open(d)
+
+        else:
+            assert Desktop.open(d) == "reused"
+            assert d.page == "home"
+
+    d.api.ShellExecute.assert_not_called()
