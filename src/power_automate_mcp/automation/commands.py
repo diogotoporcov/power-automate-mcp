@@ -76,7 +76,8 @@ def _designer_scan(d: Desktop) -> list[Window]:
     if scan.failure:
         raise Blocked("BIND_FAILED")
 
-    return scan.windows
+    environment = d.context.environment if d.context else None
+    return [w for w in scan.windows if w.identity.compatible(environment)]
 
 
 def designer(before: list[Window], after: list[Window], name: str, reuse: bool) -> Window | None:

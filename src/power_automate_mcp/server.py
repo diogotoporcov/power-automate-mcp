@@ -106,7 +106,7 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
         types.Tool(
             name=DISCOVER,
             description="Inspect open Windows Designers without focusing or binding them. "
-            "Use a flow hint to narrow results and select one candidate explicitly.",
+            "Check the flow and environment_name, then select one candidate explicitly.",
             input_schema=Discover.model_json_schema(),
             output_schema=Discovery.model_json_schema(),
         ),

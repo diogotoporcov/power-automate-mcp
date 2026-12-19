@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from pydantic import ValidationError
 
-from power_automate_mcp.automation import commands, console, environments
+from power_automate_mcp.automation import commands, console, environments, windows
 from power_automate_mcp.automation.console import Desktop, Shell
 from power_automate_mcp.automation.library import Library, View, premium_required, resolve
 from power_automate_mcp.console import (
@@ -1528,3 +1528,83 @@ def test_inline_rename(case: str) -> None:
             d.con.WM_KEYUP,
         ]
         submit.assert_not_called()
+
+
+@pytest.mark.parametrize("case", ["label", "icon", "missing", "blank", "other_process"])
+def test_designer_environment(case: str) -> None:
+    """Only the unlabelled title text between expected controls identifies an environment."""
+    uia, lib, root = Mock(), Mock(), Mock(CurrentProcessId=1)
+    button = root.FindFirst.return_value
+    button.CurrentControlType = lib.UIA_ButtonControlTypeId
+    text = Mock(
+        CurrentClassName="TextBlock", CurrentName="Lab", CurrentProcessId=1, CurrentAutomationId=""
+    )
+    text.CurrentControlType = lib.UIA_TextControlTypeId
+    anchor = Mock(CurrentAutomationId="CoPresenceControl")
+
+    if case == "icon":
+        text.CurrentAutomationId = "PART_IconText"
+    elif case == "missing":
+        anchor.CurrentAutomationId = ""
+    elif case == "blank":
+        text.CurrentName = " "
+    elif case == "other_process":
+        text.CurrentProcessId = 2
+
+    uia.ControlViewWalker.GetPreviousSiblingElement.side_effect = [text, anchor]
+    assert windows._environment_name(uia, lib, root) == ("Lab" if case == "label" else None)
+
+
+def _in_environment(name: str) -> Window:
+    identity = WINDOW.identity.model_copy(update={"environment_name": name})
+    return WINDOW.model_copy(update={"identity": identity})
+
+
+def test_flow_environment_scope() -> None:
+    """Known mismatches are excluded and unknown same-name windows still count."""
+    d = _desk()
+    local, remote = _in_environment("Lab"), _in_environment("Elsewhere")
+
+    with patch.object(commands, "_inspect", return_value=Scan(windows=[remote, local])):
+        assert commands._designer_scan(d) == [local]
+
+    with patch.object(commands, "_inspect", return_value=Scan(windows=[remote, local, WINDOW])):
+        candidates = commands._designer_scan(d)
+
+        with pytest.raises(Blocked, match="DESIGNER_AMBIGUOUS"):
+            commands.designer([], candidates, FLOW.name, False)
+
+
+@pytest.mark.parametrize("extra", ["Other", "Lab", None])
+def test_same_name_during_independent_bind(extra: str | None) -> None:
+    """A second window is excludable only with a known different environment."""
+
+    async def scenario() -> None:
+        local = _in_environment("Lab")
+        other = WINDOW.model_copy(
+            update={
+                "identity": WINDOW.identity.model_copy(
+                    update={"environment_name": extra, "hwnd": 90}
+                )
+            }
+        )
+        worker = Mock()
+        worker.scan = AsyncMock(return_value=Scan(windows=[other, local]))
+        opened = Observation(context=CONTEXT, result=Result(status="opened"))
+        edit = Observation(context=CONTEXT, result=Result(status="editing"))
+        native = AsyncMock(side_effect=[Scan(console=opened), Scan(console=edit, windows=[local])])
+        service = Sessions(worker, console_scan=native)
+        token = (await service.console(Operation.OPEN, Open())).console_id
+        assert token
+
+        result = await service.console(Operation.EDIT, Target(console_id=token, name=FLOW.name))
+
+        if extra == "Other":
+            assert result.status == "editing" and result.session_id
+
+        else:
+            assert result.status == "BIND_FAILED" and result.session_id is None
+
+        await service.close()
+
+    asyncio.run(scenario())

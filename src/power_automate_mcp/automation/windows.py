@@ -94,6 +94,37 @@ def desktop_session() -> int | None:
     return int(session)
 
 
+def _environment_name(uia: Any, library: Any, root: Any) -> str | None:
+    """Read the unlabelled title-bar text only between its two known anchors."""
+    condition = uia.CreatePropertyCondition(
+        library.UIA_AutomationIdPropertyId, DesignerControl.MINIMIZE
+    )
+    button = root.FindFirst(library.TreeScope_Children, condition)
+
+    if not button or button.CurrentControlType != library.UIA_ButtonControlTypeId:
+        return None
+
+    previous = uia.ControlViewWalker.GetPreviousSiblingElement
+    text = previous(button)
+
+    if (
+        not text
+        or text.CurrentAutomationId
+        or text.CurrentControlType != library.UIA_TextControlTypeId
+        or text.CurrentClassName != "TextBlock"
+        or text.CurrentProcessId != root.CurrentProcessId
+    ):
+        return None
+
+    anchor = previous(text)
+    name = text.CurrentName
+
+    if not anchor or anchor.CurrentAutomationId != DesignerControl.PRESENCE:
+        return None
+
+    return name if isinstance(name, str) and name.strip() else None
+
+
 def _inspect(
     uia: Any, library: Any, request: Navigation | None = None, *, metadata: bool = True
 ) -> Scan:
@@ -182,6 +213,7 @@ def _inspect(
                 executable=path,
                 desktop_session=session,
                 flow=flow,
+                environment_name=_environment_name(uia, library, root),
                 runtime_id=list(root.GetRuntimeId()),
             )
             blocked = blocked_window(hwnd, root)
@@ -205,6 +237,7 @@ def _inspect(
                         or current.CurrentProcessId != target.pid
                         or current.CurrentAutomationId != DesignerControl.MAIN_WINDOW
                         or list(current.GetRuntimeId()) != target.runtime_id
+                        or _environment_name(uia, library, current) != target.environment_name
                     ):
                         raise UnsafeView("VIEW_CHANGED")
 
@@ -234,6 +267,7 @@ def _inspect(
                 or gui.GetWindowText(hwnd) != title
                 or proc.GetExitCodeProcess(handle) != con.STILL_ACTIVE
                 or list(current_root.GetRuntimeId()) != identity.runtime_id
+                or _environment_name(uia, library, current_root) != identity.environment_name
             ):
                 return Scan(failure="TARGET_CHANGED")
 

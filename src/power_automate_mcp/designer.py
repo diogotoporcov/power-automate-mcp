@@ -12,6 +12,8 @@ class DesignerControl(StrEnum):
     """Identify the Designer root and its language anchors."""
 
     MAIN_WINDOW = "DesignerMainWindow"
+    MINIMIZE = "PART_MinButton"
+    PRESENCE = "CoPresenceControl"
     VARIABLES = "Variables"
     LOOPS = "LanguageConstructs.Loops"
     UI_AUTOMATION = "UIAutomation"

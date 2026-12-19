@@ -72,6 +72,11 @@ class Identity(Contract):
     hwnd: int
     flow: str
     runtime_id: list[int]
+    environment_name: str | None = None
+
+    def compatible(self, environment: str | None) -> bool:
+        """Unknown environments still count when checking for ambiguous windows."""
+        return not environment or not self.environment_name or self.environment_name == environment
 
 
 class Window(Contract):
@@ -161,6 +166,10 @@ class Designer(Contract):
     """Minimal information for deliberate selection."""
 
     flow: str = Field(description="Flow name observed on the verified Designer window.")
+    environment_name: str | None = Field(
+        default=None,
+        description="Environment display name from this Designer's title bar, when available.",
+    )
     active_tab: str | None = Field(description="Selected subflow when uniquely observed.")
     foreground: bool = Field(description="Whether this window was in the foreground at capture.")
     availability: Literal["ready", "blocked", "unknown_tab"] = Field(
@@ -291,6 +300,7 @@ class Sessions:
 
         return Designer(
             flow=window.identity.flow,
+            environment_name=window.identity.environment_name,
             active_tab=window.active_tab,
             foreground=window.foreground,
             availability=availability,
@@ -506,12 +516,19 @@ class Sessions:
                     return result.model_copy(update={"status": "BIND_FAILED"})
 
                 identity = scan.windows[0].identity
+                environment = job.context.environment if job.context else None
                 fresh = await self._scanner.scan()
+                candidates = [
+                    w
+                    for w in fresh.windows
+                    if w.identity.flow == expected and w.identity.compatible(environment)
+                ]
 
                 if (
                     self._closed
                     or (task and task.cancelling())
-                    or len([w for w in fresh.windows if w.identity.flow == expected]) != 1
+                    or not identity.compatible(environment)
+                    or len(candidates) != 1
                 ):
                     return result.model_copy(update={"status": "BIND_FAILED"})
 

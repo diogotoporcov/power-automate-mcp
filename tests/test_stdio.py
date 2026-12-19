@@ -417,6 +417,11 @@ def test_console_cycle(tmp_path: Path, protocol: str) -> None:
         cid = call("console_open")["console_id"]
         assert cid and call("console_open")["console_id"] == cid
         assert call("environment_current", console_id=cid)["environment"] == "Lab"
+        (candidate,) = call("session_discover")["candidates"]
+        assert candidate["environment_name"] == "Lab"
+        bound = call("session_bind", candidate_id=candidate["candidate_id"])
+        assert bound["designer"]["environment_name"] == "Lab"
+
         options = call("environment_list", console_id=cid, limit=1)
         assert options["environments"][0]["active"]
         tail = call("environment_list", console_id=cid, cursor=options["next_cursor"])

@@ -47,6 +47,7 @@ class Designer:
             desktop_session=1,
             hwnd=1,
             flow="Example",
+            environment_name="Lab",
             runtime_id=[1],
         )
         self.names = ["Main", "Review", "Validate Customer", "Check", "End"]
@@ -126,7 +127,11 @@ class Designer:
 
             else:
                 self.target = self.target.model_copy(
-                    update={"flow": job.destination, "hwnd": self.target.hwnd + 1}
+                    update={
+                        "flow": job.destination,
+                        "hwnd": self.target.hwnd + 1,
+                        "environment_name": self.console_context.environment,
+                    }
                 )
                 windows = (await self.scan()).windows
                 status = "created"
@@ -138,7 +143,12 @@ class Designer:
 
             if op == Operation.EDIT:
                 status = "editing"
-                self.target = self.target.model_copy(update={"flow": target.name})
+                self.target = self.target.model_copy(
+                    update={
+                        "flow": target.name,
+                        "environment_name": self.console_context.environment,
+                    }
+                )
                 windows = (await self.scan()).windows
 
             elif op == Operation.COPY:
