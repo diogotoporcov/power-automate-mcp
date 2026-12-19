@@ -159,9 +159,20 @@ class Desktop:
         self.context = job.context
         self.page: Page | None = None
         self.sent = False
-        self.deadline = monotonic() + (
-            _STARTUP_S if job.operation == Operation.OPEN else _OPERATION_S
+        start = monotonic()
+        self._startup_deadline = start + _STARTUP_S
+        self.deadline = (
+            self._startup_deadline if job.operation == Operation.OPEN else start + _OPERATION_S
         )
+
+    def designer_starting(self) -> None:
+        """Allow startup time only after dispatch, within the original worker budget."""
+        if self.sent and self.job.operation in (
+            Operation.EDIT,
+            Operation.CREATE,
+            Operation.TEMPLATE,
+        ):
+            self.deadline = self._startup_deadline
 
     def wait[T](
         self, read: Callable[[], T | None], failure: Status = "LOADING", limit: float | None = None

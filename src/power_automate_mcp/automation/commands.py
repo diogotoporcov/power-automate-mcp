@@ -58,7 +58,7 @@ _POLL_S: Final = 0.1
 
 
 def _designer_scan(d: Desktop) -> list[Window]:
-    scan = _inspect(d.uia, d.lib)
+    scan = _inspect(d.uia, d.lib, metadata=False)
 
     if scan.failure:
         raise Blocked("BIND_FAILED")
@@ -244,14 +244,16 @@ def _edit(library: Library, row: Row) -> tuple[Window, bool]:
             raise Blocked("UNKNOWN_STATE")
 
         d.dispatch(_command(library, row, Operation.EDIT), effect=True)
+        d.designer_starting()
 
     def ready() -> Window | None:
-        d.root()
         window = designer(before, _designer_scan(d), row.name, reuse)
 
         if not window:
             return None
 
+        # The verified library read checks the Console lifetime and group
+        # before accepting a ready Designer. No input is sent while polling.
         current = library.current(row)
 
         if current.state != "editing":
@@ -541,6 +543,7 @@ def _create(library: Library, job: Job) -> Scan:
     else:
         _submit(d, dialog, job.destination, Operation.CREATE)
 
+    d.designer_starting()
     name = job.destination
     window = d.wait(lambda: designer(before, _designer_scan(d), name, False), "BIND_FAILED")
     d.root()

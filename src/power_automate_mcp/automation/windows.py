@@ -94,7 +94,9 @@ def desktop_session() -> int | None:
     return int(session)
 
 
-def _inspect(uia: Any, library: Any, request: Navigation | None = None) -> Scan:
+def _inspect(
+    uia: Any, library: Any, request: Navigation | None = None, *, metadata: bool = True
+) -> Scan:
     api = import_module("win32api")
     gui = import_module("win32gui")
     con = import_module("win32con")
@@ -219,7 +221,8 @@ def _inspect(uia: Any, library: Any, request: Navigation | None = None) -> Scan:
 
             tab, empty = (None, False) if blocked else _tab(uia, library, root)
             evidence = Evidence(
-                build=_build(api, path), anchors={} if blocked else _anchors(uia, library, root)
+                build=_build(api, path) if metadata else None,
+                anchors=_anchors(uia, library, root) if metadata and not blocked else {},
             )
 
             current_root = uia.ElementFromHandle(hwnd)

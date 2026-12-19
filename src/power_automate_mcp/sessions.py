@@ -425,7 +425,8 @@ class Sessions:
         if self._closed or self._console_scan is None:
             return Result(status="AUTOMATION_UNAVAILABLE")
 
-        timeout = _STARTUP_TIMEOUT_S if op == Operation.OPEN else self._timeout_s
+        may_start = op in (Operation.OPEN, Operation.EDIT, Operation.CREATE, Operation.TEMPLATE)
+        timeout = _STARTUP_TIMEOUT_S if may_start else self._timeout_s
         task = asyncio.create_task(self._console_request(op, args))
         self._pending.add(task)
         task.add_done_callback(self._pending.discard)
@@ -514,7 +515,11 @@ class Sessions:
                 ):
                     return result.model_copy(update={"status": "BIND_FAILED"})
 
-                binding = self._bind_scan(fresh, identity, None)
+                existing = next(
+                    (token for token, pair in self._bindings.items() if pair == (identity, None)),
+                    None,
+                )
+                binding = self._bind_scan(fresh, identity, None, session=existing)
 
                 if not binding.session_id:
                     return result.model_copy(update={"status": "BIND_FAILED"})

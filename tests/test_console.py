@@ -1334,3 +1334,47 @@ def test_initializing_shell(changed: bool) -> None:
             assert d.page == "home"
 
     d.api.ShellExecute.assert_not_called()
+
+
+def test_designer_startup_budget() -> None:
+    """Extend only a dispatched startup and never stack extensions."""
+    d = _desk()
+    d.job = Job(operation=Operation.EDIT)
+    initial = d.deadline
+    d._startup_deadline = initial + 15
+    Desktop.designer_starting(d)
+    assert d.deadline == initial
+
+    d.sent = True
+    Desktop.designer_starting(d)
+    Desktop.designer_starting(d)
+    assert d.deadline == d._startup_deadline
+
+
+def test_verified_session_reuse() -> None:
+    """A second Edit can reuse a binding only after another independent scan."""
+
+    async def scenario() -> None:
+        worker = Mock()
+        worker.scan = AsyncMock(
+            side_effect=[Scan(windows=[WINDOW]), Scan(windows=[WINDOW]), Scan()]
+        )
+        opened = Scan(console=Observation(context=CONTEXT, result=Result(status="opened")))
+        edited = Scan(
+            console=Observation(context=CONTEXT, result=Result(status="editing")), windows=[WINDOW]
+        )
+        native = AsyncMock(side_effect=[opened, edited, edited, edited])
+        service = Sessions(worker, console_scan=native)
+        token = (await service.console(Operation.OPEN, Open())).console_id
+        assert token
+
+        target = Target(console_id=token, name=FLOW.name)
+        first = await service.console(Operation.EDIT, target)
+        second = await service.console(Operation.EDIT, target)
+        missing = await service.console(Operation.EDIT, target)
+        assert first.session_id and second.session_id == first.session_id
+        assert missing.status == "BIND_FAILED" and not missing.session_id
+        assert worker.scan.await_count == 3
+        await service.close()
+
+    asyncio.run(scenario())
