@@ -137,11 +137,13 @@ Use the same connection for all four calls. Replace the example tokens with the 
 
 Listings change the visible page, group, search and scroll position. Use `group` set to `mine` (default) or `shared`. Repeat the group for flow commands. Continue with `next_cursor` as `cursor`, repeating the group and query. A missing cursor can still mean partial coverage. On `complete=false`, narrow the query. List again after refresh, context changes or persistent operations.
 
-For a blank flow, use `desktop_flow_create` with `{"console_id":"C","source":"blank","name":"Example","mode":"sequence","power_fx":false}`. For an available published template, use `{"console_id":"C","source":"template","template_ref":"T","name":"Example"}`. A Designer session confirms readiness for authoring. Check `listed`, `saved` and `published` separately. Null means unknown. The server never requests publication.
+The Store build was tested from a closed Console through Edit, session binding and subflow selection. Opening a closed Designer can take longer than ten seconds. Repeated Edit requests can reuse the same session after revalidation.
+
+New flow names must contain a non-whitespace character and fit within 100 characters. For a blank flow, use `desktop_flow_create` with `{"console_id":"C","source":"blank","name":"Example","mode":"sequence","power_fx":false}`. For an available published template, use `{"console_id":"C","source":"template","template_ref":"T","name":"Example"}`. A Designer session confirms readiness for authoring. Check `listed`, `saved` and `published` separately. Null means unknown. The server never requests publication.
 
 Use `new_name` for Rename and optionally for Copy. Check the actual copy name and `requested_name_matched`. For `desktop_template_create`, supply the new template `name` and either `source="blank"` or `source="flow"` with a `flow_ref` or `flow_name`. This authorizes saving a new template. Library membership alone cannot confirm availability in the creation picker.
 
-**Run and Stop have real effects.** Use only authorized targets. Run returns after observed startup or an input prompt. It supplies no inputs and reports no final success. Check status with a filtered listing. Stop requires evidence of the same execution and may refuse when PAD exposes no run identifier. Inspect the application before retrying any command with an uncertain outcome, including a timeout or lost response. See [Console behavior and limitations](docs/architecture.md#console-lifecycle).
+**Run and Stop have real effects.** Use only authorized targets. Run returns after observed startup or an input prompt. It supplies no inputs and reports no final success. Check status with a filtered listing. Stop requires evidence of the same execution. No live execution identifier was verified on the tested installation. A running row without one returns `UNKNOWN_STATE`. Do not rely on Stop until this has been verified on an authorized test flow. Inspect the application before retrying any command with an uncertain outcome, including a timeout or lost response. See [Console behavior and limitations](docs/architecture.md#console-lifecycle).
 
 <details>
 <summary>Example arguments for action search and description</summary>
@@ -218,14 +220,14 @@ The server can confirm an active tab passively, even while minimized. It can als
 
 ## Compatibility
 
-| Area               | Development preview                                                                                                                                       |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                                                               |
-| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                                             |
-| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.                         |
-| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                                                           |
-| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.                                   |
-| Flow operations    | Console commands can create, rename, copy, run and stop flows and save new templates. Action editing, debugging and publication are outside this preview. |
+| Area               | Development preview                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                                         |
+| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                       |
+| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.   |
+| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                                     |
+| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.             |
+| Flow operations    | Creation, Rename, Copy, Run, Stop and template saving have simulated effect tests. Persistent effects remain unverified on Windows. |
 
 ## Privacy and security
 
