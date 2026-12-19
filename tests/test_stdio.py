@@ -36,6 +36,7 @@ DISCOVER = "desktop_session_discover"
 BIND = "desktop_session_bind"
 LIST = "desktop_subflow_list"
 SELECT = "desktop_subflow_select"
+READ = "desktop_action_read"
 MARKER = "synthetic_canary_987"
 ACTION = "text.replace"
 
@@ -153,6 +154,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             BIND,
             LIST,
             SELECT,
+            READ,
             *CONSOLE_TOOLS,
         ]
 
@@ -213,6 +215,20 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         invoke(DISCOVER, {"flow_hint": "  "}, error=True)
         assert invoke(LIST, {"session_id": MARKER})["status"] == "INVALID_SESSION"
         assert invoke(SELECT, {"session_id": MARKER, "name": MARKER})["status"] == "INVALID_SESSION"
+        assert (
+            invoke(READ, {"session_id": MARKER, "subflow": MARKER})["status"] == "INVALID_SESSION"
+        )
+
+        for invalid in (
+            {"start": True},
+            {"start": "1"},
+            {"end": 5},
+            {"limit": 1},
+            {"cursor": "a", "start": 1},
+            {MARKER: MARKER},
+        ):
+            invoke(READ, {"session_id": "test", "subflow": MARKER, **invalid}, error=True)
+
         invoke(LIST, {"session_id": "test", "limit": True}, error=True)
         invoke(SELECT, {"session_id": "test", "name": ""}, error=True)
 
@@ -360,6 +376,16 @@ def test_navigation_sequence(tmp_path: Path) -> None:
 
         (choice,) = call(DISCOVER)["candidates"]
         session = call(BIND, candidate_id=choice["candidate_id"])["session_id"]
+        read = call(READ, session_id=session, subflow="Main", start=2, end=35)
+        assert read["complete"] and len(read["items"]) == 25
+        assert read["items"][0]["position"] == 2
+        assert len({item["ref"] for item in read["items"]}) == 25
+        assert read["items"][0]["block"] is None
+        remaining = call(READ, session_id=session, subflow="Main", cursor=read["next_cursor"])
+        assert remaining["processed"] == {"start": 27, "end": 31}
+        assert remaining["next_cursor"] is None and remaining["logical_total"] == 31
+        assert call(READ, session_id=session, subflow="Review")["status"] == "SELECT_SUBFLOW_FIRST"
+
         page = call(LIST, session_id=session, limit=2)
         tail = call(LIST, session_id=session, cursor=page["next_cursor"])
         items = page["items"] + tail["items"]
@@ -501,3 +527,47 @@ def test_console_cycle(tmp_path: Path, protocol: str) -> None:
         ]:
             reply = send("tools/call", {"name": tool, "arguments": {"console_id": cid, **fields}})
             assert reply["result"]["isError"]
+
+
+@pytest.mark.parametrize("protocol", [MODERN, LEGACY])
+def test_canvas_continuation(tmp_path: Path, protocol: str) -> None:
+    """Read 321 margins through real stdio, session cursors and a ten-row synthetic surface."""
+    with _client(tmp_path, protocol, synthetic=True) as send:
+        if protocol == LEGACY:
+            send(
+                "initialize", {"clientInfo": CLIENT, "capabilities": {}, "protocolVersion": LEGACY}
+            )
+            send("notifications/initialized", {})
+
+        schemas = {
+            t["name"]: Draft202012Validator(t["outputSchema"])
+            for t in send("tools/list", {})["result"]["tools"]
+        }
+
+        def call(tool: str, **args: object) -> Message:
+            response = send("tools/call", {"name": tool, "arguments": args})["result"]
+            assert not response.get("isError")
+            data: Message = response["structuredContent"]
+            schemas[tool].validate(data)
+            assert json.loads(response["content"][0]["text"]) == data
+            return data
+
+        (candidate,) = call(DISCOVER)["candidates"]
+        session = call(BIND, candidate_id=candidate["candidate_id"])["session_id"]
+        assert call(SELECT, session_id=session, name="Review")["current"] == "Review"
+        bounds: Message = {"start": 1, "end": 321}
+
+        for start in range(1, 322, 25):
+            page = call(READ, session_id=session, subflow="Review", **bounds)
+            end = min(start + 24, 321)
+            assert page["complete"] and page["status"] == "complete" and not page["gaps"]
+            assert page["restoration"] == "not_restored"
+            assert page["processed"] == {"start": start, "end": end}
+            assert [item["position"] for item in page["items"]] == list(range(start, end + 1))
+
+            if end < 321:
+                assert page["next_cursor"]
+                bounds = {"cursor": page["next_cursor"]}
+
+            else:
+                assert page["logical_total"] == 321 and page["next_cursor"] is None

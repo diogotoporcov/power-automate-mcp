@@ -20,6 +20,7 @@ Ask your assistant how to configure an action or which subflow is open in a Desi
 - **Look up actions offline.** Search by name, alias or native identifier without opening Power Automate.
 - **Compare action variants.** See how a setting changes the available parameters and the native serialization signature.
 - **Inspect a Designer.** Find open windows by flow name, check the active subflow and bind to a specific window. Review the detected build, interface language and any unresolved environment details.
+- **Read numbered actions.** Inspect a range in the active subflow and see which positions could be verified, including block boundaries when available.
 - **Navigate subflows.** Find subflows even when their tabs are closed. Switch to an open tab or open an existing subflow by name.
 
 The development preview includes one reviewed synthetic action definition, **Replace text**, with literal and regular expression variants.
@@ -90,6 +91,10 @@ With your flow open in the Windows Designer, try these requests.
 
 > Switch back to Main.
 
+> Which actions are on lines 6 through 10 in Main? Tell me if any positions could not be read.
+
+> What does the Designer show about the block starting on line 4?
+
 ## Available tools
 
 | Tool                          | What it does                                                                              | Requires                          |
@@ -115,6 +120,7 @@ With your flow open in the Windows Designer, try these requests.
 | `desktop_session_bind`        | Rechecks a selected candidate and returns a session ID and environment details.           | Windows and a discovered Designer |
 | `desktop_subflow_list`        | Lists available subflows, open tabs and the active selection.                             | Bound Windows Designer            |
 | `desktop_subflow_select`      | Opens or switches to an existing subflow by exact name.                                   | Bound Windows Designer            |
+| `desktop_action_read`         | Reads a page of numbered actions and reports structural evidence and gaps.                | Bound Windows Designer            |
 
 ### Choose an environment
 
@@ -218,6 +224,25 @@ The server can confirm an active tab passively, even while minimized. It can als
 
 </details>
 
+<details>
+<summary>Example arguments for reading actions</summary>
+
+Call `desktop_action_read` with the exact name of the active subflow. Use `desktop_subflow_select` first if another tab is active. The reader does not switch tabs.
+
+```jsonc
+{ "session_id": "<session ID>", "subflow": "Main", "start": 6, "end": 10 }
+```
+
+Use the numbers in the Designer margin. Both ends are inclusive. Equal bounds request one action. Omit both for positions 1 through 25 or supply just `start` for up to 25 positions. A longer interval returns one page at a time. Continue with the same session and subflow and no bounds.
+
+```jsonc
+{ "session_id": "<session ID>", "subflow": "Main", "cursor": "<next_cursor>" }
+```
+
+Check `processed`, `gaps` and `restoration` on every page. A missing position stays numbered. An unknown action label is null. The reader may activate the Designer, expand blocks and scroll. It leaves the resulting view in place. A continuation can revisit earlier rows. Avoid changing the view between pages and restart the range on `STALE_CURSOR`. See [canvas reading](docs/architecture.md#canvas-reading) for coverage, reference lifetime and safeguards.
+
+</details>
+
 ## Compatibility
 
 | Area               | Development preview                                                                                                               |
@@ -233,7 +258,7 @@ The server can confirm an active tab passively, even while minimized. It can als
 
 For catalog-only use, set `POWER_AUTOMATE_MCP_DESKTOP=disabled` in the server's environment. Catalog queries never inspect the desktop.
 
-Console responses can include environment, flow and template names and execution status. Designer tools can return flow and subflow names to your MCP client. Review how your client handles tool results before connecting. Keep names, session tokens and screenshots with sensitive details out of public reports. Follow the [security policy](SECURITY.md) for private disclosures.
+Console responses can include environment, flow and template names and execution status. Designer tools can return flow and subflow names, recognized action labels and structural information to your MCP client. Action reads omit comment text, summaries, arbitrary custom names and parameter values. Review how your client handles tool results before connecting. Keep names, session tokens and screenshots with sensitive details out of public reports. Follow the [security policy](SECURITY.md) for private disclosures.
 
 ## Documentation
 

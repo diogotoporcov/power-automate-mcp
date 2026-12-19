@@ -3,5 +3,22 @@
   "loops": "Loops",
   "ui_automation": "UI automation",
   "browser_automation": "Browser automation",
-  "subflow_count": "Subflows\\s*\\(([0-9]+)\\)"
+  "subflow_count": "Subflows\\s*\\(([0-9]+)\\)",
+  "action_count": "\\(([0-9]{1,9}) (Action|Actions)\\)",
+  "singular": "Action",
+  "blocks": { "Region": "End region", "If": "End", "On block error": "End" },
+  "actions": [
+    "Comment",
+    "Set variable",
+    "Replace text",
+    "Run subflow",
+    "Loop",
+    "For each",
+    "Loop condition",
+    "Exit loop",
+    "Wait",
+    "Display message",
+    "Else",
+    "Else if"
+  ]
 }

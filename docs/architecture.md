@@ -8,7 +8,7 @@ Consider a client looking for the native signature `Text.Replace.ReplaceTextWith
 
 1. **Startup.** The `power-automate-mcp` entry point calls `main()` in `__main__.py`. It loads the catalog once and starts the asynchronous stdio server.
 2. **Loading.** `load_catalog()` reads installed package resources. The loader checks for duplicate JSON keys. Typed records check references, conditions, argument membership, duplicates and output references. The record supplies the native argument order, which tests verify against the example. The catalog builds lookup terms from separate language packs.
-3. **Discovery.** `server.serve()` advertises twenty-one tools using input and output schemas from their models.
+3. **Discovery.** `server.serve()` advertises twenty-two tools using input and output schemas from their models.
 4. **Search.** The adapter validates a `Search` request. `Catalog.search()` recognizes the exact signature, returns `text.replace` and identifies its `regex` variant. Ranking and the result limit apply to distinct actions.
 5. **Description.** The client calls `desktop_action_describe` with `{"action":"text.replace","inputs":{"use_regex":true}}`. Search did not set any session state. The request supplies the selector explicitly.
 6. **Response.** The catalog reports the regex signature, its active fields, ordered arguments and output metadata. The adapter emits equivalent structured and JSON text results. Closing stdin ends the process.
@@ -55,7 +55,7 @@ The stdio entry point creates one `Sessions` instance per connection. A successf
 
 - `sessions.py` owns selection, tokens and the async lock. The ten-second deadline includes queue time. Requests that time out return `AUTOMATION_TIMEOUT`. The caller stops waiting, and the worker requests termination of its own helper. A timeout cannot prove that a native call stopped. Late results have no path to session state.
 - `worker.py` launches one isolated Python process per scan. Its private pipe carries a validated snapshot. `windows.py` initializes COM on the helper's non-window-owning MTA thread and releases it on normal exit. Forced termination relies on process cleanup. This trades startup time for isolation from hung providers. Catalog requests never start a helper.
-- Win32 checks the input desktop, session, window class, executable path, process ID and creation time. UI Automation verifies the Designer root and process, then inspects selected tab evidence under `SubflowTabControl`. Disabled windows, owned popups and child dialogs can conservatively block binding. A unique selected tab or confirmed empty selection permits binding. Missing, contradictory or inaccessible selection evidence blocks a new binding. Session metadata retains the accessible tab label, including any decorations. No action rows or variable values are read.
+- Win32 checks the input desktop, session, window class, executable path, process ID and creation time. UI Automation verifies the Designer root and process, then inspects selected tab evidence under `SubflowTabControl`. Disabled windows, owned popups and child dialogs can conservatively block binding. A unique selected tab or confirmed empty selection permits binding. Missing, contradictory or inaccessible selection evidence blocks a new binding. Session metadata reports the unique logical tab name established by the shared tab identification, independently of accessible-label decorations and scope indicators. Discovery and binding read no action rows or variable values.
 - Flow evidence comes from the verified window's title. The binding also checks the handle and UIA runtime ID. This identifies a window instance, without proving a persistent flow GUID. An indistinguishable same-name replacement within the same window could escape detection. Window-class and title conventions may vary across builds.
 - `environment.py` retains file version text and compares four numeric components independently of padding. Locale priority is explicit preference, valid `POWER_AUTOMATE_MCP_LOCALE`, two or more English category labels, then unknown. Conflicting labels remain visible as anchor IDs. Only `en-US` resources are supported. Preferences never change Desktop.
 - The target for future authoring is English classic Sequence with Power Fx disabled. Passive shell evidence cannot yet prove mode. Mode evidence grants no authoring permissions. Subflow navigation changes only the view. No build is certified for authoring.
@@ -108,40 +108,73 @@ A failure before the first selection call returns `BLOCKED` when readback is ava
 
 Once the worker begins `Select`, `Invoke` or the first press on a subflow row, the provider may have accepted the request even if it raises. The server checks the resulting active tab without replaying the interaction. A successful switch leaves the tab active. `SELECTION_UNCERTAIN`, an interrupted worker or a timeout may leave a changed selection or an open dropdown. Check `previous`, `current`, `dropdown` and diagnostics, then inspect again. Never assume cancellation restored the view. Provider behavior, virtualized lists and direct window messages require verification on the target installation.
 
+## Canvas reading
+
+`desktop_action_read` reads the active subflow on a bound Designer. The worker requires one selected tab, matching selection flags and selection pattern, and a unique exact, case-sensitive logical name. Status and the reader obtain that name from the unique direct, unlabelled `TextBlock` owned by the Designer process. Named scope indicators such as `FunctionLocalIndicator` are not names. The accessible tab label and scope are separate evidence; the adapter does not split on punctuation. Missing or ambiguous logical labels remain unknown. On `SELECT_SUBFLOW_FIRST`, inspect the inventory and select the intended subflow explicitly. The reader never opens a tab.
+
+### Ranges and results
+
+Use positive integer Designer margins, starting at one. Omitted or null bounds default to positions 1 through 25. With only `start`, the default end is 24 positions later. Supply a start with every non-null end. Equal bounds select one occurrence. Reversed bounds, an end alone, numeric strings, Boolean positions, extra fields and bounds supplied alongside a cursor are invalid.
+
+- `requested` preserves the full inclusive interval. `processed` covers up to 25 positions on this page, clipped at a verified endpoint. It is null if the range lies beyond a known end or the canvas is confirmed empty. In both cases expect empty items, `complete: true` and `END_OF_SUBFLOW`. An unavailable canvas has no confirmed range.
+- `items` contains one `position`, `ref`, nullable `name` and nullable `block` per located occurrence. Duplicate labels remain distinct. Only matching title and friendly controls from a small English vocabulary supply labels. A null name still counts as a located position. Labels prove neither the canonical action ID nor a Robin signature. Reading is independent of the catalog. No logging, enabled state, breakpoint or command capabilities are inferred.
+- `complete` describes location coverage of this page. A `partial` page lists unresolved positions in `gaps`. Check those independently of `next_cursor`, which advances past the processed positions including reported gaps. Request a gap directly to revisit it. A null cursor ends this query and says nothing about unrequested actions.
+- `logical_total` is nullable. The adapter checks the highest materialized margin, terminal group position, a visible viewport and no item-container successor. The last row itself may be materialized just outside the viewport. This assumes continuous margin numbering. An empty list requires no materialized rows, a non-scrollable control and a confirmed empty provider traversal on repeated observations. An inaccessible provider or zero default property alone cannot establish emptiness.
+- `diagnostics` explains limitations. On `VIEW_CHANGED` discard the observation. On `CANVAS_UNAVAILABLE` inspect the active tab and window readiness before retrying.
+
+### Structural evidence and visual changes
+
+The native adapter scopes the action list to the confirmed tab and reads the raw `LineNumberText` gutter. Projection ordinals guide materialization only. A cached raw template exposes a localized count between the margin and the menu button. A counter can remain present on an open block. The visible toggle supplies independent state evidence.
+
+For Region, If and On block error, `block.expanded` describes the first observation of that opener before the reader expands it. `action_count` is the observed number of interior positions, including nested delimiters in the tested Designer. A folded block gets an `end_position` only when the numbered matching closer is adjacent in the projection and its margin equals the opening margin plus the count plus one. Contradiction suppresses the evidence. A known span does not establish that its contents were read. No hierarchy is guessed for other templates.
+
+The reader inspects the current viewport first. A fully visible range needs no scrolling. The worker can request foreground and rechecks the view before dispatch. Visual navigation requires canvas focus, no selected rows and no horizontal scroll. The worker may expand up to two verified blocks per page. It can seek earlier margins or advance in bounded steps, guided by the projected position and visible row count. Missing controls or unsupported templates can limit coverage. The reader never selects actions or uses the clipboard.
+
+The ten-second deadline includes queuing and worker startup. The adapter resolves patterns and binds native calls before dispatch. A provider error after dispatch leads to an effect check without retrying. The worker rechecks the tab, selection, focus, visible projection and scroll. It leaves verified expansions and scrolling in place. For canvas changes, `restoration` reports `unnecessary` for a passive read, `not_restored` for navigation left in place and `unknown` when the result is uncertain. Foreground activation is separate. Inspect again after an interruption.
+
+### Page identity and continuation
+
+The opaque `revision` covers the binding, exact subflow, page bounds, numbered observations and scoped presentation evidence. This differs from navigation `view_revision`. An occurrence reference belongs to that page revision on this connection. It cannot authorize edits. A change to an unobserved parameter, an edit outside the observed scope or a replacement with identical evidence may escape detection.
+
+Pass only `session_id`, `subflow` and `cursor` to continue. The connection keeps up to 64 recent opaque action cursors. Each retains the original interval and preceding page, including partial coverage. Before moving, the worker checks the last confirmed viewport, including visible margins, projection, scroll position and tab identity. It reobserves the preceding page and checks its contents, accounting for the blocks it opened. Verifying earlier positions may require scrolling backward. Newly observed positions can invalidate earlier gaps. It reuses requested margins and a logical endpoint confirmed during that same verification. A stored total alone cannot establish the endpoint. Conflicting observations invalidate the read. Older pages are not a whole-flow snapshot. On `STALE_CURSOR`, restart the range. A changed binding, expired cursor, inconsistent projection or insufficient evidence can prevent continuation.
+
 ## Code map
 
 Paths below are relative to `src/power_automate_mcp/` unless marked as tests.
 
 The session and subflow models use portable Python dependencies. The composition root supplies the worker from the internal `automation/` package. Only the isolated worker initializes UI Automation. The MCP SDK uses pywin32 independently for Windows stdio. The generated UI Automation library supplies property, control, pattern, tree scope and scroll identifiers at runtime.
 
-| Location                         | Responsibility                                                | Boundary to preserve                                                 |
-| -------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `__main__.py`                    | Compose the process                                           | Keep installation and startup separate from query rules              |
-| `console.py`                     | Define typed tools and connection-local library references    | Exclude native evidence from public results                          |
-| `automation/console.py`          | Discover, activate and navigate the Windows Console           | Check context and page after transitions                             |
-| `automation/environments.py`     | Read the environment panel and verify explicit switches       | Preserve the current account and guard pending work                  |
-| `automation/library.py`          | Read virtualized groups and resolve targets                   | Require exact unambiguous evidence                                   |
-| `automation/commands.py`         | Prepare, dispatch and reconcile effects                       | Never replay uncertain submissions                                   |
-| `data/console/en-US.json`        | Match Console and dialog labels                               | Keep localization separate from technical IDs                        |
-| `tests/test_console.py`          | Simulate startup, selection, binding and command outcomes     | Never touch a real desktop                                           |
-| `sessions.py`, `subflows.py`     | Own bindings, reconcile observations and verify outcomes      | Keep native objects out of domain models                             |
-| `designer.py`, `environment.py`  | Map native IDs to English evidence and interpret observations | Keep platform imports out of portable definitions                    |
-| `data/designer/en-US.json`       | English Designer labels and count pattern                     | Keep UI evidence separate from action search resources               |
-| `automation/worker.py`           | Launch `power_automate_mcp.automation.windows` in isolation   | Exchange validated data over private pipes                           |
-| `automation/windows.py`          | Initialize COM and verify the Designer                        | Revalidate identity before interacting                               |
-| `automation/uia.py`              | Share UIA queries and provider error codes                    | Keep COM objects on the worker thread                                |
-| `automation/interaction.py`      | Bound native restoration and foreground requests              | Revalidate the live window and respect Windows refusal               |
-| `automation/navigation.py`       | Read the subflow controls and dispatch verified navigation    | Preserve focus, popup ownership and hit testing safeguards           |
-| `server.py`                      | Register tools, validate requests and translate results       | Keep transport objects and SDK details out of the catalog            |
-| `models.py`                      | Typed requests, results and catalog definitions               | Reject invalid structure and broken internal references              |
-| `catalog.py`                     | Load records, index terms, rank matches and resolve variants  | Query behavior stays testable without an MCP session                 |
-| `data/actions/text/replace.json` | Reviewed action records                                       | Preserve canonical IDs, native signatures and ordered argument lists |
-| `data/locales/en-US/text.json`   | Display labels, aliases, keywords and option names            | Translating a label must preserve the technical ID                   |
-| `tests/test_catalog.py`          | Catalog behavior and request rejection                        | Include ownership, alias, condition and invalid-record cases         |
-| `tests/test_stdio.py`            | Process-level client behavior                                 | Check tool discovery, calls, errors, schemas and EOF                 |
-| `tests/check_archives.py`        | Distribution contents                                         | Review the wheel and source archive independently                    |
-| `tests/check_install.py`         | Clean wheel installation                                      | Run the protocol tests against the installed executable              |
-| `tests/test_docs.py`             | Public documentation links                                    | Check local targets and heading fragments offline                    |
+| Location                         | Responsibility                                                   | Boundary to preserve                                                 |
+| -------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `__main__.py`                    | Compose the process                                              | Keep installation and startup separate from query rules              |
+| `console.py`                     | Define typed tools and connection-local library references       | Exclude native evidence from public results                          |
+| `automation/console.py`          | Discover, activate and navigate the Windows Console              | Check context and page after transitions                             |
+| `automation/environments.py`     | Read the environment panel and verify explicit switches          | Preserve the current account and guard pending work                  |
+| `automation/library.py`          | Read virtualized groups and resolve targets                      | Require exact unambiguous evidence                                   |
+| `automation/commands.py`         | Prepare, dispatch and reconcile effects                          | Never replay uncertain submissions                                   |
+| `data/console/en-US.json`        | Match Console and dialog labels                                  | Keep localization separate from technical IDs                        |
+| `tests/test_console.py`          | Simulate startup, selection, binding and command outcomes        | Never touch a real desktop                                           |
+| `sessions.py`, `subflows.py`     | Own bindings, reconcile observations and verify outcomes         | Keep native objects out of domain models                             |
+| `designer.py`, `environment.py`  | Map native IDs to English evidence and interpret observations    | Keep platform imports out of portable definitions                    |
+| `data/designer/en-US.json`       | English Designer labels and count pattern                        | Keep UI evidence separate from action search resources               |
+| `canvas.py`                      | Define structural observations and request bounds                | Keep occurrence evidence separate from action definitions            |
+| `automation/reading.py`          | Plan selective reads and verify the final viewport before replay | Keep native objects out of the read policy                           |
+| `automation/canvas.py`           | Scope WPF controls to the verified active tab                    | Return only numbered and filtered observations                       |
+| `automation/worker.py`           | Launch `power_automate_mcp.automation.windows` in isolation      | Exchange validated data over private pipes                           |
+| `automation/windows.py`          | Initialize COM and verify the Designer                           | Revalidate identity before interacting                               |
+| `automation/uia.py`              | Share UIA queries and provider error codes                       | Keep COM objects on the worker thread                                |
+| `automation/interaction.py`      | Bound native restoration and foreground requests                 | Revalidate the live window and respect Windows refusal               |
+| `automation/navigation.py`       | Read the subflow controls and dispatch verified navigation       | Preserve focus, popup ownership and hit testing safeguards           |
+| `server.py`                      | Register tools, validate requests and translate results          | Keep transport objects and SDK details out of the catalog            |
+| `models.py`                      | Typed requests, results and catalog definitions                  | Reject invalid structure and broken internal references              |
+| `catalog.py`                     | Load records, index terms, rank matches and resolve variants     | Query behavior stays testable without an MCP session                 |
+| `data/actions/text/replace.json` | Reviewed action records                                          | Preserve canonical IDs, native signatures and ordered argument lists |
+| `data/locales/en-US/text.json`   | Display labels, aliases, keywords and option names               | Translating a label must preserve the technical ID                   |
+| `tests/test_catalog.py`          | Catalog behavior and request rejection                           | Include ownership, alias, condition and invalid-record cases         |
+| `tests/test_stdio.py`            | Process-level client behavior                                    | Check tool discovery, calls, errors, schemas and EOF                 |
+| `tests/check_archives.py`        | Distribution contents                                            | Review the wheel and source archive independently                    |
+| `tests/check_install.py`         | Clean wheel installation                                         | Run the protocol tests against the installed executable              |
+| `tests/test_docs.py`             | Public documentation links                                       | Check local targets and heading fragments offline                    |
 
 The entry point connects the adapter and catalog. Both use shared contracts. A change to framing or SDK registration belongs in the adapter. A change to which variants remain possible belongs in catalog logic. Neither query requires a Windows import.
 
@@ -181,7 +214,7 @@ The distributed example is synthetic. Use the following criteria when evaluating
 
 An external name match is a candidate association. Preserve uncertainty, unavailable controls and multiple possible signatures. Record what was verified per capability and variant. Give percentages a denominator. Keep redistribution approval independent of technical confidence.
 
-Live access covers Designer metadata and subflow navigation. The runtime has no live action discovery, flow editing, rendering or execution path. Those capabilities require separate evidence before appearing in user-facing support claims.
+Live access covers Designer metadata, subflow navigation and bounded structural action reads. The runtime has no live catalog discovery, flow editing, rendering or execution path. Those capabilities require separate evidence before appearing in user-facing support claims.
 
 ## Where to change things
 

@@ -277,8 +277,15 @@ def test_passive_scan() -> None:
     root.GetRuntimeId.return_value = [1, 2]
     root.FindFirst.return_value = None
     uia.ElementFromHandle.side_effect = [Mock(CurrentAutomationId="Other"), root, root]
-    tab = Mock(CurrentName="Main, selected")
+    tab = Mock(CurrentName="Main, selected", CurrentProcessId=3)
     tab.GetCurrentPropertyValue.return_value = True
+    label = Mock(
+        CurrentAutomationId="",
+        CurrentName="Main, selected",
+        CurrentProcessId=3,
+        CurrentClassName="TextBlock",
+    )
+    tab.FindAll.return_value = Mock(Length=1, GetElement=lambda i: label)
     strip = Mock()
     strip.FindAll.return_value = Mock(Length=1, GetElement=lambda i: tab)
     root.FindAll.side_effect = [Mock(Length=0), Mock(Length=1, GetElement=lambda i: strip)]

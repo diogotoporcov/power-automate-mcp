@@ -1,8 +1,13 @@
 """Run the real stdio transport over a synthetic Designer for process-level tests."""
 
 import asyncio
+from collections.abc import Callable
+from functools import partial
 
 from power_automate_mcp.automation.library import View, resolve
+from power_automate_mcp.automation.reading import Frame, read
+from power_automate_mcp.automation.reading import Row as CanvasRow
+from power_automate_mcp.canvas import Action, CanvasOutcome, CanvasPage
 from power_automate_mcp.catalog import load_catalog
 from power_automate_mcp.console import (
     Context,
@@ -19,6 +24,55 @@ from power_automate_mcp.environment import Evidence
 from power_automate_mcp.server import serve
 from power_automate_mcp.sessions import Identity, Navigation, Scan, Sessions, Window
 from power_automate_mcp.subflows import Dropdown, Entry, Observation, Tab, navigate
+
+
+class FlatCanvas:
+    """Expose only the visible rows of a long subflow to the production reader."""
+
+    def __init__(self) -> None:
+        """Keep scroll position across separate MCP requests."""
+        self.total = 321
+        self.window = 10
+        self.offset = 6
+
+    def observe(self) -> Frame:
+        """Expose the total only upon reaching the end."""
+        end = min(self.offset + self.window, self.total)
+        rows = {
+            i: CanvasRow(Action(position=i, name="Comment", block=None), i, True)
+            for i in range(self.offset + 1, end + 1)
+        }
+        return Frame(
+            rows=rows,
+            size=self.total,
+            total=self.total if end == self.total else None,
+            scroll=100 * self.offset / (self.total - self.window),
+            foreground=True,
+            focus=0,
+            unselected=True,
+            tab=(3,),
+            canvas=(4,),
+        )
+
+    def prepare_travel(self, ordinal: int | None) -> Callable[[], None]:
+        """Materialize a requested row at the bottom of the viewport."""
+        return partial(setattr, self, "offset", max(0, (ordinal or self.total) - self.window))
+
+    def prepare_top(self) -> Callable[[], None]:
+        """Allow the reader to return to the first visible row."""
+        return partial(setattr, self, "offset", 0)
+
+    def activate(self) -> None:
+        """The window is already active."""
+        raise AssertionError
+
+    def prepare_toggle(self, position: int) -> Callable[[], None]:
+        """A flat list has no blocks."""
+        raise AssertionError
+
+    def prepare_focus_canvas(self) -> Callable[[], None]:
+        """Focus never leaves the canvas."""
+        raise AssertionError
 
 
 class Designer:
@@ -53,6 +107,7 @@ class Designer:
         self.names = ["Main", "Review", "Validate Customer", "Check", "End"]
         self.tabs = ["Main", "Check", "Review", "End"]
         self.current = "Main"
+        self.review_canvas = FlatCanvas()
         self.dispatched = False
 
     async def console(self, job: Job) -> Scan:
@@ -190,6 +245,35 @@ class Designer:
         if request:
             if request.target != self.target:
                 return Scan(failure="TARGET_CHANGED")
+
+            if request.canvas:
+                if request.name != self.current:
+                    return Scan(canvas=CanvasOutcome(diagnostics=["SELECT_SUBFLOW_FIRST"]))
+
+                if self.current == "Review":
+                    command = Navigation.model_validate_json(request.model_dump_json())
+                    assert command.canvas
+                    result = Scan(canvas=read(self.review_canvas, command.canvas))
+                    return Scan.model_validate_json(result.model_dump_json())
+
+                page = request.canvas.interval
+                rows = [
+                    Action(position=i, name="Comment", block=None)
+                    for i in range(page.start, min(page.end, 31) + 1)
+                ]
+                return Scan(
+                    canvas=CanvasOutcome(
+                        page=CanvasPage(
+                            interval=page,
+                            items=rows,
+                            total=31,
+                            tab=[1],
+                            canvas=[2],
+                            visible=[],
+                            projected_size=31,
+                        )
+                    )
+                )
 
             self.dispatched = False
 

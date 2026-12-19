@@ -2,12 +2,25 @@
 
 import asyncio
 import hmac
+import json
 from collections.abc import Awaitable, Callable
 from secrets import token_urlsafe
+from time import monotonic
 from typing import Annotated, Final, Literal, Protocol
 
 from pydantic import Field, TypeAdapter, ValidationError
 
+from .canvas import (
+    PAGE_SIZE,
+    CanvasOutcome,
+    CanvasPage,
+    CanvasRequest,
+    Interval,
+    Occurrence,
+    ReadActions,
+    ReadProblem,
+    Restoration,
+)
 from .console import Blocked, Job, Operation, References, Result
 from .console import Observation as ConsoleObservation
 from .environment import Environment, Evidence, identify
@@ -19,6 +32,7 @@ _STARTUP_TIMEOUT_S: Final = 35.0
 _SHUTDOWN_TIMEOUT_S: Final = 1.5
 _TOKEN_BYTES: Final = 24
 _SIGNING_KEY_BYTES: Final = 32
+_MAX_ACTION_CURSORS: Final = 64
 _MAX_CURSOR_DIGITS: Final = 10
 _DIGEST: Final = "sha256"
 
@@ -95,6 +109,7 @@ class Navigation(Contract):
 
     target: Identity
     name: str | None
+    canvas: CanvasRequest | None = None
 
 
 class SubflowResult(Contract):
@@ -145,12 +160,61 @@ class SubflowResult(Contract):
     )
 
 
+class ActionResult(Contract):
+    """Return structural evidence for one bounded interval in the active tab."""
+
+    status: (
+        NavigationFailure
+        | Literal[
+            "complete",
+            "partial",
+            "STALE_CURSOR",
+            "SELECT_SUBFLOW_FIRST",
+            "CANVAS_UNAVAILABLE",
+            "VIEW_CHANGED",
+        ]
+    ) = Field(description="Page outcome. Select the exact subflow before retrying an inactive tab.")
+    subflow: str | None = Field(default=None, description="Confirmed active subflow.")
+    requested: Interval | None = Field(default=None, description="Original inclusive bounds.")
+    processed: Interval | None = Field(
+        default=None, description="Page examined, clipped at a verified end."
+    )
+    logical_total: int | None = Field(
+        default=None, description="Last confirmed logical position, or null if unknown."
+    )
+    items: list[Occurrence] = Field(
+        default_factory=list, description="Numbered occurrences in margin order."
+    )
+    gaps: list[int] = Field(
+        default_factory=list, description="Unresolved positions in the processed interval."
+    )
+    complete: bool = Field(
+        default=False,
+        description="Every in-bounds page position located, even if names are unknown.",
+    )
+    revision: str | None = Field(
+        default=None, description="Opaque structural observation revision for this page only."
+    )
+    next_cursor: str | None = Field(
+        default=None,
+        description="Continue this interval after the processed page, including any reported gaps.",
+    )
+    diagnostics: list[ReadProblem] = Field(
+        default_factory=list, description="Coverage, view or interaction findings."
+    )
+    restoration: Restoration = Field(
+        default="unknown",
+        description="Canvas changes are left in place. Window activation is separate.",
+    )
+
+
 class Scan(Contract):
     """A complete scan or a fixed failure code."""
 
     windows: list[Window] = Field(default_factory=list)
     failure: NavigationFailure | None = None
     outcome: Outcome | None = None
+    canvas: CanvasOutcome | None = None
     console: ConsoleObservation | None = None
 
 
@@ -245,6 +309,7 @@ class Sessions:
         self._lock = asyncio.Lock()
         self._choices: dict[str, Identity] = {}
         self._bindings: dict[str, tuple[Identity, str | None]] = {}
+        self._pages: dict[str, tuple[str, str, Interval, CanvasPage]] = {}
         self._closed = False
 
     async def _read(self, command: Navigation | None, session: str | None) -> Scan:
@@ -425,6 +490,7 @@ class Sessions:
     def _forget_designers(self) -> None:
         self._choices.clear()
         self._bindings.clear()
+        self._pages.clear()
 
     def _expire_scope(self) -> None:
         self._console.expire()
@@ -519,6 +585,7 @@ class Sessions:
                         # Keep only independently labelled Designers. The next operation
                         # revalidates the original title bar and native window identity.
                         self._choices.clear()
+                        self._pages.clear()
                         self._bindings = {
                             token: pair
                             for token, pair in self._bindings.items()
@@ -652,6 +719,130 @@ class Sessions:
             next_cursor=more,
             dropdown=outcome.dropdown,
             diagnostics=view.diagnostics,
+        )
+
+    async def actions(self, request: ReadActions) -> ActionResult:
+        """Bind continuation evidence and references to one connection and exact name."""
+        deadline = monotonic() + self._timeout_s
+        session = request.session_id
+        binding = self._bindings.get(session)
+
+        if not binding:
+            return ActionResult(status="INVALID_SESSION", restoration="unnecessary")
+
+        previous = None
+
+        if request.cursor:
+            saved = self._pages.get(request.cursor)
+
+            if not saved or saved[:2] != (session, request.subflow):
+                return ActionResult(status="STALE_CURSOR", restoration="unnecessary")
+
+            _, _, requested, previous = saved
+            start = previous.interval.end + 1
+
+        else:
+            start = request.start or 1
+            requested = Interval(start=start, end=request.end or start + PAGE_SIZE - 1)
+
+        page = Interval(start=start, end=min(requested.end, start + PAGE_SIZE - 1))
+        command = Navigation(
+            target=binding[0],
+            name=request.subflow,
+            canvas=CanvasRequest(interval=page, previous=previous, deadline=deadline),
+        )
+        result = await self._scan(command, session)
+
+        if result.failure:
+            return ActionResult(status=result.failure, requested=requested)
+
+        if self._bindings.get(session) != binding:
+            return ActionResult(status="INVALID_SESSION", requested=requested)
+
+        outcome = result.canvas
+
+        if outcome is None:
+            return ActionResult(status="AUTOMATION_FAILED", requested=requested)
+
+        observed = outcome.page
+
+        if not observed:
+            failure: Literal[
+                "STALE_CURSOR", "VIEW_CHANGED", "CANVAS_UNAVAILABLE", "SELECT_SUBFLOW_FIRST"
+            ] = "CANVAS_UNAVAILABLE"
+
+            if "STALE_CURSOR" in outcome.diagnostics:
+                failure = "STALE_CURSOR"
+
+            elif "VIEW_CHANGED" in outcome.diagnostics:
+                failure = "VIEW_CHANGED"
+
+            elif "SELECT_SUBFLOW_FIRST" in outcome.diagnostics:
+                failure = "SELECT_SUBFLOW_FIRST"
+
+            return ActionResult(
+                status=failure,
+                requested=requested,
+                diagnostics=outcome.diagnostics,
+                restoration=outcome.restoration,
+            )
+
+        total = observed.total
+        end = page.end if total is None else min(page.end, total)
+        processed = Interval(start=start, end=end) if end >= start else None
+        positions = [a.position for a in observed.items]
+
+        if (
+            observed.interval != page
+            or positions != sorted(set(positions))
+            or any(not start <= n <= end for n in positions)
+        ):
+            return ActionResult(status="AUTOMATION_FAILED", requested=requested)
+
+        gaps = [n for n in range(start, end + 1) if n not in positions]
+        diagnostics = list(outcome.diagnostics)
+
+        if gaps:
+            diagnostics.append("INCOMPLETE_RANGE")
+
+        if end < page.end or total == end and requested.end > end:
+            diagnostics.append("END_OF_SUBFLOW")
+
+        payload = json.dumps([session, request.subflow, observed.model_dump()]).encode()
+        revision = hmac.digest(self._secret, payload, _DIGEST).hex()
+        items = [
+            Occurrence(
+                **a.model_dump(),
+                ref=hmac.digest(self._secret, f"{revision}:{a.position}".encode(), _DIGEST).hex(),
+            )
+            for a in observed.items
+        ]
+        cursor = None
+
+        if (
+            page.end < requested.end
+            and (total is None or page.end < total)
+            and outcome.restoration in ("unnecessary", "restored", "not_restored")
+        ):
+            if len(self._pages) >= _MAX_ACTION_CURSORS:
+                self._pages.pop(next(iter(self._pages)))
+
+            cursor = token_urlsafe(_TOKEN_BYTES)
+            self._pages[cursor] = (session, request.subflow, requested, observed)
+
+        return ActionResult(
+            status="partial" if gaps else "complete",
+            subflow=request.subflow,
+            requested=requested,
+            processed=processed,
+            logical_total=total,
+            items=items,
+            gaps=gaps,
+            complete=not gaps,
+            revision=revision,
+            next_cursor=cursor,
+            diagnostics=diagnostics,
+            restoration=outcome.restoration,
         )
 
     async def close(self) -> None:

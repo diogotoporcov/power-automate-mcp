@@ -55,6 +55,26 @@ def _pattern(node: Any, pattern_id: int, interface: Any) -> Any:
 type TabControls = tuple[Any, list[Any], list[Tab]]
 
 
+def tab_name(uia: Any, lib: Any, tab: Any, pid: int) -> str | None:
+    """Read the unique logical label, excluding scope and other named indicators."""
+    if tab.CurrentProcessId != pid:
+        return None
+
+    condition = uia.CreatePropertyCondition(
+        lib.UIA_ControlTypePropertyId, lib.UIA_TextControlTypeId
+    )
+    children = elements(tab, lib.TreeScope_Children, condition)
+    names = [
+        child.CurrentName
+        for child in children
+        if child.CurrentProcessId == pid
+        and child.CurrentClassName == "TextBlock"
+        and not child.CurrentAutomationId
+        and child.CurrentName
+    ]
+    return names[0] if len(names) == 1 else None
+
+
 def tabs(uia: Any, lib: Any, root: Any) -> TabControls:
     """Read selection separately from display names. Keep punctuation and whitespace."""
     strip = _one(uia, lib, root, SubflowControl.TAB_CONTROL)

@@ -29,12 +29,27 @@ class SubflowControl(StrEnum):
     NAME_TEXT = "NameText"
 
 
+class CanvasControl(StrEnum):
+    """Identify structural row children independently of their localized names."""
+
+    LIST = "ProgramItemsListBoxActions"
+    MARGIN = "LineNumberText"
+    TITLE = "ProgramItemTemplateActionTitle"
+    FRIENDLY = "ProgramItemTemplateFriendlyNameTextBlock"
+    TOGGLE = "ProgramItemTemplateToggleButton"
+    MENU = "ProgramItemTemplateContextMenuButton"
+
+
 class _Labels(Contract):
     variables: str
     loops: str
     ui_automation: str
     browser_automation: str
     subflow_count: str
+    action_count: str
+    singular: str
+    blocks: dict[str, str]
+    actions: list[str]
 
 
 ENGLISH_LOCALE: Final = "en-US"
@@ -48,3 +63,18 @@ ENGLISH_ANCHORS: Final = {
     DesignerControl.BROWSER_AUTOMATION: _labels.browser_automation,
 }
 SUBFLOW_COUNT: Final = re.compile(_labels.subflow_count)
+BLOCKS: Final = _labels.blocks
+ACTION_LABELS: Final = frozenset(_labels.actions) | BLOCKS.keys() | set(BLOCKS.values())
+_ACTION_COUNT: Final = re.compile(_labels.action_count)
+
+
+def action_count(text: str) -> int | None:
+    """Accept only a complete localized counter with matching grammatical number."""
+    match = _ACTION_COUNT.fullmatch(text)
+
+    if not match:
+        return None
+
+    count = int(match[1])
+
+    return count if (match[2] == _labels.singular) == (count == 1) else None

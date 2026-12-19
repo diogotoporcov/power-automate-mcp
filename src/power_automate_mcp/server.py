@@ -7,10 +7,11 @@ from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
+from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
 from .models import Contract, Describe, Description, Search, SearchResult
-from .sessions import Bind, Binding, Discover, Discovery, Sessions, SubflowResult
+from .sessions import ActionResult, Bind, Binding, Discover, Discovery, Sessions, SubflowResult
 from .subflows import ListSubflows, SelectSubflow
 
 SEARCH = "desktop_action_search"
@@ -19,6 +20,7 @@ DISCOVER = "desktop_session_discover"
 BIND = "desktop_session_bind"
 LIST = "desktop_subflow_list"
 SELECT = "desktop_subflow_select"
+READ = "desktop_action_read"
 INVALID = "INVALID_ARGUMENTS: Check required fields, types and bounds in tools/list."
 
 
@@ -61,7 +63,7 @@ async def session_call(
     sessions: Sessions, params: types.CallToolRequestParams
 ) -> types.CallToolResult:
     """Keep operational outcomes structured and untrusted validation details private."""
-    result: Discovery | Binding | SubflowResult
+    result: Discovery | Binding | SubflowResult | ActionResult
 
     try:
         if params.name == DISCOVER:
@@ -76,6 +78,9 @@ async def session_call(
 
         elif params.name == SELECT:
             result = await sessions.subflows(SelectSubflow.model_validate(params.arguments))
+
+        elif params.name == READ:
+            result = await sessions.actions(ReadActions.model_validate(params.arguments))
 
         else:
             raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
@@ -130,6 +135,14 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             "May open a tab. Check the confirmed selection before continuing.",
             input_schema=SelectSubflow.model_json_schema(),
             output_schema=SubflowResult.model_json_schema(),
+        ),
+        types.Tool(
+            name=READ,
+            description="Read up to 25 numbered actions in the active Designer subflow. "
+            "May activate the window and leave blocks expanded or the canvas scrolled. "
+            "Check gaps, restoration and next_cursor. No parameter values.",
+            input_schema=ReadActions.model_json_schema(),
+            output_schema=ActionResult.model_json_schema(),
         ),
     ]
 
@@ -187,7 +200,7 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
 
             return reply
 
-        if params.name in {DISCOVER, BIND, LIST, SELECT}:
+        if params.name in {DISCOVER, BIND, LIST, SELECT, READ}:
             return await session_call(sessions, params)
 
         return call(catalog, params)

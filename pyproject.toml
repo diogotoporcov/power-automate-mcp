@@ -46,6 +46,7 @@ source-include = [
     "tools/catalog/compare.py",
     "tests/check_archives.py",
     "tests/check_install.py",
+    "tests/test_canvas.py",
     "tests/test_catalog.py",
     "tests/test_docs.py",
     "tests/test_stdio.py",

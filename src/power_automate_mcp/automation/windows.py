@@ -10,7 +10,8 @@ from ..designer import ENGLISH_ANCHORS, DesignerControl
 from ..environment import Evidence
 from ..sessions import Identity, Navigation, Scan, Window
 from ..subflows import UnsafeView
-from .navigation import NativeSurface, tabs
+from .canvas import Canvas
+from .navigation import NativeSurface, tab_name, tabs
 from .uia import POPUP_CLASS, UiaError, child_windows
 
 _EXECUTABLE: Final = "pad.designer.exe"
@@ -41,13 +42,22 @@ def _build(api: Any, path: str) -> str | None:
 
 
 def _tab(uia: Any, lib: Any, root: Any) -> tuple[str | None, bool]:
-    strip, _, records = tabs(uia, lib, root)
-    selected = [t.display for t in records if t.selected]
+    strip, nodes, records = tabs(uia, lib, root)
+    selected = [i for i, t in enumerate(records) if t.selected]
 
     if not strip or any(t.selected is None for t in records):
         return None, False
 
-    return (selected[0] if len(selected) == 1 else None, not selected)
+    if len(selected) != 1:
+        return None, not selected
+
+    names = [tab_name(uia, lib, node, root.CurrentProcessId) for node in nodes]
+    name = names[selected[0]]
+
+    if name is None or any(item is None for item in names) or names.count(name) != 1:
+        return None, False
+
+    return name, False
 
 
 def _anchors(uia: Any, lib: Any, root: Any) -> dict[str, str]:
@@ -245,6 +255,13 @@ def _inspect(
                         raise UnsafeView("DESIGNER_BLOCKED")
 
                     return current
+
+                if request.canvas and request.name:
+                    canvas = Canvas(uia, library, guard, hwnd, pid, request.name)
+                    observation = canvas.run(request.canvas)
+                    guard()
+
+                    return Scan(canvas=observation)
 
                 surface = NativeSurface(uia, library, guard, hwnd, pid)
                 outcome = surface.run(request.name)
