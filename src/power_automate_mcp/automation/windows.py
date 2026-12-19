@@ -5,6 +5,7 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any, Final
 
+from ..console import Job
 from ..designer import ENGLISH_ANCHORS, DesignerControl
 from ..environment import Evidence
 from ..sessions import Identity, Navigation, Scan, Window
@@ -62,17 +63,16 @@ def _anchors(uia: Any, lib: Any, root: Any) -> dict[str, str]:
     return labels
 
 
-def _inspect(uia: Any, library: Any, request: Navigation | None = None) -> Scan:
+def desktop_session() -> int | None:
+    """Verify that the current thread belongs to the interactive input desktop."""
     api = import_module("win32api")
-    gui = import_module("win32gui")
     con = import_module("win32con")
-    proc = import_module("win32process")
     terminal = import_module("win32ts")
     service = import_module("win32service")
     session = terminal.ProcessIdToSessionId(api.GetCurrentProcessId())
 
     if not session:
-        return Scan(failure="DESKTOP_UNAVAILABLE")
+        return None
 
     try:
         desktop = service.OpenInputDesktop(0, False, con.DESKTOP_READOBJECTS)
@@ -83,12 +83,26 @@ def _inspect(uia: Any, library: Any, request: Navigation | None = None) -> Scan:
             if service.GetUserObjectInformation(desktop, service.UOI_NAME) != (
                 service.GetUserObjectInformation(current, service.UOI_NAME)
             ):
-                return Scan(failure="DESKTOP_UNAVAILABLE")
+                return None
 
         finally:
             desktop.CloseDesktop()
 
     except (OSError, api.error):
+        return None
+
+    return int(session)
+
+
+def _inspect(uia: Any, library: Any, request: Navigation | None = None) -> Scan:
+    api = import_module("win32api")
+    gui = import_module("win32gui")
+    con = import_module("win32con")
+    proc = import_module("win32process")
+    terminal = import_module("win32ts")
+    session = desktop_session()
+
+    if not session:
         return Scan(failure="DESKTOP_UNAVAILABLE")
 
     handles: list[int] = []
@@ -240,7 +254,7 @@ def _inspect(uia: Any, library: Any, request: Navigation | None = None) -> Scan:
     return Scan(windows=windows)
 
 
-def _run(request: Navigation | None = None) -> Scan:
+def _run(request: Navigation | Job | None = None) -> Scan:
     # comtypes also initializes on import. Its own matching release runs at process exit.
     vars(sys)["coinit_flags"] = _COINIT_MULTITHREADED
 
@@ -264,6 +278,11 @@ def _run(request: Navigation | None = None) -> Scan:
             return Scan(failure="AUTOMATION_UNAVAILABLE")
 
         try:
+            if isinstance(request, Job):
+                from .console import operate
+
+                return operate(uia, library, request)
+
             return _inspect(uia, library, request)
 
         finally:
@@ -296,5 +315,12 @@ def _run(request: Navigation | None = None) -> Scan:
 
 if __name__ == "__main__":
     payload = sys.stdin.buffer.read()
-    command = Navigation.model_validate_json(payload) if payload else None
+    command: Navigation | Job | None
+
+    if "--console" in sys.argv:
+        command = Job.model_validate_json(payload)
+
+    else:
+        command = Navigation.model_validate_json(payload) if payload else None
+
     sys.stdout.buffer.write(_run(command).model_dump_json().encode("utf-8"))

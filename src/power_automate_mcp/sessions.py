@@ -2,16 +2,20 @@
 
 import asyncio
 import hmac
+from collections.abc import Awaitable, Callable
 from secrets import token_urlsafe
 from typing import Annotated, Final, Literal, Protocol
 
 from pydantic import Field, TypeAdapter, ValidationError
 
+from .console import Blocked, Job, Operation, References, Result
+from .console import Observation as ConsoleObservation
 from .environment import Environment, Evidence, identify
 from .models import Contract
 from .subflows import Dropdown, ListSubflows, Outcome, Problem, Selection, SelectSubflow, Subflow
 
 _SCAN_TIMEOUT_S: Final = 10.0
+_STARTUP_TIMEOUT_S: Final = 35.0
 _SHUTDOWN_TIMEOUT_S: Final = 1.5
 _TOKEN_BYTES: Final = 24
 _SIGNING_KEY_BYTES: Final = 32
@@ -142,6 +146,7 @@ class Scan(Contract):
     windows: list[Window] = Field(default_factory=list)
     failure: NavigationFailure | None = None
     outcome: Outcome | None = None
+    console: ConsoleObservation | None = None
 
 
 class Scanner(Protocol):
@@ -205,10 +210,17 @@ class Sessions:
     """Serialize scans and commit state only on the caller's event loop."""
 
     def __init__(
-        self, scanner: Scanner, configured: str | None = None, timeout_s: float = _SCAN_TIMEOUT_S
+        self,
+        scanner: Scanner,
+        configured: str | None = None,
+        timeout_s: float = _SCAN_TIMEOUT_S,
+        *,
+        console_scan: Callable[[Job], Awaitable[Scan]] | None = None,
     ) -> None:
         """Set a deadline in seconds including time waiting for the scanner."""
         self._scanner = scanner
+        self._console_scan = console_scan
+        self._console = References()
         self._secret = token_urlsafe(_SIGNING_KEY_BYTES).encode()
 
         try:
@@ -219,7 +231,7 @@ class Sessions:
         except ValidationError:
             self._configured = None
 
-        self._pending: set[asyncio.Task[Scan]] = set()
+        self._pending: set[asyncio.Task[Scan] | asyncio.Task[Result]] = set()
         self._timeout_s = timeout_s
         self._lock = asyncio.Lock()
         self._choices: dict[str, Identity] = {}
@@ -261,8 +273,7 @@ class Sessions:
 
             # An interrupted identity check cannot identify which prior tokens remain safe.
             if result.failure == "TARGET_CHANGED":
-                self._choices.clear()
-                self._bindings.clear()
+                self._forget_designers()
 
             return result
 
@@ -353,6 +364,19 @@ class Sessions:
         if result.failure:
             return Binding(status=result.failure)
 
+        return self._bind_scan(result, target, locale, candidate, session)
+
+    def _bind_scan(
+        self,
+        result: Scan,
+        target: Identity,
+        locale: str | None,
+        candidate: str | None = None,
+        session: str | None = None,
+    ) -> Binding:
+        if result.failure:
+            return Binding(status=result.failure)
+
         if candidate and candidate not in self._choices:
             return Binding(status="STALE_CANDIDATE")
 
@@ -387,6 +411,124 @@ class Sessions:
             designer=self._describe(window, locale),
             capabilities=["session_metadata"],
         )
+
+    def _forget_designers(self) -> None:
+        self._choices.clear()
+        self._bindings.clear()
+
+    def _expire_scope(self) -> None:
+        self._console.expire()
+        self._forget_designers()
+
+    async def console(self, op: Operation, args: Contract) -> Result:
+        """Serialize Console and Designer work without reacquiring the operation lock."""
+        if self._closed or self._console_scan is None:
+            return Result(status="AUTOMATION_UNAVAILABLE")
+
+        timeout = _STARTUP_TIMEOUT_S if op == Operation.OPEN else self._timeout_s
+        task = asyncio.create_task(self._console_request(op, args))
+        self._pending.add(task)
+        task.add_done_callback(self._pending.discard)
+
+        try:
+            done, _ = await asyncio.wait({task}, timeout=timeout)
+
+            if self._closed:
+                return Result(status="AUTOMATION_UNAVAILABLE", dispatched=None)
+
+            if not done:
+                return Result(status="AUTOMATION_TIMEOUT", dispatched=None)
+
+            return task.result()
+
+        finally:
+            if not task.done():
+                task.cancel()
+
+    async def _console_request(self, op: Operation, args: Contract) -> Result:
+        submitted = False
+
+        try:
+            async with self._lock:
+                if self._closed:
+                    return Result(status="AUTOMATION_UNAVAILABLE")
+
+                job = self._console.prepare(op, args)
+                assert self._console_scan
+
+                submitted = True
+                before = self._console.token
+
+                try:
+                    scan = await self._console_scan(job)
+
+                except (Exception, asyncio.CancelledError):
+                    if op == Operation.SWITCH:
+                        self._expire_scope()
+
+                    raise
+
+                if op == Operation.SWITCH and (scan.failure or not scan.console):
+                    self._expire_scope()
+
+                task = asyncio.current_task()
+
+                if self._closed or (task and task.cancelling()):
+                    if op == Operation.SWITCH:
+                        self._expire_scope()
+
+                    return Result(status="AUTOMATION_UNAVAILABLE", dispatched=None)
+
+                if scan.failure:
+                    return Result(
+                        status=scan.failure,
+                        dispatched=False
+                        if scan.failure
+                        in ("AUTOMATION_DISABLED", "UNSUPPORTED_PLATFORM", "DESKTOP_UNAVAILABLE")
+                        else None,
+                    )
+
+                if not scan.console:
+                    return Result(status="AUTOMATION_FAILED", dispatched=None)
+
+                result = self._console.project(job, args, scan.console)
+
+                if before and self._console.token != before:
+                    self._forget_designers()
+
+                if result.status not in ("editing", "created"):
+                    return result
+
+                expected = job.name if op == Operation.EDIT else job.destination
+
+                if len(scan.windows) != 1 or scan.windows[0].identity.flow != expected:
+                    return result.model_copy(update={"status": "BIND_FAILED"})
+
+                identity = scan.windows[0].identity
+                fresh = await self._scanner.scan()
+
+                if (
+                    self._closed
+                    or (task and task.cancelling())
+                    or len([w for w in fresh.windows if w.identity.flow == expected]) != 1
+                ):
+                    return result.model_copy(update={"status": "BIND_FAILED"})
+
+                binding = self._bind_scan(fresh, identity, None)
+
+                if not binding.session_id:
+                    return result.model_copy(update={"status": "BIND_FAILED"})
+
+                return result.model_copy(update={"session_id": binding.session_id})
+
+        except Blocked as problem:
+            return Result(status=problem.status)
+
+        except TimeoutError:
+            return Result(status="AUTOMATION_TIMEOUT", dispatched=None if submitted else False)
+
+        except Exception:
+            return Result(status="AUTOMATION_FAILED", dispatched=None if submitted else False)
 
     async def subflows(self, request: ListSubflows | SelectSubflow) -> SubflowResult:
         """Reobserve every page and reject continuations from a different view or binding."""
@@ -472,8 +614,7 @@ class Sessions:
     async def close(self) -> None:
         """Discard every connection-scoped token and reject outstanding scans."""
         self._closed = True
-        self._choices.clear()
-        self._bindings.clear()
+        self._expire_scope()
 
         for task in self._pending:
             task.cancel()

@@ -2,7 +2,19 @@
 
 import asyncio
 
+from power_automate_mcp.automation.library import View, resolve
 from power_automate_mcp.catalog import load_catalog
+from power_automate_mcp.console import (
+    Context,
+    EnvironmentItem,
+    Job,
+    Operation,
+    Page,
+    Result,
+    Row,
+    Status,
+)
+from power_automate_mcp.console import Observation as LibraryObservation
 from power_automate_mcp.environment import Evidence
 from power_automate_mcp.server import serve
 from power_automate_mcp.sessions import Identity, Navigation, Scan, Sessions, Window
@@ -14,6 +26,20 @@ class Designer:
 
     def __init__(self) -> None:
         """Initialize deterministic synthetic evidence."""
+        self.console_context = Context(
+            hwnd=2,
+            pid=3,
+            created="start",
+            runtime=[4],
+            environment="Lab",
+            account="synthetic_canary_987",
+        )
+        self.page: Page | None = None
+        self.flows = [
+            Row(name="Example", group="mine", state="stopped"),
+            Row(name="Sample", group="mine", state="stopped"),
+        ]
+        self.templates = [Row(name="Published", group="mine", selectable=True)]
         self.target = Identity(
             pid=1,
             created="start",
@@ -27,6 +53,127 @@ class Designer:
         self.tabs = ["Main", "Check", "Review", "End"]
         self.current = "Main"
         self.dispatched = False
+
+    async def console(self, job: Job) -> Scan:
+        """Supply deterministic library transitions to the installed MCP transport."""
+        op = job.operation
+        rows: list[Row] = []
+        windows: list[Window] = []
+        status: Status
+        changed: bool | None = None
+        complete = None
+        choices: list[EnvironmentItem] = []
+
+        if op == Operation.OPEN:
+            changed = self.page is None
+            status = "opened" if changed else "reused"
+            self.page = self.page or "home"
+
+        elif job.context != self.console_context:
+            status = "CONTEXT_CHANGED"
+
+        elif op == Operation.CURRENT:
+            status = "current"
+
+        elif op == Operation.ENVIRONMENTS:
+            choices = [
+                EnvironmentItem(
+                    name=name, active=name == self.console_context.environment, enabled=True
+                )
+                for name in ("Lab", "Second")
+                if job.query.casefold() in name.casefold()
+            ]
+            complete = True
+            status = "listed"
+
+        elif op == Operation.SWITCH:
+            assert job.name
+            changed = job.name != self.console_context.environment
+            self.console_context = self.console_context.model_copy(update={"environment": job.name})
+            status = "selected"
+
+        elif op == Operation.NAVIGATE:
+            status = "navigated"
+            changed = self.page != job.page
+            self.page = job.page
+
+        elif op == Operation.REFRESH:
+            status = "refreshed"
+
+        elif op in (Operation.FLOWS, Operation.TEMPLATES):
+            self.page = "flows" if op == Operation.FLOWS else "templates"
+            population = self.flows if op == Operation.FLOWS else self.templates
+            rows = [
+                r
+                for r in population
+                if job.query.casefold() in r.name.casefold() and job.group == r.group
+            ]
+            complete = True
+            status = "listed"
+
+        elif op == Operation.TEMPLATE:
+            assert job.destination
+            self.page = "templates"
+            rows = [Row(name=job.destination, group="mine")]
+            self.templates.extend(rows)
+            status = "template_created"
+
+        elif op == Operation.CREATE:
+            assert job.destination
+
+            if job.template and job.template.selectable is not True:
+                status = "TEMPLATE_UNAVAILABLE"
+
+            else:
+                self.target = self.target.model_copy(
+                    update={"flow": job.destination, "hwnd": self.target.hwnd + 1}
+                )
+                windows = (await self.scan()).windows
+                status = "created"
+
+        else:
+            assert job.name
+            self.page = "flows"
+            target = resolve(View(self.flows, True), job.name, job.expected)
+
+            if op == Operation.EDIT:
+                status = "editing"
+                self.target = self.target.model_copy(update={"flow": target.name})
+                windows = (await self.scan()).windows
+
+            elif op == Operation.COPY:
+                rows = [target.model_copy(update={"name": job.destination or "Copy"})]
+                self.flows.extend(rows)
+                status = "copied"
+
+            else:
+                if op == Operation.RENAME:
+                    updated = target.model_copy(update={"name": job.destination})
+                    status = "renamed"
+
+                elif op == Operation.RUN:
+                    updated = target.model_copy(update={"state": "running", "run": "private"})
+                    status = "started"
+
+                else:
+                    updated = target.model_copy(update={"state": "stopped", "run": None})
+                    status = "stopped" if target.state == "running" else "already_stopped"
+
+                self.flows[self.flows.index(target)] = updated
+                rows = [updated]
+
+        result = Result(
+            status=status,
+            page=self.page,
+            complete=complete,
+            changed=changed,
+            environments=choices,
+            dispatched=op == Operation.SWITCH and bool(changed),
+        )
+        return Scan(
+            console=LibraryObservation(context=self.console_context, result=result, rows=rows),
+            windows=windows,
+        )
 
     async def scan(self, request: Navigation | None = None) -> Scan:
         """Exercise identity checks and the production selection policy."""
@@ -77,4 +224,5 @@ class Designer:
 
 
 if __name__ == "__main__":
-    asyncio.run(serve(load_catalog(), Sessions(Designer())))
+    designer = Designer()
+    asyncio.run(serve(load_catalog(), Sessions(designer, console_scan=designer.console)))

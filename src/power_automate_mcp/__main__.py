@@ -12,7 +12,9 @@ from .sessions import Sessions
 def main() -> None:
     """Load packaged data once and run the asynchronous transport."""
     worker = Worker(enabled=os.getenv("POWER_AUTOMATE_MCP_DESKTOP") != "disabled")
-    sessions = Sessions(worker, configured=os.getenv("POWER_AUTOMATE_MCP_LOCALE"))
+    sessions = Sessions(
+        worker, console_scan=worker.scan, configured=os.getenv("POWER_AUTOMATE_MCP_LOCALE")
+    )
 
     asyncio.run(serve(load_catalog(), sessions))
 

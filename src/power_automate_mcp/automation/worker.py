@@ -6,6 +6,7 @@ import sys
 from contextlib import suppress
 from typing import Final
 
+from ..console import Job
 from ..sessions import Navigation, Scan
 
 _CHILD_EXIT_TIMEOUT_S: Final = 1.0
@@ -18,7 +19,7 @@ class Worker:
         """Allow hosts to disable live access without affecting the catalog."""
         self.enabled = enabled
 
-    async def scan(self, request: Navigation | None = None) -> Scan:
+    async def scan(self, request: Navigation | Job | None = None) -> Scan:
         """Return typed data only and terminate our helper on cancellation."""
         if not self.enabled:
             return Scan(failure="AUTOMATION_DISABLED")
@@ -31,6 +32,7 @@ class Worker:
             "-I",
             "-m",
             "power_automate_mcp.automation.windows",
+            *(["--console"] if isinstance(request, Job) else []),
             stdin=asyncio.subprocess.PIPE if request else asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,

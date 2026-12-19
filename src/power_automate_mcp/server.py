@@ -8,6 +8,7 @@ from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
 from .catalog import Catalog, QueryError
+from .console import CREATION, TOOLS, FromTemplate, Operation, Result
 from .models import Contract, Describe, Description, Search, SearchResult
 from .sessions import Bind, Binding, Discover, Discovery, Sessions, SubflowResult
 from .subflows import ListSubflows, SelectSubflow
@@ -132,6 +133,31 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
         ),
     ]
 
+    for op, (model, description) in TOOLS.items():
+        schema = model.model_json_schema()
+
+        if op == Operation.CREATE:
+            # MCP clients also need a flat object schema to display the arguments.
+            schema.update(CREATION.json_schema())
+            schema["properties"]["source"] = {
+                "type": "string",
+                "enum": ["blank", "template"],
+                "description": "Start blank or use a selectable published template.",
+            }
+            schema["properties"]["template_ref"] = FromTemplate.model_json_schema()["properties"][
+                "template_ref"
+            ]
+            schema["required"].append("source")
+
+        tools.append(
+            types.Tool(
+                name=op.value,
+                description=description,
+                input_schema=schema,
+                output_schema=Result.model_json_schema(),
+            )
+        )
+
     async def list_tools(
         _: ServerRequestContext[dict[str, object]], params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
@@ -140,6 +166,27 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     async def call_tool(
         _: ServerRequestContext[dict[str, object]], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
+        if params.name in TOOLS:
+            op = Operation(params.name)
+            model, _description = TOOLS[op]
+
+            try:
+                raw = {} if params.arguments is None else params.arguments
+                args = (
+                    CREATION.validate_python(raw)
+                    if op == Operation.CREATE
+                    else model.model_validate(raw)
+                )
+
+            except ValidationError:
+                return _error(INVALID)
+
+            result = await sessions.console(op, args)
+            reply = _success(result, include_nulls=True)
+            reply.is_error = result.status.isupper()
+
+            return reply
+
         if params.name in {DISCOVER, BIND, LIST, SELECT}:
             return await session_call(sessions, params)
 

@@ -5,7 +5,7 @@ build-backend = "uv_build"
 [project]
 name = "power-automate-mcp"
 version = "0.1.0.dev0"
-description = "Unofficial MCP catalog and read-only Designer sessions for Power Automate for desktop"
+description = "Unofficial MCP catalog, Console automation and Designer sessions for Power Automate for desktop"
 readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
@@ -34,6 +34,7 @@ dev = [
 source-include = [
     "docs/catalog.md",
     "tests/test_builder.py",
+    "tests/test_console.py",
     "tests/fixtures/catalog/baseline.json",
     "tests/fixtures/catalog/partial.json",
     "tools/__init__.py",

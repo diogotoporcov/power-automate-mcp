@@ -20,6 +20,13 @@ type Send = Callable[[str, Message], Message]
 
 MODERN = "2026-07-28"
 LEGACY = "2025-11-25"
+CONSOLE_TOOLS = [
+    "desktop_console_open",
+    "desktop_console_navigate",
+    "desktop_console_refresh",
+    "desktop_flow_list",
+    "desktop_template_list",
+]
 CLIENT = {"name": "catalog-test", "version": "1"}
 
 SEARCH = "desktop_action_search"
@@ -138,13 +145,24 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         tools = send("tools/list", {})["result"]["tools"]
         assert tools == send("tools/list", {})["result"]["tools"]
-        assert [t["name"] for t in tools] == [SEARCH, DESCRIBE, DISCOVER, BIND, LIST, SELECT]
+        assert [t["name"] for t in tools] == [
+            SEARCH,
+            DESCRIBE,
+            DISCOVER,
+            BIND,
+            LIST,
+            SELECT,
+            *CONSOLE_TOOLS,
+        ]
 
         validators = {}
 
         for tool in tools:
             if tool["name"] in {SEARCH, DESCRIBE}:
                 assert "offline" in tool["description"]
+            elif tool["name"] in CONSOLE_TOOLS:
+                assert tool["description"]
+
             else:
                 assert "Designer" in tool["description"]
 
@@ -181,6 +199,11 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             assert json.loads(text) == data
 
             return data
+
+        disabled = send("tools/call", {"name": "desktop_console_open", "arguments": {}})["result"]
+        assert (
+            disabled["isError"] and disabled["structuredContent"]["status"] == "AUTOMATION_DISABLED"
+        )
 
         assert invoke(DISCOVER, {}) == {"status": "AUTOMATION_DISABLED", "candidates": []}
         assert invoke(BIND, {"candidate_id": MARKER})["status"] == "INVALID_CANDIDATE"
@@ -360,3 +383,47 @@ def test_navigation_sequence(tmp_path: Path) -> None:
         assert updated["items"][2]["tab_index"] == 4
         assert updated["view_revision"] == opened["view_revision"] != change["view_revision"]
         assert call(SELECT, session_id=session, name="Main")["current"] == "Main"
+
+
+@pytest.mark.parametrize("protocol", [MODERN, LEGACY])
+def test_console_cycle(tmp_path: Path, protocol: str) -> None:
+    """Exercise all Console tools and consume the Designer token on the same transport."""
+    with _client(tmp_path, protocol, synthetic=True) as send:
+        if protocol == LEGACY:
+            send(
+                "initialize", {"clientInfo": CLIENT, "capabilities": {}, "protocolVersion": LEGACY}
+            )
+            send("notifications/initialized", {})
+
+        schemas = {
+            t["name"]: Draft202012Validator(t["outputSchema"])
+            for t in send("tools/list", {})["result"]["tools"]
+        }
+        seen = set()
+
+        def call(tool: str, **args: object) -> Message:
+            name = "desktop_" + tool
+            seen.add(name)
+            response = send("tools/call", {"name": name, "arguments": args})["result"]
+            data: Message = response["structuredContent"]
+            schemas[name].validate(data)
+            assert (
+                not response.get("isError") and json.loads(response["content"][0]["text"]) == data
+            )
+
+            return data
+
+        cid = call("console_open")["console_id"]
+        assert cid and call("console_open")["console_id"] == cid
+        result = call("flow_list", console_id=cid, query="Exam")
+        (flow,) = result["items"]
+        assert not call("console_navigate", console_id=cid, page="flows")["changed"]
+        assert call("console_refresh", console_id=cid)["status"] == "refreshed"
+        page = call("flow_list", console_id=cid, limit=1)
+        assert (
+            call("flow_list", console_id=cid, cursor=page["next_cursor"])["items"][0]["name"]
+            == "Sample"
+        )
+
+        assert call("template_list", console_id=cid)["items"]
+        assert set(CONSOLE_TOOLS) <= seen

@@ -44,10 +44,12 @@ for module in (
 ):
     sys.modules[module] = None
 
-from power_automate_mcp import catalog, environment, sessions, subflows
+from power_automate_mcp import catalog, console, environment, sessions, subflows
+from power_automate_mcp.automation import library
 from power_automate_mcp.automation import interaction, navigation, windows, worker
 
 catalog.load_catalog()
+assert len(console.TOOLS) == 5
 """,
             ],
             check=True,
