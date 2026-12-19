@@ -29,7 +29,7 @@ from power_automate_mcp.console import (
     Target,
 )
 from power_automate_mcp.environment import Evidence
-from power_automate_mcp.sessions import Identity, Scan, Sessions, Window
+from power_automate_mcp.sessions import Bind, Discover, Identity, Scan, Sessions, Window
 
 CONTEXT = Context(hwnd=5, pid=8, created="start", runtime=[5], environment="Lab", account="test")
 FLOW = Row(name="Example", group="mine", state="stopped", stamp="one")
@@ -582,7 +582,7 @@ def test_environment_inventory() -> None:
 
 
 def test_environment_guard() -> None:
-    """Keep a Designer, a pending refresh and a disabled row untouched."""
+    """Respect native availability, pending refresh and disabled rows."""
     d = _desk()
     panel = environments.Panel(d)
     panel.query = ""
@@ -605,15 +605,22 @@ def test_environment_guard() -> None:
         assert issue.value.status == "LOADING"
         d.find.return_value = None
 
-        with (
-            patch.object(environments, "_inspect", return_value=Scan(windows=[WINDOW])),
-            pytest.raises(Blocked) as issue,
-        ):
+        button = d.required.return_value
+        button.CurrentIsEnabled = False
+
+        with pytest.raises(Blocked, match="COMMAND_DISABLED"):
             panel.switch(target)
 
-        assert issue.value.status == "DESIGNER_BLOCKED"
+        d.dispatch.assert_not_called()
+        button.CurrentIsEnabled = True
+        d.selected.return_value = True
 
-    d.dispatch.assert_not_called()
+        with patch.object(environments, "_key") as key:
+            panel.switch(target)
+
+        node = d.nodes.return_value[0]
+        d.dispatch.assert_called_once_with(node, "SelectionItem")
+        key.assert_called_once_with(d, node, d.con.VK_RETURN, effect=True)
 
 
 def test_environment_transition() -> None:
@@ -1573,6 +1580,81 @@ def test_flow_environment_scope() -> None:
 
         with pytest.raises(Blocked, match="DESIGNER_AMBIGUOUS"):
             commands.designer([], candidates, FLOW.name, False)
+
+
+def test_environment_identity_revalidation() -> None:
+    """Preserve a labelled session across a Console switch until the Designer itself changes."""
+
+    async def scenario() -> None:
+        local = _in_environment("Lab")
+        remote = _in_environment("Other")
+        worker = Mock()
+        worker.scan = AsyncMock(
+            side_effect=[
+                Scan(windows=[local]),
+                Scan(windows=[local]),
+                Scan(windows=[local]),
+                Scan(windows=[remote]),
+            ]
+        )
+        destination = CONTEXT.model_copy(update={"environment": "Other"})
+        native = AsyncMock(
+            side_effect=[
+                Scan(console=Observation(context=CONTEXT, result=Result(status="opened"))),
+                Scan(
+                    console=Observation(
+                        context=destination,
+                        result=Result(status="selected", changed=True, dispatched=True),
+                    )
+                ),
+            ]
+        )
+        service = Sessions(worker, console_scan=native)
+        token = (await service.console(Operation.OPEN, Open())).console_id
+        assert token
+
+        (choice,) = (await service.discover(Discover())).candidates
+        assert choice.environment_name == "Lab"
+        binding = await service.bind(Bind(candidate_id=choice.candidate_id))
+        assert (
+            binding.session_id and binding.designer and binding.designer.environment_name == "Lab"
+        )
+
+        switched = await service.console(
+            Operation.SWITCH, SelectEnvironment(console_id=token, name="Other")
+        )
+        assert switched.changed
+        assert (await service.revalidate(binding.session_id)).status == "BOUND"
+        assert (await service.revalidate(binding.session_id)).status == "TARGET_CHANGED"
+        assert binding.session_id not in service._bindings
+        await service.close()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_panel_opening_context(changed: bool) -> None:
+    """Observe transient layout changes without a second Space or hiding drift."""
+    d = _desk()
+    panel = environments.Panel(d)
+    issue = Blocked("CONTEXT_CHANGED" if changed else "LOADING")
+
+    with (
+        patch.object(environments, "_side", return_value=None),
+        patch.object(environments, "_key") as key,
+        patch.object(panel, "_panel", side_effect=[issue, Mock()]),
+        patch.object(panel, "_field", return_value=Mock(CurrentValue="")),
+        patch.object(console, "sleep"),
+    ):
+        if changed:
+            with pytest.raises(Blocked, match="CONTEXT_CHANGED"):
+                panel.open("")
+
+        else:
+            panel.open("")
+            assert panel.previous == ""
+
+        key.assert_called_once()
 
 
 @pytest.mark.parametrize("extra", ["Other", "Lab", None])

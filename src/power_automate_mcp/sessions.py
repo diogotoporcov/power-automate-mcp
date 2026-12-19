@@ -505,7 +505,18 @@ class Sessions:
                 result = self._console.project(job, args, scan.console)
 
                 if before and self._console.token != before:
-                    self._forget_designers()
+                    if op == Operation.SWITCH and result.status == "selected" and result.changed:
+                        # Keep only independently labelled Designers. The next operation
+                        # revalidates the original title bar and native window identity.
+                        self._choices.clear()
+                        self._bindings = {
+                            token: pair
+                            for token, pair in self._bindings.items()
+                            if pair[0].environment_name
+                        }
+
+                    else:
+                        self._forget_designers()
 
                 if result.status not in ("editing", "created"):
                     return result

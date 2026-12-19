@@ -11,7 +11,6 @@ from .console import Desktop, Shell, labels
 from .interaction import WindowInteraction
 from .library import visible
 from .uia import NO_SCROLL_PERCENT
-from .windows import _inspect
 
 _MODAL_MANAGER: Final = "ModalManager"
 _SIDE_PANEL: Final = "SidePanel"
@@ -201,7 +200,20 @@ class Panel:
 
             _key(d, button, d.con.VK_SPACE)
             self.opened = True
-            panel = d.wait(self._panel, "NOT_MATERIALIZED", _PANEL_S)
+
+            def opening() -> Any:
+                # The workspace can briefly lose its account or environment label
+                # during layout. Retry observation only, never the Space event.
+                try:
+                    return self._panel()
+
+                except Blocked as issue:
+                    if issue.status != "LOADING":
+                        raise
+
+                    return None
+
+            panel = d.wait(opening, "NOT_MATERIALIZED", _PANEL_S)
 
         field = self._field(panel)
         self.previous = field.CurrentValue
@@ -393,17 +405,17 @@ class Panel:
             raise Blocked("NOT_MATERIALIZED")
 
         node = rows[0]
-        refresh = d.find(d.root(), Shell.REFRESH) if d.page != "home" else None
+        root = d.root()
+        refresh = d.find(root, Shell.REFRESH) if d.page != "home" else None
 
         if refresh and not refresh.CurrentIsEnabled:
             raise Blocked("LOADING")
 
-        scan = _inspect(d.uia, d.lib)
+        button = d.required(root, Shell.ENV_BUTTON)
 
-        if scan.failure or scan.windows:
-            raise Blocked("DESIGNER_BLOCKED")
+        if not button.CurrentIsEnabled:
+            raise Blocked("COMMAND_DISABLED")
 
-        d.root()
         d.dispatch(node, "SelectionItem")
         d.wait(lambda: True if d.selected(node) else None, "NOT_MATERIALIZED", _PANEL_S)
         _key(d, node, d.con.VK_RETURN, effect=True)

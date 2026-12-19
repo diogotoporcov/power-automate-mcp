@@ -431,6 +431,9 @@ def test_console_cycle(tmp_path: Path, protocol: str) -> None:
         assert switched["changed"] and switched["console_id"] != cid
         cid = switched["console_id"]
         assert call("environment_current", console_id=cid)["environment"] == "Second"
+        assert call("subflow_list", session_id=bound["session_id"])["current"] == "Main"
+        (previous,) = call("session_discover")["candidates"]
+        assert previous["environment_name"] == "Lab"
 
         result = call("flow_list", console_id=cid, query="Exam")
         (flow,) = result["items"]
