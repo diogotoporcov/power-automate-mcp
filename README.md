@@ -122,7 +122,7 @@ Call `desktop_environment_current` with `{"console_id":"C"}` and check `environm
 
 - Call `desktop_environment_list` with `{"console_id":"C","query":"Lab","limit":10}`. The query is optional. Read `environments`, `complete` and `next_cursor`. Repeat the query with `cursor` for the next page. A partial inventory or duplicate name can leave `active` and `environment_ref` null. The tool may focus the Console. Check `restored` for recovery of the panel and search text.
 - For an explicitly requested switch, call `desktop_environment_select` with `{"console_id":"C","environment_ref":"E"}` or `{"console_id":"C","name":"Lab"}`. A unique match to the current environment returns `changed=false`.
-- After a change, use the returned `console_id`, repeat searches and obtain fresh Designer sessions. A detected open Designer blocks switching. The server never closes Designers or accepts a consequential dialog. After a timeout or unconfirmed switch, reopen the Console and check the current environment before taking further action.
+- After a change, use the returned `console_id` and repeat searches. Designers can stay open in their original environments. Sessions with an observed Designer environment are rechecked on use. Rediscover other windows. The server never closes Designers or accepts a consequential dialog. After a timeout or unconfirmed switch, reopen the Console and check the current environment before taking further action.
 
 A visible subscription requirement returns `PREMIUM_REQUIRED`. Native permission failures return `ACCESS_DENIED`. A disabled control returns `COMMAND_DISABLED` and an unavailable feature returns `UNAVAILABLE`. See [environment selection](docs/architecture.md#environment-selection) for the observed controls and limitations.
 
@@ -139,11 +139,11 @@ Listings change the visible page, group, search and scroll position. Use `group`
 
 The Store build was tested from a closed Console through Edit, session binding and subflow selection. Opening a closed Designer can take longer than ten seconds. Repeated Edit requests can reuse the same session after revalidation.
 
-New flow names must contain a non-whitespace character and fit within 100 characters. For a blank flow, use `desktop_flow_create` with `{"console_id":"C","source":"blank","name":"Example","mode":"sequence","power_fx":false}`. For an available published template, use `{"console_id":"C","source":"template","template_ref":"T","name":"Example"}`. A Designer session confirms readiness for authoring. Check `listed`, `saved` and `published` separately. Null means unknown. The server never requests publication.
+Creation and Rename names must contain a non-whitespace character and fit within 100 characters. For a blank flow, use `desktop_flow_create` with `{"console_id":"C","source":"blank","name":"Example","mode":"sequence","power_fx":false}`. For an available published template, use `{"console_id":"C","source":"template","template_ref":"T","name":"Example"}`. A Designer session confirms readiness for authoring. Check `listed`, `saved` and `published` separately. Null means unknown. The server never requests publication. On the tested Store client, a new unsaved flow appeared in the list while open and disappeared after closing. Save the draft in the Designer to retain it.
 
-Use `new_name` for Rename and optionally for Copy. Check the actual copy name and `requested_name_matched`. For `desktop_template_create`, supply the new template `name` and either `source="blank"` or `source="flow"` with a `flow_ref` or `flow_name`. This authorizes saving a new template. Library membership alone cannot confirm availability in the creation picker.
+Use `new_name` for Rename and optionally for Copy. Rename can create a new draft version when PAD requests confirmation of that exact change. Check the actual copy name and `requested_name_matched`. For `desktop_template_create`, supply the new template `name` and either `source="blank"` or `source="flow"` with a `flow_ref` or `flow_name`. This authorizes saving a new template. Check `saved` separately from `listed`. An unpublished template can appear in My templates and remain unavailable in the creation picker. Save as can switch the same Designer window to the new template. Rediscover the window after saving. If the only evidence is a library entry, the result is `EFFECT_UNKNOWN`. Verify the draft before trying again.
 
-**Run and Stop have real effects.** Use only authorized targets. Run returns after observed startup or an input prompt. It supplies no inputs and reports no final success. Check status with a filtered listing. Stop requires evidence of the same execution. No live execution identifier was verified on the tested installation. A running row without one returns `UNKNOWN_STATE`. Do not rely on Stop until this has been verified on an authorized test flow. Inspect the application before retrying any command with an uncertain outcome, including a timeout or lost response. See [Console behavior and limitations](docs/architecture.md#console-lifecycle).
+**Run and Stop have real effects.** Use only authorized targets. Run can be available during editing. Check native availability through the command result. Run returns after observed startup or an input prompt. It supplies no inputs and reports no final success. Check status with a filtered listing. Stop requires evidence of the same execution. The tested drafts had disabled Console Run and Copy controls. A local Designer run left the Console in editing state with Stop disabled. Console commands never switch to Designer execution controls. No Console execution identifier was verified on this installation. A running row without one returns `UNKNOWN_STATE`. Do not rely on Stop until this has been verified on an authorized test flow. Inspect the application before retrying any command with an uncertain outcome, including a timeout or lost response. See [Console behavior and limitations](docs/architecture.md#console-lifecycle).
 
 <details>
 <summary>Example arguments for action search and description</summary>
@@ -183,7 +183,7 @@ Call `desktop_session_discover` with `{}` for all eligible windows or supply a c
 { "flow_hint": "ExampleFlow" }
 ```
 
-Check the flow name, active tab and foreground indicator before choosing. If you cannot distinguish the windows, stop and confirm the target. Call `desktop_session_bind` with the chosen candidate ID on the same connection.
+Check the flow and `environment_name` on each candidate. This display name comes from the Designer title bar and can be null. It can differ from the active Console environment. The active tab and foreground indicator provide additional context. If you cannot distinguish the windows, stop and confirm the target. Call `desktop_session_bind` with the chosen candidate ID on the same connection.
 
 ```jsonc
 { "candidate_id": "<returned candidate ID>", "locale": "en-US" }
@@ -220,14 +220,14 @@ The server can confirm an active tab passively, even while minimized. It can als
 
 ## Compatibility
 
-| Area               | Development preview                                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                                         |
-| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                       |
-| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.   |
-| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                                     |
-| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.             |
-| Flow operations    | Creation, Rename, Copy, Run, Stop and template saving have simulated effect tests. Persistent effects remain unverified on Windows. |
+| Area               | Development preview                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                                       |
+| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                     |
+| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow. |
+| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                                   |
+| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.           |
+| Flow operations    | Windows tests confirmed creation, Rename and template drafts. Copy, Console Run and active Stop remain unverified.                |
 
 ## Privacy and security
 
