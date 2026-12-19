@@ -14,6 +14,9 @@ Ask your assistant how to configure an action or which subflow is open in a Desi
 
 ## Key features
 
+- **Start in the Console.** Open the installed app, browse flows and templates, and open an exact flow for editing. No window handle is required.
+- **Manage automations.** Create, rename or copy a flow, save a new template or request Run and Stop for an authorized target. These operations can change persistent data or trigger external effects.
+
 - **Look up actions offline.** Search by name, alias or native identifier without opening Power Automate.
 - **Compare action variants.** See how a setting changes the available parameters and the native serialization signature.
 - **Inspect a Designer.** Find open windows by flow name, check the active subflow and bind to a specific window. Review the detected build, interface language and any unresolved environment details.
@@ -75,6 +78,10 @@ Ask your assistant for help configuring **Replace text** using the offline catal
 
 > I need to replace each sequence of digits in a string with a single asterisk. Which action and settings should I use?
 
+With an account already configured on an unlocked Windows desktop, try a Console request.
+
+> Open Power Automate, find Order Processing, open it for editing and tell me which subflow is active.
+
 With your flow open in the Windows Designer, try these requests.
 
 > Connect to my Order Processing flow. Which subflows exist, including the ones that aren't open?
@@ -85,14 +92,56 @@ With your flow open in the Windows Designer, try these requests.
 
 ## Available tools
 
-| Tool                       | What it does                                                                       | Requires                          |
-| -------------------------- | ---------------------------------------------------------------------------------- | --------------------------------- |
-| `desktop_action_search`    | Finds catalog entries and returns stable action IDs.                               | Packaged catalog                  |
-| `desktop_action_describe`  | Shows parameters, outputs and variants for the supplied settings.                  | Packaged catalog                  |
-| `desktop_session_discover` | Lists open Designers, optionally filtered by flow name, and returns candidate IDs. | Interactive Windows desktop       |
-| `desktop_session_bind`     | Rechecks a selected candidate and returns a session ID and environment details.    | Windows and a discovered Designer |
-| `desktop_subflow_list`     | Lists available subflows, open tabs and the active selection.                      | Bound Windows Designer            |
-| `desktop_subflow_select`   | Opens or switches to an existing subflow by exact name.                            | Bound Windows Designer            |
+| Tool                          | What it does                                                                              | Requires                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------- |
+| `desktop_action_search`       | Finds catalog entries and returns stable action IDs.                                      | Packaged catalog                  |
+| `desktop_action_describe`     | Shows parameters, outputs and variants for the supplied settings.                         | Packaged catalog                  |
+| `desktop_console_open`        | Starts or reuses the app and returns a Console ID, current page and observed environment. | Interactive Windows desktop       |
+| `desktop_console_navigate`    | Selects and checks Home, Flows or Templates.                                              | Console ID                        |
+| `desktop_console_refresh`     | Requests a library refresh and checks for completion.                                     | Console ID                        |
+| `desktop_environment_current` | Reads the active environment label.                                                       | Console ID                        |
+| `desktop_environment_list`    | Searches the environment panel and reports coverage and active rows.                      | Console ID                        |
+| `desktop_environment_select`  | Switches to a verified environment and returns the applicable Console ID.                 | Console ID and exact destination  |
+| `desktop_flow_list`           | Searches own or shared flows by name and reports observed status.                         | Console ID                        |
+| `desktop_flow_edit`           | Opens or reuses the matching Designer and returns a session ID.                           | Console ID and exact target       |
+| `desktop_flow_create`         | Starts a blank flow or uses a selectable template.                                        | Console ID and new name           |
+| `desktop_flow_rename`         | Renames a flow after checking for collisions.                                             | Console ID and exact target       |
+| `desktop_flow_copy`           | Requests a separate copy and checks the observed name and source.                         | Console ID and exact target       |
+| `desktop_flow_run`            | Starts an authorized flow or reports an input prompt.                                     | Console ID and exact target       |
+| `desktop_flow_stop`           | Requests Stop for a verified execution.                                                   | Console ID and exact target       |
+| `desktop_template_list`       | Searches the template library by name and ownership.                                      | Console ID                        |
+| `desktop_template_create`     | Saves a new template from a blank automation or an exact source flow.                     | Console ID and new name           |
+| `desktop_session_discover`    | Lists open Designers, optionally filtered by flow name, and returns candidate IDs.        | Interactive Windows desktop       |
+| `desktop_session_bind`        | Rechecks a selected candidate and returns a session ID and environment details.           | Windows and a discovered Designer |
+| `desktop_subflow_list`        | Lists available subflows, open tabs and the active selection.                             | Bound Windows Designer            |
+| `desktop_subflow_select`      | Opens or switches to an existing subflow by exact name.                                   | Bound Windows Designer            |
+
+### Choose an environment
+
+Call `desktop_environment_current` with `{"console_id":"C"}` and check `environment`. The observed Console exposes a display name. The server cannot infer a native ID or environment type from that name.
+
+- Call `desktop_environment_list` with `{"console_id":"C","query":"Lab","limit":10}`. The query is optional. Read `environments`, `complete` and `next_cursor`. Repeat the query with `cursor` for the next page. A partial inventory or duplicate name can leave `active` and `environment_ref` null. The tool may focus the Console. Check `restored` for recovery of the panel and search text.
+- For an explicitly requested switch, call `desktop_environment_select` with `{"console_id":"C","environment_ref":"E"}` or `{"console_id":"C","name":"Lab"}`. A unique match to the current environment returns `changed=false`.
+- After a change, use the returned `console_id`, repeat searches and obtain fresh Designer sessions. A detected open Designer blocks switching. The server never closes Designers or accepts a consequential dialog. After a timeout or unconfirmed switch, reopen the Console and check the current environment before taking further action.
+
+A visible subscription requirement returns `PREMIUM_REQUIRED`. Native permission failures return `ACCESS_DENIED`. A disabled control returns `COMMAND_DISABLED` and an unavailable feature returns `UNAVAILABLE`. See [environment selection](docs/architecture.md#environment-selection) for the observed controls and limitations.
+
+### From the Console to an active subflow
+
+Use the same connection for all four calls. Replace the example tokens with the returned values.
+
+1. Call `desktop_console_open` with `{}`. Check the observed environment before continuing. Sign in manually if required.
+2. Call `desktop_flow_list` with `{"console_id":"C","query":"Order Processing"}`. Check the group, coverage and exact name.
+3. Call `desktop_flow_edit` with `{"console_id":"C","flow_ref":"F"}`. An exact, unique `name` can replace `flow_ref`. The tool navigates to Flows itself.
+4. Call `desktop_subflow_list` with `{"session_id":"S"}` and read `current`. A null value needs further inspection.
+
+Listings change the visible page, group, search and scroll position. Use `group` set to `mine` (default) or `shared`. Repeat the group for flow commands. Continue with `next_cursor` as `cursor`, repeating the group and query. A missing cursor can still mean partial coverage. On `complete=false`, narrow the query. List again after refresh, context changes or persistent operations.
+
+For a blank flow, use `desktop_flow_create` with `{"console_id":"C","source":"blank","name":"Example","mode":"sequence","power_fx":false}`. For an available published template, use `{"console_id":"C","source":"template","template_ref":"T","name":"Example"}`. A Designer session confirms readiness for authoring. Check `listed`, `saved` and `published` separately. Null means unknown. The server never requests publication.
+
+Use `new_name` for Rename and optionally for Copy. Check the actual copy name and `requested_name_matched`. For `desktop_template_create`, supply the new template `name` and either `source="blank"` or `source="flow"` with a `flow_ref` or `flow_name`. This authorizes saving a new template. Library membership alone cannot confirm availability in the creation picker.
+
+**Run and Stop have real effects.** Use only authorized targets. Run returns after observed startup or an input prompt. It supplies no inputs and reports no final success. Check status with a filtered listing. Stop requires evidence of the same execution and may refuse when PAD exposes no run identifier. Inspect the application before retrying any command with an uncertain outcome, including a timeout or lost response. See [Console behavior and limitations](docs/architecture.md#console-lifecycle).
 
 <details>
 <summary>Example arguments for action search and description</summary>
@@ -169,20 +218,20 @@ The server can confirm an active tab passively, even while minimized. It can als
 
 ## Compatibility
 
-| Area               | Development preview                                                                                                               |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                                       |
-| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                     |
-| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow. |
-| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                                   |
-| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.           |
-| Flow operations    | The server cannot modify flow content, create or delete subflows, save, execute or debug flows.                                   |
+| Area               | Development preview                                                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                                                               |
+| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                                             |
+| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.                         |
+| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                                                           |
+| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.                                   |
+| Flow operations    | Console commands can create, rename, copy, run and stop flows and save new templates. Action editing, debugging and publication are outside this preview. |
 
 ## Privacy and security
 
 For catalog-only use, set `POWER_AUTOMATE_MCP_DESKTOP=disabled` in the server's environment. Catalog queries never inspect the desktop.
 
-Designer tools can return flow and subflow names to your MCP client. Review how your client handles tool results before connecting. Keep names, session tokens and screenshots with sensitive details out of public reports. Follow the [security policy](SECURITY.md) for private disclosures.
+Console responses can include environment, flow and template names and execution status. Designer tools can return flow and subflow names to your MCP client. Review how your client handles tool results before connecting. Keep names, session tokens and screenshots with sensitive details out of public reports. Follow the [security policy](SECURITY.md) for private disclosures.
 
 ## Documentation
 
