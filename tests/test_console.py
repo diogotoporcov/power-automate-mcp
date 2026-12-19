@@ -1378,3 +1378,71 @@ def test_verified_session_reuse() -> None:
         await service.close()
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("case", ["ready", "position", "focus", "old", "value", "provider", "menu"])
+def test_inline_rename(case: str) -> None:
+    """Allow a new row peer only at the verified location with the exact focused value."""
+    library = Mock(spec=Library)
+    d = library.desk = _desk()
+    original, replacement = Mock(), Mock()
+    original.GetCurrentPropertyValue.return_value = 4
+    replacement.GetCurrentPropertyValue.return_value = 5 if case == "position" else 4
+    editor = _visible("Editor")
+    editor.CurrentProcessId = CONTEXT.pid
+    d.find.side_effect = lambda parent, key: None if parent is d.root.return_value else editor
+    d.selected.return_value = True
+    d.proc.GetWindowThreadProcessId.return_value = (1, CONTEXT.pid)
+    d.gui.GetForegroundWindow.return_value = CONTEXT.hwnd
+    d.uia.GetFocusedElement.return_value = Mock() if case == "focus" else editor
+    d.uia.CompareElements.side_effect = lambda a, b: a is b
+    d.con.KF_REPEAT, d.con.KF_UP = 1, 2
+
+    value = d.pattern.return_value
+    value.CurrentIsReadOnly = False
+    value.CurrentValue = "Other" if case == "old" else FLOW.name
+    selected = value.GetCurrentSelection.return_value
+    selected.Length = 1
+    selected.GetElement.return_value = replacement
+
+    def write(name: str) -> None:
+        assert d.sent
+
+        if case != "value":
+            value.CurrentValue = name
+
+    value.SetValue.side_effect = write
+
+    if case == "provider":
+        d.gui.SendMessageTimeout.side_effect = [OSError(), None]
+
+    with (
+        patch.object(commands, "WindowInteraction"),
+        patch.object(commands, "_select", return_value=original),
+        patch.object(commands, "_command"),
+        patch.object(commands, "_owned", return_value=Mock() if case == "menu" else None),
+        patch.object(commands, "_submit") as submit,
+    ):
+        if case == "menu":
+            commands._rename(library, FLOW, "New")
+            submit.assert_called_once()
+            value.SetValue.assert_not_called()
+            return
+
+        if case in ("position", "old", "focus", "value"):
+            reason = "FOCUS_REQUIRED" if case == "focus" else "STALE_REFERENCE"
+
+            with pytest.raises(Blocked, match=reason):
+                commands._rename(library, FLOW, "New")
+
+            assert d.sent == (case == "value")
+            d.gui.SendMessageTimeout.assert_not_called()
+            return
+
+        commands._rename(library, FLOW, "New")
+        value.SetValue.assert_called_once_with("New")
+        assert [args.args[1] for args in d.gui.SendMessageTimeout.call_args_list] == [
+            d.con.WM_KEYDOWN,
+            d.con.WM_KEYUP,
+        ]
+        submit.assert_not_called()

@@ -7,8 +7,10 @@ from typing import Any, Final
 
 from ..console import Blocked, Job, Operation, Row
 from ..sessions import Scan, Window
+from ..subflows import UnsafeView
 from .console import Desktop, LibraryControl, Shell, labels
-from .library import Library, View, resolve
+from .interaction import WindowInteraction
+from .library import Library, View, resolve, visible
 from .uia import POPUP_CLASS, child_windows
 from .windows import _inspect
 
@@ -31,6 +33,7 @@ class Control(StrEnum):
     NEW_TEMPLATE = "CreateNewTemplateDropDownButton"
     HEADING = "DialogTitleHeading"
     NAME = "NewFlowNameTextBox"
+    INLINE = "editableTextBox"
     RENAME_NAME = "RenameFlowNameTextBox"
     TEMPLATE_NAME = "NewTemplateNameTextBox"
     COPY_NAME = "SaveAsFlowNameTextBox"
@@ -51,6 +54,7 @@ _MENU: Final = {
     Operation.COPY: (Control.COPY, "copy"),
     Operation.TEMPLATE: (Control.TEMPLATE, "template_from_flow"),
 }
+_MESSAGE_TIMEOUT_MS: Final = 500
 _DIALOG_S: Final = 2.5
 _SELECTION_S: Final = 1.0
 _COPY_DIALOG_S: Final = 1.0
@@ -167,9 +171,9 @@ def _select(library: Library, row: Row) -> Any:
     return d.wait(verified, "STALE_REFERENCE", _SELECTION_S)
 
 
-def _command(library: Library, row: Row, op: Operation) -> Any:
+def _command(library: Library, row: Row, op: Operation, *, selected: Any = None) -> Any:
     d = library.desk
-    node = _select(library, row)
+    node = selected if selected is not None else _select(library, row)
     assert d.context
 
     if op in _DIRECT:
@@ -651,6 +655,107 @@ def _template(library: Library, job: Job) -> Scan:
     return d.result("template_created", rows=[created], changed=True, listed=True, saved=True)
 
 
+def _rename(library: Library, row: Row, name: str) -> None:
+    """Handle either a modal Rename form or the selected grid row's inline editor."""
+    d = library.desk
+    assert d.context
+    hwnd, pid = d.context.hwnd, d.context.pid
+
+    try:
+        WindowInteraction(d.gui, d.con, hwnd, d.root).acquire()
+
+    except UnsafeView:
+        raise Blocked("FOCUS_REQUIRED") from None
+
+    original = _select(library, row)
+    position = original.GetCurrentPropertyValue(d.lib.UIA_PositionInSetPropertyId)
+    d.dispatch(_command(library, row, Operation.RENAME, selected=original))
+
+    def form() -> tuple[Any, bool] | None:
+        dialog = _owned(d, hwnd, pid, False)
+
+        if dialog:
+            return dialog, False
+
+        editor = d.find(library.grid(), Control.INLINE)
+        return (editor, True) if editor else None
+
+    field, inline = d.wait(form, "NOT_MATERIALIZED", _DIALOG_S)
+
+    if not inline:
+        _submit(d, field, name, Operation.RENAME)
+        return
+
+    value = d.pattern(field, "Value")
+
+    if not value or value.CurrentIsReadOnly:
+        raise Blocked("COMMAND_DISABLED")
+
+    def guard(expected: str) -> None:
+        grid = library.grid()
+        selection = d.pattern(grid, "Selection").GetCurrentSelection()
+
+        if selection.Length != 1 or not isinstance(position, int) or position <= 0:
+            raise Blocked("STALE_REFERENCE")
+
+        # PAD replaces the DataGridRow when entering edit mode.
+        selected = selection.GetElement(0)
+        current = d.find(selected, Control.INLINE)
+
+        if (
+            not current
+            or not d.uia.CompareElements(current, field)
+            or selected.GetCurrentPropertyValue(d.lib.UIA_PositionInSetPropertyId) != position
+            or not d.selected(selected)
+            or value.CurrentValue != expected
+        ):
+            raise Blocked("STALE_REFERENCE")
+
+        if (
+            field.CurrentProcessId != pid
+            or not visible(field)
+            or not field.CurrentIsEnabled
+            or d.gui.GetForegroundWindow() != hwnd
+            or not d.uia.CompareElements(field, d.uia.GetFocusedElement())
+        ):
+            raise Blocked("FOCUS_REQUIRED")
+
+        if monotonic() >= d.deadline:
+            raise Blocked("LOADING")
+
+    set_name = value.SetValue
+    send = d.gui.SendMessageTimeout
+    flags = d.con.KF_REPEAT | d.con.KF_UP
+    timeout = d.con.SMTO_ABORTIFHUNG
+    key = d.con.VK_RETURN
+    down = (hwnd, d.con.WM_KEYDOWN, key, d.api.MAKELONG(1, 0), timeout, _MESSAGE_TIMEOUT_MS)
+    up = (hwnd, d.con.WM_KEYUP, key, d.api.MAKELONG(1, flags), timeout, _MESSAGE_TIMEOUT_MS)
+    if not callable(send) or not callable(set_name):
+        raise Blocked("UNAVAILABLE")
+
+    guard(row.name)
+
+    # Focus loss may commit an inline value, even without Enter.
+    d.sent = True
+    set_name(name)
+    guard(name)
+
+    try:
+        send(*down)
+
+    except Exception:
+        pass
+
+    if d.gui.IsWindow(hwnd) and d.proc.GetWindowThreadProcessId(hwnd)[1] == pid:
+        try:
+            send(*up)
+
+        except Exception:
+            pass
+
+    d.wait(lambda: True if not d.find(d.root(), Control.INLINE) else None, "EFFECT_UNKNOWN")
+
+
 def _change(library: Library, job: Job, row: Row, before: View) -> Scan:
     d = library.desk
     assert d.context
@@ -663,17 +768,15 @@ def _change(library: Library, job: Job, row: Row, before: View) -> Scan:
     if name:
         _available(before, name)
 
-    button = _command(library, row, job.operation)
-    d.dispatch(button, effect=not rename)
-    dialog = (
-        d.wait(
-            lambda: _owned(d, d.context.hwnd, d.context.pid, False) if d.context else None,
-            "NOT_MATERIALIZED",
-            _DIALOG_S,
-        )
-        if rename
-        else _copy_dialog(d)
-    )
+    if rename:
+        assert name
+        _rename(library, row, name)
+        dialog = None
+
+    else:
+        button = _command(library, row, job.operation)
+        d.dispatch(button, effect=True)
+        dialog = _copy_dialog(d)
 
     if dialog:
         if not name:
@@ -702,7 +805,7 @@ def _change(library: Library, job: Job, row: Row, before: View) -> Scan:
 
         # Without a form the requested name was never passed to PAD. Require
         # the selection to have moved from the verified source to this exact row.
-        if candidate and not dialog and not d.selected(library.locate(candidate)):
+        if candidate and not rename and not dialog and not d.selected(library.locate(candidate)):
             return None
 
         return candidate
