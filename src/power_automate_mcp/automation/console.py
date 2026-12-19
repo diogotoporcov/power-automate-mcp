@@ -81,6 +81,7 @@ class LibraryControl(StrEnum):
     EMPTY = "NoResultsView"
     NO_FLOWS = "NoMatchFoundFlowSearch"
     NO_TEMPLATES = "NoMatchFoundTemplateSearch"
+    EMPTY_TEMPLATES = "EmptyTemplatesListLabel"
     SCROLLER = "TemplateCardsScrollViewer"
 
 

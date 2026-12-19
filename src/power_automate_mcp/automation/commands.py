@@ -54,6 +54,7 @@ class Control(StrEnum):
     SHARED_LIST = "TemplatePickerSharedTemplatesListBox"
     SEARCH = "TemplatePickerSearchTextBox"
     CHOOSE = "TemplatePickerSelectButton"
+    CANCEL_NEW = "CancelNewFlowButton"
     CANCEL_PICKER = "TemplatePickerCancelButton"
     CONTENT = "TemplatePickerContentText"
 
@@ -245,7 +246,38 @@ def _command(library: Library, row: Row, op: Operation, *, selected: Any = None)
 
     d.root(popup=True)
 
+    if not item.CurrentIsEnabled:
+        _dismiss_disabled_menu(d, menu)
+        raise Blocked("COMMAND_DISABLED")
+
     return item
+
+
+def _dismiss_disabled_menu(d: Desktop, menu: Any) -> None:
+    """Dismiss only our verified menu so it cannot block the next request."""
+    assert d.context
+    hwnd, pid = d.context.hwnd, d.context.pid
+    current = _owned(d, hwnd, pid, True)
+
+    if (
+        not current
+        or not d.uia.CompareElements(current, menu)
+        or d.gui.GetForegroundWindow() not in (hwnd, menu.CurrentNativeWindowHandle)
+        or monotonic() >= d.deadline
+    ):
+        return
+
+    send, down, up = key_messages(d, d.con.VK_ESCAPE)
+
+    try:
+        send(*down)
+
+        if d.gui.IsWindow(hwnd) and d.proc.GetWindowThreadProcessId(hwnd)[1] == pid:
+            send(*up)
+
+    except Exception:
+        # An accepted Escape is never replayed. The command remains disabled.
+        return
 
 
 def _edit(library: Library, row: Row) -> tuple[Window, bool]:
@@ -491,6 +523,31 @@ def _acknowledge_save(d: Desktop, dialog: Any, owner: int, pid: int, handle: int
     return True
 
 
+def _cancel_unavailable(d: Desktop, form: Any, popup: Any, initial: str) -> None:
+    """Cancel only the untouched creation form and its own empty-search popup."""
+    assert d.context
+    hwnd, pid = form.CurrentNativeWindowHandle, form.CurrentProcessId
+    current = _owned(d, hwnd, pid, True)
+
+    if not current or not d.uia.CompareElements(current, popup):
+        return
+
+    search = d.pattern(d.required(popup, Control.SEARCH), "Value")
+    field = d.pattern(d.required(form, Control.NAME), "Value")
+
+    if search.CurrentValue or field.CurrentValue != initial:
+        return
+
+    d.check(d.context.hwnd, form=form)
+    d.dispatch(d.required(popup, Control.CANCEL_PICKER))
+    d.wait(lambda: True if not _owned(d, hwnd, pid, True) else None, "BLOCKED", _DIALOG_S)
+    current = _owned(d, d.context.hwnd, d.context.pid, False)
+
+    if current and d.uia.CompareElements(current, form) and field.CurrentValue == initial:
+        d.check(d.context.hwnd, form=form)
+        d.dispatch(d.required(form, Control.CANCEL_NEW))
+
+
 def _dropdown_template(d: Desktop, form: Any, template: Row) -> Callable[[Any], None]:
     """Reopen the owned picker to prove group and selection after Select."""
     hwnd, pid = form.CurrentNativeWindowHandle, form.CurrentProcessId
@@ -555,7 +612,18 @@ def _dropdown_template(d: Desktop, form: Any, template: Row) -> Callable[[Any], 
     if not d.selected(tab):
         d.dispatch(tab, "SelectionItem")
 
-    chosen = d.wait(lambda: match(popup), "TEMPLATE_UNAVAILABLE", _DIALOG_S)
+    field = d.pattern(d.required(form, Control.NAME), "Value")
+    initial = field.CurrentValue
+
+    try:
+        chosen = d.wait(lambda: match(popup), "TEMPLATE_UNAVAILABLE", _DIALOG_S)
+
+    except Blocked as issue:
+        if issue.status == "TEMPLATE_UNAVAILABLE" and monotonic() < d.deadline:
+            _cancel_unavailable(d, form, popup, initial)
+
+        raise
+
     d.dispatch(chosen, "SelectionItem")
     finish(popup, Control.CHOOSE)
 

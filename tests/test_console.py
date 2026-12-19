@@ -1818,6 +1818,39 @@ def test_same_name_during_independent_bind(extra: str | None) -> None:
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("state", ["empty", "hidden", "wrong"])
+def test_template_search_empty_view(state: str) -> None:
+    """PAD reuses the flow search message inside the Templates placeholder."""
+    library = Mock(spec=Library)
+    library.templates = True
+    library.grid.return_value = None
+    d = library.desk = _desk()
+    view = _visible("ViewModel")
+    message = _visible("Unexpected" if state == "wrong" else "No results found")
+    message.CurrentIsOffscreen = state == "hidden"
+    d.find.side_effect = [None, view, message]
+
+    result, _ = Library._collect(library)
+    assert result == View([], state == "empty")
+    d.find.assert_called_with(view, console.LibraryControl.NO_FLOWS)
+
+
+@pytest.mark.parametrize("state", ["empty", "hidden", "unexpected", "reappeared"])
+def test_empty_template_library(state: str) -> None:
+    """An empty library uses a different marker from an unsuccessful search."""
+    library = Mock(spec=Library)
+    library.templates = True
+    library.group = "mine"
+    library.grid.side_effect = [None, Mock() if state == "reappeared" else None]
+    d = library.desk = _desk()
+    message = _visible("Loading" if state == "unexpected" else "You don't have any templates yet")
+    message.CurrentIsOffscreen = state == "hidden"
+    d.find.side_effect = lambda tab, key: message if key == "EmptyTemplatesListLabel" else None
+
+    result, _ = Library._collect(library)
+    assert result == View([], state == "empty")
+
+
 @pytest.mark.parametrize("case", ["saved", "pending", "other", "cancel"])
 def test_save_as_receipt(case: str) -> None:
     """Only a matching completed receipt may be dismissed."""
@@ -1973,6 +2006,55 @@ def test_rename_name_limit() -> None:
 
     with pytest.raises(ValidationError, match="100"):
         Rename(console_id="C", name="A", new_name="X" * 101)
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_unavailable_template_cleanup(changed: bool) -> None:
+    """Close the owned popup and form only before the user changes them."""
+    d = _desk()
+    form, popup = Mock(), Mock()
+    d.uia.CompareElements.side_effect = lambda a, b: a is b
+    d.pattern.side_effect = [Mock(CurrentValue=""), Mock(CurrentValue="Other" if changed else "")]
+    d.required.side_effect = lambda node, key: key
+
+    with patch.object(commands, "_owned", side_effect=[popup, None, form]):
+        commands._cancel_unavailable(d, form, popup, "")
+
+    if changed:
+        d.dispatch.assert_not_called()
+
+    else:
+        assert [a.args[0] for a in d.dispatch.call_args_list] == [
+            commands.Control.CANCEL_PICKER,
+            commands.Control.CANCEL_NEW,
+        ]
+
+    assert not d.sent
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_disabled_menu_cleanup(changed: bool) -> None:
+    """Use a targeted Escape only while the same popup belongs to the active Console."""
+    d = _desk()
+    menu = Mock()
+    d.uia.CompareElements.return_value = not changed
+    d.gui.GetForegroundWindow.return_value = CONTEXT.hwnd
+    d.proc.GetWindowThreadProcessId.return_value = (1, CONTEXT.pid)
+    d.con.KF_REPEAT, d.con.KF_UP = 1, 2
+
+    with patch.object(commands, "_owned", return_value=menu):
+        commands._dismiss_disabled_menu(d, menu)
+
+    if changed:
+        d.gui.SendMessageTimeout.assert_not_called()
+
+    else:
+        assert [a.args[:3] for a in d.gui.SendMessageTimeout.call_args_list] == [
+            (CONTEXT.hwnd, d.con.WM_KEYDOWN, d.con.VK_ESCAPE),
+            (CONTEXT.hwnd, d.con.WM_KEYUP, d.con.VK_ESCAPE),
+        ]
+
+    assert not d.sent
 
 
 @pytest.mark.parametrize("enabled", [False, True])

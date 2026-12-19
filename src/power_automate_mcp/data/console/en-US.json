@@ -39,5 +39,6 @@
   "choose": ["Next", "Use template", "Continue"],
   "new_template": ["New template", "Create template", "Create a template"],
   "empty_flows": ["No results found", "No flows found"],
-  "empty_templates": ["No results found", "No templates found"]
+  "empty_templates": ["No results found", "No templates found"],
+  "empty_owned_templates": ["You don't have any templates yet"]
 }

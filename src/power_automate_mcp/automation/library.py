@@ -290,6 +290,17 @@ class Library:
                     text_key = "empty_templates" if self.templates else "empty_flows"
                     empty = visible(placeholder) and placeholder.CurrentName in labels(text_key)
 
+                    # The Store Templates tab reuses the flow search empty view.
+                    if self.templates and not empty and visible(placeholder):
+                        message = d.find(placeholder, LibraryControl.NO_FLOWS)
+                        empty = visible(message) and message.CurrentName in labels(text_key)
+
+                    elif self.templates and not empty and self.group == "mine":
+                        message = d.find(tab, LibraryControl.EMPTY_TEMPLATES)
+                        empty = visible(message) and message.CurrentName in labels(
+                            "empty_owned_templates"
+                        )
+
                 # Confirm the same group and filter still lack a materialized grid.
                 return View([], empty and not self.grid()), None
 
