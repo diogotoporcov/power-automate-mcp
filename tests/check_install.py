@@ -49,7 +49,7 @@ from power_automate_mcp.automation import commands, environments, library
 from power_automate_mcp.automation import interaction, navigation, windows, worker
 
 catalog.load_catalog()
-assert len(console.TOOLS) == 13
+assert len(console.TOOLS) == 15
 """,
             ],
             check=True,

@@ -21,19 +21,12 @@ type Send = Callable[[str, Message], Message]
 MODERN = "2026-07-28"
 LEGACY = "2025-11-25"
 CONSOLE_TOOLS = [
-    "desktop_console_open",
-    "desktop_console_navigate",
-    "desktop_console_refresh",
-    "desktop_flow_list",
-    "desktop_flow_edit",
-    "desktop_flow_rename",
-    "desktop_flow_copy",
-    "desktop_flow_run",
-    "desktop_flow_stop",
-    "desktop_template_list",
-    "desktop_environment_current",
-    "desktop_environment_list",
-    "desktop_environment_select",
+    "desktop_" + s
+    for s in (
+        "console_open console_navigate console_refresh flow_list flow_edit flow_create "
+        "flow_rename flow_copy flow_run flow_stop template_list template_create "
+        "environment_current environment_list environment_select"
+    ).split()
 ]
 CLIENT = {"name": "catalog-test", "version": "1"}
 
@@ -460,5 +453,43 @@ def test_console_cycle(tmp_path: Path, protocol: str) -> None:
         )
         assert call("flow_stop", console_id=cid, name="Test")["status"] == "already_stopped"
 
-        assert call("template_list", console_id=cid)["items"]
+        blank = call(
+            "flow_create",
+            console_id=cid,
+            source="blank",
+            name="Blank",
+            mode="sequence",
+            power_fx=False,
+        )
+        assert blank["session_id"] and blank["saved"] is None
+        template = call("template_list", console_id=cid)["items"][0]
+        created = call(
+            "flow_create",
+            console_id=cid,
+            source="template",
+            template_ref=template["template_ref"],
+            name="Based",
+        )
+        assert call("subflow_list", session_id=created["session_id"])["current"] == "Main"
+        new = call("template_create", console_id=cid, source="flow", flow_name="Sample", name="New")
+        assert new["items"][0]["selectable"] is None
         assert set(CONSOLE_TOOLS) <= seen
+
+        args = {
+            "console_id": cid,
+            "source": "template",
+            "name": "Other",
+            "template_ref": new["items"][0]["template_ref"],
+        }
+        failed = send("tools/call", {"name": "desktop_flow_create", "arguments": args})["result"]
+        assert failed["isError"] and failed["structuredContent"]["status"] == "TEMPLATE_UNAVAILABLE"
+
+        for tool, fields in [
+            ("desktop_environment_select", {"name": "a", "environment_ref": "b"}),
+            ("desktop_environment_select", {}),
+            ("desktop_flow_edit", {"name": "a", "flow_ref": "b"}),
+            ("desktop_flow_create", {"source": "template", "name": "a"}),
+            ("desktop_flow_create", {"source": "blank", "name": "a", "template_ref": "x"}),
+        ]:
+            reply = send("tools/call", {"name": tool, "arguments": {"console_id": cid, **fields}})
+            assert reply["result"]["isError"]

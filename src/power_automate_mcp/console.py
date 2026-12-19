@@ -284,6 +284,11 @@ TOOLS: Final[dict[Operation, tuple[type[Contract], str]]] = {
         "Open or reuse the exact flow Designer. Use session_id with "
         "desktop_subflow_list. May change focus.",
     ),
+    Operation.CREATE: (
+        Create,
+        "Create a blank or template-based flow and bind its Designer. No "
+        "explicit save or publication.",
+    ),
     Operation.RENAME: (Rename, "Rename one exact flow persistently. Check for collisions first."),
     Operation.COPY: (
         Copy,
@@ -302,6 +307,11 @@ TOOLS: Final[dict[Operation, tuple[type[Contract], str]]] = {
     Operation.TEMPLATES: (
         Listing,
         "Search own or shared templates. Library presence does not prove creation eligibility.",
+    ),
+    Operation.TEMPLATE: (
+        Template,
+        "Save one new template from a blank automation or flow. May open a "
+        "Designer. Never publish or overwrite.",
     ),
     Operation.CURRENT: (Bound, "Read the active environment label from the verified Console."),
     Operation.ENVIRONMENTS: (

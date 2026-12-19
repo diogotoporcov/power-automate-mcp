@@ -13,6 +13,7 @@ from power_automate_mcp.console import (
     Blocked,
     Context,
     EnvironmentListing,
+    Group,
     Job,
     Listing,
     Observation,
@@ -278,6 +279,53 @@ def test_change() -> None:
     lib.desk.dispatch.assert_not_called()
 
 
+@pytest.mark.parametrize("template", [None, Row(name="Published", group="mine")])
+def test_creation(template: Row | None) -> None:
+    """Prepare the correct route once, then require a fresh Designer."""
+    lib = Mock(spec=Library)
+    lib.desk = _desk()
+    lib.read.return_value = View([template] if template else [], True)
+    job = Job(operation=Operation.CREATE, destination=FLOW.name, template=template)
+
+    with (
+        patch.object(commands, "_designer_scan", side_effect=[[], [WINDOW]]),
+        patch.object(commands, "_new") as new,
+        patch.object(commands, "_dialog"),
+        patch.object(commands, "_creation_dialog"),
+        patch.object(commands, "_pick") as pick,
+        patch.object(commands, "_submit") as submit,
+    ):
+        scan = commands._create(lib, job)
+
+    new.assert_called_once_with(
+        lib.desk, commands.Control.FROM_TEMPLATE if template else commands.Control.BLANK
+    )
+    assert pick.call_count == int(template is not None)
+    submit.assert_called_once()
+    assert scan.console and scan.console.result.saved is None and scan.windows == [WINDOW]
+
+
+def test_unavailable() -> None:
+    """Never guess a mode or template from a missing control."""
+    d = _desk()
+    d.find.return_value = None
+    d.deadline = 0
+    d.nodes.return_value = []
+
+    with pytest.raises(Blocked) as issue:
+        commands._set_mode(
+            d, Mock(), Job(operation=Operation.CREATE, mode="sequence", power_fx=False)
+        )
+
+    assert issue.value.status == "MODE_UNAVAILABLE"
+
+    with pytest.raises(Blocked) as issue:
+        commands._pick(d, Mock(), FLOW)
+
+    assert issue.value.status == "TEMPLATE_UNAVAILABLE"
+    d.dispatch.assert_not_called()
+
+
 def test_execution() -> None:
     """Distinguish input prompts, short runs, spontaneous ends and witnessed stops."""
     lib = Mock(spec=Library)
@@ -334,6 +382,79 @@ def test_effect_gate() -> None:
     Desktop.dispatch(d, button, effect=True)
     assert d.sent
     invoke.assert_called_once()
+
+
+def test_save_guard() -> None:
+    """Reject a changed Save as type after the user-supplied name is entered."""
+    d = _desk()
+    dialog = Mock(CurrentNativeWindowHandle=7, CurrentProcessId=2)
+    field = d.pattern.return_value
+    field.CurrentIsReadOnly = False
+    field.CurrentValue = "New"
+
+    with (
+        patch.object(commands, "_label"),
+        patch.object(commands, "_owned", return_value=dialog),
+        patch.object(commands, "_template_selected", return_value=False),
+        pytest.raises(Blocked) as issue,
+    ):
+        commands._submit(d, dialog, "New", Operation.TEMPLATE, save_as=True)
+
+    assert issue.value.status == "TEMPLATE_UNAVAILABLE"
+    d.dispatch.assert_not_called()
+
+
+@pytest.mark.parametrize("route", ["blank", "direct", "designer"])
+def test_template_routes(route: str) -> None:
+    """Confirm only the destination template with an independent library read."""
+    lib = Mock(spec=Library)
+    d = lib.desk = _desk()
+    template = Row(name="Draft", group="mine")
+    source = FLOW.name if route != "blank" else None
+    job = Job(operation=Operation.TEMPLATE, name=source, destination=template.name)
+    reads = [View([], True)]
+
+    if source:
+        reads.append(View([FLOW], True))
+
+    reads.append(View([template], True))
+    lib.read.side_effect = reads
+    d.find.return_value = Mock() if route == "direct" else None
+
+    with (
+        patch.object(commands, "_new") as new,
+        patch.object(commands, "_dialog"),
+        patch.object(commands, "_command") as direct,
+        patch.object(commands, "_submit") as submit,
+        patch.object(commands, "_edit", return_value=(WINDOW, True)),
+        patch.object(commands, "_save_template") as save,
+    ):
+        scan = commands._template(lib, job)
+
+    assert new.call_count == int(route == "blank")
+    assert direct.call_count == int(route == "direct")
+    assert save.call_count == int(route == "designer")
+    assert submit.call_count + save.call_count == 1
+    assert scan.console and scan.console.rows == [template]
+    assert scan.console.result.listed and scan.console.result.published is None
+
+
+def test_creation_toggles() -> None:
+    """A Power Fx change must not silently invalidate the requested mode."""
+    d = _desk()
+    job = Job(operation=Operation.CREATE, mode="sequence", power_fx=False)
+    on = Mock(CurrentToggleState=d.lib.ToggleState_On)
+    off = Mock(CurrentToggleState=d.lib.ToggleState_Off)
+    d.pattern.side_effect = [on, off, on, off, off]
+    commands._set_mode(d, Mock(), job)
+    d.dispatch.assert_not_called()
+    d.pattern.side_effect = [on, on, off, on]
+
+    with pytest.raises(Blocked) as issue:
+        commands._set_mode(d, Mock(), job)
+
+    assert issue.value.status == "MODE_UNAVAILABLE"
+    d.dispatch.assert_called_once()
 
 
 def test_lost_worker() -> None:
@@ -693,6 +814,35 @@ def test_environment_virtual_pages() -> None:
         assert issue.value.status == "CONTEXT_CHANGED"
 
 
+def test_shared_template_requires_picker_scope() -> None:
+    """A unique name in an unscoped picker cannot prove shared ownership."""
+    d = _desk()
+    picker, card = Mock(), Mock()
+    card.CurrentIsEnabled = True
+    card.GetCurrentPropertyValue.return_value = 1
+    d.nodes.return_value = [card]
+    d.selected.return_value = True
+    d.uia.CompareElements.side_effect = lambda a, b: a is b
+
+    def find(owner: object, control: str) -> Mock | None:
+        if owner is card and control == console.LibraryControl.NAME:
+            return Mock(CurrentName="Orders")
+
+        if owner is picker and control == commands.Control.NAME:
+            return Mock()
+
+        return None
+
+    d.find.side_effect = find
+    target = Row(name="Orders", group="shared", stamp="shared-template")
+
+    with pytest.raises(Blocked) as issue:
+        commands._pick(d, picker, target)
+
+    assert issue.value.status == "TEMPLATE_UNAVAILABLE"
+    d.dispatch.assert_not_called()
+
+
 def test_copy_requires_attributable_destination() -> None:
     """An unrelated addition after an uncertain Invoke cannot confirm Copy."""
     lib = Mock(spec=Library)
@@ -757,6 +907,117 @@ def test_environment_key_preparation_failure() -> None:
 
     d.gui.SendMessageTimeout.assert_not_called()
     assert d.sent is False
+
+
+def _picker(group: Group, *, tabless: bool = False) -> tuple[Mock, Mock, Mock, Mock]:
+    d = _desk()
+    picker, scope, card = Mock(), _visible("Group"), _visible("Orders")
+    card.GetCurrentPropertyValue.return_value = 1
+    ids = console.LibraryControl
+
+    if group == "mine":
+        key = ids.CARDS if tabless else ids.TEMPLATES
+
+    else:
+        key = ids.SHARED_CARDS if tabless else ids.SHARED_TEMPLATES
+
+    def find(owner: object, control: str) -> Mock | None:
+        if owner is picker and control == key:
+            return scope
+
+        if owner is picker and control in (commands.Control.NAME, commands.Control.OK):
+            return Mock()
+
+        if control == ids.NAME:
+            return Mock(CurrentName="Orders")
+
+        return None
+
+    d.find.side_effect = find
+    d.nodes.return_value = [card]
+    d.selected.return_value = True
+    d.uia.CompareElements.side_effect = lambda left, right: left is right
+
+    return d, picker, scope, card
+
+
+@pytest.mark.parametrize("group", ["mine", "shared"])
+@pytest.mark.parametrize("tabless", [True, False])
+def test_picker_identity(group: Group, tabless: bool) -> None:
+    """Reacquire the same selected card only within its ownership collection."""
+    d, picker, scope, card = _picker(group, tabless=tabless)
+    template = Row(name="Orders", group=group, selectable=None)
+    verify = commands._pick(d, picker, template)
+    verify(picker)
+    d.dispatch.assert_called_once_with(card, "SelectionItem")
+    assert all(call.args == (scope, "ListItem") for call in d.nodes.call_args_list)
+
+    replacement = _visible("Orders")
+    replacement.GetCurrentPropertyValue.return_value = 1
+    d.nodes.return_value = [replacement]
+
+    with pytest.raises(Blocked) as issue:
+        verify(picker)
+
+    assert issue.value.status == "TEMPLATE_UNAVAILABLE"
+
+
+@pytest.mark.parametrize("reason", ["wrong_group", "duplicate", "ineligible", "partial"])
+def test_picker_rejections(reason: str) -> None:
+    """Library presence alone cannot authorize selection."""
+    d, picker, _, card = _picker("mine")
+    target = Row(
+        name="Orders",
+        group="shared" if reason == "wrong_group" else "mine",
+        selectable=False if reason == "ineligible" else None,
+    )
+
+    if reason == "duplicate":
+        d.nodes.return_value = [card, _visible("Orders")]
+
+    if reason == "partial":
+        card.GetCurrentPropertyValue.return_value = 2
+        d.deadline = 0
+
+    with pytest.raises(Blocked) as issue:
+        commands._pick(d, picker, target)
+
+    assert issue.value.status == "TEMPLATE_UNAVAILABLE"
+    d.dispatch.assert_not_called()
+
+
+@pytest.mark.parametrize("lost", ["group", "selection", "dialog"])
+def test_template_transition(lost: str) -> None:
+    """Stop before submission if the creation form loses template evidence."""
+    d, picker, scope, card = _picker("shared")
+    lib = Mock(spec=Library)
+    lib.desk = d
+    template = Row(name="Orders", group="shared", stamp="verified")
+    lib.read.return_value = View([template], True)
+    job = Job(operation=Operation.CREATE, template=template, destination="New")
+
+    def transition(*_: object) -> Mock:
+        if lost == "dialog":
+            return Mock()
+
+        missing = scope if lost == "group" else card
+        d.selected.side_effect = lambda node: node is not missing
+
+        return picker
+
+    with (
+        patch.object(commands, "_designer_scan", return_value=[]),
+        patch.object(commands, "_new"),
+        patch.object(commands, "_dialog", return_value=picker),
+        patch.object(commands, "_creation_dialog", side_effect=transition),
+        patch.object(commands, "_submit") as submit,
+        pytest.raises(Blocked) as issue,
+    ):
+        commands._create(lib, job)
+
+    assert issue.value.status == "TEMPLATE_UNAVAILABLE"
+    submit.assert_not_called()
+    d.dispatch.assert_called_once_with(card, "SelectionItem")
 
 
 @pytest.mark.parametrize(
@@ -1023,3 +1284,29 @@ def test_key_failure_restoration(external: bool) -> None:
     else:
         assert result.status == "AUTOMATION_FAILED" and result.restored
         assert result.console_id == token and refs.prepare(Operation.SWITCH, args) == job
+
+
+def test_template_selection_during_form_preparation() -> None:
+    """Recheck the choice after name and mode controls have been prepared."""
+    d, picker, _, card = _picker("shared")
+    target = Row(name="Orders", group="shared")
+    verify = commands._pick(d, picker, target)
+    d.job = Job(operation=Operation.CREATE, destination="New", template=target)
+    picker.CurrentProcessId = CONTEXT.pid
+    d.gui.GetWindow.return_value = CONTEXT.hwnd
+    field = d.pattern.return_value
+    field.CurrentIsReadOnly = False
+    field.CurrentValue = "New"
+
+    def lose_selection(_: str) -> None:
+        d.selected.side_effect = lambda node: node is not card
+
+    field.SetValue.side_effect = lose_selection
+
+    with patch.object(commands, "_owned", return_value=picker), pytest.raises(Blocked) as issue:
+        commands._submit(d, picker, "New", Operation.CREATE, verify_template=verify)
+
+    assert issue.value.status == "TEMPLATE_UNAVAILABLE"
+    field.SetValue.assert_called_once_with("New")
+    d.dispatch.assert_called_once_with(card, "SelectionItem")
+    assert not d.sent

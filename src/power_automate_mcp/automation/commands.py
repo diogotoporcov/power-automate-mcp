@@ -7,7 +7,7 @@ from typing import Any, Final
 
 from ..console import Blocked, Job, Operation, Row
 from ..sessions import Scan, Window
-from .console import Desktop, labels
+from .console import Desktop, LibraryControl, Shell, labels
 from .library import Library, View, resolve
 from .uia import POPUP_CLASS, child_windows
 from .windows import _inspect
@@ -262,6 +262,71 @@ def _edit(library: Library, row: Row) -> tuple[Window, bool]:
     return d.wait(ready, "BIND_FAILED"), not reuse
 
 
+def _new(d: Desktop, command: Control) -> None:
+    assert d.context
+    button = d.required(d.root(), Shell.NEW)
+    expand = d.pattern(button, "ExpandCollapse")
+
+    if not expand or expand.CurrentExpandCollapseState != d.lib.ExpandCollapseState_Collapsed:
+        raise Blocked("BLOCKED")
+
+    expand.Expand()
+
+    def entry() -> Any:
+        root = d.root(popup=True)
+        menu = _owned(d, d.context.hwnd, d.context.pid, True) if d.context else None
+
+        return d.find(menu or root, command)
+
+    item = d.wait(entry, "UNAVAILABLE", _DIALOG_S)
+    d.dispatch(item)
+
+
+def _set_mode(d: Desktop, dialog: Any, job: Job) -> None:
+    if job.mode is not None:
+        desired = Control.SEQUENCE if job.mode == "sequence" else Control.FLOWCHART
+        other = Control.FLOWCHART if job.mode == "sequence" else Control.SEQUENCE
+        card = d.find(dialog, desired)
+        alternate = d.find(dialog, other)
+        toggle = d.pattern(card, "Toggle") if card else None
+
+        if not toggle or not alternate:
+            raise Blocked("MODE_UNAVAILABLE")
+
+        if toggle.CurrentToggleState == d.lib.ToggleState_Off:
+            d.dispatch(card, "Toggle")
+
+    if job.power_fx is not None:
+        fx = d.find(dialog, Control.FX)
+        switch = d.pattern(fx, "Toggle") if fx else None
+        required = d.lib.ToggleState_On if job.power_fx else d.lib.ToggleState_Off
+
+        if not switch or switch.CurrentToggleState == d.lib.ToggleState_Indeterminate:
+            raise Blocked("MODE_UNAVAILABLE")
+
+        if switch.CurrentToggleState != required:
+            d.dispatch(fx, "Toggle")
+
+    # One setting can change the available choices for the other.
+    if job.mode is not None:
+        selected = d.pattern(d.required(dialog, desired), "Toggle")
+        unselected = d.pattern(d.required(dialog, other), "Toggle")
+
+        if (
+            not selected
+            or not unselected
+            or selected.CurrentToggleState != d.lib.ToggleState_On
+            or unselected.CurrentToggleState != d.lib.ToggleState_Off
+        ):
+            raise Blocked("MODE_UNAVAILABLE")
+
+    if job.power_fx is not None:
+        actual = d.pattern(d.required(dialog, Control.FX), "Toggle")
+
+        if not actual or actual.CurrentToggleState != required:
+            raise Blocked("MODE_UNAVAILABLE")
+
+
 def _submit(
     d: Desktop,
     dialog: Any,
@@ -316,6 +381,9 @@ def _submit(
     else:
         value.SetValue(name)
 
+    if op == Operation.CREATE:
+        _set_mode(d, dialog, d.job)
+
     button = d.find(dialog, Control.OK) if op == Operation.CREATE else None
     button = button or _label(d, dialog, "Button", "save" if save_as else "confirm")
     handle = dialog.CurrentNativeWindowHandle
@@ -340,6 +408,146 @@ def _submit(
     d.wait(lambda: True if not d.gui.IsWindowVisible(handle) else None, "EFFECT_UNKNOWN")
 
 
+def _pick(d: Desktop, picker: Any, template: Row) -> Callable[[Any], None]:
+    if template.selectable is False:
+        raise Blocked("TEMPLATE_UNAVAILABLE")
+
+    if template.group == "mine":
+        group, collection = LibraryControl.TEMPLATES, LibraryControl.CARDS
+
+    else:
+        group, collection = LibraryControl.SHARED_TEMPLATES, LibraryControl.SHARED_CARDS
+
+    tab = d.find(picker, group)
+
+    if tab and not d.selected(tab):
+        d.dispatch(tab, "SelectionItem")
+        d.wait(lambda: True if d.selected(tab) else None, "TEMPLATE_UNAVAILABLE", _DIALOG_S)
+
+    def scope(dialog: Any) -> Any:
+        current = d.find(dialog, group)
+
+        if current:
+            if not d.selected(current):
+                raise Blocked("TEMPLATE_UNAVAILABLE")
+
+            return current
+
+        # A tabless picker must expose the specific ownership collection.
+        other = (
+            LibraryControl.SHARED_TEMPLATES
+            if template.group == "mine"
+            else LibraryControl.TEMPLATES
+        )
+
+        if d.find(dialog, other):
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+        cards = d.find(dialog, collection)
+
+        if not cards or cards.CurrentIsOffscreen or not cards.CurrentIsEnabled:
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+        return cards
+
+    scope(picker)
+    search = d.find(picker, LibraryControl.TEMPLATE_SEARCH)
+
+    if search:
+        d.pattern(search, "Value").SetValue(template.name)
+
+    def match(dialog: Any) -> Any:
+        parent = scope(dialog)
+        field = d.find(dialog, LibraryControl.TEMPLATE_SEARCH)
+
+        if field and d.pattern(field, "Value").CurrentValue != template.name:
+            return None
+
+        cards = d.nodes(parent, "ListItem")
+        found = []
+
+        for card in cards:
+            text = d.find(card, LibraryControl.NAME)
+
+            if not text or not text.CurrentName:
+                return None
+
+            if text.CurrentName == template.name:
+                found.append(card)
+
+        if len(found) > 1:
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+        if found and found[0].CurrentIsEnabled:
+            size = found[0].GetCurrentPropertyValue(d.lib.UIA_SizeOfSetPropertyId)
+
+            if size == len(cards):
+                return found[0]
+
+        return None
+
+    chosen = d.wait(lambda: match(picker), "TEMPLATE_UNAVAILABLE", _DIALOG_S)
+
+    def verify(dialog: Any) -> None:
+        current = match(dialog)
+
+        if not current or not d.selected(current) or not d.uia.CompareElements(current, chosen):
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+    d.dispatch(chosen, "SelectionItem")
+    verify(picker)
+
+    if not d.find(picker, Control.NAME):
+        d.dispatch(_label(d, picker, "Button", "choose"))
+
+    return verify
+
+
+def _creation_dialog(d: Desktop, hwnd: int, pid: int) -> Any:
+    dialog = _owned(d, hwnd, pid, False)
+
+    return dialog if dialog and d.find(dialog, Control.NAME) else None
+
+
+def _create(library: Library, job: Job) -> Scan:
+    d = library.desk
+    assert job.destination and d.context
+    before = _designer_scan(d)
+
+    if any(w.identity.flow == job.destination for w in before):
+        raise Blocked("NAME_CONFLICT")
+
+    if job.template:
+        if job.template.selectable is False:
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+        resolve(
+            library.read(True, job.template.group, job.template.name),
+            job.template.name,
+            job.template,
+        )
+
+    _new(d, Control.FROM_TEMPLATE if job.template else Control.BLANK)
+    hwnd, pid = d.context.hwnd, d.context.pid
+    dialog = _dialog(d, hwnd, pid)
+
+    if job.template:
+        verify = _pick(d, dialog, job.template)
+        dialog = d.wait(lambda: _creation_dialog(d, hwnd, pid), "NOT_MATERIALIZED", _DIALOG_S)
+
+        verify(dialog)
+        _submit(d, dialog, job.destination, Operation.CREATE, verify_template=verify)
+
+    else:
+        _submit(d, dialog, job.destination, Operation.CREATE)
+
+    name = job.destination
+    window = d.wait(lambda: designer(before, _designer_scan(d), name, False), "BIND_FAILED")
+    d.root()
+
+    return d.result("created", windows=[window], changed=True)
+
+
 def _template_selected(d: Desktop, dialog: Any) -> bool:
     combo = d.find(dialog, Control.TEMPLATE_TYPE)
 
@@ -361,12 +569,83 @@ def _template_selected(d: Desktop, dialog: Any) -> bool:
     return bool(selected.Length == 1 and selected.GetElement(0).CurrentName in labels("template"))
 
 
+def _save_template(d: Desktop, window: Window, name: str) -> None:
+    target = window.identity
+    verified = designer([window], _designer_scan(d), target.flow, True)
+
+    if not verified:
+        raise Blocked("BIND_FAILED")
+
+    root = d.uia.ElementFromHandle(target.hwnd)
+    file = _label(d, root, "MenuItem", "file")
+    d.pattern(file, "ExpandCollapse").Expand()
+    save = _label(d, file, "MenuItem", "save_as")
+    d.dispatch(save)
+    dialog = _dialog(d, target.hwnd, target.pid)
+    combos = d.nodes(dialog, "ComboBox")
+    combo = d.find(dialog, Control.TEMPLATE_TYPE) or (combos[0] if len(combos) == 1 else None)
+
+    if not combo:
+        raise Blocked("TEMPLATE_UNAVAILABLE")
+
+    if not _template_selected(d, dialog):
+        d.pattern(combo, "ExpandCollapse").Expand()
+        option = _label(d, combo, "ListItem", "template")
+        d.dispatch(option, "SelectionItem")
+
+    if not _template_selected(d, dialog):
+        raise Blocked("TEMPLATE_UNAVAILABLE")
+
+    _submit(d, dialog, name, Operation.TEMPLATE, save_as=True)
+
+
 def _available(view: View, name: str) -> None:
     if any(r.name.casefold() == name.casefold() for r in view.rows):
         raise Blocked("NAME_CONFLICT")
 
     if not view.complete:
         raise Blocked("INCOMPLETE_VIEW")
+
+
+def _template(library: Library, job: Job) -> Scan:
+    d = library.desk
+    assert job.destination and d.context
+    name = job.destination
+    _available(library.read(True, "mine", name), name)
+
+    if job.name:
+        source = resolve(library.read(False, job.group, job.name), job.name, job.expected)
+
+        command = None
+
+        if source.state == "stopped" and d.find(d.root(), Control.MENU):
+            command = _command(library, source, Operation.TEMPLATE)
+
+        if command:
+            d.dispatch(command)
+            dialog = _dialog(d, d.context.hwnd, d.context.pid)
+            _submit(d, dialog, name, Operation.TEMPLATE)
+
+        else:
+            window, _ = _edit(library, source)
+            _save_template(d, window, name)
+
+    else:
+        _new(d, Control.NEW_TEMPLATE)
+        dialog = _dialog(d, d.context.hwnd, d.context.pid)
+        _submit(d, dialog, name, Operation.TEMPLATE)
+
+    def confirmed() -> Row | None:
+        rows = library.read(True, "mine", name)
+
+        if not rows.complete or not any(r.name == name for r in rows.rows):
+            return None
+
+        return resolve(rows, name)
+
+    created = d.wait(confirmed, "EFFECT_UNKNOWN")
+
+    return d.result("template_created", rows=[created], changed=True, listed=True, saved=True)
 
 
 def _change(library: Library, job: Job, row: Row, before: View) -> Scan:
@@ -538,6 +817,14 @@ def execute(library: Library, job: Job) -> Scan:
     d = library.desk
 
     try:
+        if job.operation == Operation.TEMPLATE:
+            return _template(library, job)
+
+        if job.operation == Operation.CREATE:
+            assert job.destination
+            _available(library.read(False, "mine", job.destination), job.destination)
+            return _create(library, job)
+
         assert job.name
 
         if job.operation in (Operation.RENAME, Operation.COPY):
