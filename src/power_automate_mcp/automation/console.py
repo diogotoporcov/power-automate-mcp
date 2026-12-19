@@ -550,6 +550,7 @@ class Desktop:
 
 def operate(uia: Any, lib: Any, job: Job) -> Scan:
     """Run one operation on the worker's MTA, with fixed diagnostics on failure."""
+    from .commands import execute
     from .environments import environments
     from .library import Library
 
@@ -596,7 +597,7 @@ def operate(uia: Any, lib: Any, job: Job) -> Scan:
                 "listed" if view.complete else "partial", rows=view.rows, complete=view.complete
             )
 
-        raise Blocked("UNAVAILABLE")
+        return execute(library, job)
 
     except Blocked as issue:
         return desk.result(issue.status)

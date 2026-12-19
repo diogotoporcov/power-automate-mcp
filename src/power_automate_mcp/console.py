@@ -279,6 +279,26 @@ TOOLS: Final[dict[Operation, tuple[type[Contract], str]]] = {
         "Navigate to Flows and find flows by name. May change filters and "
         "scroll. Check complete and next_cursor.",
     ),
+    Operation.EDIT: (
+        Target,
+        "Open or reuse the exact flow Designer. Use session_id with "
+        "desktop_subflow_list. May change focus.",
+    ),
+    Operation.RENAME: (Rename, "Rename one exact flow persistently. Check for collisions first."),
+    Operation.COPY: (
+        Copy,
+        "Create a persistent flow copy and report its observed name. Does not use the clipboard.",
+    ),
+    Operation.RUN: (
+        Target,
+        "Start an authorized flow from the Console. May have external effects. "
+        "Does not supply inputs or wait for success.",
+    ),
+    Operation.STOP: (
+        Target,
+        "Request Stop for the observed execution only. Prefer a fresh running "
+        "reference. Never kills a process.",
+    ),
     Operation.TEMPLATES: (
         Listing,
         "Search own or shared templates. Library presence does not prove creation eligibility.",

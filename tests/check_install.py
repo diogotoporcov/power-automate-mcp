@@ -45,11 +45,11 @@ for module in (
     sys.modules[module] = None
 
 from power_automate_mcp import catalog, console, environment, sessions, subflows
-from power_automate_mcp.automation import environments, library
+from power_automate_mcp.automation import commands, environments, library
 from power_automate_mcp.automation import interaction, navigation, windows, worker
 
 catalog.load_catalog()
-assert len(console.TOOLS) == 8
+assert len(console.TOOLS) == 13
 """,
             ],
             check=True,

@@ -19,6 +19,7 @@ from power_automate_mcp.console import (
     Open,
     Operation,
     References,
+    Rename,
     Result,
     Row,
     SelectEnvironment,
@@ -214,6 +215,110 @@ def test_virtualization() -> None:
     assert not Library._collect(lib)[0].complete
 
 
+def test_designer() -> None:
+    """Check existing and new lifetimes before issuing any session token."""
+    assert commands.designer([], [WINDOW], FLOW.name, False) == WINDOW
+    assert commands.designer([WINDOW], [WINDOW], FLOW.name, True) == WINDOW
+
+    with pytest.raises(Blocked) as issue:
+        commands.designer([], [WINDOW, WINDOW], FLOW.name, False)
+
+    assert issue.value.status == "DESIGNER_AMBIGUOUS"
+    lib = Mock(spec=Library)
+    lib.desk = _desk()
+    editing = FLOW.model_copy(update={"state": "editing"})
+    lib.current.return_value = editing
+
+    with patch.object(commands, "_designer_scan", return_value=[WINDOW]):
+        assert commands._edit(lib, editing) == (WINDOW, False)
+
+    lib.desk.dispatch.assert_not_called()
+
+
+def test_failed_binding() -> None:
+    """A missing Designer in the independent scan invalidates the transition."""
+
+    async def scenario() -> None:
+        worker = Mock()
+        worker.scan = AsyncMock(return_value=Scan())
+        opened = Observation(context=CONTEXT, result=Result(status="opened"))
+        edited = Observation(context=CONTEXT, result=Result(status="editing", dispatched=True))
+        native = AsyncMock(
+            side_effect=[Scan(console=opened), Scan(console=edited, windows=[WINDOW])]
+        )
+        sessions = Sessions(worker, console_scan=native)
+        token = (await sessions.console(Operation.OPEN, Open())).console_id
+        assert token
+        result = await sessions.console(Operation.EDIT, Target(console_id=token, name=FLOW.name))
+        assert result.status == "BIND_FAILED" and result.session_id is None and result.dispatched
+
+    asyncio.run(scenario())
+
+
+def test_change() -> None:
+    """Verify independent copy and rename deltas and the same-name no-op."""
+    new = FLOW.model_copy(update={"name": "Other"})
+    before = View([FLOW], True)
+    after = View([new], True)
+    copied = View([FLOW, new], True)
+    assert commands.change_evidence(before, after, FLOW, True, new.name) == new
+    assert commands.change_evidence(before, after, FLOW, False, None) is None
+    assert commands.change_evidence(before, copied, FLOW, False, None) == new
+    assert commands.change_evidence(before, View([], True), FLOW, True, new.name) is None
+
+    with pytest.raises(Blocked) as issue:
+        commands._available(before, "example")
+
+    assert issue.value.status == "NAME_CONFLICT"
+    lib = Mock(spec=Library)
+    lib.desk = _desk()
+    job = Job(operation=Operation.RENAME, destination=FLOW.name)
+    scan = commands._change(lib, job, FLOW, before)
+    assert scan.console and scan.console.result.changed is False
+    lib.desk.dispatch.assert_not_called()
+
+
+def test_execution() -> None:
+    """Distinguish input prompts, short runs, spontaneous ends and witnessed stops."""
+    lib = Mock(spec=Library)
+    d = lib.desk = _desk()
+    run = Job(operation=Operation.RUN)
+    stop = Job(operation=Operation.STOP, expected=RUNNING)
+    idle = commands._execution(lib, Job(operation=Operation.STOP), FLOW)
+    assert idle.console and idle.console.result.status == "already_stopped"
+    ended = commands._execution(lib, stop, FLOW)
+    assert ended.console and ended.console.result.status == "ended"
+
+    with pytest.raises(Blocked) as issue:
+        commands._execution(lib, stop, RUNNING.model_copy(update={"run": "other"}))
+
+    assert issue.value.status == "RUN_CHANGED"
+
+    with pytest.raises(Blocked) as issue:
+        commands._execution(lib, stop, RUNNING.model_copy(update={"run": None}))
+
+    assert issue.value.status == "UNKNOWN_STATE"
+    d.dispatch.assert_not_called()
+
+    with patch.object(commands, "_command"), patch.object(commands, "_owned") as owned:
+        d.find.return_value = None
+        owned.return_value = Mock(CurrentName="Input variables")
+        inputs = commands._execution(lib, run, FLOW)
+        assert inputs.console and inputs.console.result.status == "input_required"
+        owned.return_value = None
+        stopping = RUNNING.model_copy(update={"state": "stopping"})
+        lib.current.side_effect = [RUNNING, stopping, FLOW]
+        started = commands._execution(lib, run, FLOW)
+        assert started.console and started.console.result.status == "started"
+        stopped = commands._execution(lib, stop, RUNNING)
+        assert stopped.console and stopped.console.result.status == "stopped"
+
+        d.deadline = 0
+        short = commands._execution(lib, run, FLOW)
+        assert short.console and short.console.result.status == "EFFECT_UNKNOWN"
+        assert d.dispatch.call_count == 4
+
+
 def test_effect_gate() -> None:
     """Do not retry an accepted Invoke when the provider throws."""
     d = _desk()
@@ -229,6 +334,42 @@ def test_effect_gate() -> None:
     Desktop.dispatch(d, button, effect=True)
     assert d.sent
     invoke.assert_called_once()
+
+
+def test_lost_worker() -> None:
+    """Time out an in-flight command without replay and invalidate prior references."""
+
+    async def scenario() -> None:
+        opened = Observation(context=CONTEXT, result=Result(status="opened"))
+        listed = Observation(context=CONTEXT, result=Result(status="listed"), rows=[FLOW])
+        calls = []
+
+        async def native(job: Job) -> Scan:
+            calls.append(job.operation)
+
+            if job.operation == Operation.OPEN:
+                return Scan(console=opened)
+
+            if job.operation == Operation.RENAME:
+                await asyncio.Event().wait()
+
+            return Scan(console=listed)
+
+        sessions = Sessions(Mock(), console_scan=native, timeout_s=0.05)
+        token = (await sessions.console(Operation.OPEN, Open())).console_id
+        assert token
+        page = await sessions.console(Operation.FLOWS, Listing(console_id=token))
+        ref = page.items[0].flow_ref
+        result = await sessions.console(
+            Operation.RENAME, Rename(console_id=token, flow_ref=ref, new_name="Changed")
+        )
+        assert result.status == "AUTOMATION_TIMEOUT" and result.dispatched is None
+        stale = await sessions.console(Operation.EDIT, Target(console_id=token, flow_ref=ref))
+        assert stale.status == "STALE_REFERENCE"
+        assert calls == [Operation.OPEN, Operation.FLOWS, Operation.RENAME]
+        await sessions.close()
+
+    asyncio.run(scenario())
 
 
 def _visible(name: str) -> Mock:
@@ -552,6 +693,31 @@ def test_environment_virtual_pages() -> None:
         assert issue.value.status == "CONTEXT_CHANGED"
 
 
+def test_copy_requires_attributable_destination() -> None:
+    """An unrelated addition after an uncertain Invoke cannot confirm Copy."""
+    lib = Mock(spec=Library)
+    d = lib.desk = _desk()
+    d.dispatch.side_effect = lambda *a, **kw: Desktop.dispatch(d, *a, **kw)
+    d.pattern.return_value.Invoke.side_effect = OSError("Provider failure")
+    other = Row(name="Unrelated", group="mine", stamp="other")
+    lib.read.side_effect = lambda *_: View([FLOW, other] if d.sent else [FLOW], True)
+    job = Job(operation=Operation.COPY, name=FLOW.name, destination="Requested")
+    button = Mock(CurrentIsEnabled=True)
+
+    with (
+        patch.object(commands, "_command", return_value=button),
+        patch.object(commands, "_copy_dialog", return_value=None),
+    ):
+        scan = commands.execute(lib, job)
+
+    assert scan.console
+    assert scan.console.result.status == "EFFECT_UNKNOWN"
+    assert scan.console.result.dispatched is True
+    assert scan.console.result.changed is None
+    assert not scan.console.rows
+    d.pattern.return_value.Invoke.assert_called_once()
+
+
 def test_disappearing_grid_cannot_clear_name_conflict() -> None:
     """Losing a grid after observing a row cannot establish an empty group."""
     lib = Mock(spec=Library)
@@ -591,6 +757,77 @@ def test_environment_key_preparation_failure() -> None:
 
     d.gui.SendMessageTimeout.assert_not_called()
     assert d.sent is False
+
+
+@pytest.mark.parametrize(
+    ("requested", "actual", "dialog", "selected", "confirmed"),
+    [
+        ("Requested", "Requested", True, False, True),
+        (None, "Generated", True, False, True),
+        ("Requested", "Requested", False, True, True),
+        ("Requested", "Requested", False, False, False),
+        (None, "Unrelated", False, True, False),
+        ("Requested", None, False, False, False),
+        ("Requested", "Unrelated", True, False, False),
+    ],
+)
+def test_copy_confirmation(
+    requested: str | None, actual: str | None, dialog: bool, selected: bool, confirmed: bool
+) -> None:
+    """Reconcile a provider error against the documented or observed destination."""
+    lib = Mock(spec=Library)
+    d = lib.desk = _desk()
+    button = Mock(CurrentIsEnabled=True)
+    form = Mock(CurrentProcessId=CONTEXT.pid, CurrentNativeWindowHandle=7)
+    d.gui.GetWindow.return_value = CONTEXT.hwnd
+    d.gui.IsWindowVisible.return_value = False
+    d.dispatch.side_effect = lambda *a, **kw: Desktop.dispatch(d, *a, **kw)
+    pattern = d.pattern.return_value
+    pattern.CurrentValue = requested or "Generated"
+    pattern.CurrentIsReadOnly = requested is None
+    pattern.Invoke.side_effect = OSError("Late failure")
+    d.selected.return_value = selected
+    after = [FLOW]
+
+    if actual:
+        after.append(Row(name=actual, group="mine", stamp="copy"))
+
+    clock = Mock(return_value=0.0)
+
+    def read(*_: object) -> View:
+        if d.sent:
+            clock.return_value = d.deadline
+            return View(after, True)
+
+        return View([FLOW], True)
+
+    lib.read.side_effect = read
+    job = Job(operation=Operation.COPY, name=FLOW.name, destination=requested)
+
+    with (
+        patch.object(commands, "_command", return_value=button),
+        patch.object(commands, "_copy_dialog", return_value=form if dialog else None),
+        patch.object(console, "monotonic", clock),
+        patch.object(commands, "_owned", return_value=form),
+        patch.object(commands, "_label"),
+    ):
+        scan = commands.execute(lib, job)
+
+    assert scan.console and scan.console.result.dispatched
+    result = scan.console.result
+    assert d.dispatch.call_args_list[0].args == (button,)
+    assert pattern.Invoke.call_count == 1 + int(dialog)
+
+    if not requested:
+        pattern.SetValue.assert_not_called()
+
+    if confirmed:
+        assert result.status == "copied" and result.changed is True
+        assert [r.name for r in scan.console.rows] == [actual]
+
+    else:
+        assert result.status == "EFFECT_UNKNOWN" and result.changed is None
+        assert not scan.console.rows
 
 
 @pytest.mark.parametrize("marker", [True, False])

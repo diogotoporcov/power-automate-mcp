@@ -25,6 +25,11 @@ CONSOLE_TOOLS = [
     "desktop_console_navigate",
     "desktop_console_refresh",
     "desktop_flow_list",
+    "desktop_flow_edit",
+    "desktop_flow_rename",
+    "desktop_flow_copy",
+    "desktop_flow_run",
+    "desktop_flow_stop",
     "desktop_template_list",
     "desktop_environment_current",
     "desktop_environment_list",
@@ -431,6 +436,9 @@ def test_console_cycle(tmp_path: Path, protocol: str) -> None:
 
         result = call("flow_list", console_id=cid, query="Exam")
         (flow,) = result["items"]
+        edit = call("flow_edit", console_id=cid, flow_ref=flow["flow_ref"])
+        assert call("subflow_list", session_id=edit["session_id"])["current"] == "Main"
+
         assert not call("console_navigate", console_id=cid, page="flows")["changed"]
         assert call("console_refresh", console_id=cid)["status"] == "refreshed"
         page = call("flow_list", console_id=cid, limit=1)
@@ -438,6 +446,19 @@ def test_console_cycle(tmp_path: Path, protocol: str) -> None:
             call("flow_list", console_id=cid, cursor=page["next_cursor"])["items"][0]["name"]
             == "Sample"
         )
+
+        copy = call("flow_copy", console_id=cid, name="Sample", new_name="Draft")
+        renamed = call(
+            "flow_rename", console_id=cid, flow_ref=copy["items"][0]["flow_ref"], new_name="Test"
+        )
+        assert renamed["items"][0]["name"] == "Test"
+        assert call("flow_run", console_id=cid, name="Test")["status"] == "started"
+        (running,) = call("flow_list", console_id=cid, query="Test")["items"]
+        assert running["state"] == "running"
+        assert (
+            call("flow_stop", console_id=cid, flow_ref=running["flow_ref"])["status"] == "stopped"
+        )
+        assert call("flow_stop", console_id=cid, name="Test")["status"] == "already_stopped"
 
         assert call("template_list", console_id=cid)["items"]
         assert set(CONSOLE_TOOLS) <= seen
