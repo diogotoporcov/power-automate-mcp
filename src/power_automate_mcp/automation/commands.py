@@ -42,6 +42,15 @@ class Control(StrEnum):
     FLOWCHART = "DesignerModeFlowchartDesignerCard"
     FX = "PowerFxEnabledToggleButton"
     TEMPLATE_TYPE = "SaveAsTypeComboBox"
+    PICKER = "TemplatePickerDropDown"
+    MINE = "TemplatePickerMyTemplatesTab"
+    MINE_LIST = "TemplatePickerMyTemplatesListBox"
+    SHARED = "TemplatePickerSharedTemplatesTab"
+    SHARED_LIST = "TemplatePickerSharedTemplatesListBox"
+    SEARCH = "TemplatePickerSearchTextBox"
+    CHOOSE = "TemplatePickerSelectButton"
+    CANCEL_PICKER = "TemplatePickerCancelButton"
+    CONTENT = "TemplatePickerContentText"
 
 
 _DIRECT: Final = {
@@ -409,14 +418,101 @@ def _submit(
 
     if verify_template:
         verify_template(fresh)
+        d.check(d.context.hwnd, form=fresh)
+
+        if value.CurrentValue != name:
+            raise Blocked("CONTEXT_CHANGED")
 
     d.dispatch(button, effect=True)
     d.wait(lambda: True if not d.gui.IsWindowVisible(handle) else None, "EFFECT_UNKNOWN")
 
 
+def _dropdown_template(d: Desktop, form: Any, template: Row) -> Callable[[Any], None]:
+    """Reopen the owned picker to prove group and selection after Select."""
+    hwnd, pid = form.CurrentNativeWindowHandle, form.CurrentProcessId
+
+    if template.group == "mine":
+        group, collection = Control.MINE, Control.MINE_LIST
+
+    else:
+        group, collection = Control.SHARED, Control.SHARED_LIST
+
+    def expand() -> Any:
+        control = d.required(form, Control.PICKER)
+        pattern = d.pattern(control, "ExpandCollapse")
+
+        if not pattern or pattern.CurrentExpandCollapseState != d.lib.ExpandCollapseState_Collapsed:
+            raise Blocked("BLOCKED")
+
+        pattern.Expand()
+        return d.wait(lambda: _owned(d, hwnd, pid, True), "TEMPLATE_UNAVAILABLE", _DIALOG_S)
+
+    def match(popup: Any) -> Any:
+        tab = d.find(popup, group)
+        listing = d.find(tab, collection) if tab and d.selected(tab) else None
+        search = d.find(popup, Control.SEARCH)
+
+        query = d.pattern(search, "Value") if search else None
+
+        if not listing or not query or query.CurrentValue:
+            return None
+
+        items = d.nodes(listing, "ListItem")
+        found = [item for item in items if item.CurrentName == template.name]
+
+        if len(found) > 1:
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+        if not found or not found[0].CurrentIsEnabled:
+            return None
+
+        size = found[0].GetCurrentPropertyValue(d.lib.UIA_SizeOfSetPropertyId)
+
+        if size != len(items) or any(not item.CurrentName for item in items):
+            return None
+
+        return found[0]
+
+    def finish(popup: Any, command: Control) -> None:
+        current = match(popup)
+
+        if not current or not d.selected(current):
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+        d.dispatch(d.required(popup, command))
+        d.wait(lambda: True if not _owned(d, hwnd, pid, True) else None, "BLOCKED", _DIALOG_S)
+
+        if d.required(form, Control.CONTENT).CurrentName != template.name:
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+    popup = expand()
+    tab = d.required(popup, group)
+
+    if not d.selected(tab):
+        d.dispatch(tab, "SelectionItem")
+
+    chosen = d.wait(lambda: match(popup), "TEMPLATE_UNAVAILABLE", _DIALOG_S)
+    d.dispatch(chosen, "SelectionItem")
+    finish(popup, Control.CHOOSE)
+
+    def verify(dialog: Any) -> None:
+        if (
+            not d.uia.CompareElements(form, dialog)
+            or d.required(form, Control.CONTENT).CurrentName != template.name
+        ):
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+        finish(expand(), Control.CANCEL_PICKER)
+
+    return verify
+
+
 def _pick(d: Desktop, picker: Any, template: Row) -> Callable[[Any], None]:
     if template.selectable is False:
         raise Blocked("TEMPLATE_UNAVAILABLE")
+
+    if d.find(picker, Control.PICKER):
+        return _dropdown_template(d, picker, template)
 
     if template.group == "mine":
         group, collection = LibraryControl.TEMPLATES, LibraryControl.CARDS
@@ -555,6 +651,17 @@ def _create(library: Library, job: Job) -> Scan:
     return d.result("created", windows=[window], changed=True)
 
 
+_SAVE_AS_OPTION: Final = "Microsoft.Flow.RPA.Desktop.Common.UI.ViewModel.SaveAsTypeOption"
+
+
+def _is_template(d: Desktop, option: Any) -> bool:
+    if option.CurrentName != _SAVE_AS_OPTION:
+        return option.CurrentName in labels("template")
+
+    texts = d.nodes(option, "Text")
+    return len(texts) == 1 and texts[0].CurrentName in labels("template")
+
+
 def _template_selected(d: Desktop, dialog: Any) -> bool:
     combo = d.find(dialog, Control.TEMPLATE_TYPE)
 
@@ -573,7 +680,28 @@ def _template_selected(d: Desktop, dialog: Any) -> bool:
 
     selected = pattern.GetCurrentSelection()
 
-    return bool(selected.Length == 1 and selected.GetElement(0).CurrentName in labels("template"))
+    if selected.Length != 1:
+        return False
+
+    option = selected.GetElement(0)
+
+    if option.CurrentName != _SAVE_AS_OPTION:
+        return _is_template(d, option)
+
+    # WPF removes the option labels from the UIA tree when collapsed.
+    expand = d.pattern(combo, "ExpandCollapse")
+
+    if not expand or expand.CurrentExpandCollapseState != d.lib.ExpandCollapseState_Collapsed:
+        return False
+
+    expand.Expand()
+
+    try:
+        current = pattern.GetCurrentSelection()
+        return bool(current.Length == 1 and _is_template(d, current.GetElement(0)))
+
+    finally:
+        expand.Collapse()
 
 
 def _save_template(d: Desktop, window: Window, name: str) -> None:
@@ -597,8 +725,13 @@ def _save_template(d: Desktop, window: Window, name: str) -> None:
 
     if not _template_selected(d, dialog):
         d.pattern(combo, "ExpandCollapse").Expand()
-        option = _label(d, combo, "ListItem", "template")
-        d.dispatch(option, "SelectionItem")
+        options = [n for n in d.nodes(combo, "ListItem") if _is_template(d, n)]
+
+        if len(options) != 1:
+            raise Blocked("TEMPLATE_UNAVAILABLE")
+
+        d.dispatch(options[0], "SelectionItem")
+        d.pattern(combo, "ExpandCollapse").Collapse()
 
     if not _template_selected(d, dialog):
         raise Blocked("TEMPLATE_UNAVAILABLE")

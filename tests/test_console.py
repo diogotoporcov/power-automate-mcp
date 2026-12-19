@@ -5,11 +5,13 @@ from time import monotonic
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from pydantic import ValidationError
 
 from power_automate_mcp.automation import commands, console, environments
 from power_automate_mcp.automation.console import Desktop, Shell
 from power_automate_mcp.automation.library import Library, View, premium_required, resolve
 from power_automate_mcp.console import (
+    CREATION,
     Blocked,
     Context,
     EnvironmentListing,
@@ -1378,6 +1380,86 @@ def test_verified_session_reuse() -> None:
         await service.close()
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("source", ["blank", "template"])
+def test_creation_limit(source: str) -> None:
+    """The observed name limit applies to both creation forms."""
+    fields = {"console_id": "C", "source": source, "name": "x" * 100}
+
+    if source == "template":
+        fields["template_ref"] = "T"
+
+    assert CREATION.validate_python(fields).name == fields["name"]
+
+    with pytest.raises(ValidationError, match="100"):
+        CREATION.validate_python({**fields, "name": "x" * 101})
+
+
+@pytest.mark.parametrize("texts", [["Template"], ["Flow"], [], ["Template", "Flow"]])
+def test_save_as_view_model(texts: list[str]) -> None:
+    """Read the selected option's own child label while the combo is expanded."""
+    d = _desk()
+    combo = d.pattern.return_value
+    combo.CurrentExpandCollapseState = d.lib.ExpandCollapseState_Collapsed
+    selected = combo.GetCurrentSelection.return_value
+    selected.Length = 1
+    selected.GetElement.return_value.CurrentName = commands._SAVE_AS_OPTION
+    d.nodes.return_value = [_visible(text) for text in texts]
+
+    assert commands._template_selected(d, Mock()) == (texts == ["Template"])
+    combo.Expand.assert_called_once()
+    combo.Collapse.assert_called_once()
+
+
+@pytest.mark.parametrize("group", ["mine", "shared"])
+@pytest.mark.parametrize("case", ["ok", "duplicate", "lost", "partial", "drift"])
+def test_owned_picker(group: Group, case: str) -> None:
+    """Recheck the ownership tab and retained item after the popup closes."""
+    d = _desk()
+    form, popup, tab, listing = Mock(), Mock(), Mock(), Mock()
+    controls = commands.Control
+    group_id = controls.MINE if group == "mine" else controls.SHARED
+    list_id = controls.MINE_LIST if group == "mine" else controls.SHARED_LIST
+    nodes = {(popup, group_id): tab, (tab, list_id): listing, (popup, controls.SEARCH): Mock()}
+    d.find.side_effect = lambda parent, key: nodes.get((parent, key))
+    d.required.side_effect = lambda parent, key: (
+        _visible("Orders") if key == controls.CONTENT else key
+    )
+    pattern = d.pattern.return_value
+    pattern.CurrentExpandCollapseState = d.lib.ExpandCollapseState_Collapsed
+    pattern.CurrentValue = ""
+
+    card = _visible("Orders")
+    card.GetCurrentPropertyValue.return_value = 2 if case == "partial" else 1
+    d.nodes.return_value = [card, card] if case == "duplicate" else [card]
+    d.selected.return_value = True
+    d.uia.CompareElements.side_effect = lambda a, b: a is b
+    target = Row(name="Orders", group=group)
+
+    d.deadline = monotonic()
+
+    with patch.object(commands, "_owned", side_effect=[popup, None, popup, None]):
+        if case in ("duplicate", "partial"):
+            with pytest.raises(Blocked, match="TEMPLATE_UNAVAILABLE"):
+                commands._dropdown_template(d, form, target)
+
+            d.dispatch.assert_not_called()
+            return
+
+        verify = commands._dropdown_template(d, form, target)
+
+        if case == "ok":
+            verify(form)
+            d.dispatch.assert_called_with(controls.CANCEL_PICKER)
+
+        else:
+            d.selected.side_effect = lambda node: node is (card if case == "drift" else tab)
+
+            with pytest.raises(Blocked, match="TEMPLATE_UNAVAILABLE"):
+                verify(form)
+
+    assert not d.sent
 
 
 @pytest.mark.parametrize("case", ["ready", "position", "focus", "old", "value", "provider", "menu"])

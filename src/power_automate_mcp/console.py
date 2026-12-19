@@ -207,7 +207,12 @@ class Copy(Target):
 class Create(Bound):
     """Open a new automation without saving or publishing."""
 
-    name: Name = Field(description="Name for the new automation.")
+    name: str = Field(
+        min_length=1,
+        max_length=100,
+        pattern=r"\S",
+        description="Name for the new automation (up to 100 characters).",
+    )
     mode: Mode | None = Field(
         default=None,
         description="Required Designer mode if specified. Omit to retain the offered mode.",
