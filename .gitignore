@@ -33,3 +33,11 @@ node_modules/
 
 # Logs
 *.log
+
+# Native builds
+**/dotnet/**/bin/
+**/dotnet/**/obj/
+**/dotnet/**/publish/
+**/dotnet/**/TestResults/
+/src/power_automate_mcp/PadRegex.dll
+/src/power_automate_mcp/PadRegex.so

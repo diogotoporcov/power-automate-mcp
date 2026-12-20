@@ -39,3 +39,11 @@ dist/
 # Merger CLI files
 /merger.txt
 /merger.json
+
+# Native builds
+**/dotnet/**/bin/
+**/dotnet/**/obj/
+**/dotnet/**/publish/
+**/dotnet/**/TestResults/
+/src/power_automate_mcp/PadRegex.dll
+/src/power_automate_mcp/PadRegex.so

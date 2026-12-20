@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Keep source paths and per-build PDB identifiers out of release libraries. -->
+    <DebugType Condition="'$(RuntimeIdentifier)' != '' and '$(Configuration)' == 'Release'"
+      >none</DebugType>
+    <AssemblyName>PadRegex</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishAot>true</PublishAot>
+    <NativeLib>Shared</NativeLib>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+    <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+    <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <ItemGroup>
+    <LinkerArg Include="/Brepro" Condition="'$(RuntimeIdentifier)' == 'win-x64'" />
+    <InternalsVisibleTo Include="RegexEngine.Tests" />
+  </ItemGroup>
+</Project>
