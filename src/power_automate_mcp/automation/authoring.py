@@ -12,6 +12,7 @@ from ..robin import OpenBlock, actions, balanced, boundary
 from .clipboard import Clipboard
 from .functions import Functions
 from .panels import Refused, dispatch, require, wait
+from .properties import inspect_or_update
 from .reading import Row
 from .selection import exact
 
@@ -129,6 +130,11 @@ class Editor:
         self.copy: ed.Receipt | None = None
         self.reference: tuple[object, ...] | None = None
         self.revision = ""
+        self.details: ed.Details | None = None
+        self.modified: list[int] | None = None
+        self.satisfied: list[int] | None = None
+        self.incompatible: list[int] | None = None
+        self.inconclusive: list[int] | None = None
         self.scope: BlockScope | None = None
 
     def identity(self, row: Row, identifier: tuple[int, ...]) -> tuple[object, ...]:
@@ -251,6 +257,7 @@ class Editor:
         ui = self.ui
         r = self.request
         explicit = isinstance(r, ed.Copy)
+        diagnostics = not isinstance(r, ed.Copy | ed.Inspection)
         reason = None
         added = resolved = None
 
@@ -275,7 +282,7 @@ class Editor:
                     ui.selection_rows[position], ui.selection_ids[position]
                 )
 
-            if not explicit:
+            if diagnostics:
                 self.before = self.diagnostics()
                 self.check_reference()
 
@@ -296,7 +303,7 @@ class Editor:
                     if explicit:
                         raise Refused("CLIPBOARD_CHANGED") from None
 
-            if not explicit:
+            if diagnostics:
                 self.after = self.diagnostics()
 
                 if self.before is not None and self.after is not None:
@@ -330,7 +337,7 @@ class Editor:
             status=status,
             subflow=r.subflow,
             dispatched=self.sent,
-            changed=not explicit if confirmed else None if self.sent else False,
+            changed=self.sent and not explicit if confirmed else None if self.sent else False,
             previous_total=self.initial,
             current_total=self.current,
             start=self.start if confirmed else None,
@@ -343,6 +350,16 @@ class Editor:
             added=issues(added),
             resolved=issues(resolved),
         )
+
+        if isinstance(r, ed.Inspection):
+            report = ed.PropertyReport(
+                **report.model_dump(),
+                properties=self.details if confirmed else None,
+                incompatible=self.incompatible,
+                inconclusive=self.inconclusive,
+                modified=self.modified,
+                satisfied=self.satisfied,
+            )
 
         return Observation(
             result=Edited(status=status, report=report),
@@ -599,6 +616,12 @@ class Editor:
 
             if r.target == "block":
                 last = self.block(position, total)
+
+        if isinstance(r, ed.Inspection):
+            require(1 <= first <= last <= total, "POSITION_UNAVAILABLE")
+            self.start = first
+
+            return inspect_or_update(self, r, first, last, total)
 
         if isinstance(r, ed.Range):
             if r.start and r.end:

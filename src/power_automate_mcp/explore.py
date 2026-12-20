@@ -259,7 +259,7 @@ class Managed(Result):
 class Edited(Result):
     """Carry a compact authoring report through the shared exploration channel."""
 
-    report: ed.Report
+    report: ed.Report | ed.PropertyReport
 
 
 class Job(Contract):

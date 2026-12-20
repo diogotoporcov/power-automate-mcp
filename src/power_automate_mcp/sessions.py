@@ -863,7 +863,9 @@ class Sessions:
                 )
 
             finally:
-                if isinstance(request, editing.Action) and not isinstance(request, editing.Copy):
+                if isinstance(request, editing.Request) and not isinstance(
+                    request, editing.Copy | editing.Properties
+                ):
                     affected = {
                         key for key, value in self._bindings.items() if value[0] == binding[0]
                     }

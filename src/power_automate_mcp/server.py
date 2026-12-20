@@ -215,7 +215,9 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
                 description=f"Designer. {request_type.__doc__} May change the visible view.",
                 input_schema=request_type.model_json_schema(),
                 output_schema=(
-                    editing.Report
+                    editing.PropertyReport
+                    if issubclass(request_type, editing.Inspection)
+                    else editing.Report
                     if name in editing.TOOLS
                     else explore.Managed
                     if name in management.TOOLS
@@ -241,7 +243,7 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
 
             outcome = await sessions.explore(request)
 
-            if isinstance(request, editing.Action):
+            if isinstance(request, editing.Request):
                 if isinstance(outcome, explore.Edited):
                     response = _success(outcome.report, include_nulls=True)
 
@@ -261,7 +263,11 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
                     "UNSUPPORTED_PLATFORM",
                     "DESKTOP_UNAVAILABLE",
                 }
-                report = editing.Report(
+                report = (
+                    editing.PropertyReport
+                    if isinstance(request, editing.Inspection)
+                    else editing.Report
+                )(
                     status=outcome.status,
                     subflow=request.subflow,
                     dispatched=False if refused else None,

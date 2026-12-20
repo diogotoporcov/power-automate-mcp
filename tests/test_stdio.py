@@ -191,6 +191,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_action_replace",
             "desktop_action_duplicate",
             "desktop_action_move",
+            "desktop_action_properties",
         ]
 
         validators = {}
@@ -282,6 +283,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "action_delete": {"subflow": "Main", "position": 1},
             "action_replace": {"subflow": "Main", "start": 1, "end": 2, "robin": "# Hello"},
             "action_duplicate": {"subflow": "Main", "position": 1},
+            "action_properties": {"subflow": "Main", "position": 1},
             "action_move": {"subflow": "Main", "position": 2, "direction": "up"},
         }
 

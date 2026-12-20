@@ -1435,3 +1435,65 @@ def test_projection_is_only_a_hint() -> None:
         Selection.node(ui, 3)
 
     assert Selection.node(ui, 7) is node
+
+
+@pytest.mark.parametrize(
+    ("model", "args"),
+    [
+        (ed.Properties, {}),
+        (ed.Properties, {"position": 1, "ref": "t"}),
+    ],
+)
+def test_advanced_invalid(model: type[ed.Request], args: dict[str, object]) -> None:
+    """Reject missing intent and conflicting operands before automation."""
+    with pytest.raises(ValidationError):
+        model.model_validate(dict(session_id="s", subflow="Main", **args))
+
+
+class AdvancedDesk(Desk):
+    """Preserve identities through paste and expose native menu and clipboard evidence."""
+
+    def __init__(self, rows: list[str]) -> None:
+        """Start with stable IDs and an enabled context command."""
+        super().__init__(rows)
+        self.ui.window.con.VK_APPS = 93
+        self.ui.selection_rows = {
+            n: Mock(action=Action(position=n, name=None, block=None))
+            for n in range(1, len(rows) + 1)
+        }
+        self.item = Mock(
+            CurrentClassName="MenuItem",
+            CurrentName="Disable action",
+            CurrentIsEnabled=True,
+            CurrentIsOffscreen=False,
+        )
+        self.ui.by_id.side_effect = lambda key, *args: (
+            [self.item] if key == Control.ENABLE_ACTIONS else []
+        )
+        self.ui.selected_nodes.return_value = [Mock()]
+
+
+@pytest.mark.parametrize("fault", ["hidden", "disabled", "absent", "unknown", "available"])
+def test_evidence(fault: str) -> None:
+    """Distinguish missing commands, contradictory state and current availability."""
+    desk = AdvancedDesk(
+        ["@@CustomName: 'Name'\n@@CustomNote: 'First\\\\r\\\\nSecond'\nSET Private TO 1"]
+    )
+    desk.item.CurrentIsOffscreen = fault == "hidden"
+    desk.item.CurrentIsEnabled = fault != "disabled"
+
+    if fault == "absent":
+        desk.ui.by_id.side_effect = None
+        desk.ui.by_id.return_value = []
+
+    elif fault == "unknown":
+        desk.item.CurrentName = "Other"
+
+    report = desk.run(ed.Properties(session_id="s", subflow="Main", position=1))
+    assert isinstance(report, ed.PropertyReport) and report.properties
+    item = report.properties
+    assert item.enabled is (True if fault == "available" else None)
+    assert item.available.set_enabled is (fault in ("available", "unknown"))
+    assert item.capabilities.set_logging is None and item.logging_enabled is None
+    assert item.signature == "SET" and item.custom_name == "Name" and item.note == "First\nSecond"
+    assert "Private" not in report.model_dump_json() and not desk.events

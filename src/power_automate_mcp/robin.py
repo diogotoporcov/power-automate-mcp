@@ -222,3 +222,40 @@ def balanced(rows: list[str], *, first_block: bool = False) -> int:
         raise OpenBlock("Missing closer")
 
     return len(rows)
+
+
+def metadata(row: str) -> tuple[dict[str, str], str]:
+    """Decode the leading quoted directives separately from the unmodified action."""
+    values: dict[str, str] = {}
+    offset = 0
+
+    for unit in _units(row):
+        if not _DIRECTIVE.match(unit):
+            break
+
+        key, _, value = unit.partition(":")
+        value = value.strip()
+
+        if key in values:
+            raise ValueError("Duplicate directive")
+
+        if key in {"@@CustomName", "@@CustomNote", "@@EnableLogging"}:
+            if not re.fullmatch(r"'(?:[^'\\]|\\.)*'", value):
+                raise ValueError("Unsupported directive")
+
+            value = re.sub(r"\\(['\\])", r"\1", value[1:-1])
+
+            if key == "@@CustomNote":
+                value = re.sub(r"\\\\|\\r\\n", lambda m: "\n" if m[0] == r"\r\n" else "\\", value)
+
+        values[key] = value
+        offset += len(unit) + 1
+
+    return values, row[offset:]
+
+
+def signature(body: str) -> str | None:
+    """Expose only a native action token, never a comment, operand or name."""
+    match = _ACTION.match(_DISABLED.sub("", body, count=1))
+
+    return match[0] if match else None

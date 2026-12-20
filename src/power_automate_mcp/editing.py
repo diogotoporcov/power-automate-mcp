@@ -5,6 +5,7 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import Field, model_validator
 
+from .canvas import Block
 from .management import Bound, Name, Position, Severity, Token
 from .models import Contract
 
@@ -136,7 +137,26 @@ class Move(Range):
     )
 
 
-Request = Insert | Copy | Paste | Delete | Replace | Duplicate | Move
+class Single(Action):
+    """Require exactly one occurrence."""
+
+    target: Literal["line"] = Field("line", description="Single occurrence only.")
+
+    @model_validator(mode="after")
+    def single(self) -> Self:
+        """Reject ambiguous or missing addresses."""
+        if bool(self.position) == bool(self.ref):
+            raise ValueError("Expected one occurrence")
+
+        return self
+
+
+class Properties(Single):
+    """Inspect one occurrence, including private names and notes, without returning Robin."""
+
+
+Inspection = Properties
+Request = Insert | Copy | Paste | Delete | Replace | Duplicate | Move | Inspection
 TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_insert": Insert,
     "desktop_action_copy": Copy,
@@ -145,6 +165,7 @@ TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_replace": Replace,
     "desktop_action_duplicate": Duplicate,
     "desktop_action_move": Move,
+    "desktop_action_properties": Properties,
 }
 
 
@@ -219,6 +240,45 @@ class Report(Contract):
     )
 
 
+class Commands(Contract):
+    """Evidence per operation. Null means insufficient evidence."""
+
+    set_enabled: bool | None
+    set_logging: bool | None
+    rename: bool | None
+    set_note: bool | None
+
+
+class Details(Contract):
+    """Describe a canvas occurrence without returning its operands."""
+
+    position: Position
+    display_name: str | None
+    custom_name: str | None
+    signature: str | None
+    enabled: bool | None
+    logging_enabled: bool | None
+    note: str | None
+    boundary: str | None
+    block: Block | None
+    capabilities: Commands
+    available: Commands
+
+
+class PropertyReport(Report):
+    """Return occurrence evidence or verified state changes."""
+
+    properties: Details | None = Field(None, description="Verified occurrence evidence.")
+    incompatible: list[Position] | None = Field(
+        None, description="Margins excluded by this command or selection shape."
+    )
+    inconclusive: list[Position] | None = Field(
+        None, description="Margins without confirmation of the requested state."
+    )
+    modified: list[Position] | None = Field(None, description="Changed logical margins.")
+    satisfied: list[Position] | None = Field(None, description="Already satisfied logical margins.")
+
+
 def compatible(
     request: Request,
     report: Report,
@@ -232,7 +292,17 @@ def compatible(
     if report.copy_ref or report.subflow != request.subflow or report.dispatched is None:
         return False
 
+    if isinstance(report, PropertyReport) != isinstance(request, Inspection):
+        return False
+
     if report.status.isupper():
+        if isinstance(report, PropertyReport):
+            if report.properties or report.modified:
+                return False
+
+            if report.satisfied or report.incompatible or report.inconclusive:
+                return False
+
         return (
             not receipt
             and report.start is None
@@ -248,6 +318,9 @@ def compatible(
         report.start,
         report.count,
     )
+
+    if isinstance(request, Inspection):
+        return advanced_matches(request, report, receipt, selection)
 
     if (
         not report.dispatched
@@ -385,3 +458,40 @@ def compatible(
         status = "inserted"
 
     return report.status == status and after == before + count
+
+
+def advanced_matches(
+    request: Inspection,
+    report: Report,
+    receipt: Receipt | None,
+    selection: list[int] | None,
+) -> bool:
+    """Check original margins and evidence for new commands."""
+    total, after = report.previous_total, report.current_total
+    count, start = report.count, report.start
+    first = request.position or (selection[0] if selection else None)
+
+    if not total or not count or not start or not first or count > total:
+        return False
+
+    if count != 1 or first > total:
+        return False
+
+    if receipt or report.changed is not report.dispatched:
+        return False
+
+    if not isinstance(report, PropertyReport) or start != first or total != after:
+        return False
+
+    if report.incompatible:
+        return False
+
+    if report.inconclusive:
+        return False
+
+    return bool(
+        report.status == "observed"
+        and not report.dispatched
+        and report.properties
+        and report.properties.position == first
+    )
