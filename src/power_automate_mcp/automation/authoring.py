@@ -166,6 +166,14 @@ class Editor:
 
     def check_reference(self) -> None:
         """Only a confirmed insertion permits displacement of the original source."""
+        if self.job.selection and len(self.job.selection) > 1:
+            require(
+                self.ui.selected() == self.job.selection
+                and self.ui.fingerprint() == self.job.revision,
+                "STALE_REFERENCE",
+            )
+            return
+
         if self.reference is None:
             return
 
@@ -278,9 +286,11 @@ class Editor:
                 )
                 self.revision = self.job.revision or ""
                 position = selection[0]
-                self.reference = self.identity(
-                    ui.selection_rows[position], ui.selection_ids[position]
-                )
+
+                if len(selection) == 1:
+                    self.reference = self.identity(
+                        ui.selection_rows[position], ui.selection_ids[position]
+                    )
 
             if diagnostics:
                 self.before = self.diagnostics()
@@ -322,7 +332,8 @@ class Editor:
             reason = str(error) if isinstance(error, Refused) else "AUTOMATION_FAILED"
             status = (
                 "partial"
-                if self.inserted and isinstance(r, ed.Replace)
+                if (self.modified and self.inconclusive)
+                or (self.inserted and isinstance(r, ed.Replace))
                 else "EFFECT_UNKNOWN"
                 if self.sent
                 else reason
@@ -618,6 +629,15 @@ class Editor:
                 last = self.block(position, total)
 
         if isinstance(r, ed.Inspection):
+            if isinstance(r, ed.State):
+                positions = r.positions or self.job.selection
+
+                if positions and r.target == "line":
+                    first, last = min(positions), max(positions)
+
+                elif r.start and r.end:
+                    first, last = r.start, r.end
+
             require(1 <= first <= last <= total, "POSITION_UNAVAILABLE")
             self.start = first
 

@@ -1442,6 +1442,10 @@ def test_projection_is_only_a_hint() -> None:
     [
         (ed.Properties, {}),
         (ed.Properties, {"position": 1, "ref": "t"}),
+        (ed.SetEnabled, {"enabled": 1, "position": 1}),
+        (ed.SetEnabled, {"enabled": True, "positions": [1, 1]}),
+        (ed.SetLogging, {"enabled": False, "start": 2}),
+        (ed.SetLogging, {"enabled": False, "positions": [1, 2], "position": 1}),
     ],
 )
 def test_advanced_invalid(model: type[ed.Request], args: dict[str, object]) -> None:
@@ -1471,6 +1475,24 @@ class AdvancedDesk(Desk):
             [self.item] if key == Control.ENABLE_ACTIONS else []
         )
         self.ui.selected_nodes.return_value = [Mock()]
+        self.ui.invoke.return_value = self.toggle
+        self.ids = list(range(1, len(rows) + 1))
+
+    def choose(self, r: e.Select) -> list[int]:
+        """Return stable row identifiers even when a neighboring paste shifts margins."""
+        result = super().choose(r)
+        self.ui.selection_ids = {n: (identifier,) for n, identifier in enumerate(self.ids, 1)}
+
+        return result
+
+    def toggle(self) -> None:
+        """Modify one batch then fail at the provider boundary."""
+        self.events.append(1)
+
+        for i in self.selected:
+            self.rows[i - 1] = "DISABLE " + self.rows[i - 1]
+
+        raise RuntimeError
 
 
 @pytest.mark.parametrize("fault", ["hidden", "disabled", "absent", "unknown", "available"])
@@ -1497,3 +1519,122 @@ def test_evidence(fault: str) -> None:
     assert item.capabilities.set_logging is None and item.logging_enabled is None
     assert item.signature == "SET" and item.custom_name == "Name" and item.note == "First\nSecond"
     assert "Private" not in report.model_dump_json() and not desk.events
+
+
+@pytest.mark.parametrize("positions", [[1, 2], [1, 3], [3, 1]])
+def test_batch_state(positions: list[int]) -> None:
+    """One invocation can establish multiple states without replacing metadata."""
+    desk = AdvancedDesk(["SET X TO 1"] * 3)
+    request = ed.SetEnabled(session_id="s", subflow="Main", positions=positions, enabled=False)
+    report = desk.run(request)
+    assert isinstance(report, ed.PropertyReport) and report.modified == sorted(positions)
+    desk.item.CurrentName = "Enable action"
+    assert desk.run(request).changed is False
+    assert desk.events == [1]
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        ["SET A TO 1", "DISABLE SET B TO 1"],
+        ["# text", "SET A TO 1"],
+        ["IF 1 = 1 THEN", "SET A TO 1"],
+    ],
+)
+def test_incompatible_state(rows: list[str]) -> None:
+    """Refuse mixed and incomplete states without toggling a subset."""
+    desk = AdvancedDesk(rows)
+    result = desk.run(ed.SetEnabled(session_id="s", subflow="Main", start=1, end=2, enabled=False))
+    assert not result.dispatched and not desk.events
+
+
+@pytest.mark.parametrize("margins", [[1, 2], [1, 3]])
+def test_state_selection_token(margins: list[int]) -> None:
+    """Round-trip a verified group through the reference store and reject drift."""
+    desk = AdvancedDesk(["SET A TO 1"] * 3)
+    desk.selected = margins
+    refs = e.References()
+    select = e.Select(session_id="s", subflow="Main", mode="positions", positions=margins)
+    evidence = e.Observation(
+        result=e.Result(status="selected", selected=margins, subflow="Main"),
+        revision=desk.ui.fingerprint(),
+    )
+    token = refs.publish(e.Job(request=select), 0, "", evidence).selection_ref
+    assert token
+    request = ed.SetEnabled(session_id="s", subflow="Main", ref=token, enabled=False)
+    job = refs.resolve(request)[0]
+    job = e.Job.model_validate_json(job.model_dump_json())
+
+    with patch("power_automate_mcp.automation.authoring.Clipboard", return_value=desk.clip):
+        result = Editor(desk.ui, job, request).run()
+        assert result.compatible(job) and result.result.status == "updated"
+        desk.selected = [2, 3]
+        assert Editor(desk.ui, job, request).run().result.status == "STALE_REFERENCE"
+
+    assert desk.events == [1]
+
+
+@pytest.mark.parametrize("already", [True, False])
+def test_logging_preserves_disabled_metadata(already: bool) -> None:
+    """A disabled action can still carry an independent logging setting."""
+    source = "@@CustomNote: 'Keep'\nDISABLE SET A TO 1"
+    prefix = "@@EnableLogging: 'False'\n"
+    desk = AdvancedDesk([(prefix if already else "") + source])
+    desk.item.CurrentName = "Enable logging" if already else "Disable logging"
+    desk.ui.by_id.side_effect = lambda key, *args: (
+        [desk.item] if key == Control.ENABLE_LOGGING else []
+    )
+
+    def change() -> None:
+        desk.events.append(1)
+        desk.rows[0] = prefix + source
+
+    desk.ui.invoke.return_value = change
+    result = desk.run(ed.SetLogging(session_id="s", subflow="Main", position=1, enabled=False))
+    assert result.changed is not already and desk.rows == [prefix + source]
+    assert len(desk.events) == int(not already)
+
+
+def test_partial_native_batch() -> None:
+    """Separate confirmed changed rows from those the provider skipped."""
+    desk = AdvancedDesk(["SET A TO 1", "SET B TO 1"])
+
+    def first_only() -> None:
+        desk.events.append(1)
+        desk.rows[0] = "DISABLE " + desk.rows[0]
+
+    desk.ui.invoke.return_value = first_only
+    result = desk.run(ed.SetEnabled(session_id="s", subflow="Main", enabled=False, start=1, end=2))
+    assert isinstance(result, ed.PropertyReport) and result.status == "partial"
+    assert result.modified == [1] and result.inconclusive == [2] and desk.events == [1]
+
+
+@pytest.mark.parametrize("operation", ["state"])
+@pytest.mark.parametrize("fault", ["growth", "shrink", "identity"])
+def test_scope_changes(operation: str, fault: str) -> None:
+    """Require the original closing delimiter despite unchanged canvas totals."""
+    desk = AdvancedDesk(["# A", "IF 1 = 1 THEN", "WAIT 1", "END", "# B", "# C"])
+    capture = desk.capture
+
+    def mutate(fn: Callable[[], None]) -> str:
+        text = capture(fn)
+
+        if fault == "identity":
+            desk.ids[2] = 42
+
+        elif fault == "growth":
+            desk.rows[3:5] = ["WAIT 1", "END"]
+
+        else:
+            desk.rows[2:4] = ["END", "WAIT 1"]
+
+        return text
+
+    desk.clip.capture.side_effect = mutate
+    source = dict(session_id="s", subflow="Main", position=2, target="block")
+    request: ed.Request
+
+    request = ed.SetEnabled.model_validate(dict(source, enabled=False))
+
+    result = desk.run(request)
+    assert result.status == "SOURCE_CHANGED" and not desk.events

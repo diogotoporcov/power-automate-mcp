@@ -67,7 +67,14 @@ class Range(Action):
     def scope(self) -> Self:
         """Reject implicit scope enlargement."""
         many = isinstance(self, Copy) and self.all
-        sparse = isinstance(self, Copy) and bool(self.positions)
+        sparse = isinstance(self, Copy | State) and bool(self.positions)
+
+        if (
+            isinstance(self, State)
+            and self.positions
+            and len(set(self.positions)) != len(self.positions)
+        ):
+            raise ValueError("Repeated position")
 
         if bool(self.position) + bool(self.ref) + bool(self.start) + many + sparse != 1:
             raise ValueError("Choose one source")
@@ -155,7 +162,33 @@ class Properties(Single):
     """Inspect one occurrence, including private names and notes, without returning Robin."""
 
 
-Inspection = Properties
+def valid_selection(request: Action, selection: list[int] | None) -> bool:
+    """Only state operations on lines may consume multiple selected margins."""
+    if not selection or selection != sorted(set(selection)):
+        return False
+
+    return len(selection) == 1 or (isinstance(request, State) and request.target == "line")
+
+
+class State(Range):
+    """Choose a desired state for compatible actions."""
+
+    ref: Token | None = Field(None, description="Current single or multiple selection_ref.")
+    enabled: bool = Field(description="Requested state for every selected occurrence.")
+    positions: list[Position] | None = Field(
+        None, min_length=2, description="Distinct ordinary actions."
+    )
+
+
+class SetEnabled(State):
+    """Set action enablement in one native command when the selection is compatible."""
+
+
+class SetLogging(State):
+    """Set logging independently of action enablement."""
+
+
+Inspection = Properties | SetEnabled | SetLogging
 Request = Insert | Copy | Paste | Delete | Replace | Duplicate | Move | Inspection
 TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_insert": Insert,
@@ -166,6 +199,8 @@ TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_duplicate": Duplicate,
     "desktop_action_move": Move,
     "desktop_action_properties": Properties,
+    "desktop_action_set_enabled": SetEnabled,
+    "desktop_action_set_logging": SetLogging,
 }
 
 
@@ -301,7 +336,23 @@ def compatible(
                 return False
 
             if report.satisfied or report.incompatible or report.inconclusive:
-                return False
+                if not isinstance(request, State) or not report.previous_total:
+                    return False
+
+                first = request.start or request.position or (selection or [0])[0]
+                last = report.previous_total if request.target == "block" else request.end or first
+                targets = request.positions or (selection if request.target == "line" else None)
+                observed = (
+                    (report.satisfied or [])
+                    + (report.incompatible or [])
+                    + (report.inconclusive or [])
+                )
+
+                if len(set(observed)) != len(observed) or any(
+                    n > report.previous_total or n not in (targets or range(first, last + 1))
+                    for n in observed
+                ):
+                    return False
 
         return (
             not receipt
@@ -470,11 +521,29 @@ def advanced_matches(
     total, after = report.previous_total, report.current_total
     count, start = report.count, report.start
     first = request.position or (selection[0] if selection else None)
+    sparse = request.positions if isinstance(request, State) else None
+
+    if isinstance(request, State) and selection and len(selection) > 1:
+        sparse = selection
+
+    if isinstance(request, Range):
+        first = min(sparse) if sparse else request.start or first
 
     if not total or not count or not start or not first or count > total:
         return False
 
-    if count != 1 or first > total:
+    last = first + count - 1
+
+    if sparse:
+        if count != len(sparse) or max(sparse) > total:
+            return False
+
+    elif last > total or (
+        request.target == "block"
+        and count < 2
+        or request.target == "line"
+        and last != (request.end if isinstance(request, Range) and request.end else first)
+    ):
         return False
 
     if receipt or report.changed is not report.dispatched:
@@ -487,11 +556,31 @@ def advanced_matches(
         return False
 
     if report.inconclusive:
-        return False
+        return bool(
+            isinstance(request, State)
+            and report.status == "partial"
+            and report.reason
+            and report.dispatched
+            and report.modified
+            and not report.properties
+            and sorted(report.modified + (report.satisfied or []) + report.inconclusive)
+            == sorted(sparse or range(first, last + 1))
+        )
 
-    return bool(
-        report.status == "observed"
-        and not report.dispatched
-        and report.properties
-        and report.properties.position == first
+    if isinstance(request, Properties):
+        return bool(
+            report.status == "observed"
+            and not report.dispatched
+            and report.properties
+            and report.properties.position == first
+        )
+
+    changed = report.modified or []
+    satisfied = report.satisfied or []
+
+    return (
+        report.properties is None
+        and sorted(changed + satisfied) == sorted(sparse or range(first, last + 1))
+        and bool(changed) == report.dispatched
+        and report.status == ("updated" if changed else "unchanged")
     )

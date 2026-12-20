@@ -359,7 +359,9 @@ class Job(Contract):
         )
 
         if isinstance(r, ed.Paste) != bool(self.action_copy) or (
-            isinstance(r, ed.Action) and using_selection and len(self.selection or []) != 1
+            isinstance(r, ed.Action)
+            and using_selection
+            and not ed.valid_selection(r, self.selection)
         ):
             raise ValueError("Invalid edit evidence")
 
@@ -891,7 +893,7 @@ class References:
             if (
                 not isinstance(saved.request, Select)
                 or saved.request.subflow != r.subflow
-                or len(saved.selection or []) != 1
+                or not ed.valid_selection(r, saved.selection)
             ):
                 raise Stale
 

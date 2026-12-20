@@ -7,7 +7,7 @@ from ..canvas import Block
 from ..designer import WORKSPACE, CanvasControl, Control
 from ..robin import boundary, metadata, signature
 from .functions import Functions
-from .panels import require
+from .panels import Refused, require
 
 if TYPE_CHECKING:
     from .authoring import Editor
@@ -118,27 +118,152 @@ def inspect_or_update(
 ) -> str:
     """Plan a single desired-state dispatch and verify every selected operand."""
     ui = editor.ui
-    wanted = list(range(first, last + 1))
-    rows = editor.read(first, last, total)
+    sparse = (
+        sorted(request.positions) if isinstance(request, ed.State) and request.positions else None
+    )
+
+    if (
+        editor.job.selection
+        and len(editor.job.selection) != last - first + 1
+        and request.target == "line"
+    ):
+        sparse = editor.job.selection
+
+    wanted = sparse or list(range(first, last + 1))
+    rows = editor.read(first, last, total, sparse)
     editor.count = len(rows)
 
     if editor.scope:
         editor.scope.verify(rows, ui.selection_ids)
 
-    if boundary(rows[0]) in {"IF", "BLOCK", "LOOP", "**REGION"}:
-        original = ui.selection_ids[first]
-        editor.block(first, total)
-        assert editor.scope
-        require(
-            editor.scope.identities[0] == original and editor.scope.rows[0] == rows[0],
-            "SOURCE_CHANGED",
-        )
-        require(
-            editor.read(first, last, total) == rows and ui.selection_ids[first] == original,
-            "SOURCE_CHANGED",
-        )
+    if isinstance(request, ed.Properties):
+        if boundary(rows[0]) in {"IF", "BLOCK", "LOOP", "**REGION"}:
+            original = ui.selection_ids[first]
+            editor.block(first, total)
+            assert editor.scope
+            require(
+                editor.scope.identities[0] == original and editor.scope.rows[0] == rows[0],
+                "SOURCE_CHANGED",
+            )
+            require(
+                editor.read(first, last, total) == rows and ui.selection_ids[first] == original,
+                "SOURCE_CHANGED",
+            )
+
+        menu = open_menu(editor, wanted, total)
+        editor.details = describe(editor, menu, rows[0])
+
+        return "observed"
+
+    decoded = [metadata(row) for row in rows]
+
+    if isinstance(request, ed.State):
+        editor.incompatible = [
+            n
+            for n, row, (_, body) in zip(wanted, rows, decoded, strict=True)
+            if signature(body) in {None, "**REGION", "**ENDREGION"} or (sparse and boundary(row))
+        ]
+        require(not editor.incompatible, "COMMAND_UNAVAILABLE")
+
+    if isinstance(request, ed.SetEnabled):
+        editor.check(rows)
+
+    expected = []
+    changed: list[int] = []
+    satisfied: list[int] = []
+
+    for n, before in zip(wanted, decoded, strict=True):
+        attrs, body = before[0].copy(), before[1]
+        token = signature(body)
+        require(token and not token.startswith("**"), "COMMAND_UNAVAILABLE")
+
+        if isinstance(request, ed.SetEnabled):
+            body = (
+                body.removeprefix("DISABLE ")
+                if request.enabled
+                else "DISABLE " + body.removeprefix("DISABLE ")
+            )
+            key = Control.ENABLE_ACTIONS
+
+        elif isinstance(request, ed.SetLogging):
+            require(attrs.get("@@EnableLogging", "True") in ("True", "False"), "UNCONFIRMED")
+            key = Control.ENABLE_LOGGING
+
+            if request.enabled and attrs.get("@@EnableLogging") == "False":
+                attrs.pop("@@EnableLogging")
+
+            elif not request.enabled:
+                attrs["@@EnableLogging"] = "False"
+
+        expected.append((attrs, body))
+
+        if before == expected[-1]:
+            satisfied.append(n)
+        else:
+            changed.append(n)
+
+    _apply_menu(editor, request, total, wanted, key, changed, satisfied)
+
+    if changed:
+        require(editor.sent, "UNCONFIRMED")
+        editor.observe(total)
+        observed = editor.read(first, last, total, sparse)
+        actual = [metadata(row) for row in observed]
+
+        if isinstance(request, ed.State):
+            editor.modified = []
+            editor.inconclusive = []
+
+            for n, seen, goal in zip(wanted, actual, expected, strict=True):
+                if seen == goal:
+                    editor.modified.append(n)
+                else:
+                    editor.inconclusive.append(n)
+
+        require(actual == expected, "CONTENT_UNCONFIRMED")
+
+    editor.modified = changed
+    editor.satisfied = satisfied
+
+    return "updated" if changed else "unchanged"
+
+
+def _apply_menu(
+    editor: "Editor",
+    request: ed.SetEnabled | ed.SetLogging,
+    total: int,
+    wanted: list[int],
+    key: Control,
+    changed: list[int],
+    satisfied: list[int],
+) -> None:
+    ui = editor.ui
+    logging = isinstance(request, ed.SetLogging)
 
     menu = open_menu(editor, wanted, total)
-    editor.details = describe(editor, menu, rows[0])
+    item = visible(ui, menu, key)
 
-    return "observed"
+    if isinstance(request, ed.State):
+        if changed and satisfied:
+            editor.satisfied = satisfied
+            editor.incompatible = changed
+            raise Refused("AMBIGUOUS_TARGET")
+
+        require(
+            state(item, logging) is (not request.enabled if changed else request.enabled),
+            "COMMAND_UNAVAILABLE",
+        )
+
+    if changed:
+        require(offered(item), "COMMAND_DISABLED")
+        action = ui.invoke(item)
+        ui.verify_environment()
+        editor.check_reference()
+        editor.guard(total, wanted, editor.revision, menu=True)
+        require(offered(item), "COMMAND_DISABLED")
+
+        if isinstance(request, ed.State):
+            require(state(item, logging) is (not request.enabled), "SOURCE_CHANGED")
+            editor.inconclusive = changed
+
+        editor.dispatch(action, editor.revision)
