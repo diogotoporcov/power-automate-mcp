@@ -74,13 +74,15 @@ Review the expected archive entries before changing them. The default build prod
 
 ## Commit messages
 
-Follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Use a short English subject with an optional scope and a lowercase summary without a final period. Prefer an imperative verb. A small change can end after the subject.
+Follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Use a short English subject with an optional scope and a lowercase summary without a final period. Prefer an imperative verb. Every commit, including small documentation, style, configuration and test changes, must have an English body.
 
 ```text
 docs: explain local installation
+
+- Describe the supported setup and verification steps
 ```
 
-For an optional body, leave one blank line after the subject. If using bullets, start each with a capitalized verb and omit the final period.
+Leave one blank line after the subject. Write informative bullets that describe the actual change and its responsibilities without repeating the subject. Start each bullet with a capitalized imperative verb, omit the final period, and prefer lines of at most 72 characters with consistent continuation indentation. Use as many bullets as the change needs; one is enough for a small commit. Add applicable footers after the body and preserve the required blank line before them.
 
 ```text
 feat(catalog): match action aliases
@@ -93,6 +95,8 @@ When callers must adapt, include both `!` and an uppercase `BREAKING CHANGE:` fo
 
 ```text
 fix(catalog)!: standardize the action argument
+
+- Rename the request field used by description calls
 
 BREAKING CHANGE: Replace action_id with action in description requests.
 ```
