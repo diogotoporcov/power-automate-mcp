@@ -57,6 +57,7 @@ def main() -> None:
             "sessions.py",
             "explore.py",
             "management.py",
+            "automation/trees.py",
             "robin.py",
             "automation/selection.py",
             "automation/panels.py",

@@ -13,6 +13,7 @@ from ..explore import (
     Expand,
     Goto,
     Job,
+    Managed,
     Observation,
     Result,
     Robin,
@@ -24,20 +25,33 @@ from ..explore import (
 from ..robin import body_matches, definition_matches
 from .clipboard import Clipboard
 from .panels import Refused, dispatch, require, wait
-from .selection import Selection, verify_recursive
+from .selection import verify_recursive
+from .trees import Trees
 
 
-class Workspace(Selection):
+class Workspace(Trees):
     """Own native state only for one compound operation."""
 
     def run_job(self, job: Job) -> Observation:
         """Keep uncertain outcomes private and never replay an uncertain dispatch."""
+        managed = isinstance(job.request, m.Request)
+        digest = job.digest() if managed else None
+
         try:
             self.window.restore()
+
             if not isinstance(job.request, Search):
                 self.activate()
+
             self._root()
             result = self._execute(job)
+
+            if managed:
+                self.dismiss()
+                self.front()
+
+                return Observation(result=result, command_digest=digest, receipt=self.receipt)
+
             if isinstance(job.request, Search):
                 self.search_root()
 
@@ -60,14 +74,41 @@ class Workspace(Selection):
             return Observation(result=result, revision=revision, logical_count=count)
 
         except Refused as problem:
-            return Observation(result=Result(status=str(problem)))
+            if isinstance(job.request, m.Browse | m.Mutation):
+                return Observation(
+                    result=Managed(
+                        status=str(problem),
+                        dispatched=self.sent,
+                        changed=None if self.sent else False,
+                    ),
+                    command_digest=digest,
+                )
+
+            return Observation(result=Result(status=str(problem)), command_digest=digest)
+
+        except Exception:
+            if not isinstance(job.request, m.Browse | m.Mutation):
+                raise
+
+            return Observation(
+                result=Managed(
+                    status="EFFECT_UNKNOWN" if self.sent else "AUTOMATION_FAILED",
+                    dispatched=self.sent,
+                    changed=None if self.sent else False,
+                ),
+                command_digest=digest,
+            )
+
+        finally:
+            if managed or isinstance(job.source, m.Usage):
+                self.dismiss()
 
     def _inventory(self, job: Job) -> Result:
         r = job.source or job.request
         self.lookup = job.hit
         self.offset = job.offset
 
-        if isinstance(r, Search | Usages):
+        if isinstance(r, Search | Usages | m.Usage):
             self.page = r.model_copy(update={"cursor": None}).model_dump_json()
             self.limit = r.limit
 
@@ -88,10 +129,16 @@ class Workspace(Selection):
     def _execute(self, job: Job) -> Result:
         r = job.request
 
-        if isinstance(r, m.Request):
+        if isinstance(r, m.Panel):
+            return self.browse(r, job.entry)
+
+        if isinstance(r, m.Favorite):
+            return self.favorite(r, job)
+
+        if isinstance(r, m.Browse | m.Mutation):
             raise Refused("INVALID_REQUEST")
 
-        if isinstance(r, Search | Variables | Usages | Errors):
+        if isinstance(r, Search | Variables | Usages | Errors | m.Usage):
             return self._inventory(job)
 
         if isinstance(r, Goto):

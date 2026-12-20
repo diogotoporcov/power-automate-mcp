@@ -78,6 +78,12 @@ class Control(StrEnum):
     BUTTON = "Button"
     SUB_FLOW_ITEM_CONTEXT_BUTTON_MORE_ACTIONS = "SubFlowItemContextButtonMoreActions"
     SUB_FLOW_ITEM_CONTEXT_MENU_COPY = "SubFlowItemContextMenuCopy"
+    ACTION_PANEL = "ActionsSidePanelItem"
+    ALL = "HomeTab"
+    FAVORITES = "FavoritesTab"
+    ACTION_TREE = "ActionsTreeView"
+    ACTION_SEARCH = "SearchActionsSearchBox"
+    STAR = "ItemFavoriteButton"
     FLOW_STATUS_READY = "Flow_status_ready"
 
 

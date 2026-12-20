@@ -2,13 +2,16 @@
 
 from hashlib import sha256
 from typing import Any
+from unittest.mock import Mock, patch
 
 import pytest
 from pydantic import ValidationError
 
 from power_automate_mcp import explore as e
 from power_automate_mcp import management as m
+from power_automate_mcp.automation.trees import Trees
 from power_automate_mcp.automation.worker import Request, Response
+from power_automate_mcp.automation.workspace import Workspace
 from power_automate_mcp.sessions import Identity, Navigation, Scan
 
 ACTION = m.Entry(kind="action", name="Append", automation_id="Variables.Append", path=["Variables"])
@@ -143,6 +146,108 @@ def test_usage_replay(source: m.Usage) -> None:
     assert decoded.source == source and decoded.entry == entry and decoded.hit == hit
 
 
+@pytest.mark.parametrize("already", [True, False])
+def test_star(already: bool) -> None:
+    """Confirm a provider's delayed effect without replaying a failed toggle."""
+    surface = Mock(sent=False)
+    surface.lib.ToggleState_On = 1
+    surface.lib.ToggleState_Off = 0
+    node = Mock(CurrentName=ACTION.name, CurrentAutomationId=ACTION.automation_id)
+    surface._level.return_value = [(ACTION, node)]
+    star = surface._star.return_value
+    star.CurrentToggleState = int(already)
+
+    def toggle() -> None:
+        star.CurrentToggleState = 1
+        raise RuntimeError
+
+    star.Toggle.side_effect = toggle
+    surface.send.side_effect = lambda action: Trees.send(surface, action)
+    r = m.Favorite(session_id="s", action_ref="a", favorite=True)
+    result = Trees.favorite(surface, r, e.Job(request=r, panel=PANEL, entry=ACTION))
+
+    assert result.changed is not already and result.favorite
+    assert star.Toggle.call_count == int(not already)
+
+
+@pytest.mark.parametrize("sent", [True, False])
+def test_interruption(sent: bool) -> None:
+    """A lost readback after dispatch leaves changed unknown."""
+    surface = Mock(sent=sent)
+    surface._execute.side_effect = RuntimeError
+    job = e.Job(request=m.Create(session_id="s", name="Sample"))
+    answer = Workspace.run_job(surface, job)
+
+    assert answer.compatible(job) and isinstance(answer.result, e.Managed)
+    assert answer.result.changed is (None if sent else False)
+    surface._execute.assert_called_once()
+
+
+@pytest.mark.parametrize("gap", [True, False])
+def test_virtualization(gap: bool) -> None:
+    """Join overlapping ordinals or flag a missing page."""
+    surface = Mock(complete=True)
+    surface.lib.UIA_SizeOfSetPropertyId = "size"
+    surface.lib.UIA_PositionInSetPropertyId = "index"
+
+    def item(index: int) -> Mock:
+        node = Mock(CachedName=str(index), CachedAutomationId=str(index))
+        node.GetCachedPropertyValue.side_effect = {"size": 3, "index": index}.__getitem__
+
+        return node
+
+    a, b, c = item(1), item(2), item(3)
+    surface._children.side_effect = [[a, b], [a, b] if gap else [b, c]]
+
+    with patch("power_automate_mcp.automation.trees.import_module"):
+        nodes = Trees._materialized(surface, Mock())
+
+    assert nodes == ([a, b] if gap else [a, b, c])
+    assert surface.complete is not gap
+
+
+def test_closed_panel() -> None:
+    """Observe delayed expansion even when the provider reported an error."""
+    from power_automate_mcp.designer import Control
+
+    surface = Mock()
+    surface.lib.ExpandCollapseState_Collapsed = 0
+    surface.lib.ExpandCollapseState_Expanded = 1
+    pattern = surface._pattern.return_value
+    pattern.CurrentExpandCollapseState = 0
+
+    def expand() -> None:
+        pattern.CurrentExpandCollapseState = 1
+        raise RuntimeError
+
+    pattern.Expand.side_effect = expand
+    Trees._open_panel(surface, Control.ACTION_PANEL)
+    pattern.Expand.assert_called_once()
+
+
+def test_favorites_disappearing_row() -> None:
+    """A removed star may vanish before the direct read, requiring complete siblings."""
+    from unittest.mock import PropertyMock
+
+    surface = Mock(sent=True, complete=True)
+    surface.lib.ToggleState_On = 1
+    surface.lib.ToggleState_Off = 0
+    node = Mock(CurrentName=ACTION.name, CurrentAutomationId=ACTION.automation_id)
+    surface._level.side_effect = [
+        [(ACTION, node)],
+        [(ACTION.model_copy(update={"automation_id": "Other"}), Mock())],
+    ]
+    star = surface._star.return_value
+    type(star).CurrentToggleState = PropertyMock(side_effect=[1, 1, RuntimeError])
+    surface.send.side_effect = lambda action: action()
+    r = m.Favorite(session_id="s", action_ref="a", favorite=False)
+    panel = m.Panel(session_id="s", view="favorites")
+    result = Trees.favorite(surface, r, e.Job(request=r, panel=panel, entry=ACTION))
+
+    assert result.changed and result.favorite is False
+    star.Toggle.assert_called_once()
+
+
 def test_copy_receipt() -> None:
     """The client receives an opaque receipt, never source or an owner handle."""
     refs = e.References()
@@ -156,6 +261,17 @@ def test_copy_receipt() -> None:
 
     with pytest.raises(e.Stale):
         refs.resolve(m.Paste(session_id="other", copy_ref=out.copy_ref))
+
+
+def test_native_category_match() -> None:
+    """Preserve an unrelated disabled descendant in the native result set."""
+    surface = Mock()
+    disabled = ACTION.model_copy(update={"available": False})
+    surface._walk.return_value = [(disabled, Mock())]
+    result = Trees.browse(surface, PANEL, None)
+
+    assert result.entries == [disabled]
+    assert result.entries[0].favorite is None
 
 
 def _identity() -> Identity:

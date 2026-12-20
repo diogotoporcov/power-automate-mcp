@@ -169,6 +169,8 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_action_expand",
             "desktop_action_read_robin",
             "desktop_subflow_read",
+            "desktop_action_panel_search",
+            "desktop_action_set_favorite",
         ]
 
         validators = {}
@@ -239,6 +241,8 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "action_select": {"subflow": "Global", "mode": "clear"},
             "action_read_robin": {"subflow": "Main", "scope": "all"},
             "subflow_read": {"subflow": "Main"},
+            "action_panel_search": {"query": "variable"},
+            "action_set_favorite": {"action_ref": MARKER, "favorite": True},
         }
 
         for op, fields in examples.items():
@@ -600,6 +604,23 @@ def test_canvas_continuation(tmp_path: Path, protocol: str) -> None:
         assert large["status"] == "RESPONSE_TOO_LARGE" and large["robin"] is None
         definition = call("desktop_subflow_read", session_id=session, subflow="Review")
         assert definition["robin"].startswith("FUNCTION Review")
+        first = call("desktop_action_panel_search", session_id=session, limit=1)
+        assert first["entries"][0]["category_ref"] and first["next_cursor"]
+        second = call(
+            "desktop_action_panel_search", session_id=session, limit=1, cursor=first["next_cursor"]
+        )
+        (action,) = second["entries"]
+        assert action["catalog_id"] == "text.replace" and action["favorite"] is False
+
+        for changed in (True, False):
+            change = call(
+                "desktop_action_set_favorite",
+                session_id=session,
+                action_ref=action["action_ref"],
+                favorite=True,
+            )
+            assert change["changed"] is changed and change["dispatched"] is changed
+
         bounds: Message = {"start": 1, "end": 321}
 
         for start in range(1, 322, 25):

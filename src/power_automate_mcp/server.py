@@ -8,7 +8,7 @@ from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
-from . import explore
+from . import explore, management
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
@@ -206,13 +206,22 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             )
         )
 
-    for name, request_type in explore.TOOLS.items():
+    designer_tools = explore.TOOLS | {
+        name: model
+        for name, model in management.TOOLS.items()
+        if model in (management.Panel, management.Favorite)
+    }
+    native_ids = catalog.native_identities()
+
+    for name, request_type in designer_tools.items():
         tools.append(
             types.Tool(
                 name=name,
                 description=f"Designer. {request_type.__doc__} May change the visible view.",
                 input_schema=request_type.model_json_schema(),
-                output_schema=explore.Result.model_json_schema(),
+                output_schema=(
+                    explore.Managed if name in management.TOOLS else explore.Result
+                ).model_json_schema(),
             )
         )
 
@@ -224,14 +233,33 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     async def call_tool(
         _: ServerRequestContext[dict[str, object]], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
-        if params.name in explore.TOOLS:
+        if params.name in designer_tools:
             try:
-                request = explore.TOOLS[params.name].model_validate(params.arguments)
+                request = designer_tools[params.name].model_validate(params.arguments)
 
             except ValidationError:
                 return _error(INVALID)
 
             outcome = await sessions.explore(request)
+
+            if isinstance(outcome, explore.Managed) and isinstance(request, management.Panel):
+                entries = [
+                    row.model_copy(update={"catalog_id": native_ids.get(row.automation_id)})
+                    if row.kind == "action" and row.automation_id
+                    else row
+                    for row in outcome.entries
+                ]
+                outcome = outcome.model_copy(update={"entries": entries})
+
+            if params.name in management.TOOLS and not isinstance(outcome, explore.Managed):
+                outcome = explore.Managed.model_validate(outcome.model_dump())
+
+                if isinstance(request, management.Mutation) and outcome.status not in {
+                    "INVALID_SESSION",
+                    "STALE_REFERENCE",
+                }:
+                    outcome = outcome.model_copy(update={"dispatched": None})
+
             response = _success(outcome, include_nulls=True)
 
             if len(response.model_dump_json(by_alias=True).encode()) > _REPLY_BYTES:

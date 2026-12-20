@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Callable
 from functools import partial
 
-from power_automate_mcp import explore
+from power_automate_mcp import explore, management
 from power_automate_mcp.automation.library import View, resolve
 from power_automate_mcp.automation.reading import Frame, read
 from power_automate_mcp.automation.reading import Row as CanvasRow
@@ -111,6 +111,7 @@ class Designer:
         self.current = "Main"
         self.review_canvas = FlatCanvas()
         self.actions_open = True
+        self.favorite = False
         self.dispatched = False
 
     async def console(self, job: Job) -> Scan:
@@ -273,6 +274,38 @@ class Designer:
                 job = Navigation.model_validate_json(request.model_dump_json()).exploration
                 assert job
                 operation = job.request
+
+                if isinstance(operation, management.Panel | management.Favorite):
+                    if isinstance(operation, management.Panel):
+                        entries = [
+                            management.Entry(kind="category", path=[], name="Text"),
+                            management.Entry(
+                                kind="action",
+                                path=["Text"],
+                                name="Replace text",
+                                automation_id="Text.Replace",
+                                favorite=self.favorite,
+                            ),
+                        ]
+                        managed = explore.Managed(
+                            status="listed", entries=entries, returned=2, total=2, complete=True
+                        )
+
+                    else:
+                        assert job.entry and job.entry.automation_id == "Text.Replace"
+                        changed = self.favorite != operation.favorite
+                        self.favorite = operation.favorite
+                        managed = explore.Managed(
+                            status="confirmed",
+                            favorite=self.favorite,
+                            changed=changed,
+                            dispatched=changed,
+                        )
+
+                    return Scan(
+                        exploration=explore.Observation(result=managed, command_digest=job.digest())
+                    )
+
                 assert isinstance(operation, explore.Definition)
                 text = "FUNCTION Review\r\nEND FUNCTION\r\n"
 

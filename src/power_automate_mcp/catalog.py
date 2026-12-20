@@ -83,6 +83,15 @@ class Catalog:
                 for keyword in labels.keywords:
                     terms.setdefault(keyword.casefold(), 3)
 
+    def native_identities(self) -> dict[str, str]:
+        """Map only unique, case-sensitive native identities to reviewed records."""
+        matches: dict[str, list[str]] = {}
+
+        for key, action in self._actions.items():
+            matches.setdefault(action.automation_id, []).append(key)
+
+        return {native: keys[0] for native, keys in matches.items() if len(keys) == 1}
+
     def search(self, request: Search) -> SearchResult:
         """Rank exact technical matches first and break ties by canonical ID."""
         query = request.query.strip()
