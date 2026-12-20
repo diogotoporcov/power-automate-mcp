@@ -8,7 +8,7 @@ Consider a client looking for the native signature `Text.Replace.ReplaceTextWith
 
 1. **Startup.** The `power-automate-mcp` entry point calls `main()` in `__main__.py`. It loads the catalog once and starts the asynchronous stdio server.
 2. **Loading.** `load_catalog()` reads installed package resources. The loader checks for duplicate JSON keys. Typed records check references, conditions, argument membership, duplicates and output references. The record supplies the native argument order, which tests verify against the example. The catalog builds lookup terms from separate language packs.
-3. **Discovery.** `server.serve()` advertises 33 tools using input and output schemas from their models.
+3. **Discovery.** `server.serve()` advertises 48 tools using input and output schemas from their models.
 4. **Search.** The adapter validates a `Search` request. `Catalog.search()` recognizes the exact signature, returns `text.replace` and identifies its `regex` variant. Ranking and the result limit apply to distinct actions.
 5. **Description.** The client calls `desktop_action_describe` with `{"action":"text.replace","inputs":{"use_regex":true}}`. Search did not set any session state. The request supplies the selector explicitly.
 6. **Response.** The catalog reports the regex signature, its active fields, ordered arguments and output metadata. The adapter emits equivalent structured and JSON text results. Closing stdin ends the process.
@@ -164,6 +164,28 @@ The Robin reader checks focus, tab, selection, count and collapsed boundaries. A
 
 The transport measures the UTF-8 tool result including structured and escaped text copies. Its 4 MiB application budget excludes the outer JSON-RPC framing. On `RESPONSE_TOO_LARGE`, request a smaller range or page. Full reads have no action-count page cap. A timeout or unconfirmed operation requires fresh observation before retrying.
 
+## Panel and subflow management
+
+`management.py` defines fifteen typed requests and contextual records. The connection resolves opaque references in `explore.py` under the existing session lifecycle. Private requests carry explicit operation names. A response digest binds the management observation to the serialized operands. The worker and parent check the result before publishing references. The first 33 tool schemas are unchanged. The extended response carries the original result fields plus panel entries and change evidence. An explicit Copy returns only a receipt. The inherited clipboard restoration field applies to temporary Robin reads.
+
+### Trees and usages
+
+`automation/trees.py` opens the appropriate panel through ExpandCollapse. A SelectionItem chooses All or Favorites. A Value edit replaces the existing Actions query. The provider can briefly expose an empty or incomplete tree, so the reader checks repeated root observations over a bounded settling interval and verifies the query and tab after traversal. Empty and one-character input browse the top level. Longer searches expand returned categories without filtering their descendants. A category reference restricts the read to direct children. UI element searches match names within the observed repository, separate from selector internals. Recognized English ancestor templates supply provisional Desktop and Web classifications. Custom names, empty groups and unrecognized templates can limit that evidence.
+
+Each level uses cached properties, set sizes and ordinals. ItemContainer and VirtualizedItem can materialize omitted siblings. Missing evidence can produce partial results. A continuation checks the inventory digest without resubmitting unchanged Actions text. A changed query or view invalidates the continuation. Offscreen rows can still be enabled. Enabled state alone says nothing about licensing. The All view can leave favorite state unknown. Focus on one action exposes its Toggle control. Direct readback verifies the requested state. Removal in Favorites can detach the control, in which case the adapter requires a complete nonempty sibling set without that identity. It never toggles twice to resolve uncertainty.
+
+Both Find usages commands reuse the native results grid, page evidence and navigation of Designer exploration. UI element writes require a scoped leaf and consistent siblings. Deletion checks for zero usages and the single-target prompt. Screen, application and dependent deletions are outside the automatic confirmation path. The empty repository was validated live. Populated tree traversal, inline rename, usage headings and deletion still need an authorized populated fixture. Identical observable replacements and edits between checks can escape detection.
+
+### Subflows, order and tabs
+
+`automation/functions.py` uses the navigation adapter's inventory and tab controls. The dropdown row must be selected and focused before invoking its More actions command. Creation can select a scope. Edit exposes fixed scope text on the English build. A form submission requires a matching owned dialog. The adapter verifies the resulting inventory. Delete requires zero native usages, an exact target in the confirmation and absence after submission. Main cannot be deleted or renamed.
+
+Explicit Copy leaves a stable PAD-owned Unicode definition in the system clipboard. Paste requires its connection receipt, original Designer and matching generation and owner. A native generated name and a single addition must be observable. Clipboard history and synchronization remain unchanged. Parameter preservation and collision handling beyond the observed copy suffix need independent validation. The two existing Robin readers retain their temporary clipboard transactions.
+
+Sort reads two pairs of Toggle states and invokes only necessary choices. A manual move can clear both pairs. Unchecked pairs leave the sort setting unknown. Selecting Original order can change the displayed order again. Do not rely on it to restore the last manual permutation. Move uses a complete dropdown inventory, checks the native command and verifies the exact permutation. It refuses known name or descending presentation without changing the user's sort settings.
+
+The tab strip supplies visual order and active selection independently. The English context menu exposes Close other, Close all and Close all to the right. The adapter closes a single tab through its own close button. Left uses these buttons in sequence and rechecks the remaining order each time. A failure can leave a partially closed set. Closing all can leave no active tab. Use subflow selection to reopen one. The worker does not close the Designer. Large clipped tab strips, external reordering during dispatch and persistence across a restart need further native validation.
+
 ## Code map
 
 Paths below are relative to `src/power_automate_mcp/` unless marked as tests.
@@ -240,7 +262,7 @@ The distributed example is synthetic. Use the following criteria when evaluating
 
 An external name match is a candidate association. Preserve uncertainty, unavailable controls and multiple possible signatures. Record what was verified per capability and variant. Give percentages a denominator. Keep redistribution approval independent of technical confidence.
 
-Live access covers Designer metadata, subflow navigation and bounded structural action reads. The runtime has no live catalog discovery, flow editing, rendering or execution path. Those capabilities require separate evidence before appearing in user-facing support claims.
+The native Actions panel shows installed names and categories. It does not extend the reviewed catalog or authorize creation of action bodies. Designer management can edit the open draft. Console operations have separate execution and persistence effects.
 
 ## Where to change things
 
