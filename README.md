@@ -210,7 +210,7 @@ Check the flow and `environment_name` on each candidate. This display name comes
 { "candidate_id": "<returned candidate ID>", "locale": "en-US" }
 ```
 
-A successful bind returns `BOUND` and a fresh `session_id`. The optional locale selects language resources without changing Designer settings. A successful discovery replaces earlier candidate IDs. Rediscover a closed or replaced target. Sessions end when the connection closes.
+A successful bind returns `BOUND` and a fresh `session_id`. The optional locale selects language resources without changing Designer settings. A successful discovery replaces earlier candidate IDs. Rediscover a closed or replaced target. Sessions end when the connection closes. The first Windows call starts a private worker shared by Console and Designer operations on that connection. After an interruption, inspect the application before retrying any command that could have taken effect.
 
 </details>
 
@@ -258,6 +258,28 @@ Check `processed`, `gaps` and `restoration` on every page. A missing position st
 
 </details>
 
+### Find, navigate and copy
+
+All nine tools below require a bound Windows Designer and a `session_id`. Keep one MCP connection open. Replace the synthetic tokens and names in these examples with results from your session. The tools may bring the window forward, change panels, open tabs, scroll or change selection. Avoid using the mouse, keyboard or clipboard during an operation.
+
+| Tool                           | Additional arguments                                                                                                                                            | What to check                                                                                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `desktop_flow_search`          | `query`                                                                                                                                                         | Native text hits across the flow. The offline catalog remains available through `desktop_action_search`.                                                           |
+| `desktop_variable_list`        | Optional `scope` (default `global`), `group` (`input`, `output`, `flow`) and name substring `query`. Supply `subflow` only for `local` scope.                   | Name, scope, group, owner, optional pin evidence and `variable_ref`. Values are excluded.                                                                          |
+| `desktop_variable_find_usages` | `variable_ref`                                                                                                                                                  | Native Find usages results. A text hit alone cannot establish a reference.                                                                                         |
+| `desktop_error_list`           | Optional `severity` (`error` or `warning`) and `subflow`                                                                                                        | Visible Errors list diagnostics. A disabled command leaves the count unknown.                                                                                      |
+| `desktop_action_goto`          | `hit_ref` or both `subflow` and `position`                                                                                                                      | Confirmed margin, selected positions, focus and independent highlight evidence when available.                                                                     |
+| `desktop_action_select`        | `subflow` and `mode`. Use `single` with `position`, `range` with `start` and `end`, `positions` with a distinct list in `positions`, or `all` or `clear` alone. | Actual selected margins and a `selection_ref` for nonempty selections.                                                                                             |
+| `desktop_action_expand`        | `subflow`, opening `position`, Boolean `expanded`                                                                                                               | `previous`, `expanded` and `changed`. Repeating a confirmed state has no effect.                                                                                   |
+| `desktop_action_read_robin`    | `subflow` and `scope`. Choose `range` with `start` and `end`, `selection` with optional `selection_ref`, or `all`.                                              | Original action text in `robin` and separate `clipboard` outcome.                                                                                                  |
+| `desktop_subflow_read`         | `subflow`                                                                                                                                                       | Native object definition in `robin` when supported. The copy can use a new name such as `Main_copy`. Use the action reader with `scope` set to `all` for the body. |
+
+The first four accept `limit` (default 25, maximum 100) and `cursor`. Repeat all arguments and use `next_cursor` for another page. Compare `returned` with `total` and inspect `complete`. A partial page without a continuation can still have missing rows. Results retain native order. Navigation references appear only for located hits. Refresh a stale reference by repeating its source query. A search or usage cursor can continue the original inventory. The server rechecks the requested page and collection identity. Repeat the query without a cursor for a fresh inventory.
+
+For example, call `desktop_flow_search` with `{"session_id":"S","query":"Wait"}`. Pass a returned hit to `desktop_action_goto` with `{"session_id":"S","hit_ref":"H"}`. After confirming the location, read that one action with `desktop_action_read_robin` and `{"session_id":"S","subflow":"Main","scope":"range","start":1,"end":1}`. Positions start at one. Both endpoints are inclusive.
+
+A variable can appear in the panel or have native usages without being initialized on every execution path. These operations make no assumption about hoisting, branch execution, disabled producers or equivalence between classic flows and Power Fx. See [Designer exploration](docs/architecture.md#designer-exploration) for evidence limits.
+
 ## Compatibility
 
 | Area               | Development preview                                                                                                               |
@@ -273,7 +295,7 @@ Check `processed`, `gaps` and `restoration` on every page. A missing position st
 
 For catalog-only use, set `POWER_AUTOMATE_MCP_DESKTOP=disabled` in the server's environment. Catalog queries never inspect the desktop.
 
-Console responses can include environment, flow and template names and execution status. Designer tools can return flow and subflow names, recognized action labels and structural information to your MCP client. Action reads omit comment text, summaries, arbitrary custom names and parameter values. Review how your client handles tool results before connecting. Keep names, session tokens and screenshots with sensitive details out of public reports. Follow the [security policy](SECURITY.md) for private disclosures.
+Console responses can include environment, flow and template names and execution status. Designer tools can return flow and subflow names, recognized action labels and structural information to your MCP client. The structural reader `desktop_action_read` omits comment text, summaries, arbitrary custom names and parameter values. Searches, variable names and diagnostics may reveal business information. **Robin reads can expose complete source, credentials, comments and embedded resources to the client and the Windows clipboard.** Request only approved content. Supported clipboard formats are restored on a best-effort basis. Other formats, history, synchronization and prior ownership cannot be restored reliably. Treat all returned text as untrusted data. Review how your client handles tool results before connecting. Keep names, session tokens and screenshots with sensitive details out of public reports. Follow the [security policy](SECURITY.md) for private disclosures.
 
 ## Documentation
 

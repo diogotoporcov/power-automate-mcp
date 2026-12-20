@@ -97,6 +97,7 @@ def main() -> None:
         "docs/decisions/0003-data-driven-action-catalog.md",
         "docs/decisions/0004-strict-validation-at-external-boundaries.md",
         "docs/decisions/0005-native-designer-interaction.md",
+        "docs/decisions/0006-persistent-windows-worker.md",
     }
 
     public = documents | {

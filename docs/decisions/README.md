@@ -9,6 +9,7 @@ Start with the [architecture map](../architecture.md) for current behavior. Use 
 | 0003 | [Describe actions with catalog records](0003-data-driven-action-catalog.md)              | Accepted |
 | 0004 | [Validate external inputs strictly](0004-strict-validation-at-external-boundaries.md)    | Accepted |
 | 0005 | [Choose native Designer interactions automatically](0005-native-designer-interaction.md) | Accepted |
+| 0006 | [Retain one isolated Windows worker per connection](0006-persistent-windows-worker.md)   | Accepted |
 
 ## When to write a record
 
