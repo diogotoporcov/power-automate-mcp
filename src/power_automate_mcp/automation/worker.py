@@ -1,62 +1,261 @@
-"""Isolate synchronous MTA operations in a short-lived child."""
+"""Own one lazy, serialized Windows helper and a bounded private binary pipe."""
 
 import asyncio
+import os
 import subprocess
 import sys
 from contextlib import suppress
+from importlib import import_module
+from struct import Struct
 from typing import Final
 
+from pydantic import Field
+
 from ..console import Job
+from ..models import Contract
 from ..sessions import Navigation, Scan
 
 _CHILD_EXIT_TIMEOUT_S: Final = 1.0
+_CLEANUP_TIMEOUT_S: Final = 2.5
+_MAX_FRAME_BYTES: Final = 16 * 1024 * 1024
+_LENGTH: Final = Struct("!I")
+
+
+class Correlation(Contract):
+    """Identify exactly one exchange on one generation of the pipe."""
+
+    generation: int = Field(ge=1)
+    sequence: int = Field(ge=1)
+
+
+class Request(Correlation):
+    """Use null only for discovery."""
+
+    command: Navigation | Job | None
+
+
+class Response(Correlation):
+    """Only a matching response can publish observations."""
+
+    scan: Scan
+
+    def checked(self, request: Request) -> Scan:
+        """Reject unexpected routes even when the payload is individually well typed."""
+        if self.generation != request.generation or self.sequence != request.sequence:
+            raise ValueError("Uncorrelated response")
+
+        command = request.command
+        scan = self.scan
+        routes = {
+            key
+            for key in ("console", "update", "canvas", "outcome")
+            if getattr(scan, key) is not None
+        }
+        expected: set[str] = set()
+
+        if not scan.failure:
+            if isinstance(command, Job):
+                expected = {"console"}
+
+            elif command is not None:
+                if command.canvas:
+                    expected = {"canvas"}
+
+                elif command.update:
+                    expected = {"update"}
+
+                else:
+                    expected = {"outcome"}
+
+        if routes != expected or (scan.windows and (scan.failure or expected - {"console"})):
+            raise ValueError("Unexpected worker route")
+
+        if isinstance(command, Job) and not scan.matches_console(command):
+            raise ValueError("Unexpected Console response")
+
+        return scan
+
+
+def frame(message: Request | Response) -> bytes:
+    """Encode a bounded UTF-8 frame without changing nested omission semantics."""
+    partial = (
+        isinstance(message, Request)
+        and isinstance(message.command, Navigation)
+        and message.command.update is not None
+    )
+    data = message.model_dump_json(exclude_unset=partial).encode()
+
+    if len(data) > _MAX_FRAME_BYTES:
+        raise ValueError("Private message too large")
+
+    return _LENGTH.pack(len(data)) + data
+
+
+def _length(header: bytes) -> int:
+    size = int(_LENGTH.unpack(header)[0])
+
+    if not 0 < size <= _MAX_FRAME_BYTES:
+        raise ValueError("Invalid frame size")
+
+    return size
+
+
+def receive() -> Request | None:
+    """Read one complete request or clean EOF on the worker thread."""
+    header = sys.stdin.buffer.read(_LENGTH.size)
+
+    if not header:
+        return None
+
+    size = _length(header)
+    data = sys.stdin.buffer.read(size)
+
+    if len(data) != size:
+        raise EOFError
+
+    return Request.model_validate_json(data)
+
+
+def cancellation_name(pid: int) -> str:
+    """Name a worker-local Windows cancellation event for its lifetime."""
+    return f"Local\\PowerAutomateMcpCancel-{pid}"
+
+
+async def _read(stream: asyncio.StreamReader) -> bytes:
+    header = await stream.readexactly(_LENGTH.size)
+    return await stream.readexactly(_length(header))
+
+
+async def _exchange(process: asyncio.subprocess.Process, payload: bytes) -> bytes:
+    assert process.stdin and process.stdout
+    process.stdin.write(payload)
+    communication = asyncio.create_task(_read(process.stdout))
+
+    try:
+        await process.stdin.drain()
+        return await asyncio.shield(communication)
+
+    except asyncio.CancelledError:
+        # Allow bounded cleanup before retiring this entire generation.
+        with suppress(Exception):
+            events = import_module("win32event")
+            con = import_module("win32con")
+            event = events.OpenEvent(con.EVENT_MODIFY_STATE, False, cancellation_name(process.pid))
+
+            try:
+                events.SetEvent(event)
+                await asyncio.wait_for(asyncio.shield(communication), timeout=_CLEANUP_TIMEOUT_S)
+
+            finally:
+                event.Close()
+
+        raise
+
+    finally:
+        if not communication.done():
+            communication.cancel()
+
+        with suppress(Exception, asyncio.CancelledError):
+            await communication
 
 
 class Worker:
-    """One private pipe per operation. Only the parent can change session state."""
+    """Serialize requests and retire a compromised generation without replaying effects."""
 
     def __init__(self, *, enabled: bool = True) -> None:
-        """Allow hosts to disable live access without affecting the catalog."""
+        """Allocate no native resources until the first Windows operation."""
         self.enabled = enabled
+        self._closed = False
+        self._lock = asyncio.Lock()
+        self._process: asyncio.subprocess.Process | None = None
+        self.generation = 0
+        self._sequence = 0
+
+    async def _start(self) -> asyncio.subprocess.Process:
+        if self._process is not None and self._process.returncode is None:
+            return self._process
+
+        await self._stop()
+        self.generation += 1
+        self._sequence = 0
+        # Bypass the Windows venv redirector so kill and cancellation address the MTA host.
+        executable = getattr(sys, "_base_executable", None) or sys.executable
+        environment = os.environ.copy()
+        if executable != sys.executable:
+            environment["__PYVENV_LAUNCHER__"] = sys.executable
+
+        self._process = await asyncio.create_subprocess_exec(
+            executable,
+            "-I",
+            "-m",
+            "power_automate_mcp.automation.windows",
+            env=environment,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+
+        return self._process
+
+    async def _stop(self, *, graceful: bool = False) -> None:
+        process = self._process
+
+        if not process:
+            return
+
+        if process.stdin:
+            process.stdin.close()
+
+        if graceful and process.returncode is None:
+            with suppress(TimeoutError):
+                await asyncio.wait_for(process.wait(), timeout=_CHILD_EXIT_TIMEOUT_S)
+
+        if process.returncode is None:
+            with suppress(ProcessLookupError):
+                process.kill()
+
+            # Resume a paused reader after killing a child in the middle of a large frame.
+            if isinstance(process.stdout, asyncio.StreamReader):
+                with suppress(TimeoutError, OSError):
+                    await asyncio.wait_for(process.stdout.read(), timeout=_CHILD_EXIT_TIMEOUT_S)
+
+            await asyncio.wait_for(process.wait(), timeout=_CHILD_EXIT_TIMEOUT_S)
+
+        self._process = None
 
     async def scan(self, request: Navigation | Job | None = None) -> Scan:
-        """Return typed data only and terminate our helper on cancellation."""
+        """Perform one request. Never resubmit after a broken pipe or cancellation."""
         if not self.enabled:
             return Scan(failure="AUTOMATION_DISABLED")
 
         if sys.platform != "win32":
             return Scan(failure="UNSUPPORTED_PLATFORM")
 
-        process = await asyncio.create_subprocess_exec(
-            sys.executable,
-            "-I",
-            "-m",
-            "power_automate_mcp.automation.windows",
-            *(["--console"] if isinstance(request, Job) else []),
-            stdin=asyncio.subprocess.PIPE if request else asyncio.subprocess.DEVNULL,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL,
-            creationflags=subprocess.CREATE_NO_WINDOW,
-        )
+        async with self._lock:
+            if self._closed:
+                return Scan(failure="AUTOMATION_UNAVAILABLE")
 
-        try:
-            if request:
-                partial_view = isinstance(request, Navigation) and request.update is not None
-                payload = request.model_dump_json(exclude_unset=partial_view).encode()
-                output, _ = await process.communicate(payload)
+            try:
+                process = await self._start()
+                self._sequence += 1
+                message = Request(
+                    generation=self.generation, sequence=self._sequence, command=request
+                )
+                output = await _exchange(process, frame(message))
+                return Response.model_validate_json(output).checked(message)
 
-            else:
-                output, _ = await process.communicate()
+            except asyncio.CancelledError:
+                await self._stop()
+                raise
 
-        finally:
-            if process.returncode is None:
-                with suppress(ProcessLookupError):
-                    process.kill()
+            except Exception:
+                await self._stop()
+                return Scan(failure="AUTOMATION_FAILED")
 
-                with suppress(TimeoutError):
-                    await asyncio.wait_for(process.wait(), timeout=_CHILD_EXIT_TIMEOUT_S)
+    async def close(self) -> None:
+        """Send EOF and reap the child, even if its COM shutdown stalls."""
+        self._closed = True
 
-        if process.returncode:
-            return Scan(failure="AUTOMATION_UNAVAILABLE")
-
-        return Scan.model_validate_json(output)
+        async with self._lock:
+            await self._stop(graceful=True)

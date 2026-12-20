@@ -147,13 +147,19 @@ def test_refresh() -> None:
 def test_reference_scope() -> None:
     """Reobserve pages, reject changed contexts and invalidate after refresh."""
     refs = References()
-    opened = Observation(result=Result(status="opened"), context=CONTEXT)
+    opened = Observation(
+        result=Result(status="opened", page="home", changed=True, dispatched=True), context=CONTEXT
+    )
     token = refs.project(Job(operation=Operation.OPEN), Open(), opened).console_id
     assert token
 
     args = Listing(console_id=token, limit=1)
     job = refs.prepare(Operation.FLOWS, args)
-    rows = Observation(result=Result(status="listed"), context=CONTEXT, rows=[FLOW, RUNNING])
+    rows = Observation(
+        result=Result(status="listed", page="flows", complete=True),
+        context=CONTEXT,
+        rows=[FLOW, RUNNING],
+    )
     result = refs.project(job, args, rows)
     ref = Target(console_id=token, flow_ref=result.items[0].flow_ref)
     assert refs.prepare(Operation.EDIT, ref).expected == FLOW
@@ -245,8 +251,14 @@ def test_failed_binding() -> None:
     async def scenario() -> None:
         worker = Mock()
         worker.scan = AsyncMock(return_value=Scan())
-        opened = Observation(context=CONTEXT, result=Result(status="opened"))
-        edited = Observation(context=CONTEXT, result=Result(status="editing", dispatched=True))
+        opened = Observation(
+            context=CONTEXT,
+            result=Result(status="opened", page="home", changed=True, dispatched=True),
+        )
+        edited = Observation(
+            context=CONTEXT,
+            result=Result(status="editing", page="flows", changed=True, dispatched=True),
+        )
         native = AsyncMock(
             side_effect=[Scan(console=opened), Scan(console=edited, windows=[WINDOW])]
         )
@@ -476,8 +488,15 @@ def test_lost_worker() -> None:
     """Time out an in-flight command without replay and invalidate prior references."""
 
     async def scenario() -> None:
-        opened = Observation(context=CONTEXT, result=Result(status="opened"))
-        listed = Observation(context=CONTEXT, result=Result(status="listed"), rows=[FLOW])
+        opened = Observation(
+            context=CONTEXT,
+            result=Result(status="opened", page="home", changed=True, dispatched=True),
+        )
+        listed = Observation(
+            context=CONTEXT,
+            result=Result(status="listed", page="flows", complete=True),
+            rows=[FLOW],
+        )
         calls = []
 
         async def native(job: Job) -> Scan:
@@ -663,9 +682,17 @@ def test_environment_lifetime(outcome: str) -> None:
         destination = CONTEXT.model_copy(update={"environment": "Other"})
         results = iter(
             [
-                Scan(console=Observation(context=CONTEXT, result=Result(status="opened"))),
                 Scan(
-                    console=Observation(context=CONTEXT, result=Result(status="editing")),
+                    console=Observation(
+                        context=CONTEXT,
+                        result=Result(status="opened", page="home", changed=True, dispatched=True),
+                    )
+                ),
+                Scan(
+                    console=Observation(
+                        context=CONTEXT,
+                        result=Result(status="editing", page="flows", changed=False),
+                    ),
                     windows=[WINDOW],
                 ),
             ]
@@ -693,7 +720,7 @@ def test_environment_lifetime(outcome: str) -> None:
             return Scan(
                 console=Observation(
                     context=observed,
-                    result=Result(status="selected", changed=True, dispatched=True),
+                    result=Result(status="selected", page="home", changed=True, dispatched=True),
                 )
             )
 
@@ -731,7 +758,9 @@ def test_environment_lifetime(outcome: str) -> None:
 def test_scope_rotation() -> None:
     """Invalidate references across libraries and all old continuation pages."""
     refs = References()
-    opened = Observation(context=CONTEXT, result=Result(status="opened"))
+    opened = Observation(
+        context=CONTEXT, result=Result(status="opened", page="home", changed=True, dispatched=True)
+    )
     token = refs.project(Job(operation=Operation.OPEN), Open(), opened).console_id
     assert token
 
@@ -757,7 +786,7 @@ def test_scope_rotation() -> None:
 
     observed = Observation(
         context=CONTEXT.model_copy(update={"environment": "Other"}),
-        result=Result(status="selected", changed=True, dispatched=True),
+        result=Result(status="selected", page="home", changed=True, dispatched=True),
     )
     new = refs.project(switch, target, observed)
     assert new.console_id and new.console_id != token
@@ -1380,9 +1409,17 @@ def test_verified_session_reuse() -> None:
         worker.scan = AsyncMock(
             side_effect=[Scan(windows=[WINDOW]), Scan(windows=[WINDOW]), Scan()]
         )
-        opened = Scan(console=Observation(context=CONTEXT, result=Result(status="opened")))
+        opened = Scan(
+            console=Observation(
+                context=CONTEXT,
+                result=Result(status="opened", page="home", changed=True, dispatched=True),
+            )
+        )
         edited = Scan(
-            console=Observation(context=CONTEXT, result=Result(status="editing")), windows=[WINDOW]
+            console=Observation(
+                context=CONTEXT, result=Result(status="editing", page="flows", changed=False)
+            ),
+            windows=[WINDOW],
         )
         native = AsyncMock(side_effect=[opened, edited, edited, edited])
         service = Sessions(worker, console_scan=native)
@@ -1612,11 +1649,18 @@ def test_environment_identity_revalidation() -> None:
         destination = CONTEXT.model_copy(update={"environment": "Other"})
         native = AsyncMock(
             side_effect=[
-                Scan(console=Observation(context=CONTEXT, result=Result(status="opened"))),
+                Scan(
+                    console=Observation(
+                        context=CONTEXT,
+                        result=Result(status="opened", page="home", changed=True, dispatched=True),
+                    )
+                ),
                 Scan(
                     console=Observation(
                         context=destination,
-                        result=Result(status="selected", changed=True, dispatched=True),
+                        result=Result(
+                            status="selected", page="home", changed=True, dispatched=True
+                        ),
                     )
                 ),
             ]
@@ -1798,8 +1842,13 @@ def test_same_name_during_independent_bind(extra: str | None) -> None:
         )
         worker = Mock()
         worker.scan = AsyncMock(return_value=Scan(windows=[other, local]))
-        opened = Observation(context=CONTEXT, result=Result(status="opened"))
-        edit = Observation(context=CONTEXT, result=Result(status="editing"))
+        opened = Observation(
+            context=CONTEXT,
+            result=Result(status="opened", page="home", changed=True, dispatched=True),
+        )
+        edit = Observation(
+            context=CONTEXT, result=Result(status="editing", page="flows", changed=False)
+        )
         native = AsyncMock(side_effect=[Scan(console=opened), Scan(console=edit, windows=[local])])
         service = Sessions(worker, console_scan=native)
         token = (await service.console(Operation.OPEN, Open())).console_id
@@ -2072,3 +2121,274 @@ def test_stop_cannot_infer_designer_execution(enabled: bool) -> None:
         commands._execution(lib, Job(operation=Operation.STOP), editing)
 
     d.dispatch.assert_not_called()
+
+
+def _wire_console(job: Job, scan: Scan) -> Scan:
+    """Round-trip the actual private envelopes with matching correlation fields."""
+    from power_automate_mcp.automation.worker import Request, Response, frame
+
+    request = Request(generation=3, sequence=7, command=job)
+    response = Response(generation=3, sequence=7, scan=scan)
+    sent = Request.model_validate_json(frame(request)[4:])
+    received = Response.model_validate_json(frame(response)[4:])
+    return received.checked(sent)
+
+
+def _exchange_case(op: Operation) -> tuple[Job, Scan]:
+    """Supply one verified native success for each public Console command."""
+    from power_automate_mcp.console import EnvironmentItem
+
+    job = Job(operation=op, context=CONTEXT)
+    context = CONTEXT
+    rows: list[Row] = []
+    windows_seen: list[Window] = []
+    destination = FLOW.model_copy(update={"name": "New"})
+    template = Row(name="New", group="mine")
+    target = Job(operation=op, context=CONTEXT, name=FLOW.name)
+
+    if op == Operation.OPEN:
+        job = Job(operation=op)
+        result = Result(status="reused", changed=False, page="home")
+
+    elif op == Operation.NAVIGATE:
+        job = job.model_copy(update={"page": "flows"})
+        result = Result(status="navigated", changed=True, page="flows")
+
+    elif op == Operation.REFRESH:
+        result = Result(status="refreshed", dispatched=True, page="templates")
+
+    elif op == Operation.CURRENT:
+        result = Result(status="current", page="flows")
+
+    elif op == Operation.ENVIRONMENTS:
+        entry = EnvironmentItem(name="Lab", enabled=True, active=True)
+        result = Result(
+            status="listed", page="home", complete=True, environments=[entry], restored=True
+        )
+
+    elif op == Operation.SWITCH:
+        job = job.model_copy(update={"name": "Other"})
+        context = CONTEXT.model_copy(update={"environment": "Other"})
+        result = Result(status="selected", page="home", changed=True, dispatched=True)
+
+    elif op in (Operation.FLOWS, Operation.TEMPLATES):
+        rows = [FLOW] if op == Operation.FLOWS else [template]
+        result = Result(
+            status="listed", page="flows" if op == Operation.FLOWS else "templates", complete=True
+        )
+
+    elif op in (Operation.EDIT, Operation.CREATE):
+        windows_seen = [WINDOW]
+        job = target if op == Operation.EDIT else job.model_copy(update={"destination": FLOW.name})
+        result = Result(
+            status="editing" if op == Operation.EDIT else "created",
+            page="flows",
+            changed=True,
+            dispatched=True,
+        )
+
+    elif op == Operation.TEMPLATE:
+        job = job.model_copy(update={"destination": "New"})
+        rows = [template]
+        result = Result(
+            status="template_created",
+            page="templates",
+            changed=True,
+            dispatched=True,
+            saved=True,
+            listed=True,
+        )
+
+    elif op in (Operation.RENAME, Operation.COPY):
+        job = target.model_copy(update={"destination": "New"})
+        rows = [destination]
+        result = Result(
+            status="renamed" if op == Operation.RENAME else "copied",
+            page="flows",
+            changed=True,
+            dispatched=True,
+            listed=True,
+            requested_name_matched=True,
+        )
+
+    else:
+        assert op in (Operation.RUN, Operation.STOP)
+        job = target
+        rows = [RUNNING] if op == Operation.RUN else [FLOW]
+        result = Result(
+            status="started" if op == Operation.RUN else "stopped",
+            page="flows",
+            changed=True,
+            dispatched=True,
+        )
+
+    return job, Scan(
+        console=Observation(context=context, result=result, rows=rows), windows=windows_seen
+    )
+
+
+@pytest.mark.parametrize("op", list(Operation))
+def test_console_wire(op: Operation) -> None:
+    """Correct sequence, generation and route cannot authorize another operation."""
+    job, scan = _exchange_case(op)
+    assert _wire_console(job, scan) == scan
+    blocked = Scan(console=Observation(context=job.context, result=Result(status="BLOCKED")))
+    assert _wire_console(job, blocked) == blocked
+
+    for other in Operation:
+        if other != op:
+            with pytest.raises(ValueError):
+                _wire_console(job, _exchange_case(other)[1])
+
+
+@pytest.mark.parametrize(
+    "op,changes",
+    [
+        (Operation.RUN, {"dispatched": False}),
+        (Operation.STOP, {"changed": False}),
+        (Operation.RENAME, {"requested_name_matched": False}),
+        (Operation.TEMPLATE, {"saved": False}),
+        (Operation.CREATE, {"published": True}),
+        (Operation.CURRENT, {"session_id": "foreign"}),
+        (Operation.EDIT, {"console_id": "foreign"}),
+        (Operation.FLOWS, {"next_cursor": "foreign"}),
+        (Operation.NAVIGATE, {"page": "home"}),
+        (
+            Operation.ENVIRONMENTS,
+            {
+                "environments": [
+                    {"name": "Lab", "enabled": True, "active": True, "environment_ref": "foreign"}
+                ]
+            },
+        ),
+        (Operation.TEMPLATES, {"complete": False}),
+    ],
+)
+def test_console_unrelated_fields(op: Operation, changes: dict[str, object]) -> None:
+    """Reject forged projection fields, pages and persistence evidence."""
+    job, scan = _exchange_case(op)
+    assert scan.console
+    result = Result.model_validate({**scan.console.result.model_dump(), **changes})
+    observed = scan.console.model_copy(update={"result": result})
+
+    with pytest.raises(ValueError):
+        _wire_console(job, scan.model_copy(update={"console": observed}))
+
+
+@pytest.mark.parametrize(
+    "op,result,row",
+    [
+        (Operation.RUN, Result(status="input_required", page="flows", dispatched=True), None),
+        (Operation.STOP, Result(status="stop_requested", page="flows", dispatched=True), None),
+        (Operation.STOP, Result(status="ended", page="flows", dispatched=True), FLOW),
+        (Operation.STOP, Result(status="already_stopped", page="flows", changed=False), FLOW),
+        (
+            Operation.TEMPLATE,
+            Result(status="EFFECT_UNKNOWN", page="templates", dispatched=True, listed=True),
+            Row(name="New", group="mine"),
+        ),
+        (Operation.FLOWS, Result(status="partial", page="flows", complete=False), FLOW),
+        (
+            Operation.REFRESH,
+            Result(status="REFRESH_UNCONFIRMED", page="flows", dispatched=True),
+            None,
+        ),
+    ],
+)
+def test_console_uncertainty(op: Operation, result: Result, row: Row | None) -> None:
+    """Preserve no-ops, partial inventories and uncertain effects."""
+    job, _ = _exchange_case(op)
+    scan = Scan(console=Observation(context=CONTEXT, result=result, rows=[row] if row else []))
+    assert _wire_console(job, scan) == scan
+
+
+def test_invalid_console_evidence() -> None:
+    """Wrong row state, target environment and missing Designer cannot authorize binding."""
+    for op in (Operation.RUN, Operation.STOP, Operation.SWITCH, Operation.EDIT, Operation.CREATE):
+        job, scan = _exchange_case(op)
+        assert scan.console
+        observation = scan.console
+
+        if op in (Operation.RUN, Operation.STOP):
+            observation = observation.model_copy(
+                update={"rows": [FLOW if op == Operation.RUN else RUNNING]}
+            )
+
+        elif op == Operation.SWITCH:
+            observation = observation.model_copy(update={"context": CONTEXT})
+
+        with pytest.raises(ValueError):
+            _wire_console(job, Scan(console=observation))
+
+
+@pytest.mark.parametrize("wire", [True, False])
+def test_console_rejection_before_projection(wire: bool) -> None:
+    """Reject a foreign effect before rotating a token or issuing capabilities."""
+    from power_automate_mcp.server import _success
+
+    async def scenario() -> None:
+        calls = []
+        valid = _exchange_case(Operation.OPEN)[1]
+        bad = _exchange_case(Operation.RUN)[1]
+
+        async def native(job: Job) -> Scan:
+            calls.append(job.operation)
+            scan = valid if len(calls) == 1 else bad
+            return _wire_console(job, scan) if wire else scan
+
+        sessions = Sessions(Mock(), console_scan=native)
+        original = await sessions.console(Operation.OPEN, Open())
+        assert original.console_id
+
+        for op, args in [
+            (Operation.OPEN, Open()),
+            (Operation.STOP, Target(console_id=original.console_id, name=FLOW.name)),
+        ]:
+            result = await sessions.console(op, args)
+            assert result.status == "AUTOMATION_FAILED" and result.dispatched is None
+            assert not result.items and not result.session_id and not result.console_id
+            reply = _success(result)
+            assert "started" not in str(reply.structured_content) and "started" not in str(
+                reply.content
+            )
+            assert (
+                sessions._console.token == original.console_id
+                and sessions._console.context == CONTEXT
+            )
+            assert not sessions._console.refs and not sessions._bindings
+
+        assert calls == [Operation.OPEN, Operation.OPEN, Operation.STOP]
+        await sessions.close()
+
+    asyncio.run(scenario())
+
+
+def test_console_no_ops_and_transitions() -> None:
+    """Distinguish stable no-ops and incomplete environment transitions from success."""
+    job = Job(operation=Operation.RENAME, context=CONTEXT, name=FLOW.name, destination=FLOW.name)
+    same = Result(status="unchanged", changed=False, page="flows")
+    response = Scan(console=Observation(context=CONTEXT, result=same, rows=[FLOW]))
+    assert _wire_console(job, response) == response
+
+    switch = Job(operation=Operation.SWITCH, context=CONTEXT, name="Lab")
+    active = Result(status="selected", page="home", changed=False, restored=True)
+    response = Scan(console=Observation(context=CONTEXT, result=active))
+    assert _wire_console(switch, response) == response
+
+    switch, selected = _exchange_case(Operation.SWITCH)
+    assert selected.console
+    pending = Result(status="ENVIRONMENT_UNCONFIRMED", page="home", dispatched=True)
+    response = Scan(console=Observation(context=selected.console.context, result=pending))
+    assert _wire_console(switch, response) == response
+
+    stop = Job(operation=Operation.STOP, context=CONTEXT, name=FLOW.name, expected=RUNNING)
+    ended = Result(status="ended", page="flows", changed=False)
+    response = Scan(console=Observation(context=CONTEXT, result=ended, rows=[FLOW]))
+    assert _wire_console(stop, response) == response
+
+    stopped = Result(status="stopped", page="flows", changed=True, dispatched=True)
+    different = FLOW.model_copy(update={"run": "second"})
+    with pytest.raises(ValueError):
+        _wire_console(
+            stop, Scan(console=Observation(context=CONTEXT, result=stopped, rows=[different]))
+        )

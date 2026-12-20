@@ -628,39 +628,16 @@ def _inspect(
     return Scan(windows=windows)
 
 
-def _run(request: Navigation | Job | None = None) -> Scan:
-    # comtypes also initializes on import. Its own matching release runs at process exit.
-    vars(sys)["coinit_flags"] = _COINIT_MULTITHREADED
+def _operate(uia: Any, library: Any, request: Navigation | Job | None) -> Scan:
+    errors = import_module("winerror")
 
     try:
-        com = import_module("comtypes")
-        client: Any = import_module("comtypes.client")
-        api = import_module("win32api")
-        errors = import_module("winerror")
-        client.gen_dir = None
-        library = client.GetModule(str(Path(api.GetSystemDirectory()) / "UIAutomationCore.dll"))
-        com.CoInitializeEx(com.COINIT_MULTITHREADED)
+        if isinstance(request, Job):
+            from .console import operate
 
-    except Exception:
-        return Scan(failure="AUTOMATION_UNAVAILABLE")
+            return operate(uia, library, request)
 
-    try:
-        try:
-            uia = client.CreateObject(library.CUIAutomation, interface=library.IUIAutomation)
-
-        except Exception:
-            return Scan(failure="AUTOMATION_UNAVAILABLE")
-
-        try:
-            if isinstance(request, Job):
-                from .console import operate
-
-                return operate(uia, library, request)
-
-            return _inspect(uia, library, request)
-
-        finally:
-            del uia
+        return _inspect(uia, library, request)
 
     except UnsafeView as problem:
         if problem.reason == "VIEW_CHANGED":
@@ -676,25 +653,76 @@ def _run(request: Navigation | Job | None = None) -> Scan:
         hresult = getattr(error, "hresult", None)
 
         if code == errors.ERROR_INVALID_WINDOW_HANDLE or hresult == UiaError.ELEMENT_NOT_AVAILABLE:
-            return Scan(failure="TARGET_CHANGED")
+            return Scan(failure="AUTOMATION_FAILED")
 
         if code == errors.ERROR_ACCESS_DENIED or hresult == errors.E_ACCESSDENIED:
             return Scan(failure="ACCESS_DENIED")
 
         return Scan(failure="AUTOMATION_FAILED")
 
+
+def _serve(uia: Any, library: Any) -> None:
+    from .worker import Response, frame, receive
+
+    generation = None
+    sequence = 0
+
+    while (request := receive()) is not None:
+        if generation is None:
+            generation = request.generation
+
+        sequence += 1
+
+        if generation != request.generation or sequence != request.sequence:
+            return
+
+        result = _operate(uia, library, request.command)
+
+        reply = Response(generation=generation, sequence=sequence, scan=result)
+
+        try:
+            data = frame(reply)
+
+        except ValueError:
+            fallback = Scan(failure="AUTOMATION_FAILED")
+
+            data = frame(Response(generation=generation, sequence=sequence, scan=fallback))
+
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+        del data, reply, result, request
+
+
+def _run() -> Scan:
+    # comtypes also initializes on import and releases that reference at process exit.
+    vars(sys)["coinit_flags"] = _COINIT_MULTITHREADED
+
+    try:
+        com = import_module("comtypes")
+        client: Any = import_module("comtypes.client")
+        api = import_module("win32api")
+        client.gen_dir = None
+        library = client.GetModule(str(Path(api.GetSystemDirectory()) / "UIAutomationCore.dll"))
+        com.CoInitializeEx(com.COINIT_MULTITHREADED)
+
+    except Exception:
+        return Scan(failure="AUTOMATION_UNAVAILABLE")
+
+    try:
+        uia = client.CreateObject(library.CUIAutomation, interface=library.IUIAutomation)
+
+        try:
+            _serve(uia, library)
+
+        finally:
+            del uia
+
+        return Scan()
+
     finally:
         com.CoUninitialize()
 
 
 if __name__ == "__main__":
-    payload = sys.stdin.buffer.read()
-    command: Navigation | Job | None
-
-    if "--console" in sys.argv:
-        command = Job.model_validate_json(payload)
-
-    else:
-        command = Navigation.model_validate_json(payload) if payload else None
-
-    sys.stdout.buffer.write(_run(command).model_dump_json().encode("utf-8"))
+    if _run().failure:
+        sys.exit(1)

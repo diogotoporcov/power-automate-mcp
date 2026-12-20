@@ -1,5 +1,6 @@
 """Console requests, scoped references and evidence returned by the Windows helper."""
 
+from collections import Counter
 from enum import StrEnum
 from secrets import token_urlsafe
 from typing import Annotated, Final, Literal, Self
@@ -450,12 +451,337 @@ class Job(Contract):
     power_fx: bool | None = None
 
 
+_FLOW_COMMANDS: Final = frozenset(
+    {Operation.EDIT, Operation.RENAME, Operation.COPY, Operation.RUN, Operation.STOP}
+)
+_LIBRARY_COMMANDS: Final = _FLOW_COMMANDS | {Operation.CREATE, Operation.TEMPLATE}
+_EFFECTS: Final = _LIBRARY_COMMANDS | {Operation.OPEN, Operation.REFRESH, Operation.SWITCH}
+_COMMON_FAILURES: Final = frozenset(
+    {
+        "AUTH_REQUIRED",
+        "LOADING",
+        "AMBIGUOUS_CONSOLE",
+        "INVALID_CONSOLE",
+        "CONTEXT_CHANGED",
+        "ACCESS_DENIED",
+        "BLOCKED",
+        "COMMAND_DISABLED",
+        "NOT_MATERIALIZED",
+        "UNAVAILABLE",
+        "AUTOMATION_FAILED",
+        "DESKTOP_UNAVAILABLE",
+    }
+)
+_FAILURE_OPERATIONS: Final[dict[str, frozenset[Operation]]] = {
+    "NOT_INSTALLED": frozenset({Operation.OPEN}),
+    "REFRESH_UNCONFIRMED": frozenset({Operation.REFRESH}),
+    "AMBIGUOUS_ENVIRONMENT": frozenset({Operation.SWITCH}),
+    "ENVIRONMENT_UNCONFIRMED": frozenset({Operation.SWITCH}),
+    "FOCUS_REQUIRED": frozenset({Operation.ENVIRONMENTS, Operation.SWITCH, Operation.RENAME}),
+    "INCOMPLETE_VIEW": _LIBRARY_COMMANDS | {Operation.SWITCH, Operation.FLOWS, Operation.TEMPLATES},
+    "PREMIUM_REQUIRED": _LIBRARY_COMMANDS | {Operation.FLOWS, Operation.TEMPLATES},
+    "AMBIGUOUS_FLOW": _LIBRARY_COMMANDS,
+    "STALE_REFERENCE": _LIBRARY_COMMANDS | {Operation.SWITCH},
+    "NOT_FOUND": _LIBRARY_COMMANDS | {Operation.SWITCH},
+    "NAME_CONFLICT": frozenset(
+        {Operation.RENAME, Operation.COPY, Operation.CREATE, Operation.TEMPLATE}
+    ),
+    "MODE_UNAVAILABLE": frozenset({Operation.CREATE, Operation.TEMPLATE}),
+    "TEMPLATE_UNAVAILABLE": frozenset({Operation.CREATE, Operation.TEMPLATE}),
+    "DESIGNER_AMBIGUOUS": frozenset({Operation.CREATE, Operation.EDIT, Operation.TEMPLATE}),
+    "BIND_FAILED": frozenset({Operation.CREATE, Operation.EDIT, Operation.TEMPLATE}),
+    "RUN_CHANGED": frozenset({Operation.STOP}),
+    "UNKNOWN_STATE": frozenset({Operation.RUN, Operation.STOP}),
+}
+
+
 class Observation(Contract):
     """One helper result. Only explicitly projected fields reach the client."""
 
     result: Result
     context: Context | None = None
     rows: list[Row] = Field(default_factory=list)
+
+    def compatible(self, job: Job) -> bool:
+        """Check native evidence before the connection issues any public capabilities."""
+        r = self.result
+        op = job.operation
+        fields = set(r.model_dump(exclude_defaults=True)) - {
+            "status",
+            "page",
+            "changed",
+            "dispatched",
+        }
+
+        if op in (Operation.ENVIRONMENTS, Operation.SWITCH):
+            fields.discard("restored")
+
+        if r.status.isupper():
+            return self._failure(job, fields)
+
+        if not self.context or not self.context.environment or not r.page:
+            return False
+
+        if op == Operation.SWITCH:
+            if not job.context or not job.name:
+                return False
+
+            changed = job.name != job.context.environment
+            return (
+                r.status == "selected"
+                and not fields
+                and not self.rows
+                and r.changed is changed
+                and r.dispatched is changed
+                and self.context == job.context.model_copy(update={"environment": job.name})
+            )
+
+        if op != Operation.OPEN and self.context != job.context:
+            return False
+
+        if op in (Operation.FLOWS, Operation.TEMPLATES, Operation.ENVIRONMENTS):
+            return self._listing(job, fields)
+
+        if op == Operation.TEMPLATE:
+            return (
+                r.status == "template_created"
+                and r.saved is True
+                and r.changed is True
+                and self._template(job, fields - {"saved"})
+            )
+
+        if op in (Operation.RUN, Operation.STOP, Operation.COPY, Operation.RENAME):
+            return self._flow(job, fields)
+
+        if fields or self.rows:
+            return False
+
+        if op == Operation.OPEN:
+            opened = r.status == "opened"
+            return (
+                r.status in ("opened", "reused") and r.dispatched is opened and r.changed is opened
+            )
+
+        if op == Operation.NAVIGATE:
+            return (
+                r.status == "navigated"
+                and r.page == job.page
+                and r.changed is not None
+                and r.dispatched is False
+            )
+
+        if op == Operation.REFRESH:
+            return (
+                r.status == "refreshed"
+                and r.page in ("flows", "templates")
+                and r.dispatched is True
+                and r.changed is None
+            )
+
+        if op == Operation.CURRENT:
+            return r.status == "current" and r.dispatched is False and r.changed is None
+
+        if op == Operation.EDIT:
+            return (
+                r.status == "editing"
+                and r.page == "flows"
+                and r.changed is not None
+                and r.changed == r.dispatched
+            )
+
+        return (
+            op == Operation.CREATE
+            and r.status == "created"
+            and r.changed is True
+            and r.dispatched is True
+            and r.page == ("templates" if job.template else "flows")
+        )
+
+    def _listing(self, job: Job, fields: set[str]) -> bool:
+        r = self.result
+
+        if (
+            r.complete is None
+            or r.status != ("listed" if r.complete else "partial")
+            or r.changed is not None
+            or r.dispatched is not False
+        ):
+            return False
+
+        query = job.query.casefold()
+
+        if job.operation == Operation.ENVIRONMENTS:
+            if self.rows or fields - {"complete", "environments"} or not self.context:
+                return False
+
+            counts = Counter(item.name for item in r.environments)
+
+            for item in r.environments:
+                active = (
+                    item.name == self.context.environment
+                    if r.complete and counts[item.name] == 1
+                    else None
+                )
+
+                if (
+                    not item.name
+                    or item.environment_ref is not None
+                    or item.active is not active
+                    or query not in item.name.casefold()
+                ):
+                    return False
+
+            return True
+
+        templates = job.operation == Operation.TEMPLATES
+        return (
+            fields == {"complete"}
+            and r.page == ("templates" if templates else "flows")
+            and all(
+                row.name
+                and row.group == job.group
+                and query in row.name.casefold()
+                and (
+                    row.state == "unknown" and row.run is None
+                    if templates
+                    else row.selectable is None
+                )
+                for row in self.rows
+            )
+        )
+
+    def _template(self, job: Job, fields: set[str]) -> bool:
+        return (
+            fields == {"listed"}
+            and self.result.page == "templates"
+            and self.result.dispatched is True
+            and self.result.listed is True
+            and len(self.rows) == 1
+            and self.rows[0].group == "mine"
+            and self.rows[0].name == job.destination
+            and self.rows[0].state == "unknown"
+            and self.rows[0].run is None
+        )
+
+    def _flow(self, job: Job, fields: set[str]) -> bool:
+        r = self.result
+        op = job.operation
+
+        if r.page != "flows" or not job.name:
+            return False
+
+        if r.status in ("input_required", "stop_requested"):
+            return (
+                not fields
+                and not self.rows
+                and r.changed is None
+                and r.dispatched is True
+                and op == (Operation.RUN if r.status == "input_required" else Operation.STOP)
+            )
+
+        if len(self.rows) != 1:
+            return False
+
+        row = self.rows[0]
+
+        if not row.name or row.group != job.group or row.selectable is not None:
+            return False
+
+        if op in (Operation.RENAME, Operation.COPY):
+            if op == Operation.RENAME and job.name == job.destination:
+                return (
+                    not fields
+                    and r.status == "unchanged"
+                    and row.name == job.name
+                    and r.changed is False
+                    and r.dispatched is False
+                )
+
+            return (
+                not fields - {"listed", "requested_name_matched"}
+                and r.listed is True
+                and r.status == ("renamed" if op == Operation.RENAME else "copied")
+                and r.changed is True
+                and r.dispatched is True
+                and row.name != job.name
+                and (job.destination is None or row.name == job.destination)
+                and r.requested_name_matched is (True if job.destination else None)
+            )
+
+        if fields or row.name != job.name:
+            return False
+
+        if op == Operation.RUN:
+            return (
+                r.status == "started"
+                and r.dispatched is True
+                and r.changed is True
+                and row.state == "running"
+            )
+
+        if row.state != "stopped":
+            return False
+
+        if r.dispatched is False:
+            previously_running = job.expected and job.expected.state in ("running", "paused")
+            return r.changed is False and r.status == (
+                "ended" if previously_running else "already_stopped"
+            )
+
+        if job.expected and (
+            job.expected.state not in ("running", "paused")
+            or not job.expected.run
+            or (row.run and row.run != job.expected.run)
+        ):
+            return False
+
+        return r.dispatched is True and (
+            (r.status == "stopped" and r.changed is True)
+            or (r.status == "ended" and r.changed is None)
+        )
+
+    def _failure(self, job: Job, fields: set[str]) -> bool:
+        r = self.result
+
+        if r.changed is not None:
+            return False
+
+        if r.status == "EFFECT_UNKNOWN" and job.operation == Operation.TEMPLATE and self.rows:
+            return self.context == job.context and self._template(job, fields)
+
+        if fields or self.rows:
+            return False
+
+        if (
+            job.operation != Operation.OPEN
+            and self.context != job.context
+            and r.status != "CONTEXT_CHANGED"
+        ):
+            # The requested label can appear before the new page becomes ready.
+            if not (
+                job.operation == Operation.SWITCH
+                and r.dispatched
+                and job.context
+                and job.name
+                and self.context == job.context.model_copy(update={"environment": job.name})
+            ):
+                return False
+
+        if r.status == "EFFECT_UNKNOWN":
+            return r.dispatched is not False and job.operation in _EFFECTS
+
+        if (
+            r.status in ("REFRESH_UNCONFIRMED", "ENVIRONMENT_UNCONFIRMED")
+            and r.dispatched is not True
+        ):
+            return False
+
+        if r.dispatched and job.operation not in _EFFECTS:
+            return False
+
+        return r.status in _COMMON_FAILURES or job.operation in _FAILURE_OPERATIONS.get(
+            r.status, ()
+        )
 
 
 class Blocked(Exception):

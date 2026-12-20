@@ -177,6 +177,7 @@ class Designer:
             status = "template_created"
 
         elif op == Operation.CREATE:
+            self.page = "templates" if job.template else "flows"
             assert job.destination
 
             if job.template and job.template.selectable is not True:
@@ -229,13 +230,32 @@ class Designer:
                 self.flows[self.flows.index(target)] = updated
                 rows = [updated]
 
+        if status in (
+            "created",
+            "editing",
+            "started",
+            "stopped",
+            "copied",
+            "renamed",
+            "template_created",
+        ):
+            changed = True
+
+        elif status == "already_stopped":
+            changed = False
+
         result = Result(
             status=status,
             page=self.page,
             complete=complete,
             changed=changed,
             environments=choices,
-            dispatched=op == Operation.SWITCH and bool(changed),
+            dispatched=status == "refreshed" or (bool(changed) and op != Operation.NAVIGATE),
+            saved=True if status == "template_created" else None,
+            listed=True if status in ("template_created", "renamed", "copied") else None,
+            requested_name_matched=True
+            if status in ("renamed", "copied") and job.destination
+            else None,
         )
         return Scan(
             console=LibraryObservation(context=self.console_context, result=result, rows=rows),

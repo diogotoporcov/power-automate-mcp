@@ -231,7 +231,8 @@ def test_child_shutdown() -> None:
             started.set()
             await asyncio.Event().wait()
 
-        child.communicate = stalled
+        child.stdin.drain = stalled
+        child.stdout.readexactly = AsyncMock(side_effect=asyncio.IncompleteReadError(b"", 4))
         child.wait = AsyncMock()
 
         with (
@@ -368,3 +369,170 @@ def test_mid_scan_replacement() -> None:
         assert (await service.revalidate(token)).status == "INVALID_SESSION"
 
     asyncio.run(run())
+
+
+def test_persistent_worker() -> None:
+    """Serialize startup and exchanges, retire broken generations and reap on EOF."""
+    from power_automate_mcp.automation.worker import Request, Response, frame
+
+    async def run() -> None:
+        scanner = Worker()
+        children: list[Mock] = []
+        requests: list[tuple[int, int]] = []
+        gate = asyncio.Event()
+        entered = asyncio.Event()
+
+        async def start(*args: object, **kwargs: object) -> Mock:
+            await asyncio.sleep(0)
+            child = Mock(returncode=None, stdout=asyncio.StreamReader())
+            children.append(child)
+
+            def reply(data: bytes) -> None:
+                message = Request.model_validate_json(data[4:])
+                requests.append((message.generation, message.sequence))
+                answer = Response(
+                    generation=message.generation, sequence=message.sequence, scan=Scan()
+                )
+                child.stdout.feed_data(frame(answer))
+                entered.set()
+
+            child.stdin.write.side_effect = reply
+            child.stdin.drain = AsyncMock(side_effect=gate.wait)
+
+            async def finish() -> int:
+                child.returncode = 0
+                return 0
+
+            child.wait = AsyncMock(side_effect=finish)
+            return child
+
+        with (
+            patch.object(sys, "platform", "win32"),
+            patch("subprocess.CREATE_NO_WINDOW", 0, create=True),
+            patch("asyncio.create_subprocess_exec", side_effect=start),
+        ):
+            assert not children and not scanner.generation
+            first = asyncio.create_task(scanner.scan())
+            await entered.wait()
+            queue = [asyncio.create_task(scanner.scan()) for _ in range(4)]
+            await asyncio.sleep(0)
+            queue[-1].cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await queue.pop()
+
+            gate.set()
+            assert await asyncio.gather(first, *queue) == [Scan()] * 4
+            assert requests == [(1, i) for i in range(1, 5)]
+            assert len(children) == 1
+            children[0].returncode = 1
+            assert await scanner.scan() == Scan()
+            assert requests[-1] == (2, 1)
+            late = Response(generation=1, sequence=2, scan=Scan())
+            children[1].stdout.feed_data(frame(late))
+            assert (await scanner.scan()).failure == "AUTOMATION_FAILED"
+            children[1].kill.assert_called_once()
+            assert await scanner.scan() == Scan()
+            assert requests[-1] == (3, 1)
+
+            await scanner.close()
+            children[2].stdin.close.assert_called_once()
+            children[2].wait.assert_awaited_once()
+            children[2].kill.assert_not_called()
+            assert (await scanner.scan()).failure == "AUTOMATION_UNAVAILABLE"
+            assert len(children) == 3
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("sequence,generation", [(2, 1), (4, 1), (3, 2)])
+def test_correlation(sequence: int, generation: int) -> None:
+    """Never accept a delayed, out-of-order or unrelated response."""
+    from power_automate_mcp.automation.worker import Request, Response
+
+    request = Request(generation=1, sequence=3, command=None)
+    with pytest.raises(ValueError):
+        Response(generation=generation, sequence=sequence, scan=Scan()).checked(request)
+
+
+@pytest.mark.parametrize("data", [b"\0", b"\0" * 4, b"\xff" * 4, b"\0\0\0\x05{}"])
+def test_broken_frame(data: bytes) -> None:
+    """Reject incomplete and oversized messages before interpreting their content."""
+    from power_automate_mcp.automation.worker import _read
+
+    async def run() -> None:
+        stream = asyncio.StreamReader()
+        stream.feed_data(data)
+        stream.feed_eof()
+        with pytest.raises((EOFError, ValueError)):
+            await _read(stream)
+
+    asyncio.run(run())
+
+
+def test_no_replay() -> None:
+    """A lost reply after a Console command never reissues the command."""
+    from power_automate_mcp.console import Job, Operation
+
+    async def run() -> None:
+        for operation in (
+            Operation.CREATE,
+            Operation.RENAME,
+            Operation.COPY,
+            Operation.RUN,
+            Operation.STOP,
+            Operation.TEMPLATE,
+        ):
+            scanner = Worker()
+            child = Mock(returncode=None)
+            child.wait = AsyncMock()
+            child.stdout = asyncio.StreamReader()
+            child.stdout.feed_eof()
+            child.stdin.drain = AsyncMock()
+            with (
+                patch.object(sys, "platform", "win32"),
+                patch("subprocess.CREATE_NO_WINDOW", 0, create=True),
+                patch("asyncio.create_subprocess_exec", return_value=child),
+            ):
+                assert (await scanner.scan(Job(operation=operation))).failure == "AUTOMATION_FAILED"
+                child.stdin.write.assert_called_once()
+                child.kill.assert_called_once()
+                child.wait.assert_awaited_once()
+
+    asyncio.run(run())
+
+
+def test_worker_apartment() -> None:
+    """Two requests share one COM lifetime, with clean EOF and no cross-generation dispatch."""
+    from io import BytesIO
+
+    from power_automate_mcp.automation.worker import Request, Response, frame
+
+    native = Mock()
+    messages = b"".join(
+        frame(Request(generation=g, sequence=n, command=None)) for g, n in [(1, 1), (1, 2), (2, 3)]
+    )
+    output = BytesIO()
+    native.GetSystemDirectory.return_value = "."
+
+    with (
+        patch.object(sys, "coinit_flags", 0, create=True),
+        patch.object(sys, "stdin", Mock(buffer=BytesIO(messages))),
+        patch.object(sys, "stdout", Mock(buffer=output)),
+        patch.object(native_windows, "import_module", return_value=native),
+        patch.object(native_windows, "_operate", return_value=Scan()) as operate,
+    ):
+        assert native_windows._run() == Scan()
+
+    native.CoInitializeEx.assert_called_once()
+    native.GetModule.assert_called_once()
+    native.CreateObject.assert_called_once()
+    native.CoUninitialize.assert_called_once()
+    assert operate.call_count == 2
+    output.seek(0)
+
+    for sequence in (1, 2):
+        size = int.from_bytes(output.read(4), "big")
+        result = Response.model_validate_json(output.read(size))
+        assert (result.generation, result.sequence) == (1, sequence)
+
+    assert not output.read()

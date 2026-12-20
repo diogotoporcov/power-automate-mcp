@@ -221,6 +221,27 @@ class Scan(Contract):
     console: ConsoleObservation | None = None
     update: ViewUpdateResult | None = None
 
+    def matches_console(self, job: Job) -> bool:
+        """Validate native and injected scans before projecting references or bindings."""
+        if any(x is not None for x in (self.canvas, self.outcome, self.update)):
+            return False
+
+        if self.failure:
+            return self.console is None and not self.windows
+
+        if not self.console or not self.console.compatible(job):
+            return False
+
+        if self.console.result.status not in ("editing", "created"):
+            return not self.windows
+
+        if not job.context or len(self.windows) != 1:
+            return False
+
+        identity = self.windows[0].identity
+        expected = job.name if job.operation == Operation.EDIT else job.destination
+        return identity.flow == expected and identity.compatible(job.context.environment)
+
 
 class DesignerStatus(Contract):
     """Passive status of a revalidated Designer."""
@@ -609,6 +630,13 @@ class Sessions:
 
                     raise
 
+                if not scan.matches_console(job):
+                    if op == Operation.SWITCH:
+                        self._expire_scope()
+                        return Result(status="CONTEXT_CHANGED", dispatched=None)
+
+                    return Result(status="AUTOMATION_FAILED", dispatched=None)
+
                 if op == Operation.SWITCH and (scan.failure or not scan.console):
                     self._expire_scope()
 
@@ -653,9 +681,6 @@ class Sessions:
                     return result
 
                 expected = job.name if op == Operation.EDIT else job.destination
-
-                if len(scan.windows) != 1 or scan.windows[0].identity.flow != expected:
-                    return result.model_copy(update={"status": "BIND_FAILED"})
 
                 identity = scan.windows[0].identity
                 environment = job.context.environment if job.context else None
@@ -909,3 +934,8 @@ class Sessions:
 
         if self._pending:
             await asyncio.wait(self._pending, timeout=_SHUTDOWN_TIMEOUT_S)
+
+        close = getattr(self._scanner, "close", None)
+
+        if asyncio.iscoroutinefunction(close):
+            await close()
