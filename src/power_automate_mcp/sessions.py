@@ -10,6 +10,7 @@ from typing import Annotated, Final, Literal, Protocol, Self
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
+from . import explore
 from .canvas import (
     PAGE_SIZE,
     CanvasOutcome,
@@ -28,6 +29,7 @@ from .models import Contract
 from .subflows import Dropdown, ListSubflows, Outcome, Problem, Selection, SelectSubflow, Subflow
 from .view import DesignerStatusRequest, UpdateView, ViewEvidence, ViewUpdateResult
 
+_EXPLORATION_TIMEOUT_S: Final = 45.0
 _SCAN_TIMEOUT_S: Final = 10.0
 _STARTUP_TIMEOUT_S: Final = 35.0
 _SHUTDOWN_TIMEOUT_S: Final = 1.5
@@ -113,18 +115,23 @@ class Navigation(Contract):
     name: str | None
     canvas: CanvasRequest | None = None
     update: UpdateView | None = None
+    exploration: explore.Job | None = None
     inspect: Literal["bind", "status"] | None = None
 
     @model_validator(mode="after")
     def route(self) -> Self:
         """Reject competing worker routes and unnamed canvas operations."""
-        if self.inspect and (self.canvas or self.update or self.name is not None):
+        if self.inspect and (
+            self.exploration or self.canvas or self.update or self.name is not None
+        ):
             raise ValueError("Unexpected inspection operand")
 
         if self.update and (self.name is not None or self.canvas):
             raise ValueError("Unexpected view operand")
 
-        if self.canvas and not self.name:
+        if (self.exploration and (self.canvas or self.name is not None or self.update)) or (
+            self.canvas and not self.name
+        ):
             raise ValueError("Invalid worker route")
 
         return self
@@ -235,10 +242,11 @@ class Scan(Contract):
     canvas: CanvasOutcome | None = None
     console: ConsoleObservation | None = None
     update: ViewUpdateResult | None = None
+    exploration: explore.Observation | None = None
 
     def matches_console(self, job: Job) -> bool:
         """Validate native and injected scans before projecting references or bindings."""
-        if any(x is not None for x in (self.canvas, self.outcome, self.update)):
+        if any(x is not None for x in (self.canvas, self.exploration, self.outcome, self.update)):
             return False
 
         if self.failure:
@@ -344,6 +352,7 @@ class Sessions:
         self._scanner = scanner
         self._console_scan = console_scan
         self._console = References()
+        self._explore = explore.References()
         self._secret = token_urlsafe(_SIGNING_KEY_BYTES).encode()
 
         try:
@@ -387,7 +396,12 @@ class Sessions:
         task.add_done_callback(self._pending.discard)
 
         try:
-            done, _ = await asyncio.wait({task}, timeout=self._timeout_s)
+            timeout = (
+                _EXPLORATION_TIMEOUT_S
+                if command and command.exploration and self._timeout_s == _SCAN_TIMEOUT_S
+                else self._timeout_s
+            )
+            done, _ = await asyncio.wait({task}, timeout=timeout)
 
             if self._closed:
                 return Scan(failure="AUTOMATION_UNAVAILABLE")
@@ -591,11 +605,13 @@ class Sessions:
 
     def _retain_references(self) -> None:
         self._pages = {k: v for k, v in self._pages.items() if v[0] in self._bindings}
+        self._explore.retain(set(self._bindings))
 
     def _forget_designers(self) -> None:
         self._choices.clear()
         self._bindings.clear()
         self._pages.clear()
+        self._explore.records.clear()
 
     def _expire_scope(self) -> None:
         self._console.expire()
@@ -829,6 +845,36 @@ class Sessions:
             dropdown=outcome.dropdown,
             diagnostics=view.diagnostics,
         )
+
+    async def explore(self, request: explore.Bound) -> explore.Result:
+        """Run a compound Designer request under one scanner lock."""
+        session = request.session_id
+        binding = self._bindings.get(session)
+
+        if not binding:
+            return explore.Result(status="INVALID_SESSION")
+
+        try:
+            job, offset, digest = self._explore.resolve(request)
+            scan = await self._scan(
+                Navigation(target=binding[0], name=None, exploration=job), session
+            )
+
+            if scan.failure or not scan.exploration:
+                return explore.Result(
+                    status=scan.failure or "AUTOMATION_FAILED", clipboard="unknown"
+                )
+
+            if self._bindings.get(session) != binding:
+                return explore.Result(status="INVALID_SESSION")
+
+            if not scan.exploration.compatible(job):
+                return explore.Result(status="AUTOMATION_FAILED")
+
+            return self._explore.publish(job, offset, digest, scan.exploration)
+
+        except explore.Stale:
+            return explore.Result(status="STALE_REFERENCE")
 
     async def actions(self, request: ReadActions) -> ActionResult:
         """Bind continuation evidence and references to one connection and exact name."""

@@ -1,0 +1,828 @@
+"""Observe Designer search, native variable usages and diagnostic panels."""
+
+import re
+from collections.abc import Callable
+from contextlib import suppress
+from enum import StrEnum
+from time import monotonic, sleep
+from typing import Any, Final
+
+from ..designer import WORKSPACE as LABEL
+from ..designer import Control as C
+from ..designer import DesignerControl
+from ..explore import Errors, Group, Hit, Result, Search, Variable, Variables
+from .canvas import Canvas
+from .navigation import NativeSurface
+from .reading import Inactive
+from .runtime import Runtime
+from .uia import POPUP_CLASS, child_windows, elements
+
+_PANEL_DEPTH: Final = 12
+_PAGE_BYTES: Final = 1024 * 1024
+_WAIT_S: Final = 1.4
+_POLL_S: Final = 0.06
+_CLEAR_DEBOUNCE_S: Final = 0.32
+_MESSAGE_TIMEOUT_MS: Final = 400
+_GROUPS: Final[dict[Group, tuple[C, C]]] = {
+    "input": (C.INPUT_ARGUMENTS_EXPANDER, C.LOCAL_INPUT_ARGUMENTS_EXPANDER),
+    "output": (C.OUTPUT_ARGUMENTS_EXPANDER, C.LOCAL_OUTPUT_ARGUMENTS_EXPANDER),
+    "flow": (C.FLOW_VARIABLES_EXPANDER, C.LOCAL_VARIABLES_EXPANDER),
+}
+
+
+class Refused(Exception):
+    """Carry only a fixed diagnostic."""
+
+
+def require(test: object, reason: str = "VIEW_CHANGED") -> None:
+    """Fail closed on contradictory native evidence."""
+    if not test:
+        raise Refused(reason)
+
+
+def dispatch(action: Callable[[], object]) -> None:
+    """Dispatch once. Only independent observation establishes acceptance."""
+    with suppress(Exception):
+        action()
+
+
+def wait(probe: Callable[[], Any], reason: str = "UNCONFIRMED") -> Any:
+    """Bound readback after a potentially accepted command."""
+    deadline = monotonic() + _WAIT_S
+
+    while monotonic() < deadline:
+        value = probe()
+
+        if value:
+            return value
+
+        sleep(_POLL_S)
+
+    raise Refused(reason)
+
+
+def inventory(rows: list[Hit | Variable], complete: bool) -> Result:
+    """Do not infer a total from a materialized subset."""
+    return Result(
+        status="listed" if complete else "partial",
+        items=rows,
+        complete=complete,
+        total=len(rows) if complete else None,
+        returned=len(rows),
+    )
+
+
+class Panels(Canvas):
+    """Share a live identity guard with canvas operations in this worker."""
+
+    def _root(self) -> Any:
+        root = self.root()
+
+        for window in child_windows(self.uia, self.lib, root):
+            children = elements(window, self.lib.TreeScope_Children, self.uia.CreateTrueCondition())
+            require(
+                window.CurrentClassName == POPUP_CLASS
+                and len(children) == 1
+                and children[0].CurrentClassName == "ToolTip",
+                "DESIGNER_BLOCKED",
+            )
+
+        return root
+
+    def front(self) -> Any:
+        """Reject loss of foreground and unexpected execution transitions."""
+        root = self.root()
+        require(
+            self.gui.GetForegroundWindow() == self.hwnd and not self.window.minimized(),
+            "FOCUS_CHANGED",
+        )
+        ready = self.one(C.FLOW_STATUS_READY, root)
+        require(not ready.CurrentIsOffscreen, "NOT_READY")
+
+        return root
+
+    def find(self, parent: Any, prop: str, value: str | int, *, direct: bool = False) -> list[Any]:
+        """Find descendants under the current verified process."""
+        condition = self.uia.CreatePropertyCondition(
+            getattr(self.lib, f"UIA_{prop}PropertyId"), value
+        )
+        nodes = elements(
+            parent,
+            self.lib.TreeScope_Children if direct else self.lib.TreeScope_Descendants,
+            condition,
+        )
+        require(all(x.CurrentProcessId == self.pid for x in nodes))
+
+        return nodes
+
+    def by_id(self, key: StrEnum, parent: Any = None) -> list[Any]:
+        """Locate a native identifier without interpreting display text."""
+        if parent is None or parent.CurrentAutomationId == DesignerControl.MAIN_WINDOW:
+            root = parent or self.root()
+            views = self.find(root, "ClassName", "JobDesignerView", direct=True)
+            require(len(views) == 1)
+            view = views[0]
+
+            if key in {C.FLOW_STATUS_READY, C.STATUS_BAR}:
+                bars = self.find(view, "AutomationId", C.STATUS_BAR.value, direct=True)
+                require(len(bars) == 1)
+
+                if key == C.STATUS_BAR:
+                    return bars
+
+                parent = bars[0]
+
+            elif key in {C.SEARCH_TOOLBAR_TEXT_BOX}:
+                return self.find(view, "AutomationId", key.value, direct=True)
+
+            elif key in {
+                C.FIND_RESULTS_DATA_GRID,
+                C.RESULTS_TITLE_TEXT_FIND_USAGE,
+                C.RESULTS_KEYWORD_TEXT_FIND_USAGE,
+                C.GLOBAL_VARIABLE_TITLE_TEXT_FIND_USAGE,
+                C.GLOBAL_VARIABLE_EDITABLE_TEXT_FIND_USAGE,
+                C.SIDE_PANEL_FIND_RESULTS_COUNT,
+                C.ERRORS_PANEL_CLOSE_BUTTON,
+            }:
+                panels = [
+                    x
+                    for x in self.find(view, "ClassName", "SidePanel", direct=True)
+                    if not x.CurrentAutomationId
+                ]
+                return [x for p in panels for x in self.find(p, "AutomationId", key.value)]
+
+            elif key in {
+                C.VARIABLES_SIDE_PANEL_ITEM,
+                C.VARIABLES_PANEL_SEARCH_VARIABLES_SEARCH_BOX,
+                C.VARIABLES_PANEL_FILTER_BUTTON,
+                C.GLOBAL_TAB,
+                C.LOCAL_TAB,
+            } or key.value.endswith("Expander"):
+                panels = self.find(view, "AutomationId", C.RIGHT_PANEL.value, direct=True)
+                require(len(panels) == 1)
+                parent = panels[0]
+
+            else:
+                parent = root
+
+        return self.find(parent, "AutomationId", key.value)
+
+    def one(self, key: StrEnum, parent: Any = None) -> Any:
+        """Require exactly one control."""
+
+        def locate() -> Any:
+            matches = self.by_id(key, parent)
+            require(len(matches) == 1, "CONTROL_UNAVAILABLE")
+
+            return matches[0]
+
+        if isinstance(self.uia, Runtime) and (
+            parent is None or parent.CurrentAutomationId == DesignerControl.MAIN_WINDOW
+        ):
+            return self.uia.control(parent or self.root(), key.value, locate)
+
+        return locate()
+
+    def key_message(self, key: int) -> None:
+        """Send a key pair only to the verified window."""
+        require(self.gui.GetForegroundWindow() == self.hwnd, "FOCUS_CHANGED")
+        con = self.window.con
+
+        for message in (con.WM_KEYDOWN, con.WM_KEYUP):
+            self.gui.SendMessageTimeout(
+                self.hwnd, message, key, 0, con.SMTO_ABORTIFHUNG, _MESSAGE_TIMEOUT_MS
+            )
+
+    def switch(self, name: str) -> None:
+        """Resolve closed tabs with the existing navigator, then verify the logical name."""
+        self.front()
+        self.name = name
+        self.key = None
+
+        try:
+            self._locate()
+
+        except Inactive:
+            result = NativeSurface(self.uia, self.lib, self.root, self.hwnd, self.pid).run(name)
+            require(result.status in ("selected", "already_selected"), "SUBFLOW_UNCONFIRMED")
+            self._locate()
+
+        self.front()
+
+    def menu(self, label: str, command: str) -> Any:
+        """Open one top-level menu and find its localized child."""
+
+        def parent() -> Any:
+            nodes = [
+                x
+                for x in self.find(self.front(), "ClassName", "MenuItem")
+                if x.CurrentName == label
+            ]
+            require(len(nodes) == 1, "PANEL_UNAVAILABLE")
+
+            return nodes[0]
+
+        exp = self._pattern(parent(), "ExpandCollapse")
+        require(exp.CurrentExpandCollapseState == self.lib.ExpandCollapseState_Collapsed)
+        dispatch(exp.Expand)
+
+        def child() -> Any:
+            rows = [
+                x for x in self.find(parent(), "ClassName", "MenuItem") if x.CurrentName == command
+            ]
+            return rows[0] if len(rows) == 1 else None
+
+        try:
+            item = wait(child, "PANEL_UNAVAILABLE")
+            require(item.CurrentIsEnabled, "COMMAND_DISABLED")
+
+            return item
+
+        except Exception:
+            with suppress(Exception):
+                self._pattern(parent(), "ExpandCollapse").Collapse()
+
+            raise
+
+    def _clear_results(self, grid: Any, name: str) -> None:
+        panel = self.uia.RawViewWalker.GetParentElement(grid)
+
+        for _ in range(_PANEL_DEPTH):
+            if panel.CurrentClassName == "SidePanel":
+                break
+
+            panel = self.uia.RawViewWalker.GetParentElement(panel)
+
+        require(
+            panel and panel.CurrentClassName == "SidePanel" and panel.CurrentProcessId == self.pid
+        )
+        (close,) = self.find(panel, "AutomationId", C.ERRORS_PANEL_CLOSE_BUTTON.value, direct=True)
+        self.front()
+        dispatch(self._pattern(close, "Invoke").Invoke)
+
+        def dismissed() -> bool:
+            return self._heading(name, True) is None
+
+        wait(dismissed)
+
+    lookup: Hit | None = None
+    offset = 0
+    page = ""
+    limit = 0
+
+    def search_root(self) -> Any:
+        """Guard a targeted ValuePattern call independently of foreground ownership."""
+        root = self._root()
+        require(
+            not self.window.minimized()
+            and not self.one(C.FLOW_STATUS_READY, root).CurrentIsOffscreen,
+            "NOT_READY",
+        )
+        return root
+
+    def _heading(self, query: str, usage: bool) -> tuple[Any, int] | None:
+        """Check the direct heading and counter without traversing result rows."""
+        title = (
+            C.GLOBAL_VARIABLE_TITLE_TEXT_FIND_USAGE if usage else C.RESULTS_TITLE_TEXT_FIND_USAGE
+        )
+        keyword = (
+            C.GLOBAL_VARIABLE_EDITABLE_TEXT_FIND_USAGE
+            if usage
+            else C.RESULTS_KEYWORD_TEXT_FIND_USAGE
+        )
+        (view,) = self.find(self.search_root(), "ClassName", "JobDesignerView", direct=True)
+
+        for panel in self.find(view, "ClassName", "SidePanel", direct=True):
+            if panel.CurrentAutomationId or panel.CurrentIsOffscreen:
+                continue
+
+            labels = self.find(panel, "ClassName", "TextBlock", direct=True)
+            fields = {x.CurrentAutomationId: x.CurrentName for x in labels}
+
+            if (
+                len(fields) != len(labels)
+                or fields.get(title) != LABEL["usage" if usage else "find"]
+                or fields.get(keyword) != query
+            ):
+                continue
+
+            count = fields.get(C.SIDE_PANEL_FIND_RESULTS_COUNT, "")
+            views = self.find(panel, "ClassName", "FindResultsPanelView", direct=True)
+
+            if not count.isdecimal() or len(views) != 1:
+                return None
+
+            grids = self.find(views[0], "AutomationId", C.FIND_RESULTS_DATA_GRID.value, direct=True)
+            if len(grids) == 1 and not grids[0].CurrentIsOffscreen:
+                pattern = self._pattern(grids[0], "Grid")
+                if pattern and pattern.CurrentRowCount == int(count):
+                    return grids[0], int(count)
+
+        return None
+
+    def search(self, r: Search) -> Result:
+        """Replace text directly or observe the already presented query afresh."""
+        box = self.one(C.SEARCH_TOOLBAR_TEXT_BOX, self.search_root())
+        value = self._pattern(box, "Value")
+        same = value.CurrentValue == r.query
+        presented = same and self._heading(r.query, False) is not None
+
+        if not presented:
+            require(not self.offset, "STALE_CURSOR")
+
+            if same:
+                # Identical input alone does not reopen a dismissed result panel.
+                dispatch(lambda: value.SetValue(""))
+                # The edit reports empty before the provider discards the old query.
+                sleep(_CLEAR_DEBOUNCE_S)
+                self.search_root()
+                require(not value.CurrentValue)
+
+            dispatch(lambda: value.SetValue(r.query))
+            require(value.CurrentValue == r.query)
+
+        result = self._results(r.query, False)
+        require(
+            self._pattern(self.one(C.SEARCH_TOOLBAR_TEXT_BOX), "Value").CurrentValue == r.query,
+            "RESULTS_CHANGED",
+        )
+        return result
+
+    def _texts(self, row: Any) -> list[tuple[str, str]]:
+        condition = self.uia.CreatePropertyCondition(self.lib.UIA_ClassNamePropertyId, "TextBlock")
+        fields = row.FindAllBuildCache(
+            self.lib.TreeScope_Descendants,
+            condition,
+            self.uia.properties("Name", "AutomationId", "ProcessId"),
+        )
+        nodes = [fields.GetElement(i) for i in range(fields.Length)]
+        require(all(x.CachedProcessId == self.pid for x in nodes))
+        return [(x.CachedAutomationId, x.CachedName) for x in nodes]
+
+    def _results(self, query: str, usage: bool) -> Result:
+        """Read rows once and bracket them with independent collection checks."""
+        grid, total = wait(lambda: self._heading(query, usage), "RESULTS_UNCONFIRMED")
+        pattern = self._pattern(grid, "Grid")
+        identity = tuple(grid.GetRuntimeId())
+        saved: tuple[str, tuple[int, ...], Result] | None = self.uia.pages.get(self.hwnd)
+        first, last = 1, total
+
+        if self.lookup:
+            first = last = self.lookup.order
+            require(last <= total, "STALE_REFERENCE")
+
+        elif self.offset and saved:
+            require(
+                saved[:2] == (self.page, identity) and saved[2].total == total,
+                "STALE_CURSOR",
+            )
+            first, last = self.offset + 1, min(total, self.offset + self.limit)
+            require(first <= last, "STALE_CURSOR")
+
+        records: dict[int, Hit] = {}
+        missing = first
+        attempted = 0
+
+        while missing <= last:
+            window_start = total + 1
+
+            for row in self.find(grid, "ClassName", "DataGridRow"):
+                order = self._property(row, "PositionInSet")
+                require(type(order) is int and 1 <= order <= total, "LOADING")
+
+                window_start = min(window_start, order)
+
+                if not first <= order <= last:
+                    continue
+
+                texts = self._texts(row)
+                if len(texts) < 3 or texts[2][0] != C.FIND_RESULTS_CONSTRUCT_TEXT_BLOCK:
+                    require(order not in records, "RESULTS_CHANGED")
+                    continue
+
+                match = re.fullmatch(LABEL["line"], texts[1][1])
+                hit = Hit(
+                    order=order,
+                    source="usage" if usage else "text",
+                    subflow=texts[0][1] or None,
+                    position=int(match[1]) if match else None,
+                    label=texts[2][1],
+                )
+
+                # Materialization can expose the same ordinal with different evidence.
+                require(order not in records or records[order] == hit, "RESULTS_CHANGED")
+                records[order] = hit
+
+            while missing in records:
+                missing += 1
+
+            if missing > last or attempted == missing:
+                break
+
+            # Some providers place the requested cell near the bottom of the viewport.
+            # Keep one overlapping row on a stable projection. If it jumps past a gap,
+            # request that exact gap on the next iteration.
+            advance = max(0, attempted - window_start - 1) if attempted < missing else 0
+            attempted = min(last, missing + advance)
+            require(pattern.CurrentRowCount == total, "RESULTS_CHANGED")
+
+            try:
+                cell = pattern.GetItem(attempted - 1, 0)
+
+            except Exception:
+                break
+
+            require(
+                cell and self._pattern(cell, "GridItem").CurrentRow == attempted - 1,
+                "RESULTS_CHANGED",
+            )
+
+        after = self._heading(query, usage)
+        require(
+            after
+            and after[1] == total
+            and self.uia.CompareElements(grid, after[0])
+            and tuple(after[0].GetRuntimeId()) == identity,
+            "RESULTS_CHANGED",
+        )
+        rows: list[Hit | Variable] = [records[k] for k in sorted(records)]
+
+        if self.offset and saved:
+            require(rows == saved[2].items[first - 1 : last], "STALE_CURSOR")
+            return saved[2]
+
+        result = inventory(rows, len(rows) == total).model_copy(update={"total": total})
+
+        if not self.lookup:
+            self.uia.pages.pop(self.hwnd, None)
+
+            if (
+                result.complete
+                and total > self.limit
+                and len(result.model_dump_json().encode()) <= _PAGE_BYTES
+            ):
+                self.uia.pages[self.hwnd] = (self.page, identity, result)
+
+        return result
+
+    def _variables_tab(self, r: Variables) -> C:
+        if r.subflow:
+            self.switch(r.subflow)
+
+        panel = self._pattern(self.one(C.VARIABLES_SIDE_PANEL_ITEM, self.front()), "ExpandCollapse")
+
+        if panel.CurrentExpandCollapseState == self.lib.ExpandCollapseState_Collapsed:
+            dispatch(panel.Expand)
+
+        tab = C.LOCAL_TAB if r.subflow else C.GLOBAL_TAB
+        wait(lambda: self.by_id(tab, self.front()), "PANEL_UNAVAILABLE")
+        node = self.one(tab)
+        require(node.CurrentIsEnabled, "SCOPE_UNAVAILABLE")
+        selection = self._pattern(node, "SelectionItem")
+
+        if not selection.CurrentIsSelected:
+            dispatch(selection.Select)
+
+        wait(lambda: self._pattern(self.one(tab, self.front()), "SelectionItem").CurrentIsSelected)
+
+        return tab
+
+    def _unfiltered(self) -> bool:
+        query = self._pattern(self.one(C.VARIABLES_PANEL_SEARCH_VARIABLES_SEARCH_BOX), "Value")
+        filters = self.one(C.VARIABLES_PANEL_FILTER_BUTTON)
+
+        return not query.CurrentValue and filters.CurrentHelpText == LABEL["filters"]
+
+    def _variable_nodes(self, container: Any, count: int) -> list[Any]:
+        nodes = self.by_id(C.VARIABLES_LIST_ITEM, container)
+
+        if len(nodes) >= count:
+            return nodes
+
+        lists = self.find(container, "ClassName", "ListBox")
+
+        if len(lists) != 1:
+            return nodes
+
+        provider = self._pattern(lists[0], "ItemContainer")
+
+        if not provider:
+            return nodes
+
+        items = []
+        current = None
+        seen = set()
+
+        for _ in range(count):
+            current = provider.FindItemByProperty(current, 0, self.variant())
+
+            if not current:
+                break
+
+            identity = tuple(current.GetRuntimeId())
+            require(identity not in seen, "VARIABLES_CHANGED")
+            seen.add(identity)
+            items.append(current)
+
+        return items
+
+    def _variable_name(self, node: Any) -> str:
+        virtual = self._pattern(node, "VirtualizedItem")
+
+        if virtual:
+            self.front()
+            dispatch(virtual.Realize)
+            wait(lambda: not self._pattern(node, "VirtualizedItem"), "VARIABLE_UNAVAILABLE")
+
+        require(
+            node.CurrentProcessId == self.pid and node.CurrentAutomationId == C.VARIABLES_LIST_ITEM
+        )
+        name = self.one(C.VARIABLE_TEXT_BLOCK, node).CurrentName
+        require(isinstance(name, str) and name, "VARIABLE_UNAVAILABLE")
+
+        return str(name)
+
+    def variables(self, r: Variables, target: Variable | None = None) -> Result:
+        """Inspect group counters and name controls without consulting variable values."""
+        tab = self._variables_tab(r)
+        complete = self._unfiltered()
+        rows: list[Hit | Variable] = []
+        matching = []
+
+        if tab == C.GLOBAL_TAB:
+            global_tab = self.one(tab)
+            empty = self.by_id(C.GLOBAL_EMPTY, global_tab)
+
+            if len(empty) == 1 and not empty[0].CurrentIsOffscreen:
+                require(not target, "STALE_REFERENCE")
+                require(
+                    not self.by_id(C.VARIABLES_LIST_ITEM, global_tab)
+                    and self._pattern(global_tab, "SelectionItem").CurrentIsSelected
+                )
+                return inventory([], complete and self._unfiltered())
+
+        for group, ids in _GROUPS.items():
+            if r.group and group != r.group:
+                continue
+
+            key = ids[int(bool(r.subflow))]
+            container = self.one(key, self.one(tab))
+            counter = key.value + "CountTextBlock"
+            counts = self.find(container, "AutomationId", counter)
+            require(len(counts) == 1 and counts[0].CurrentName.isdecimal(), "GROUP_UNAVAILABLE")
+            count = int(counts[0].CurrentName)
+            exp = self._pattern(container, "ExpandCollapse")
+
+            if count and exp.CurrentExpandCollapseState == self.lib.ExpandCollapseState_Collapsed:
+                self.front()
+                dispatch(exp.Expand)
+
+                def expanded(control: C = key) -> bool:
+                    pattern = self._pattern(self.one(control), "ExpandCollapse")
+                    return bool(
+                        pattern.CurrentExpandCollapseState == self.lib.ExpandCollapseState_Expanded
+                    )
+
+                wait(expanded)
+
+            container = self.one(key, self.one(tab))
+            if target:
+                labels = self.by_id(C.VARIABLE_TEXT_BLOCK, container)
+                if len(labels) == count:
+                    # Only inspect the designated name labels within the verified group.
+                    for label in labels:
+                        if label.CurrentName != target.name:
+                            continue
+
+                        parent = label
+
+                        for _ in range(_PANEL_DEPTH):
+                            parent = self.uia.RawViewWalker.GetParentElement(parent)
+                            if not parent or self.uia.CompareElements(parent, container):
+                                break
+
+                            if parent.CurrentAutomationId == C.VARIABLES_LIST_ITEM:
+                                matching.append(parent)
+                                break
+
+                    require(
+                        self.find(container, "AutomationId", counter)[0].CurrentName == str(count)
+                    )
+                    continue
+
+            native = self._variable_nodes(container, count)
+            complete &= len(native) == count
+
+            for node in native:
+                name = self._variable_name(node)
+
+                if r.query and r.query.casefold() not in name.casefold():
+                    continue
+
+                if target:
+                    if name == target.name and group == target.group:
+                        matching.append(node)
+
+                    continue
+
+                pins = self.by_id(C.PIN_CHECK_BOX, node)
+                pinned = None
+
+                if len(pins) == 1:
+                    state = self._property(pins[0], "ToggleToggleState")
+
+                    if type(state) is int and state in (
+                        self.lib.ToggleState_On,
+                        self.lib.ToggleState_Off,
+                    ):
+                        pinned = state == self.lib.ToggleState_On
+
+                row = Variable(
+                    name=name, scope=r.scope, group=group, subflow=r.subflow, pinned=pinned
+                )
+                rows.append(row)
+
+            require(self.find(container, "AutomationId", counter)[0].CurrentName == str(count))
+
+        require(self._pattern(self.one(tab, self.front()), "SelectionItem").CurrentIsSelected)
+
+        if r.subflow:
+            self._locate()
+
+        if target:
+            require(complete and len(matching) == 1, "STALE_REFERENCE")
+            node = matching[0]
+            require(
+                self._variable_name(node) == target.name and self._unfiltered(), "STALE_REFERENCE"
+            )
+
+            if self.offset:
+                return self._results(target.name, True)
+
+            heading = self._heading(target.name, True)
+
+            if heading:
+                self._clear_results(heading[0], target.name)
+
+            node.SetFocus()
+            wait(
+                lambda: (
+                    node.CurrentHasKeyboardFocus
+                    and self.by_id(C.VARIABLE_MORE_ACTIONS_CONTEXT_MENU_BUTTON, node)
+                )
+            )
+            require(self.one(C.VARIABLE_TEXT_BLOCK, node).CurrentName == target.name)
+            self.front()
+            dispatch(
+                self._pattern(
+                    self.one(C.VARIABLE_MORE_ACTIONS_CONTEXT_MENU_BUTTON, node), "Invoke"
+                ).Invoke
+            )
+
+            def commands() -> list[Any]:
+                popups = child_windows(self.uia, self.lib, self.root())
+                return [
+                    item
+                    for popup in popups
+                    if popup.CurrentClassName == POPUP_CLASS and popup.CurrentProcessId == self.pid
+                    for key in (C.FIND_USAGES_MENU_ITEM, C.VARIABLE_FIND_USAGES_CONTEXT_MENU_ITEM)
+                    for item in self.by_id(key, popup)
+                ]
+
+            item = wait(commands)
+            require(len(item) == 1 and item[0].CurrentIsEnabled, "COMMAND_DISABLED")
+            self.front()
+            dispatch(self._pattern(item[0], "Invoke").Invoke)
+
+            return self._results(target.name, True)
+
+        return inventory(rows, complete and self._unfiltered())
+
+    def usages(self, variable: Variable) -> Result:
+        """Replay the scoped native context command."""
+        r = Variables(
+            session_id="internal",
+            scope=variable.scope,
+            group=variable.group,
+            subflow=variable.subflow,
+        )
+        return self.variables(r, variable)
+
+    def diagnostics(self, r: Errors) -> Result:
+        """Require a visible Errors list with an independently counted grid."""
+
+        def panel() -> Any:
+            matches = [
+                x
+                for x in self.find(self.front(), "ClassName", "SidePanel")
+                if x.CurrentName == LABEL["panel"] and not x.CurrentIsOffscreen
+            ]
+            return matches[0] if len(matches) == 1 else None
+
+        if not panel():
+            item = self.menu(self.one(C.TOP_MENU_VIEW).CurrentName, LABEL["errors"])
+            dispatch(self._pattern(item, "Invoke").Invoke)
+            wait(panel, "PANEL_UNAVAILABLE")
+
+        grids = self.find(panel(), "ClassName", "DataGrid")
+        require(len(grids) == 1, "PANEL_UNAVAILABLE")
+        grid = grids[0]
+        require(
+            not grid.CurrentIsOffscreen and grid.CurrentAutomationId != C.FIND_RESULTS_DATA_GRID
+        )
+        pattern = self._pattern(grid, "Grid")
+        require(pattern, "LOADING")
+        count = pattern.CurrentRowCount
+        native = self.find(grid, "ClassName", "DataGridRow")
+        rows: list[Hit | Variable] = []
+        complete = len(native) == count
+
+        headers = [
+            x.CurrentName
+            for x in self.find(grid, "ClassName", "DataGridColumnHeader")
+            if x.CurrentName
+        ]
+
+        expected = {LABEL[key + "_column"] for key in ("type", "description", "subflow", "line")}
+        complete &= expected.issubset(headers) and len(set(headers)) == len(headers)
+        owner_panel = panel()
+        require(owner_panel, "PANEL_UNAVAILABLE")
+
+        require(
+            not any(
+                not x.CurrentIsOffscreen for x in self.find(owner_panel, "ClassName", "ProgressBar")
+            ),
+            "LOADING",
+        )
+
+        for control in self.find(owner_panel, "ClassName", "ComboBox") + self.find(
+            owner_panel, "ClassName", "CheckBox"
+        ):
+            if not control.CurrentIsOffscreen and control.CurrentHelpText != LABEL["filters"]:
+                complete = False
+
+        for i, row in enumerate(native, 1):
+            values = []
+            cells = self.find(row, "ClassName", "DataGridCell")
+            if len(cells) != len(headers) or len(set(headers)) != len(headers):
+                complete = False
+                continue
+
+            for header, cell in zip(headers, cells, strict=True):
+                if header not in expected:
+                    values.append("")
+                    continue
+
+                labels = [
+                    t.CurrentName
+                    for t in self.find(cell, "ClassName", "TextBlock")
+                    if t.CurrentName
+                ]
+                if header == LABEL["description_column"]:
+                    values.append(" ".join(labels) if expected.issubset(headers) else "")
+                else:
+                    values.append(" ".join(labels) or cell.CurrentName)
+
+            fields = dict(zip(headers, values, strict=True))
+            kind = fields.get(LABEL["type_column"])
+            owner = fields.get(LABEL["subflow_column"]) or None
+            line = fields.get(LABEL["line_column"]) or ""
+            # Expose the description cell only, never the provider's composite row name.
+            label = fields.get(LABEL["description_column"]) or None
+            position = int(line) if line.isdecimal() and int(line) > 0 else None
+
+            if kind not in (LABEL["error"], LABEL["warning"]) or (r.subflow and not owner):
+                complete = False
+                continue
+
+            hit = Hit(
+                order=i,
+                source="diagnostic",
+                severity="error" if kind == LABEL["error"] else "warning",
+                subflow=owner,
+                position=position,
+                label=label,
+            )
+
+            if (not r.subflow or owner == r.subflow) and (
+                not r.severity or hit.severity == r.severity
+            ):
+                rows.append(hit)
+
+        current = panel()
+        require(current and self.uia.CompareElements(current, owner_panel), "LOADING")
+        grids = self.find(current, "ClassName", "DataGrid")
+        require(
+            len(grids) == 1
+            and self.uia.CompareElements(grid, grids[0])
+            and count == pattern.CurrentRowCount
+            and headers
+            == [
+                x.CurrentName
+                for x in self.find(grids[0], "ClassName", "DataGridColumnHeader")
+                if x.CurrentName
+            ],
+            "LOADING",
+        )
+
+        return inventory(rows, complete)

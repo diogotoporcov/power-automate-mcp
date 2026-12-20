@@ -160,6 +160,10 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             STATUS,
             UPDATE_VIEW,
             *CONSOLE_TOOLS,
+            "desktop_flow_search",
+            "desktop_variable_list",
+            "desktop_variable_find_usages",
+            "desktop_error_list",
         ]
 
         validators = {}
@@ -219,6 +223,19 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             invoke(UPDATE_VIEW, {"session_id": MARKER, "panels": {"actions": False}})["status"]
             == "INVALID_SESSION"
         )
+
+        examples: dict[str, Message] = {
+            "flow_search": {"query": "Wait"},
+            "variable_list": {},
+            "variable_find_usages": {"variable_ref": MARKER},
+            "error_list": {},
+        }
+
+        for op, fields in examples.items():
+            name = "desktop_" + op
+            assert invoke(name, {"session_id": MARKER, **fields})["status"] == "INVALID_SESSION"
+            invoke(name, {"session_id": MARKER, MARKER: MARKER}, error=True)
+
         invoke(BIND, {"pid": 1, "hwnd": 1}, error=True)
         invoke(BIND, {"candidate_id": 42}, error=True)
         invoke(DISCOVER, {"flow_hint": "  "}, error=True)

@@ -1,12 +1,14 @@
 """Expose catalog queries, Designer sessions and subflow navigation through MCP stdio."""
 
 from importlib.metadata import version
+from typing import Final
 
 from mcp import MCPError, types
 from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
+from . import explore
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
@@ -24,6 +26,7 @@ from .sessions import (
 from .subflows import ListSubflows, SelectSubflow
 from .view import DesignerStatusRequest, UpdateView, ViewUpdateResult
 
+_REPLY_BYTES: Final = 4 * 1024 * 1024
 SEARCH = "desktop_action_search"
 DESCRIBE = "desktop_action_describe"
 DISCOVER = "desktop_session_discover"
@@ -203,6 +206,16 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             )
         )
 
+    for name, request_type in explore.TOOLS.items():
+        tools.append(
+            types.Tool(
+                name=name,
+                description=f"Designer. {request_type.__doc__} May change the visible view.",
+                input_schema=request_type.model_json_schema(),
+                output_schema=explore.Result.model_json_schema(),
+            )
+        )
+
     async def list_tools(
         _: ServerRequestContext[dict[str, object]], params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
@@ -211,6 +224,24 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     async def call_tool(
         _: ServerRequestContext[dict[str, object]], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
+        if params.name in explore.TOOLS:
+            try:
+                request = explore.TOOLS[params.name].model_validate(params.arguments)
+
+            except ValidationError:
+                return _error(INVALID)
+
+            outcome = await sessions.explore(request)
+            response = _success(outcome, include_nulls=True)
+
+            if len(response.model_dump_json(by_alias=True).encode()) > _REPLY_BYTES:
+                return _success(
+                    explore.Result(status="RESPONSE_TOO_LARGE", clipboard=outcome.clipboard),
+                    include_nulls=True,
+                )
+
+            return response
+
         if params.name in TOOLS:
             op = Operation(params.name)
             model, _description = TOOLS[op]

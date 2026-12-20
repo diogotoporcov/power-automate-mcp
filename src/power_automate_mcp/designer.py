@@ -46,11 +46,43 @@ class Control(StrEnum):
     STATUS_BAR = "StatusBar"
     RIGHT_PANEL = "RightSidePanel"
     SEARCH_TOOLBAR_TEXT_BOX = "SearchToolbarTextBox"
+    FIND_RESULTS_DATA_GRID = "FindResultsDataGrid"
+    RESULTS_TITLE_TEXT_FIND_USAGE = "ResultsTitleTextFindUsage"
+    RESULTS_KEYWORD_TEXT_FIND_USAGE = "ResultsKeywordTextFindUsage"
+    GLOBAL_VARIABLE_TITLE_TEXT_FIND_USAGE = "GlobalVariableTitleTextFindUsage"
+    GLOBAL_VARIABLE_EDITABLE_TEXT_FIND_USAGE = "GlobalVariableEditableTextFindUsage"
+    SIDE_PANEL_FIND_RESULTS_COUNT = "SidePanelFindResultsCount"
+    FIND_RESULTS_CONSTRUCT_TEXT_BLOCK = "FindResultsConstructTextBlock"
+    ERRORS_PANEL_CLOSE_BUTTON = "ErrorsPanelCloseButton"
     VARIABLES_SIDE_PANEL_ITEM = "VariablesSidePanelItem"
+    VARIABLES_PANEL_SEARCH_VARIABLES_SEARCH_BOX = "VariablesPanelSearchVariablesSearchBox"
+    VARIABLES_PANEL_FILTER_BUTTON = "VariablesPanelFilterButton"
+    GLOBAL_TAB = "GlobalTab"
+    GLOBAL_EMPTY = "GlobalVariablesEmptyPlaceholder"
+    LOCAL_TAB = "LocalTab"
+    INPUT_ARGUMENTS_EXPANDER = "InputArgumentsExpander"
+    OUTPUT_ARGUMENTS_EXPANDER = "OutputArgumentsExpander"
+    FLOW_VARIABLES_EXPANDER = "FlowVariablesExpander"
+    LOCAL_INPUT_ARGUMENTS_EXPANDER = "LocalInputArgumentsExpander"
+    LOCAL_OUTPUT_ARGUMENTS_EXPANDER = "LocalOutputArgumentsExpander"
+    LOCAL_VARIABLES_EXPANDER = "LocalVariablesExpander"
+    VARIABLES_LIST_ITEM = "VariablesListItem"
+    VARIABLE_TEXT_BLOCK = "VariableTextBlock"
+    PIN_CHECK_BOX = "PinCheckBox"
+    VARIABLE_MORE_ACTIONS_CONTEXT_MENU_BUTTON = "VariableMoreActionsContextMenuButton"
+    FIND_USAGES_MENU_ITEM = "FindUsagesMenuItem"
+    VARIABLE_FIND_USAGES_CONTEXT_MENU_ITEM = "VariableFindUsagesContextMenuItem"
+    TOP_MENU_VIEW = "TopMenu_View"
+    DIALOG_WINDOW = "DialogWindow"
+    VALUE_TEXT = "ValueText"
+    BUTTON = "Button"
+    SUB_FLOW_ITEM_CONTEXT_BUTTON_MORE_ACTIONS = "SubFlowItemContextButtonMoreActions"
+    SUB_FLOW_ITEM_CONTEXT_MENU_COPY = "SubFlowItemContextMenuCopy"
     FLOW_STATUS_READY = "Flow_status_ready"
 
 
 class _Labels(Contract):
+    workspace: dict[str, str]
     variables: str
     loops: str
     ui_automation: str
@@ -66,6 +98,7 @@ ENGLISH_LOCALE: Final = "en-US"
 _labels = _Labels.model_validate_json(
     files(__package__).joinpath("data", "designer", f"{ENGLISH_LOCALE}.json").read_bytes()
 )
+WORKSPACE: Final = _labels.workspace
 ENGLISH_ANCHORS: Final = {
     DesignerControl.VARIABLES: _labels.variables,
     DesignerControl.LOOPS: _labels.loops,

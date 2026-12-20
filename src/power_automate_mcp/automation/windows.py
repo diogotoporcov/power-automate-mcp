@@ -590,7 +590,10 @@ def _inspect(
                         or current.CurrentProcessId != target.pid
                         or current.CurrentAutomationId != DesignerControl.MAIN_WINDOW
                         or list(current.GetRuntimeId()) != target.runtime_id
-                        or _environment_name(uia, library, current) != target.environment_name
+                        or (
+                            not request.exploration
+                            and _environment_name(uia, library, current) != target.environment_name
+                        )
                     ):
                         raise UnsafeView("VIEW_CHANGED")
 
@@ -598,6 +601,32 @@ def _inspect(
                         raise UnsafeView("DESIGNER_BLOCKED")
 
                     return current
+
+                if request.exploration:
+                    from .worker import cancellation_name
+                    from .workspace import Workspace
+
+                    events = import_module("win32event")
+                    event = events.CreateEvent(
+                        None, True, False, cancellation_name(api.GetCurrentProcessId())
+                    )
+
+                    def active_root(events: Any = events, event: Any = event) -> Any:
+                        if events.WaitForSingleObject(event, 0) == events.WAIT_OBJECT_0:
+                            raise UnsafeView("VIEW_CHANGED")
+
+                        return guard()
+
+                    try:
+                        workspace = Workspace(uia, library, active_root, hwnd, pid, "")
+                        explored = workspace.run_job(request.exploration)
+                        if _environment_name(uia, library, guard()) != identity.environment_name:
+                            return Scan(failure="TARGET_CHANGED")
+
+                    finally:
+                        event.Close()
+
+                    return Scan(exploration=explored)
 
                 if request.update:
                     update = _update_view(uia, library, guard, hwnd, pid, request.update)
@@ -727,7 +756,16 @@ def _serve(uia: Any, library: Any) -> None:
             data = frame(reply)
 
         except ValueError:
-            fallback = Scan(failure="AUTOMATION_FAILED")
+            if result.exploration:
+                from ..explore import Observation, Result
+
+                diagnostic = Result(
+                    status="RESPONSE_TOO_LARGE", clipboard=result.exploration.result.clipboard
+                )
+                fallback = Scan(exploration=Observation(result=diagnostic))
+
+            else:
+                fallback = Scan(failure="AUTOMATION_FAILED")
 
             data = frame(Response(generation=generation, sequence=sequence, scan=fallback))
 

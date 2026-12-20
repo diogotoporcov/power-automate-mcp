@@ -1,0 +1,605 @@
+"""Strict Designer exploration requests and connection-local observation references."""
+
+from collections import OrderedDict
+from dataclasses import dataclass, replace
+from hashlib import sha256
+from secrets import token_urlsafe
+from typing import Annotated, Final, Literal, Self
+
+from pydantic import Field, model_validator
+
+from .models import Contract
+
+type Token = Annotated[str, Field(min_length=1, max_length=100)]
+type Name = Annotated[str, Field(min_length=1, max_length=256, pattern=r"\S")]
+type Position = Annotated[int, Field(ge=1, le=2147483647)]
+type Scope = Literal["global", "local"]
+type Group = Literal["input", "output", "flow"]
+type Severity = Literal["warning", "error"]
+
+
+class Bound(Contract):
+    """Operate on one bound window."""
+
+    session_id: Token = Field(description="Opaque Designer session on this connection.")
+
+
+class Page(Bound):
+    """Repeat the same filters with the returned continuation."""
+
+    limit: int = Field(default=25, ge=1, le=100, description="Maximum records returned.")
+    cursor: Token | None = Field(default=None, description="Continue a verified inventory.")
+
+
+class Search(Page):
+    """Search native flow text."""
+
+    query: str = Field(min_length=1, pattern=r"\S", description="Text for Search inside the flow.")
+
+
+class Variables(Page):
+    """Discover names without reading variable values."""
+
+    scope: Scope = Field(default="global", description="Global or subflow-local variables.")
+    subflow: Name | None = Field(default=None, description="Required only for local scope.")
+    group: Group | None = Field(default=None, description="Restrict to one variable group.")
+    query: Name | None = Field(default=None, description="Case-insensitive name substring.")
+
+    @model_validator(mode="after")
+    def owner(self) -> Self:
+        """Keep local and global owners distinct."""
+        if (self.scope == "local") != (self.subflow is not None):
+            raise ValueError("Missing or unexpected owner")
+
+        return self
+
+
+class Usages(Page):
+    """Ask the native variable context command."""
+
+    variable_ref: Token = Field(description="Variable from desktop_variable_list.")
+
+
+class Errors(Page):
+    """Inspect diagnostics independently of Flow checker."""
+
+    severity: Severity | None = Field(default=None, description="Optional diagnostic severity.")
+    subflow: Name | None = Field(default=None, description="Exact owner filter.")
+
+
+class Goto(Bound):
+    """Provide either one hit or both location fields."""
+
+    hit_ref: Token | None = Field(
+        default=None, description="Revalidate a result before navigation."
+    )
+    subflow: Name | None = Field(default=None, description="Exact subflow for explicit navigation.")
+    position: Position | None = Field(default=None, description="One-based logical margin.")
+
+    @model_validator(mode="after")
+    def location(self) -> Self:
+        """Reject mixed addresses."""
+        if self.hit_ref:
+            if self.position or self.subflow:
+                raise ValueError("Mixed address")
+
+        elif not (self.position and self.subflow):
+            raise ValueError("Incomplete address")
+
+        return self
+
+
+class Definition(Bound):
+    """Copy the native subflow definition through the clipboard. May expose sensitive data."""
+
+    subflow: Name = Field(description="Exact logical subflow name.")
+
+
+class Expand(Definition):
+    """Set the requested state at a block opening."""
+
+    position: Position = Field(description="Logical position of the opening action.")
+    expanded: bool = Field(description="True to expand or false to collapse.")
+
+
+class Bounds(Definition):
+    """Optional inclusive range."""
+
+    start: Position | None = Field(default=None, description="First margin, required for range.")
+    end: Position | None = Field(default=None, description="Last margin, required for range.")
+
+    def check_range(self, required: bool) -> None:
+        """Reject incomplete, reversed or unexpected intervals."""
+        if required:
+            if not self.start or not self.end or self.end < self.start:
+                raise ValueError("Invalid interval")
+
+        elif self.start or self.end:
+            raise ValueError("Unexpected interval")
+
+
+class Select(Bounds):
+    """Replace or clear the selection."""
+
+    mode: Literal["single", "range", "positions", "all", "clear"] = Field(
+        description="Selection mode."
+    )
+    position: Position | None = Field(default=None, description="Required only for single.")
+    positions: list[Position] | None = Field(
+        default=None, min_length=1, description="Distinct margins for positions mode."
+    )
+
+    @model_validator(mode="after")
+    def options(self) -> Self:
+        """Require the exact operands of the chosen mode."""
+        self.check_range(self.mode == "range")
+
+        if (self.mode == "single") != bool(self.position) or (self.mode == "positions") != bool(
+            self.positions
+        ):
+            raise ValueError("Incompatible mode")
+
+        if self.positions and len(set(self.positions)) != len(self.positions):
+            raise ValueError("Duplicate margin")
+
+        return self
+
+
+class Robin(Bounds):
+    """Copy original action text through the clipboard. May expose sensitive data."""
+
+    scope: Literal["selection", "range", "all"] = Field(
+        description="Existing selection, inclusive range or entire body."
+    )
+    selection_ref: Token | None = Field(
+        default=None, description="Optional previous selection to verify in selection mode."
+    )
+
+    @model_validator(mode="after")
+    def options(self) -> Self:
+        """Never establish a new selection for selection scope."""
+        self.check_range(self.scope == "range")
+
+        if self.selection_ref and self.scope != "selection":
+            raise ValueError("Unexpected selection")
+
+        return self
+
+
+TOOLS: Final[dict[str, type[Bound]]] = {
+    "desktop_flow_search": Search,
+    "desktop_variable_list": Variables,
+    "desktop_variable_find_usages": Usages,
+    "desktop_error_list": Errors,
+}
+
+
+class Variable(Contract):
+    """Native name and owner only."""
+
+    name: Name
+    scope: Scope
+    subflow: Name | None
+    group: Group
+    pinned: bool | None = None
+    variable_ref: Token | None = None
+
+
+class Hit(Contract):
+    """One row in native order, including repeated locations."""
+
+    order: Position
+    source: Literal["text", "usage", "diagnostic"]
+    subflow: Name | None
+    position: Position | None
+    label: str | None = None
+    severity: Severity | None = None
+    hit_ref: Token | None = None
+
+
+class Result(Contract):
+    """Separate coverage, navigation, selection and clipboard evidence."""
+
+    status: str = Field(
+        pattern=r"^[A-Za-z_]+$",
+        description="Operational outcome. Uppercase means unconfirmed or refused.",
+    )
+    items: list[Hit | Variable] = Field(
+        default_factory=list, description="Native rows in observed order."
+    )
+    returned: int = Field(default=0, ge=0, description="Rows in this page.")
+    total: int | None = Field(default=None, ge=0, description="Known filtered inventory size.")
+    complete: bool = Field(default=False, description="Full inventory observed before pagination.")
+    next_cursor: Token | None = Field(
+        default=None, description="Repeat filters with this continuation."
+    )
+    subflow: str | None = Field(default=None, description="Confirmed logical tab.")
+    position: Position | None = Field(default=None, description="Confirmed margin.")
+    highlighted: bool | None = Field(
+        default=None, description="Independent search highlight evidence."
+    )
+    focused: bool | None = Field(default=None, description="Keyboard focus on addressed action.")
+    selected: list[Position] | None = Field(default=None, description="Confirmed selected margins.")
+    selection_ref: Token | None = Field(
+        default=None, description="Revalidate this selection before copying."
+    )
+    previous: bool | None = Field(default=None, description="Prior expansion state.")
+    expanded: bool | None = Field(default=None, description="Confirmed expansion state.")
+    changed: bool | None = Field(default=None, description="Confirmed expansion change.")
+    robin: str | None = Field(
+        default=None, description="Original PAD text. May contain sensitive data."
+    )
+    clipboard: Literal["unused", "restored", "partial", "external", "failed", "unknown"] = Field(
+        default="unused", description="Independent clipboard restoration outcome."
+    )
+
+
+_REFERENCE_CAPACITY: Final = 1024
+_REFERENCE_BYTES: Final = 24
+
+
+class Job(Contract):
+    """Typed worker command with resolved context."""
+
+    offset: int = Field(default=0, ge=0)
+    operation: str = ""
+    request: Search | Variables | Usages | Errors | Goto | Select | Expand | Robin | Definition
+
+    variable: Variable | None = None
+    source: Search | Usages | Errors | None = None
+    hit: Hit | None = None
+    selection: list[Position] | None = None
+    revision: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def route(cls, raw: object) -> object:
+        """Require an explicit operation on the private wire even for overlapping shapes."""
+        if not isinstance(raw, dict):
+            return raw
+
+        request = raw.get("request")
+        op = raw.get("operation")
+
+        if isinstance(request, Bound) and op is None:
+            op = next((key for key, model in TOOLS.items() if type(request) is model), None)
+
+        if not isinstance(op, str) or op not in TOOLS:
+            raise ValueError("Unknown exploration route")
+
+        return {**raw, "operation": op, "request": TOOLS[op].model_validate(request)}
+
+    @model_validator(mode="after")
+    def resolved(self) -> Self:
+        """Check dependent private evidence before dispatch."""
+        r = self.request
+
+        if type(r) is not TOOLS[self.operation]:
+            raise ValueError("Ambiguous operation")
+
+        if self.source and self.source.session_id != r.session_id:
+            raise ValueError("Mismatched replay session")
+
+        if self.offset and not (isinstance(r, Page) and r.cursor):
+            raise ValueError("Unexpected cursor offset")
+
+        using_hit = isinstance(r, Goto) and bool(r.hit_ref)
+        using_variable = isinstance(r, Usages) or isinstance(self.source, Usages)
+        using_selection = isinstance(r, Robin) and bool(r.selection_ref)
+
+        if (
+            using_hit != (self.source is not None)
+            or using_hit != (self.hit is not None)
+            or using_variable != (self.variable is not None)
+            or using_selection != (self.selection is not None)
+            or using_selection != (self.revision is not None)
+        ):
+            raise ValueError("Missing or unrelated evidence")
+
+        return self
+
+
+_FAILURES: Final = frozenset(
+    (
+        "BACKUP_FAILED CLIPBOARD_BUSY CLIPBOARD_CHANGED COMMAND_DISABLED CONTROL_UNAVAILABLE "
+        "COPY_TIMEOUT COPY_UNCONFIRMED COUNT_UNKNOWN DEFINITION_UNCONFIRMED DESIGNER_BLOCKED "
+        "EMPTY_SELECTION EMPTY_SUBFLOW EXPANSION_UNCONFIRMED FOCUS_CHANGED FORMAT_UNAVAILABLE "
+        "GROUP_UNAVAILABLE INPUT_BUSY INVALID_REQUEST LOADING NOT_EXPANDABLE NOT_READY "
+        "PANEL_UNAVAILABLE POSITION_UNAVAILABLE RECURSIVE_COPY_UNCONFIRMED RESULTS_CHANGED "
+        "RESULTS_UNCONFIRMED SCOPE_UNAVAILABLE SELECTION_CHANGED SELECTION_UNCONFIRMED "
+        "STALE_REFERENCE SUBFLOW_COPY_UNAVAILABLE SUBFLOW_UNCONFIRMED UNCONFIRMED "
+        "UNEXPECTED_DIALOG UNKNOWN_LOCATION UNSAFE_POINT VARIABLE_UNAVAILABLE VARIABLES_CHANGED "
+        "VIEW_CHANGED STALE_CURSOR RESPONSE_TOO_LARGE"
+    ).split()
+)
+
+
+def _matches_row(request: Page, row: Hit | Variable) -> bool:
+    if isinstance(request, Variables):
+        return (
+            isinstance(row, Variable)
+            and row.scope == request.scope
+            and row.subflow == request.subflow
+            and (not request.group or row.group == request.group)
+            and (not request.query or request.query.casefold() in row.name.casefold())
+        )
+
+    if not isinstance(row, Hit):
+        return False
+
+    if isinstance(request, Errors):
+        return (
+            row.source == "diagnostic"
+            and row.severity is not None
+            and (not request.severity or request.severity == row.severity)
+            and (not request.subflow or request.subflow == row.subflow)
+        )
+
+    return row.severity is None and row.source == (
+        "usage" if isinstance(request, Usages) else "text"
+    )
+
+
+def _selection_matches(request: Select, selected: list[int] | None) -> bool:
+    if selected is None or selected != sorted(set(selected)):
+        return False
+
+    if request.mode == "all":
+        return bool(selected and selected[0] == 1)
+
+    if request.start and request.end:
+        return (
+            len(selected) == request.end - request.start + 1
+            and selected[0] == request.start
+            and selected[-1] == request.end
+        )
+
+    return selected == sorted(request.positions or ([request.position] if request.position else []))
+
+
+class Observation(Contract):
+    """Private result with optional selection fingerprint."""
+
+    result: Result
+    revision: str | None = None
+
+    def compatible(self, job: Job) -> bool:
+        """Match both the operation and its operands before projecting any worker data."""
+        r = job.request
+        result = self.result
+        fields = set(result.model_dump(exclude_defaults=True)) - {"status"}
+        copying = type(r) in (Definition, Robin)
+
+        if self.revision is not None and not (
+            isinstance(r, Select) and result.status == "selected" and result.selected
+        ):
+            return False
+
+        selecting_all = isinstance(r, Select) and r.mode == "all" and result.status == "selected"
+
+        if self.logical_count is not None and not (
+            selecting_all or (isinstance(r, Robin) and result.status == "copied")
+        ):
+            return False
+
+        if result.status.isupper():
+            if (
+                result.status.startswith(
+                    ("COPY_", "CLIPBOARD_", "DEFINITION_", "BACKUP_", "FORMAT_")
+                )
+                and not copying
+            ):
+                return False
+
+            allowed = {"clipboard", "subflow"} if copying else set()
+            if isinstance(r, Robin):
+                allowed.add("selected")
+
+            return (
+                result.status in _FAILURES
+                and not fields - allowed
+                and (
+                    not result.subflow
+                    or (isinstance(r, Definition | Robin) and result.subflow == r.subflow)
+                )
+            )
+
+        if isinstance(r, Page):
+            orders = [row.order for row in result.items if isinstance(row, Hit)]
+            return (
+                orders == sorted(set(orders))
+                and not fields - {"items", "total", "complete", "returned"}
+                and result.status == ("listed" if result.complete else "partial")
+                and (not result.complete or result.total == result.returned)
+                and (result.total is None or result.returned <= result.total)
+                and all(_matches_row(r, row) for row in result.items)
+            )
+
+        if isinstance(r, Goto):
+            address = job.hit or r
+            return (
+                not fields - {"subflow", "position", "selected", "focused", "highlighted"}
+                and result.status == "located"
+                and result.position is not None
+                and result.subflow == address.subflow
+                and result.position == address.position
+                and result.selected == [result.position]
+            )
+
+        if result.subflow != r.subflow:
+            return False
+
+        if isinstance(r, Select):
+            return (
+                not fields - {"subflow", "selected"}
+                and result.status == "selected"
+                and _selection_matches(r, result.selected)
+                and (
+                    not selecting_all
+                    or (result.selected is not None and self.logical_count == result.selected[-1])
+                )
+            )
+
+        if isinstance(r, Expand):
+            return (
+                not fields - {"subflow", "position", "previous", "expanded", "changed"}
+                and result.status == "confirmed"
+                and result.position == r.position
+                and result.previous is not None
+                and result.expanded == r.expanded
+                and result.changed == (result.previous != r.expanded)
+            )
+
+        if (
+            not copying
+            or result.status != "copied"
+            or result.clipboard in {"external", "unused"}
+            or not result.robin
+            or fields - {"subflow", "selected", "clipboard", "robin"}
+        ):
+            return False
+
+        return False
+
+    logical_count: Position | None = None
+
+    @model_validator(mode="after")
+    def consistent(self) -> Self:
+        """Keep failed observations free of code and private reference tokens."""
+        result = self.result
+
+        if (result.status == "copied") != bool(result.robin) or result.returned != len(
+            result.items
+        ):
+            raise ValueError("Invalid private result")
+
+        if result.selected and len(set(result.selected)) != len(result.selected):
+            raise ValueError("Repeated selection position")
+
+        if (
+            result.next_cursor
+            or result.selection_ref
+            or any(
+                row.variable_ref if isinstance(row, Variable) else row.hit_ref
+                for row in result.items
+            )
+        ):
+            raise ValueError("Unexpected reference")
+
+        return self
+
+
+class Stale(Exception):
+    """A reference cannot be replayed safely."""
+
+
+@dataclass(frozen=True)
+class _Saved:
+    request: Bound
+    variable: Variable | None = None
+    hit: Hit | None = None
+    selection: list[int] | None = None
+    revision: str | None = None
+
+
+class References:
+    """Bound memory and never reassign a token to a different observation."""
+
+    def __init__(self) -> None:
+        """Start a fresh connection."""
+        self.records: OrderedDict[str, tuple[str, _Saved, int, str]] = OrderedDict()
+
+    def retain(self, sessions: set[str]) -> None:
+        """Discard only records whose original binding is gone."""
+        for key, (_, saved, _, _) in list(self.records.items()):
+            if saved.request.session_id not in sessions:
+                del self.records[key]
+
+    def _put(self, kind: str, job: _Saved, index: int = 0, digest: str = "") -> str:
+        key = token_urlsafe(_REFERENCE_BYTES)
+        self.records[key] = kind, job, index, digest
+
+        if len(self.records) > _REFERENCE_CAPACITY:
+            self.records.popitem(last=False)
+
+        return key
+
+    def resolve(self, r: Bound) -> tuple[Job, int, str]:
+        """Check session, reference kind, filters and owner before entering the worker."""
+        fields: dict[str, object] = {"request": r}
+        offset = 0
+        digest = ""
+
+        def get(key: str, kind: str) -> tuple[_Saved, int, str]:
+            record = self.records.get(key)
+
+            if not record or record[0] != kind or record[1].request.session_id != r.session_id:
+                raise Stale
+
+            return record[1:]
+
+        if isinstance(r, Usages):
+            fields["variable"] = get(r.variable_ref, "variable")[0].variable
+
+        elif isinstance(r, Goto) and r.hit_ref:
+            saved = get(r.hit_ref, "hit")[0]
+
+            if not isinstance(saved.request, Search | Usages | Errors):
+                raise Stale
+
+            fields["source"] = saved.request
+            fields["variable"] = saved.variable
+            fields["hit"] = saved.hit
+
+        elif isinstance(r, Robin) and r.selection_ref:
+            saved = get(r.selection_ref, "selection")[0]
+
+            if not isinstance(saved.request, Select) or saved.request.subflow != r.subflow:
+                raise Stale
+
+            fields["selection"] = saved.selection
+            fields["revision"] = saved.revision
+
+        if isinstance(r, Page) and r.cursor:
+            prior, offset, digest = get(r.cursor, "cursor")
+
+            if prior.request != r.model_copy(update={"cursor": None}):
+                raise Stale
+
+        return Job.model_validate({**fields, "offset": offset}), offset, digest
+
+    def publish(self, job: Job, offset: int, expected: str, observation: Observation) -> Result:
+        """Page a fresh inventory and retain only the evidence needed for replay."""
+        r = job.request
+        result = observation.result
+
+        if isinstance(r, Select) and result.selected and observation.revision:
+            saved = _Saved(r, selection=result.selected, revision=observation.revision)
+            return result.model_copy(update={"selection_ref": self._put("selection", saved)})
+
+        if not isinstance(r, Page) or result.status.isupper():
+            return result
+
+        digest = sha256(result.model_dump_json().encode()).hexdigest()
+
+        if expected and expected != digest:
+            raise Stale
+
+        saved = _Saved(r.model_copy(update={"cursor": None}), variable=job.variable)
+        stop = offset + r.limit
+        items = result.items[offset:stop]
+
+        for i, row in enumerate(items):
+            if isinstance(row, Variable):
+                key = self._put("variable", replace(saved, variable=row))
+                items[i] = row.model_copy(update={"variable_ref": key})
+
+            elif row.subflow and row.position:
+                key = self._put("hit", replace(saved, hit=row))
+                items[i] = row.model_copy(update={"hit_ref": key})
+
+        cursor = self._put("cursor", saved, stop, digest) if stop < len(result.items) else None
+
+        return result.model_copy(
+            update={"items": items, "returned": len(items), "next_cursor": cursor}
+        )

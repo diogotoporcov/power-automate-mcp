@@ -48,7 +48,7 @@ class Response(Correlation):
         scan = self.scan
         routes = {
             key
-            for key in ("console", "update", "canvas", "outcome")
+            for key in ("console", "update", "canvas", "exploration", "outcome")
             if getattr(scan, key) is not None
         }
         expected: set[str] = set()
@@ -58,7 +58,10 @@ class Response(Correlation):
                 expected = {"console"}
 
             elif command is not None and not command.inspect:
-                if command.canvas:
+                if command.exploration:
+                    expected = {"exploration"}
+
+                elif command.canvas:
                     expected = {"canvas"}
 
                 elif command.update:
@@ -72,6 +75,10 @@ class Response(Correlation):
 
         if isinstance(command, Job) and not scan.matches_console(command):
             raise ValueError("Unexpected Console response")
+
+        if isinstance(command, Navigation) and command.exploration and scan.exploration:
+            if not scan.exploration.compatible(command.exploration):
+                raise ValueError("Unexpected exploration response")
 
         return scan
 

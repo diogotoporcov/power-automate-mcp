@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Any, Final
 
 from ..designer import Control, SubflowControl
+from ..explore import Result
 
 _MAX_WINDOWS: Final = 8
 _MAX_CONDITIONS: Final = 128
@@ -33,6 +34,7 @@ class Runtime:
         self.roots: OrderedDict[int, tuple[int, str, Any]] = OrderedDict()
         self.controls: dict[tuple[int, str], Any] = {}
         self.conditions: OrderedDict[tuple[int, str | int], Any] = OrderedDict()
+        self.pages: dict[int, tuple[str, tuple[int, ...], Result]] = {}
         self.cache_requests: dict[tuple[str, ...], Any] = {}
 
     def __getattr__(self, name: str) -> Any:
@@ -41,6 +43,7 @@ class Runtime:
 
     def close(self) -> None:
         """Release subordinate COM references before leaving the apartment."""
+        self.pages.clear()
         self.controls.clear()
         self.roots.clear()
         self.conditions.clear()
@@ -48,6 +51,7 @@ class Runtime:
 
     def invalidate(self, hwnd: int) -> None:
         """Remove exactly one window and its structural controls."""
+        self.pages.pop(hwnd, None)
         self.roots.pop(hwnd, None)
         self.controls = {k: v for k, v in self.controls.items() if k[0] != hwnd}
 
