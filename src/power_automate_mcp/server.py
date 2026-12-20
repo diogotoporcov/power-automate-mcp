@@ -206,22 +206,9 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             )
         )
 
-    designer_tools = explore.TOOLS | {
-        name: model
-        for name, model in management.TOOLS.items()
-        if model
-        in (
-            management.Panel,
-            management.Favorite,
-            management.Elements,
-            management.ElementUsages,
-            management.RenameElement,
-            management.DeleteElement,
-        )
-    }
     native_ids = catalog.native_identities()
 
-    for name, request_type in designer_tools.items():
+    for name, request_type in explore.ALL_TOOLS.items():
         tools.append(
             types.Tool(
                 name=name,
@@ -241,9 +228,9 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     async def call_tool(
         _: ServerRequestContext[dict[str, object]], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
-        if params.name in designer_tools:
+        if params.name in explore.ALL_TOOLS:
             try:
-                request = designer_tools[params.name].model_validate(params.arguments)
+                request = explore.ALL_TOOLS[params.name].model_validate(params.arguments)
 
             except ValidationError:
                 return _error(INVALID)

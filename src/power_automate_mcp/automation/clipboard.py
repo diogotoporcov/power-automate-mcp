@@ -215,3 +215,33 @@ class Clipboard:
             result = Result(status="CLIPBOARD_CHANGED")
 
         return result.model_copy(update={"clipboard": restoration})
+
+    def generation(self) -> tuple[int, int]:
+        """Return generation and owner without reading user content."""
+        return self._mark()
+
+    def copied(self, before: tuple[int, int], name: str) -> tuple[int, int]:
+        """Confirm a stable, complete PAD definition without restoring explicit Copy."""
+        from ..robin import definition_matches
+
+        self.handle = 0
+        deadline = monotonic() + _TIMEOUT_S
+
+        while self._mark()[0] == before[0]:
+            require(monotonic() < deadline, "COPY_TIMEOUT")
+            sleep(_POLL_S)
+
+        with self._lock():
+            mark = self._mark()
+            require(
+                mark[1] and self.proc.GetWindowThreadProcessId(mark[1])[1] == self.pid,
+                "CLIPBOARD_CHANGED",
+            )
+            require(
+                self.cb.IsClipboardFormatAvailable(self.cb.CF_UNICODETEXT), "FORMAT_UNAVAILABLE"
+            )
+            text = self.cb.GetClipboardData(self.cb.CF_UNICODETEXT)
+            require(isinstance(text, str) and definition_matches(text, name), "COPY_UNCONFIRMED")
+            require(mark == self._mark(), "CLIPBOARD_CHANGED")
+
+        return mark

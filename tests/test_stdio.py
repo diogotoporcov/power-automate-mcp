@@ -175,6 +175,15 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_ui_element_find_usages",
             "desktop_ui_element_rename",
             "desktop_ui_element_delete",
+            "desktop_subflow_create",
+            "desktop_subflow_edit",
+            "desktop_subflow_find_usages",
+            "desktop_subflow_copy",
+            "desktop_subflow_paste",
+            "desktop_subflow_move",
+            "desktop_subflow_sort",
+            "desktop_subflow_delete",
+            "desktop_subflow_close",
         ]
 
         validators = {}
@@ -251,6 +260,15 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "ui_element_find_usages": {"element_ref": MARKER},
             "ui_element_rename": {"element_ref": MARKER, "new_name": "Example"},
             "ui_element_delete": {"element_ref": MARKER},
+            "subflow_create": {"name": "Sample", "scope": "local"},
+            "subflow_edit": {"subflow": "Sample", "new_name": "Review"},
+            "subflow_find_usages": {"subflow": "Sample"},
+            "subflow_copy": {"subflow": "Sample"},
+            "subflow_paste": {"copy_ref": MARKER},
+            "subflow_move": {"subflow": "Sample", "direction": "up"},
+            "subflow_sort": {"sort_order": "ascending"},
+            "subflow_delete": {"subflow": "Sample"},
+            "subflow_close": {"subflow": "Sample", "scope": "others"},
         }
 
         for op, fields in examples.items():

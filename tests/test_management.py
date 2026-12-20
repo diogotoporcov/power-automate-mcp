@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from power_automate_mcp import explore as e
 from power_automate_mcp import management as m
+from power_automate_mcp.automation.functions import Functions, moved
 from power_automate_mcp.automation.panels import Refused
 from power_automate_mcp.automation.trees import Trees, classify, resolve
 from power_automate_mcp.automation.worker import Request, Response
@@ -165,6 +166,74 @@ def test_repository_context() -> None:
 
     with pytest.raises(Refused, match="STALE_REFERENCE"):
         resolve(rows[:1], web)
+
+
+@pytest.mark.parametrize(
+    ("scope", "expected"),
+    [
+        ("current", ["Z", "A"]),
+        ("others", ["Main"]),
+        ("all", []),
+        ("left", ["Main", "A"]),
+        ("right", ["Z", "Main"]),
+    ],
+)
+def test_visual_tabs(scope: m.CloseScope, expected: list[str]) -> None:
+    """The tab order can place Main between other tabs."""
+    assert m.remaining(["Z", "Main", "A"], "Main", scope) == expected
+
+
+@pytest.mark.parametrize(
+    ("direction", "expected"),
+    [
+        ("up", ["Main", "B", "A", "C"]),
+        ("down", ["Main", "A", "C", "B"]),
+        ("top", ["Main", "B", "A", "C"]),
+        ("bottom", ["Main", "A", "C", "B"]),
+    ],
+)
+def test_manual(direction: m.Direction, expected: list[str]) -> None:
+    """Manual permutations preserve the fixed Main boundary."""
+    names = ["Main", "A", "B", "C"]
+    assert moved(names, "B", direction) == expected
+    assert moved(names, "A", "up") == names and moved(names, "C", "down") == names
+
+    with pytest.raises(Refused, match="MAIN_PROTECTED"):
+        moved(names, "Main", direction)
+
+
+@pytest.mark.parametrize(
+    ("request_data", "diagnostic"),
+    [
+        (m.Delete(session_id="s", subflow="Main"), "MAIN_PROTECTED"),
+        (m.Create(session_id="s", name="work"), "NAME_CONFLICT"),
+        (m.Edit(session_id="s", subflow="Missing", new_name="Name"), "TARGET_NOT_FOUND"),
+        (m.Delete(session_id="s", subflow="Work"), "DECISION_REQUIRED"),
+    ],
+)
+def test_author_guard(request_data: m.Create | m.Edit | m.Delete, diagnostic: str) -> None:
+    """Reject collisions, dependent usages and protected targets before the form."""
+    surface = Mock()
+    surface._list.return_value = (["Main", "Work"], None)
+    surface.function_usages.return_value = e.Result(status="partial")
+
+    with pytest.raises(Refused, match=diagnostic):
+        Functions._author(surface, request_data)
+
+    surface._form.assert_not_called()
+
+
+def test_clipboard_generation() -> None:
+    """A new clipboard owner invalidates Paste before the menu command."""
+    surface = Mock()
+
+    with patch("power_automate_mcp.automation.functions.Clipboard") as clipboard:
+        clipboard.return_value.generation.return_value = (1, 9)
+
+        with pytest.raises(Refused, match="CLIPBOARD_CHANGED"):
+            Functions._transfer(surface, m.Paste(session_id="s", copy_ref="x"), RECEIPT)
+
+    surface.send.assert_not_called()
 
 
 @pytest.mark.parametrize("already", [True, False])
@@ -325,6 +394,29 @@ def test_copy_receipt() -> None:
         refs.resolve(m.Paste(session_id="other", copy_ref=out.copy_ref))
 
 
+def test_sort_dimensions() -> None:
+    """A partial sort request never dispatches the omitted dimension."""
+    from power_automate_mcp.designer import Control as C
+
+    surface = Mock()
+    states = {C.ORIGINAL: 1, C.NAME: 0, C.ASC: 1, C.DESC: 0}
+    surface.one.side_effect = lambda key: key
+    surface.lib.ToggleState_On = 1
+    surface.lib.ToggleState_Off = 0
+    surface._pattern.side_effect = lambda node, key: Mock(CurrentToggleState=states.get(node))
+    surface.invoke.side_effect = lambda node: node
+
+    def choose(node: C) -> None:
+        assert node == C.DESC
+        states.update({C.ASC: 0, C.DESC: 1})
+
+    surface.send.side_effect = choose
+    result = Functions._settings(surface, m.Sort(session_id="s", sort_order="descending"))
+
+    assert result == ("original_order", "descending", True)
+    surface.send.assert_called_once_with(C.DESC)
+
+
 def test_native_category_match() -> None:
     """Preserve an unrelated disabled descendant in the native result set."""
     surface = Mock()
@@ -334,6 +426,135 @@ def test_native_category_match() -> None:
 
     assert result.entries == [disabled]
     assert result.entries[0].favorite is None
+
+
+@pytest.mark.parametrize("kind", ["create", "edit", "delete"])
+def test_verified_inventory(kind: str) -> None:
+    """An authoring result must match the full independent inventory."""
+    surface = Mock()
+    surface._list.return_value = (["Main", "Work"], None)
+    surface.function_usages.return_value = e.Result(status="listed", complete=True, total=0)
+    request: m.Create | m.Edit | m.Delete
+
+    if kind == "create":
+        request = m.Create(session_id="s", name="Review")
+        expected = ["Main", "Work", "Review"]
+
+    elif kind == "edit":
+        request = m.Edit(session_id="s", subflow="Work", new_name="Review")
+        expected = ["Main", "Review"]
+
+    else:
+        request = m.Delete(session_id="s", subflow="Work")
+        expected = ["Main"]
+
+    surface._verified.return_value = expected
+    surface._strip.return_value = (expected, [], expected[-1])
+    result = Functions._author(surface, request)
+    job = e.Job(request=request)
+    assert _observation(job, result).compatible(job)
+    assert not _observation(
+        job, result.model_copy(update={"inventory": ["Main", "Work"]})
+    ).compatible(job)
+    surface._verified.assert_called_once_with(expected)
+    surface._form.assert_called_once()
+
+
+def test_disabled_scope_and_edit() -> None:
+    """A disabled creation option blocks Save. Editing only reads fixed scope."""
+    from power_automate_mcp.designer import Control as C
+
+    surface = Mock()
+    dialog = surface._owned.return_value
+    surface.find.return_value = [Mock(CurrentName="Local", CurrentIsEnabled=False)]
+    create = m.Create(session_id="s", name="Review", scope="local")
+
+    with pytest.raises(Refused, match="SCOPE_UNAVAILABLE"):
+        Functions._save(surface, create, dialog, "Review")
+
+    surface.send.assert_not_called()
+    field = Mock(CurrentValue="Work")
+    field.SetValue.side_effect = lambda name: setattr(field, "CurrentValue", name)
+    surface._pattern.return_value = field
+    surface.one.return_value = Mock(CurrentName="Local")
+    surface.one.reset_mock()
+    edit = m.Edit(session_id="s", subflow="Work", new_name="Review")
+    Functions._save(surface, edit, dialog, "Review")
+
+    assert C.SCOPE not in [call.args[0] for call in surface.one.call_args_list]
+    surface.send.assert_called_once()
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_paste_readback(external: bool) -> None:
+    """Refuse to attribute another new name to an unverified paste."""
+    surface = Mock()
+    names = ["Main", "Work"]
+    after = [*names, "Other" if external else "Work_copy"]
+    surface._list.side_effect = [(names, None), (after, None)]
+    request = m.Paste(session_id="s", copy_ref="token")
+
+    with patch("power_automate_mcp.automation.functions.Clipboard") as clipboard:
+        clipboard.return_value.generation.return_value = (1, 2)
+
+        if external:
+            with pytest.raises(Refused, match="EFFECT_UNKNOWN"):
+                Functions._transfer(surface, request, RECEIPT)
+
+        else:
+            result = Functions._transfer(surface, request, RECEIPT)
+            assert result.name == "Work_copy" and result.inventory == after
+
+    surface.send.assert_called_once()
+
+
+@pytest.mark.parametrize("scope", ["current", "all", "others", "right", "left"])
+def test_verified_close(scope: m.CloseScope) -> None:
+    """Check actual survivors for each visual operation, independently of dropdown order."""
+    surface = Mock()
+    names = ["Work", "Main", "Review"]
+    nodes = [Mock() for _ in names]
+    expected = m.remaining(names, "Main", scope)
+    before = (names, nodes, "Main")
+    after: tuple[list[str], list[Mock], str | None] = (
+        expected,
+        [],
+        expected[0] if expected else None,
+    )
+    surface._strip.side_effect = (
+        [before, before, after] if scope == "left" else [before, before, after, after]
+    )
+    surface.find.return_value = [
+        Mock(CurrentClassName="Button", CurrentName=LABEL.get(scope, "Close"))
+    ]
+    request = m.Close(session_id="s", subflow="Main", scope=scope)
+    result = Functions._close_tabs(surface, request)
+    job = e.Job(request=request)
+
+    assert _observation(job, result).compatible(job)
+    assert not _observation(job, result.model_copy(update={"tabs": names})).compatible(job)
+    surface._list.assert_not_called()
+
+
+def test_manual_dispatch() -> None:
+    """Do not reset a name sort or fall back to a second movement."""
+    surface = Mock(sent=True)
+    request = m.Move(session_id="s", subflow="Review", direction="up")
+    surface._settings.return_value = ("name", "ascending", True)
+
+    with pytest.raises(Refused, match="MANUAL_ORDER_REQUIRED"):
+        Functions._move(surface, request)
+
+    surface.send.assert_not_called()
+    surface._settings.return_value = ("original_order", "ascending", True)
+    surface._list.side_effect = [
+        (["Main", "Work", "Review"], None),
+        (["Main", "Review", "Work"], None),
+    ]
+    result = Functions._move(surface, request)
+
+    assert result.inventory == ["Main", "Review", "Work"]
+    surface.send.assert_called_once()
 
 
 def test_usage_continuation() -> None:
@@ -346,6 +567,19 @@ def test_usage_continuation() -> None:
 
     with pytest.raises(Refused, match="STALE_CURSOR"):
         Trees.usage_page(surface, "Work")
+
+
+def test_subflow_refusal_after_drift() -> None:
+    """A new inventory invalidates a pending dropdown operation before selection."""
+    from power_automate_mcp.designer import Control as C
+
+    surface = Mock()
+    surface._list.return_value = (["Main", "Other", "Work"], Mock())
+
+    with pytest.raises(Refused, match="VIEW_CHANGED"):
+        Functions._command(surface, "Work", C.DELETE, ["Main", "Work"])
+
+    surface.invoke.assert_not_called()
 
 
 def _native_workspace() -> Any:
@@ -420,6 +654,100 @@ def _exchange(surface: Workspace, request: m.Mutation) -> e.Managed:
     return public
 
 
+def _dropdown(surface: Any, name: str, before: list[str], after: list[str]) -> Mock:
+    row = Mock(CurrentHasKeyboardFocus=True)
+    row.SelectionItemPattern.CurrentIsSelected = True
+    button = Mock(CurrentProcessId=8, CurrentIsEnabled=True)
+    item = Mock(CurrentProcessId=8, CurrentIsEnabled=True)
+    surface._list = Mock(side_effect=[(before, row), (before, row), (after, None)])
+    surface.one = Mock(
+        side_effect=lambda key, parent: (
+            button if key == C.SUB_FLOW_ITEM_CONTEXT_BUTTON_MORE_ACTIONS else Mock(CurrentName=name)
+        )
+    )
+    surface.by_id = Mock(
+        side_effect=lambda key, parent: (
+            [button] if key == C.SUB_FLOW_ITEM_CONTEXT_BUTTON_MORE_ACTIONS else [item]
+        )
+    )
+
+    return item
+
+
+@pytest.mark.parametrize(
+    ("last", "addition", "failure", "status", "calls"),
+    [
+        ((2, 2), "Work_copy", False, "CLIPBOARD_CHANGED", 0),
+        ((2, 2), "Work_copy_external", False, "CLIPBOARD_CHANGED", 0),
+        ((2, 2), "Other", False, "CLIPBOARD_CHANGED", 0),
+        ((1, 3), "Work_copy", False, "CLIPBOARD_CHANGED", 0),
+        ((1, 2), "Work_copy_external", False, "EFFECT_UNKNOWN", 1),
+        ((1, 2), "Work_copy", False, "confirmed", 1),
+        ((1, 2), "Work_copy", True, "confirmed", 1),
+    ],
+)
+def test_dispatch_paste(
+    last: tuple[int, int], addition: str, failure: bool, status: str, calls: int
+) -> None:
+    """The last generation check must precede the only native Paste call."""
+    surface = _native_workspace()
+    names = ["Main", "Work"]
+    item = _dropdown(surface, "Work", names, [*names, addition])
+    native = item.InvokePattern.Invoke
+
+    if failure:
+        native.side_effect = RuntimeError
+
+    with patch("power_automate_mcp.automation.functions.Clipboard") as clipboard:
+        generation = clipboard.return_value.generation
+        generation.side_effect = [(1, 2), (1, 2), last]
+        result = _exchange(surface, m.Paste(session_id="s", copy_ref="token"))
+
+    assert generation.call_count == 3
+    assert native.call_count == calls
+    assert (result.status, result.dispatched, result.changed, result.name) == (
+        status,
+        bool(calls),
+        status == "confirmed" if status != "EFFECT_UNKNOWN" else None,
+        "Work_copy" if status == "confirmed" else None,
+    )
+    assert surface._list.call_count == 2 + calls
+
+
+@pytest.mark.parametrize(
+    ("last", "failure", "status", "calls"),
+    [
+        (False, False, "COMMAND_DISABLED", 0),
+        (RuntimeError(), False, "AUTOMATION_FAILED", 0),
+        (True, False, "confirmed", 1),
+        (True, True, "confirmed", 1),
+    ],
+)
+def test_dispatch_move(last: bool | Exception, failure: bool, status: str, calls: int) -> None:
+    """An external permutation cannot confirm a command blocked during preparation."""
+    surface = _native_workspace()
+    surface._settings = Mock(return_value=("original_order", "ascending", True))
+    names = ["Main", "Work", "Review"]
+    after = ["Main", "Review", "Work"]
+    item = _dropdown(surface, "Review", names, after)
+    type(item).CurrentIsEnabled = PropertyMock(side_effect=[True, last])
+    native = item.InvokePattern.Invoke
+
+    if failure:
+        native.side_effect = RuntimeError
+
+    result = _exchange(surface, m.Move(session_id="s", subflow="Review", direction="up"))
+
+    assert native.call_count == calls
+    assert (result.status, result.dispatched, result.changed, result.inventory) == (
+        status,
+        bool(calls),
+        bool(calls),
+        after if calls else None,
+    )
+    assert surface._list.call_count == 2 + calls
+
+
 @pytest.mark.parametrize(
     ("case", "status", "confirmations"),
     [
@@ -489,6 +817,21 @@ def test_dispatch_element_delete(case: str, status: str, confirmations: int) -> 
         True,
         True if confirmations else None,
     )
+
+
+def test_dispatch_copy_disabled() -> None:
+    """A matching clipboard update cannot substitute for a disabled Copy."""
+    surface = _native_workspace()
+    item = _dropdown(surface, "Work", ["Main", "Work"], [])
+    type(item).CurrentIsEnabled = PropertyMock(side_effect=[True, False])
+
+    with patch("power_automate_mcp.automation.functions.Clipboard") as clipboard:
+        clipboard.return_value.copied.return_value = (2, 2)
+        result = _exchange(surface, m.Copy(session_id="s", subflow="Work"))
+
+    item.InvokePattern.Invoke.assert_not_called()
+    assert (result.status, result.dispatched, result.changed) == ("COMMAND_DISABLED", False, False)
+    clipboard.return_value.copied.assert_not_called()
 
 
 def test_dispatch_rename_method_unavailable() -> None:

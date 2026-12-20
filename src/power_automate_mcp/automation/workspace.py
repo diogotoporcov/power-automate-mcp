@@ -24,12 +24,12 @@ from ..explore import (
 )
 from ..robin import body_matches, definition_matches
 from .clipboard import Clipboard
+from .functions import Functions
 from .panels import Refused, dispatch, require, wait
 from .selection import verify_recursive
-from .trees import Trees
 
 
-class Workspace(Trees):
+class Workspace(Functions):
     """Own native state only for one compound operation."""
 
     def run_job(self, job: Job) -> Observation:
@@ -124,6 +124,9 @@ class Workspace(Trees):
         if isinstance(r, m.ElementUsages) and job.entry:
             return self.element_usages(job.entry)
 
+        if isinstance(r, m.SubflowUsages):
+            return self.function_usages(r.subflow)
+
         if isinstance(r, Errors):
             return self.diagnostics(r)
 
@@ -132,17 +135,8 @@ class Workspace(Trees):
     def _execute(self, job: Job) -> Result:
         r = job.request
 
-        if isinstance(r, m.Browse):
-            return self.browse(r, job.entry)
-
-        if isinstance(r, m.Favorite):
-            return self.favorite(r, job)
-
-        if isinstance(r, m.RenameElement | m.DeleteElement) and job.entry:
-            return self.change_element(r, job.entry)
-
         if isinstance(r, m.Browse | m.Mutation):
-            raise Refused("INVALID_REQUEST")
+            return self.manage(r, job)
 
         if isinstance(r, Search | Variables | Usages | Errors | m.Usage):
             return self._inventory(job)
