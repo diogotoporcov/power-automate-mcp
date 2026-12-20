@@ -191,6 +191,11 @@ class Worker:
         if executable != sys.executable:
             environment["__PYVENV_LAUNCHER__"] = sys.executable
 
+        creationflags = 0
+
+        if sys.platform == "win32":
+            creationflags = subprocess.CREATE_NO_WINDOW
+
         self._process = await asyncio.create_subprocess_exec(
             executable,
             "-I",
@@ -200,7 +205,7 @@ class Worker:
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
-            creationflags=subprocess.CREATE_NO_WINDOW,
+            creationflags=creationflags,
         )
 
         return self._process
