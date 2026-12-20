@@ -21,6 +21,7 @@ Ask your assistant how to configure an action or which subflow is open in a Desi
 - **Compare action variants.** See how a setting changes the available parameters and the native serialization signature.
 - **Inspect a Designer.** Find open windows by flow name, check the active subflow and bind to a specific window. Review the detected build, interface language and any unresolved environment details.
 - **Read numbered actions.** Inspect a range in the active subflow and see which positions could be verified, including block boundaries when available.
+- **Edit draft actions.** [Insert Robin, copy, paste, delete, replace, duplicate or move actions](#edit-draft-actions) in an authorized Designer.
 - **Navigate subflows.** Find subflows even when their tabs are closed. Switch to an open tab or open an existing subflow by name.
 
 The development preview includes one reviewed synthetic action definition, **Replace text**, with literal and regular expression variants.
@@ -279,6 +280,30 @@ The first four accept `limit` (default 25, maximum 100) and `cursor`. Repeat all
 For example, call `desktop_flow_search` with `{"session_id":"S","query":"Wait"}`. Pass a returned hit to `desktop_action_goto` with `{"session_id":"S","hit_ref":"H"}`. After confirming the location, read that one action with `desktop_action_read_robin` and `{"session_id":"S","subflow":"Main","scope":"range","start":1,"end":1}`. Positions start at one. Both endpoints are inclusive.
 
 A variable can appear in the panel or have native usages without being initialized on every execution path. These operations make no assumption about hoisting, branch execution, disabled producers or equivalence between classic flows and Power Fx. See [Designer exploration](docs/architecture.md#designer-exploration) for evidence limits.
+
+### Edit draft actions
+
+**These tools can modify the open draft.** Use an authorized English classic Sequence flow with Power Fx off. Verify the target and mode yourself. Keep the same connection, let the server control the foreground and avoid simultaneous keyboard, mouse and clipboard use. No operation here saves, executes or publishes the flow. The active tab, selection, scroll position, panels and expanded blocks can change.
+
+Pass the following arguments to individual calls. Replace the session and receipt placeholders. Each example has its own starting state.
+
+| Tool                       | Arguments                                                                                    | Effect                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `desktop_action_insert`    | `{"session_id":"S","subflow":"Main","placement":"end","robin":"# Example\nSET Value TO 42"}` | Insert one complete Robin fragment in a single Paste.                                                        |
+| `desktop_action_copy`      | `{"session_id":"S","subflow":"Main","start":2,"end":4}`                                      | Replace clipboard contents with Unicode Robin. Keep the returned `copy_ref`.                                 |
+| `desktop_action_paste`     | `{"session_id":"S","subflow":"Review","placement":"start","copy_ref":"C"}`                   | Paste in the same Designer session. Use the refreshed receipt for another Paste.                             |
+| `desktop_action_delete`    | `{"session_id":"S","subflow":"Main","position":2,"target":"block"}`                          | Remove the whole verified structure, including both delimiters.                                              |
+| `desktop_action_replace`   | `{"session_id":"S","subflow":"Main","start":2,"end":3,"robin":"# Revised"}`                  | Insert first and delete the displaced original only after verification.                                      |
+| `desktop_action_duplicate` | `{"session_id":"S","subflow":"Main","start":2,"end":3}`                                      | Insert immediately after the source. Optional `placement` and numeric `destination` select another boundary. |
+| `desktop_action_move`      | `{"session_id":"S","subflow":"Main","position":3,"direction":"up"}`                          | Swap with one adjacent ordinary action using `up` or `down`.                                                 |
+
+Use one-based logical margins. Insert and Paste accept `start` or `end` without an anchor, or `before` and `after` with a `position`. For example, `{"session_id":"S","subflow":"Main","placement":"after","position":2,"target":"block","robin":"# Outside"}` inserts after the matching closer. The default `line` at the same opening inserts inside. A block requires a supported opener. Ordinary actions, intermediate branches, closers and unresolved spans cannot identify a block.
+
+Choose one source with `position`, or an inclusive range with both `start` and `end`. A single current `selection_ref` from `desktop_action_select` can replace `position` as `ref`. Page references from `desktop_action_read` cannot authorize edits. Copy also accepts `"all":true` or distinct `positions` for ordinary actions. Supply complete structures. The agent provides Robin directly, independent of the offline catalog. The Designer can accept code with authoring errors.
+
+Check `dispatched`, `changed`, `start`, `count`, `removed` and both totals. Copy leaves the draft unchanged. A `partial` replacement confirms insertion but the original may still be present. Inspect the affected region after uncertainty, cancellation or timeout before deciding how to proceed. **Never repeat an edit solely because clipboard restoration failed.** Compare `before`, `after`, `added` and `resolved` for scoped diagnostic locations. Null indicates insufficient evidence. Request `desktop_error_list` for details that may include private text.
+
+Temporary operations refuse unsupported backup formats with `BACKUP_FAILED`. Preserve valuable data elsewhere before using the clipboard. Even an internal read can invalidate a copy receipt by changing the clipboard generation. Explicit action Copy replaces the prior contents and can be retained in Windows history or sync. See [draft editing](docs/architecture.md#draft-editing) for confirmation limits.
 
 ### Manage Designer panels and subflows
 
