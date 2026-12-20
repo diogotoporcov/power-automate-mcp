@@ -171,6 +171,9 @@ TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_variable_list": Variables,
     "desktop_variable_find_usages": Usages,
     "desktop_error_list": Errors,
+    "desktop_action_goto": Goto,
+    "desktop_action_select": Select,
+    "desktop_action_expand": Expand,
 }
 
 

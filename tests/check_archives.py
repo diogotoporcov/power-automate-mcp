@@ -56,6 +56,7 @@ def main() -> None:
             "environment.py",
             "sessions.py",
             "explore.py",
+            "automation/selection.py",
             "automation/panels.py",
             "automation/workspace.py",
             "subflows.py",

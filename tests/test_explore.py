@@ -9,6 +9,10 @@ from pydantic import ValidationError
 
 from power_automate_mcp import explore as e
 from power_automate_mcp.automation.panels import Refused, inventory
+from power_automate_mcp.automation.reading import Row
+from power_automate_mcp.automation.selection import Selection, exact, verify_recursive
+from power_automate_mcp.automation.workspace import Workspace
+from power_automate_mcp.canvas import Action, Block
 
 
 @pytest.mark.parametrize(
@@ -63,6 +67,46 @@ def _hit(order: int, name: str = "Local") -> e.Hit:
     return e.Hit(order=order, source="text", subflow=name, position=5, label="Wait")
 
 
+@pytest.mark.parametrize("name", ["Global", "Local", "Validação, 日本語"])
+def test_replay(name: str) -> None:
+    """Repeat a closed-tab hit after a different search without reusing row indexes."""
+    refs = e.References()
+    search = e.Search(session_id="s", query="A", limit=1)
+    job = e.Job(request=search)
+    observation = e.Observation(result=inventory([_hit(1, name), _hit(2, name)], True))
+    page = refs.publish(job, 0, "", observation)
+    row = page.items[0]
+    assert isinstance(row, e.Hit) and row.hit_ref and page.next_cursor
+    assert page.total == 2 and page.returned == 1 and page.complete
+    other = search.model_copy(update={"query": "B"})
+    refs.publish(e.Job(request=other), 0, "", observation)
+    replay, _, _ = refs.resolve(e.Goto(session_id="s", hit_ref=row.hit_ref))
+    assert replay.source == search and replay.hit == _hit(1, name)
+
+    worker = Mock()
+    worker._inventory.return_value = observation.result
+    Workspace._execute(worker, replay)
+    worker.switch.assert_called_once_with(name)
+    worker.goto.assert_called_once_with(5)
+    worker._inventory.return_value = inventory([], True)
+
+    with pytest.raises(Refused, match="STALE_REFERENCE"):
+        Workspace._execute(worker, replay)
+
+    resumed = refs.resolve(search.model_copy(update={"cursor": page.next_cursor}))
+    second = refs.publish(*resumed, observation)
+    assert second.next_cursor is None and second.items[0] != row
+
+    with pytest.raises(e.Stale):
+        refs.publish(*resumed, e.Observation(result=inventory([], False)))
+
+    with pytest.raises(e.Stale):
+        refs.resolve(other.model_copy(update={"cursor": page.next_cursor}))
+
+    with pytest.raises(e.Stale):
+        refs.resolve(e.Goto(session_id="different", hit_ref=row.hit_ref))
+
+
 def test_homonyms() -> None:
     """Keep group, subflow and native usage origin during replay."""
     refs = e.References()
@@ -84,6 +128,81 @@ def test_homonyms() -> None:
         assert result.total is None and not result.complete
         item = result.items[0]
         assert isinstance(item, e.Hit) and item.hit_ref
+        replay = refs.resolve(e.Goto(session_id="s", hit_ref=item.hit_ref))[0]
+        assert replay.variable == v and replay.source == lookup
+
+
+def test_recursive() -> None:
+    """Guard an isolated opening, missing counter and same-sized wrong selection."""
+    block = Block(expanded=False, action_count=7, end_position=9)
+    rows = {
+        1: Row(Action(position=1, name="Region", block=block), 1, True),
+        9: Row(Action(position=9, name="End region", block=None), 2, True),
+    }
+    verify_recursive([1, 9], rows)
+
+    with pytest.raises(Refused):
+        exact([1, 8], [1, 9])
+
+    with pytest.raises(Refused):
+        verify_recursive([1], rows)
+
+    unknown = block.model_copy(update={"action_count": None, "end_position": None})
+    rows[1] = Row(Action(position=1, name="Region", block=unknown), 1, True)
+
+    with pytest.raises(Refused):
+        verify_recursive([1, 9], rows)
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [
+        ("range", [2, 3, 4]),
+        ("positions", [2, 4]),
+        ("single", [2]),
+        ("clear", []),
+        ("all", [1, 2, 3, 4]),
+    ],
+)
+def test_selection(mode: str, expected: list[int]) -> None:
+    """Resolve operands before dispatch and verify every selected position."""
+    worker = Mock()
+    worker.total.return_value = 4
+    worker.selected_nodes.return_value = []
+    worker._plan.return_value = expected
+    worker.hints = {n: n for n in expected}
+    worker.selected.return_value = expected
+    worker.all_positions.return_value = expected
+    args: dict[str, dict[str, Any]] = {
+        "range": dict(start=2, end=4),
+        "positions": dict(positions=[2, 4]),
+        "single": dict(position=2),
+    }
+    select = e.Select.model_validate(
+        dict(session_id="s", subflow="Main", mode=mode, **args.get(mode, {}))
+    )
+
+    assert Selection.choose(worker, select) == expected
+
+
+def test_modifier() -> None:
+    """Release an owned key after external focus change."""
+    worker = Mock()
+    api = Mock()
+    api.GetAsyncKeyState.return_value = 0
+    worker.gui.GetForegroundWindow.return_value = 42
+    worker.hwnd = 9
+    action = Mock()
+
+    with (
+        patch("power_automate_mcp.automation.selection.import_module", return_value=api),
+        pytest.raises(Refused),
+    ):
+        Selection.modified(worker, 1, action)
+
+    action.assert_not_called()
+    assert api.keybd_event.call_count == 2
+    assert api.keybd_event.call_args.args[2] == worker.window.con.KEYEVENTF_KEYUP
 
 
 def test_virtual_grid() -> None:
@@ -188,6 +307,61 @@ def test_diagnostic_panel() -> None:
         Panels.diagnostics(worker, request)
 
 
+def test_toggle_without_count() -> None:
+    """A confirmed direct toggle is independent of counter-based inference."""
+    from power_automate_mcp.designer import CanvasControl
+
+    worker = Mock(pid=13, name="scope")
+    worker.name = "Local"
+    button = Mock(CurrentIsOffscreen=False, CurrentProcessId=13, CurrentIsEnabled=True)
+    worker._parts.return_value = ({CanvasControl.TOGGLE: button}, None)
+    worker.lib.ToggleState_On = 1
+    worker.lib.ToggleState_Off = 0
+    toggle = Mock(CurrentToggleState=0)
+    worker._pattern.return_value = toggle
+
+    def accepted() -> None:
+        toggle.CurrentToggleState = 1
+        raise RuntimeError
+
+    toggle.Toggle.side_effect = accepted
+    request = e.Expand(session_id="s", subflow="Local", position=2, expanded=True)
+    assert Selection.expand(worker, request).changed
+    assert Selection.expand(worker, request).changed is False
+    toggle.Toggle.assert_called_once()
+
+
+def test_dialog() -> None:
+    """Confirm a margin separately from focus and ignore unrelated modals."""
+    worker = Mock()
+    worker.name = "Local"
+    worker.total.return_value = 321
+    worker.hwnd = 1
+    worker.gui.GetForegroundWindow.return_value = 1
+    worker.gui.IsWindowVisible.return_value = False
+    worker._pattern.return_value.CurrentValue = "320"
+    worker.selected.return_value = [320]
+    worker._go_to_line.side_effect = lambda n: Selection._go_to_line(worker, n)
+    worker.node.side_effect = [
+        Refused("POSITION_UNAVAILABLE"),
+        Mock(CurrentHasKeyboardFocus=False),
+        Refused("POSITION_UNAVAILABLE"),
+    ]
+
+    result = Selection.goto(worker, 320)
+    assert result.focused is False and result.selected == [320] and result.highlighted is None
+    worker.selected.return_value = [319]
+
+    with pytest.raises(Refused, match="SELECTION_UNCONFIRMED"):
+        Selection.goto(worker, 320)
+
+    worker.gui.GetForegroundWindow.return_value = 2
+    worker.gui.GetWindow.return_value = 3
+
+    with pytest.raises(Refused, match="FOCUS_CHANGED"):
+        Selection._owned(worker)
+
+
 def test_private_boundary() -> None:
     """Reject missing dispatch identities and code on failed observations."""
     with pytest.raises(ValidationError):
@@ -249,6 +423,68 @@ def test_cancel_worker() -> None:
         events.OpenEvent.return_value.Close.assert_called_once()
 
     asyncio.run(run())
+
+
+def test_nested_plan() -> None:
+    """Resolve both nested openings before anchoring or keep a complete recursive block."""
+    worker = Mock()
+    worker.total.return_value = 7
+
+    def observe() -> Mock:
+        rows = {}
+
+        for n, end in [(1, 7), (2, 6), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0)]:
+            block = (
+                Block(expanded=False, action_count=end - n - 1, end_position=end) if end else None
+            )
+            rows[n] = Row(
+                Action(position=n, name="Region" if block else None, block=block), n, True
+            )
+
+        return Mock(rows=rows, size=2)
+
+    worker.observe.side_effect = observe
+    request = e.Select(session_id="s", subflow="Local", mode="range", start=1, end=7)
+    wanted = list(range(1, 8))
+    assert Selection._plan(worker, wanted, request, True) == [1, 7]
+    worker.expand.assert_not_called()
+    assert Selection._plan(worker, wanted, request, False) == wanted
+    assert [call.args[0].position for call in worker.expand.call_args_list] == [1, 2]
+
+
+def test_incompatible_observations() -> None:
+    """Check request-specific source, type, membership, scope and confirmed effects."""
+    variable = e.Variable(name="a", scope="global", group="flow", subflow=None)
+    text = _hit(1, "Main")
+
+    for request, result in [
+        (e.Search(session_id="s", query="a"), inventory([variable], True)),
+        (e.Variables(session_id="s"), inventory([text], True)),
+        (e.Errors(session_id="s"), inventory([text], True)),
+        (
+            e.Search(session_id="s", query="a"),
+            inventory([text.model_copy(update={"source": "usage"})], True),
+        ),
+        (
+            e.Select(session_id="s", subflow="Main", mode="positions", positions=[1, 3]),
+            e.Result(status="selected", subflow="Main", selected=[1, 2]),
+        ),
+        (
+            e.Expand(session_id="s", subflow="Main", position=2, expanded=True),
+            e.Result(
+                status="confirmed",
+                position=2,
+                subflow="Main",
+                previous=False,
+                expanded=True,
+                changed=False,
+            ),
+        ),
+    ]:
+        assert isinstance(request, e.Bound) and isinstance(result, e.Result)
+        assert not e.Observation(result=result).compatible(
+            e.Job.model_validate({"request": request})
+        )
 
 
 def test_page_cost_and_revalidation() -> None:
@@ -395,6 +631,15 @@ def test_materialization_overlap(change: str, continuation: bool) -> None:
 
     grid.GetItem.assert_called_once_with(offset + 2, 0)
     assert worker.find.call_count == 2
+
+
+def test_all_selection_evidence() -> None:
+    """A collapsed projection must still account for the final margin."""
+    job = e.Job(request=e.Select(session_id="s", subflow="Main", mode="all"))
+    result = e.Result(status="selected", subflow="Main", selected=[1, 9])
+    assert e.Observation(result=result, logical_count=9).compatible(job)
+    assert not e.Observation(result=result, logical_count=2).compatible(job)
+    assert not e.Observation(result=result).compatible(job)
 
 
 @pytest.mark.parametrize("move", ["stable", "jump"])

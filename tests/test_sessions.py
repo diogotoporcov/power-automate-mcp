@@ -528,6 +528,37 @@ def test_control_lifetime() -> None:
     assert not runtime.roots
 
 
+def test_mismatched_operation() -> None:
+    """No copied data can cross either public projection of an unrelated result."""
+    from power_automate_mcp import explore as e
+    from power_automate_mcp.server import _success
+
+    async def run() -> None:
+        fake = Fake(_window())
+        sessions = Sessions(fake)
+        candidate = (await sessions.discover(Discover())).candidates[0]
+        token = (await sessions.bind(Bind(candidate_id=candidate.candidate_id))).session_id
+        assert token
+        leak = e.Result(status="copied", robin="EXAMPLE_OTHER_OPERATION")
+        fake.result = Scan.model_validate_json(
+            Scan(exploration=e.Observation(result=leak)).model_dump_json()
+        )
+
+        for request in (
+            e.Search(session_id=token, query="A"),
+            e.Variables(session_id=token),
+            e.Errors(session_id=token),
+            e.Select(session_id=token, subflow="Main", mode="all"),
+        ):
+            result = await sessions.explore(request)
+            assert result.status == "AUTOMATION_FAILED"
+            reply = _success(result)
+            assert "EXAMPLE_OTHER_OPERATION" not in str(reply.structured_content)
+            assert "EXAMPLE_OTHER_OPERATION" not in str(reply.content)
+
+    asyncio.run(run())
+
+
 def test_worker_apartment() -> None:
     """Two requests share one COM lifetime, with clean EOF and no cross-generation dispatch."""
     from io import BytesIO
@@ -563,6 +594,44 @@ def test_worker_apartment() -> None:
         assert (result.generation, result.sequence) == (1, sequence)
 
     assert not output.read()
+
+
+def test_independent_bindings() -> None:
+    """One lost window invalidates only its own sessions and retained references."""
+    from power_automate_mcp import explore as e
+
+    async def run() -> None:
+        a, b = _window(), _window(20, "Other")
+        fake = Fake(a, b)
+        manager = Sessions(fake)
+        left, right = (await manager.discover(Discover())).candidates
+        x = (await manager.bind(Bind(candidate_id=left.candidate_id))).session_id
+        y = (await manager.bind(Bind(candidate_id=right.candidate_id))).session_id
+        assert x and y
+
+        selection = e.Observation(
+            result=e.Result(status="selected", subflow="Global", selected=[1]), revision="v1"
+        )
+        fake.result = Scan(exploration=selection)
+
+        for token in (x, y):
+            query = e.Select(session_id=token, subflow="Global", mode="single", position=1)
+            assert (await manager.explore(query)).selection_ref
+
+        assert len(manager._explore.records) == 2
+        fake.result = Scan(failure="TARGET_CHANGED")
+        assert (await manager.revalidate(x)).status == "TARGET_CHANGED"
+        assert (await manager.revalidate(x)).status == "INVALID_SESSION"
+        assert len(manager._explore.records) == 1
+
+        fake.result = Scan(windows=[b.model_copy(update={"active_tab": "Local"})])
+        assert (await manager.revalidate(y)).status == "BOUND"
+        fake.result = Scan()
+        await manager.discover(Discover())
+        assert not manager._explore.records
+        await manager.close()
+
+    asyncio.run(run())
 
 
 def test_runtime_limits() -> None:

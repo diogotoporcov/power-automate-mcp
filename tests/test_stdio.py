@@ -164,6 +164,9 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_variable_list",
             "desktop_variable_find_usages",
             "desktop_error_list",
+            "desktop_action_goto",
+            "desktop_action_select",
+            "desktop_action_expand",
         ]
 
         validators = {}
@@ -229,6 +232,9 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "variable_list": {},
             "variable_find_usages": {"variable_ref": MARKER},
             "error_list": {},
+            "action_goto": {"hit_ref": MARKER},
+            "action_expand": {"subflow": "Local", "position": 2, "expanded": False},
+            "action_select": {"subflow": "Global", "mode": "clear"},
         }
 
         for op, fields in examples.items():
