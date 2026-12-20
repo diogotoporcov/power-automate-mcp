@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Callable
 from functools import partial
 
+from power_automate_mcp import explore
 from power_automate_mcp.automation.library import View, resolve
 from power_automate_mcp.automation.reading import Frame, read
 from power_automate_mcp.automation.reading import Row as CanvasRow
@@ -267,6 +268,33 @@ class Designer:
         if request and not request.inspect:
             if request.target != self.target:
                 return Scan(failure="TARGET_CHANGED")
+
+            if request.exploration:
+                job = Navigation.model_validate_json(request.model_dump_json()).exploration
+                assert job
+                operation = job.request
+                assert isinstance(operation, explore.Definition)
+                text = "FUNCTION Review\r\nEND FUNCTION\r\n"
+
+                if isinstance(operation, explore.Robin):
+                    repeats = 100000 if operation.subflow == "Large" else 321
+                    text = '/# Unicode 客戶\r\n"example" #/\r\n' * repeats
+
+                copied = explore.Result(
+                    status="copied",
+                    robin=text,
+                    clipboard="restored",
+                    subflow=operation.subflow,
+                    selected=list(range(1, repeats + 1))
+                    if isinstance(operation, explore.Robin)
+                    else None,
+                )
+                return Scan(
+                    exploration=explore.Observation(
+                        result=copied,
+                        logical_count=repeats if isinstance(operation, explore.Robin) else None,
+                    )
+                )
 
             if request.update:
                 command = Navigation.model_validate_json(

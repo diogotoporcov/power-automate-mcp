@@ -594,6 +594,12 @@ def test_canvas_continuation(tmp_path: Path, protocol: str) -> None:
         status = call(STATUS, session_id=session)
         assert status["status"] == "observed" and status["active_subflow"] == "Review"
         assert status["flow"] == "Example" and status["environment_name"] == "Lab"
+        body = call("desktop_action_read_robin", session_id=session, subflow="Review", scope="all")
+        assert body["robin"] == ('/# Unicode 客戶\r\n"example" #/\r\n' * 321)
+        large = call("desktop_action_read_robin", session_id=session, subflow="Large", scope="all")
+        assert large["status"] == "RESPONSE_TOO_LARGE" and large["robin"] is None
+        definition = call("desktop_subflow_read", session_id=session, subflow="Review")
+        assert definition["robin"].startswith("FUNCTION Review")
         bounds: Message = {"start": 1, "end": 321}
 
         for start in range(1, 322, 25):
