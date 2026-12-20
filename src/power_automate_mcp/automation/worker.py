@@ -57,7 +57,7 @@ class Response(Correlation):
             if isinstance(command, Job):
                 expected = {"console"}
 
-            elif command is not None:
+            elif command is not None and not command.inspect:
                 if command.canvas:
                     expected = {"canvas"}
 

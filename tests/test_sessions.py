@@ -501,6 +501,33 @@ def test_no_replay() -> None:
     asyncio.run(run())
 
 
+def test_control_lifetime() -> None:
+    """Recover only a stale control or replaced process without disturbing other windows."""
+    from power_automate_mcp.automation.runtime import Runtime
+    from power_automate_mcp.designer import Control
+
+    raw = Mock()
+    runtime = Runtime(raw, Mock())
+    roots = [Mock(CurrentNativeWindowHandle=h, CurrentProcessId=8) for h in (10, 11, 10)]
+    raw.ElementFromHandle.side_effect = roots
+    a = runtime.root(10, 8, "created")
+    b = runtime.root(11, 8, "created")
+    key = Control.SEARCH_TOOLBAR_TEXT_BOX
+    raw.RawViewWalker.GetParentElement.return_value = a
+    raw.CompareElements.side_effect = lambda x, y: x is y
+    old, new = [Mock(CurrentProcessId=8, CurrentAutomationId=key) for _ in range(2)]
+    locate = Mock(side_effect=[old, new])
+    assert runtime.control(a, key, locate) is old
+    assert runtime.control(a, key, locate) is old
+    old.CurrentProcessId = 9
+    assert runtime.control(a, key, locate) is new
+    assert runtime.root(10, 8, "replaced") is roots[-1]
+    assert runtime.root(11, 8, "created") is b
+    assert not runtime.controls
+    runtime.close()
+    assert not runtime.roots
+
+
 def test_worker_apartment() -> None:
     """Two requests share one COM lifetime, with clean EOF and no cross-generation dispatch."""
     from io import BytesIO
@@ -536,3 +563,38 @@ def test_worker_apartment() -> None:
         assert (result.generation, result.sequence) == (1, sequence)
 
     assert not output.read()
+
+
+def test_runtime_limits() -> None:
+    """Bound structural references and avoid caching arbitrary property values."""
+    from power_automate_mcp.automation.runtime import Runtime
+
+    library = Mock(
+        UIA_AutomationIdPropertyId=1, UIA_ClassNamePropertyId=2, UIA_ControlTypePropertyId=3
+    )
+    raw = Mock()
+    runtime = Runtime(raw, library)
+    raw.ElementFromHandle.side_effect = lambda hwnd: Mock(
+        CurrentProcessId=2, CurrentNativeWindowHandle=hwnd
+    )
+
+    for i in range(1, 14):
+        runtime.root(i, 2, "start")
+
+    assert len(runtime.roots) == 8
+    assert runtime.properties("Name") is runtime.properties("Name")
+    raw.CreateCacheRequest.assert_called_once()
+
+    for i in range(140):
+        runtime.CreatePropertyCondition(1, str(i))
+
+    runtime.CreatePropertyCondition(1, "139")
+    runtime.CreatePropertyCondition(4, "value")
+    assert len(runtime.conditions) == 128
+    assert raw.CreatePropertyCondition.call_count == 141
+
+    with pytest.raises(ValueError):
+        runtime.root(42, 9, "replacement")
+
+    runtime.close()
+    assert not runtime.conditions and not runtime.cache_requests

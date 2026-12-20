@@ -40,6 +40,16 @@ class CanvasControl(StrEnum):
     MENU = "ProgramItemTemplateContextMenuButton"
 
 
+class Control(StrEnum):
+    """Scope Designer workspace controls by their native identifiers."""
+
+    STATUS_BAR = "StatusBar"
+    RIGHT_PANEL = "RightSidePanel"
+    SEARCH_TOOLBAR_TEXT_BOX = "SearchToolbarTextBox"
+    VARIABLES_SIDE_PANEL_ITEM = "VariablesSidePanelItem"
+    FLOW_STATUS_READY = "Flow_status_ready"
+
+
 class _Labels(Contract):
     variables: str
     loops: str

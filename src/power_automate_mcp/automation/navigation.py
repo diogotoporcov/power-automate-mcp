@@ -19,6 +19,7 @@ from ..subflows import (
     select_observed,
 )
 from .interaction import WindowInteraction
+from .runtime import Runtime
 from .uia import NO_SCROLL_PERCENT, POPUP_CLASS, UiaError, child_windows, elements
 
 _POPUP_TIMEOUT_S: Final = 0.7
@@ -77,7 +78,15 @@ def tab_name(uia: Any, lib: Any, tab: Any, pid: int) -> str | None:
 
 def tabs(uia: Any, lib: Any, root: Any) -> TabControls:
     """Read selection separately from display names. Keep punctuation and whitespace."""
-    strip = _one(uia, lib, root, SubflowControl.TAB_CONTROL)
+
+    def locate() -> Any:
+        return _one(uia, lib, root, SubflowControl.TAB_CONTROL)
+
+    strip = (
+        uia.control(root, SubflowControl.TAB_CONTROL, locate)
+        if isinstance(uia, Runtime)
+        else locate()
+    )
 
     if not strip:
         return None, [], []

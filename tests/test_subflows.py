@@ -242,7 +242,7 @@ class Adapter:
 
     async def scan(self, request: Navigation | None = None) -> Scan:
         """Run the same reconciliation code after verifying identity."""
-        if request is None:
+        if request is None or request.inspect:
             return Scan(
                 windows=[
                     Window(

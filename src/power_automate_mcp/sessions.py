@@ -6,9 +6,9 @@ import json
 from collections.abc import Awaitable, Callable
 from secrets import token_urlsafe
 from time import monotonic
-from typing import Annotated, Final, Literal, Protocol
+from typing import Annotated, Final, Literal, Protocol, Self
 
-from pydantic import Field, TypeAdapter, ValidationError
+from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
 from .canvas import (
     PAGE_SIZE,
@@ -113,6 +113,21 @@ class Navigation(Contract):
     name: str | None
     canvas: CanvasRequest | None = None
     update: UpdateView | None = None
+    inspect: Literal["bind", "status"] | None = None
+
+    @model_validator(mode="after")
+    def route(self) -> Self:
+        """Reject competing worker routes and unnamed canvas operations."""
+        if self.inspect and (self.canvas or self.update or self.name is not None):
+            raise ValueError("Unexpected inspection operand")
+
+        if self.update and (self.name is not None or self.canvas):
+            raise ValueError("Unexpected view operand")
+
+        if self.canvas and not self.name:
+            raise ValueError("Invalid worker route")
+
+        return self
 
 
 class SubflowResult(Contract):
@@ -351,7 +366,9 @@ class Sessions:
         async with self._lock:
             try:
                 if command:
-                    if session not in self._bindings:
+                    if (
+                        session is not None or not command.inspect
+                    ) and session not in self._bindings:
                         return Scan(failure="INVALID_SESSION")
 
                     return await self._scanner.scan(command)
@@ -380,9 +397,12 @@ class Sessions:
 
             result = task.result()
 
-            # An interrupted identity check cannot identify which prior tokens remain safe.
             if result.failure == "TARGET_CHANGED":
-                self._forget_designers()
+                if command:
+                    self._forget_target(command.target)
+
+                else:
+                    self._forget_designers()
 
             return result
 
@@ -422,6 +442,7 @@ class Sessions:
             for k, pair in self._bindings.items()
             if any(w.identity == pair[0] for w in result.windows)
         }
+        self._retain_references()
         self._choices.clear()
         candidates = []
         hint = (request.flow_hint or "").strip().casefold()
@@ -468,7 +489,9 @@ class Sessions:
         if binding is None:
             return DesignerStatus(status="INVALID_SESSION")
 
-        result = await self._scan()
+        result = await self._scan(
+            Navigation(target=binding[0], name=None, inspect="status"), request.session_id
+        )
         checked = self._bind_scan(result, *binding, session=request.session_id)
 
         if checked.status != "BOUND":
@@ -509,7 +532,7 @@ class Sessions:
         candidate: str | None = None,
         session: str | None = None,
     ) -> Binding:
-        result = await self._scan()
+        result = await self._scan(Navigation(target=target, name=None, inspect="bind"), session)
 
         if result.failure:
             return Binding(status=result.failure)
@@ -536,8 +559,7 @@ class Sessions:
         matches = [w for w in result.windows if w.identity.hwnd == target.hwnd]
 
         if len(matches) != 1 or matches[0].identity != target:
-            self._choices = {k: v for k, v in self._choices.items() if v != target}
-            self._bindings = {k: v for k, v in self._bindings.items() if v[0] != target}
+            self._forget_target(target)
 
             if len(matches) > 1:
                 return Binding(status="AMBIGUOUS_TARGET")
@@ -561,6 +583,14 @@ class Sessions:
             designer=self._describe(window, locale),
             capabilities=["session_metadata"],
         )
+
+    def _forget_target(self, target: Identity) -> None:
+        self._choices = {k: v for k, v in self._choices.items() if v != target}
+        self._bindings = {k: v for k, v in self._bindings.items() if v[0] != target}
+        self._retain_references()
+
+    def _retain_references(self) -> None:
+        self._pages = {k: v for k, v in self._pages.items() if v[0] in self._bindings}
 
     def _forget_designers(self) -> None:
         self._choices.clear()

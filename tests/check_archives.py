@@ -64,6 +64,7 @@ def main() -> None:
             "automation/interaction.py",
             "automation/navigation.py",
             "automation/worker.py",
+            "automation/runtime.py",
             "automation/windows.py",
             "automation/uia.py",
             "data/designer/en-US.json",

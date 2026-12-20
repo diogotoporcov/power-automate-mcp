@@ -15,6 +15,7 @@ from ..subflows import UnsafeView
 from ..view import Panels, UpdateView, ViewEvidence, ViewUpdateResult
 from .canvas import Canvas
 from .navigation import NativeSurface, tab_name, tabs
+from .runtime import Runtime
 from .uia import POPUP_CLASS, UiaError, child_windows
 
 _EXECUTABLE: Final = "pad.designer.exe"
@@ -71,7 +72,14 @@ def _view_evidence(uia: Any, library: Any, root: Any, *, panels_only: bool = Fal
 
     def find(automation_id: str) -> Any:
         condition = uia.CreatePropertyCondition(library.UIA_AutomationIdPropertyId, automation_id)
-        return root.FindFirst(library.TreeScope_Descendants, condition)
+
+        def locate() -> Any:
+            return root.FindFirst(library.TreeScope_Descendants, condition)
+
+        if isinstance(uia, Runtime):
+            return uia.control(root, automation_id, locate)
+
+        return locate()
 
     try:
         action_panel = find("ActionsSidePanelItem")
@@ -492,9 +500,23 @@ def _inspect(
 
         gui.EnumWindows(check_owner, None)
 
+        if owners - popup_handles:
+            # Owned WPF popups may appear between the two observations.
+            dialogs = child_windows(uia, library, element)
+            if any(dialog.CurrentClassName != POPUP_CLASS for dialog in dialogs):
+                return True
+
+            popup_handles = {dialog.CurrentNativeWindowHandle for dialog in dialogs}
+
         return bool(owners - popup_handles)
 
-    gui.EnumWindows(collect, None)
+    if request:
+        if gui.IsWindow(request.target.hwnd):
+            collect(request.target.hwnd, None)
+
+    else:
+        gui.EnumWindows(collect, None)
+
     windows = []
 
     for hwnd in handles:
@@ -521,7 +543,11 @@ def _inspect(
             if prefix != _TITLE_PREFIX or not flow.strip():
                 continue
 
-            root = uia.ElementFromHandle(hwnd)
+            root = (
+                uia.root(hwnd, pid, created)
+                if isinstance(uia, Runtime)
+                else uia.ElementFromHandle(hwnd)
+            )
 
             if (
                 root.CurrentAutomationId != DesignerControl.MAIN_WINDOW
@@ -541,7 +567,7 @@ def _inspect(
             )
             blocked = blocked_window(hwnd, root)
 
-            if request:
+            if request and not request.inspect:
                 if identity != request.target:
                     return Scan(failure="TARGET_CHANGED")
 
@@ -551,7 +577,11 @@ def _inspect(
                 def guard(target: Identity = identity, process: Any = handle) -> Any:
                     window = target.hwnd
                     expected_title = _TITLE_PREFIX + _TITLE_SEPARATOR + target.flow
-                    current = uia.ElementFromHandle(window)
+                    current = (
+                        uia.root(window, target.pid, target.created)
+                        if isinstance(uia, Runtime)
+                        else uia.ElementFromHandle(window)
+                    )
 
                     if (
                         proc.GetExitCodeProcess(process) != con.STILL_ACTIVE
@@ -588,11 +618,18 @@ def _inspect(
                 return Scan(outcome=outcome)
 
             tab, empty = (None, False) if blocked else _tab(uia, library, root)
+            status_only = request is not None and request.inspect == "status"
             evidence = Evidence(
-                build=_build(api, path) if metadata else None,
-                anchors=_anchors(uia, library, root) if metadata and not blocked else {},
+                build=_build(api, path) if metadata and not status_only else None,
+                anchors=_anchors(uia, library, root)
+                if metadata and not blocked and not status_only
+                else {},
             )
-            view = _view_evidence(uia, library, root) if not blocked else ViewEvidence()
+            view = (
+                _view_evidence(uia, library, root)
+                if status_only and not blocked
+                else ViewEvidence()
+            )
 
             current_root = uia.ElementFromHandle(hwnd)
 
@@ -622,7 +659,7 @@ def _inspect(
         finally:
             handle.Close()
 
-    if request:
+    if request and not request.inspect:
         return Scan(failure="TARGET_CHANGED")
 
     return Scan(windows=windows)
@@ -653,6 +690,9 @@ def _operate(uia: Any, library: Any, request: Navigation | Job | None) -> Scan:
         hresult = getattr(error, "hresult", None)
 
         if code == errors.ERROR_INVALID_WINDOW_HANDLE or hresult == UiaError.ELEMENT_NOT_AVAILABLE:
+            if isinstance(request, Navigation) and isinstance(uia, Runtime):
+                uia.invalidate(request.target.hwnd)
+
             return Scan(failure="AUTOMATION_FAILED")
 
         if code == errors.ERROR_ACCESS_DENIED or hresult == errors.E_ACCESSDENIED:
@@ -677,6 +717,9 @@ def _serve(uia: Any, library: Any) -> None:
             return
 
         result = _operate(uia, library, request.command)
+
+        if result.failure == "TARGET_CHANGED" and isinstance(request.command, Navigation):
+            uia.invalidate(request.command.target.hwnd)
 
         reply = Response(generation=generation, sequence=sequence, scan=result)
 
@@ -711,11 +754,14 @@ def _run() -> Scan:
     try:
         uia = client.CreateObject(library.CUIAutomation, interface=library.IUIAutomation)
 
+        runtime = Runtime(uia, library)
+
         try:
-            _serve(uia, library)
+            _serve(runtime, library)
 
         finally:
-            del uia
+            runtime.close()
+            del runtime, uia
 
         return Scan()
 

@@ -264,7 +264,7 @@ class Designer:
 
     async def scan(self, request: Navigation | None = None) -> Scan:
         """Exercise identity checks and the production selection policy."""
-        if request:
+        if request and not request.inspect:
             if request.target != self.target:
                 return Scan(failure="TARGET_CHANGED")
 

@@ -14,6 +14,7 @@ from typing import Any, Final
 from ..console import Blocked, Context, Job, Observation, Operation, Page, Result, Row, Status
 from ..sessions import Scan, Window
 from .navigation import _pattern
+from .runtime import Runtime
 from .uia import POPUP_CLASS, child_windows, elements
 from .windows import desktop_session
 
@@ -329,7 +330,11 @@ class Desktop:
 
         pid = self.proc.GetWindowThreadProcessId(hwnd)[1]
         created = self.process(pid)
-        root = self.uia.ElementFromHandle(hwnd)
+        root = (
+            self.uia.root(hwnd, pid, created)
+            if created and isinstance(self.uia, Runtime)
+            else self.uia.ElementFromHandle(hwnd)
+        )
 
         if not created or root.CurrentAutomationId != Shell.ROOT or root.CurrentProcessId != pid:
             raise Blocked("CONTEXT_CHANGED")
