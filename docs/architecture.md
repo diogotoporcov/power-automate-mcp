@@ -222,9 +222,17 @@ Relocate retains the original source identities and resolves both boundaries bef
 
 On the tested installation, switching back to a previously edited tab and invoking Undo affected that tab, leaving a later insertion elsewhere intact. The worker invokes one available Edit command for the requested subflow. Complete Robin snapshots before and after provide observable change evidence. The menu exposed no reliable authorship or entry description. A new edit can invalidate Redo. Subflow lifecycle changes, running flows, nonserialized edits and other builds have no general history guarantee.
 
+## Offline regex
+
+The [regex tools](regex.md) use strict contracts in `regex_tools.py`. The adapter owns a lazy, serialized Python subprocess per connection. It starts the installed interpreter in isolated mode with `-m power_automate_mcp.regex_engine`. This keeps Native AOT, runtime diagnostics and native failures outside the MCP process and the Windows worker. Only validated JSON crosses the private pipes. One request is in flight. Cancellation, a lost reply or the total deadline retires the host without replay. A thread cannot interrupt native compilation or a blocked bridge call reliably. The cost is one cold start and an extra interpreter when regex is used.
+
+The [native regex decision](decisions/0007-native-regex.md) keeps one distribution. The Hatchling hook publishes `src/dotnet/RegexEngine/` into the Python package. The managed project in `tests/dotnet/RegexEngine.Tests/` shares `tests/fixtures/regex.json` with pytest and stdio tests. Both projects inherit the root `Directory.Build.props` and SDK selection from `global.json`. Only the regex worker opens it via ctypes. Python validates public arguments, deadlines and replies. C# owns native options, parsing, matching, group enumeration, escapes and output budgets. The ABI and private contract are documented in the [regex guide](regex.md#private-interop).
+
+Replacement optionally decodes the tested PAD escapes in the template. A zero-count native Replace validates it even when the pattern will miss. Each Match.Result expands references against the original input. The C# engine accumulates bounded UTF-16 units and validates the final string after joining the untouched spans and expansions. This allows adjacent matches to reconstruct a surrogate pair.
+
 ## Code map
 
-Paths below are relative to `src/power_automate_mcp/` unless marked as tests.
+Paths below are relative to `src/power_automate_mcp/` unless marked as tests. Python tests and distribution scripts live in `tests/python/`. The two language suites share `tests/fixtures/`.
 
 The session and subflow models use portable Python dependencies. The composition root supplies the worker from the internal `automation/` package. Only the isolated worker initializes UI Automation. The MCP SDK uses pywin32 independently for Windows stdio. The generated UI Automation library supplies property, control, pattern, tree scope and scroll identifiers at runtime.
 
@@ -237,7 +245,7 @@ The session and subflow models use portable Python dependencies. The composition
 | `automation/library.py`          | Read virtualized groups and resolve targets                      | Require exact unambiguous evidence                                   |
 | `automation/commands.py`         | Prepare, dispatch and reconcile effects                          | Never replay uncertain submissions                                   |
 | `data/console/en-US.json`        | Match Console and dialog labels                                  | Keep localization separate from technical IDs                        |
-| `tests/test_console.py`          | Simulate startup, selection, binding and command outcomes        | Never touch a real desktop                                           |
+| `tests/python/test_console.py`   | Simulate startup, selection, binding and command outcomes        | Never touch a real desktop                                           |
 | `sessions.py`, `subflows.py`     | Own bindings, reconcile observations and verify outcomes         | Keep native objects out of domain models                             |
 | `designer.py`, `environment.py`  | Map native IDs to English evidence and interpret observations    | Keep platform imports out of portable definitions                    |
 | `data/designer/en-US.json`       | English Designer labels and count pattern                        | Keep UI evidence separate from action search resources               |
@@ -254,11 +262,13 @@ The session and subflow models use portable Python dependencies. The composition
 | `catalog.py`                     | Load records, index terms, rank matches and resolve variants     | Query behavior stays testable without an MCP session                 |
 | `data/actions/text/replace.json` | Reviewed action records                                          | Preserve canonical IDs, native signatures and ordered argument lists |
 | `data/locales/en-US/text.json`   | Display labels, aliases, keywords and option names               | Translating a label must preserve the technical ID                   |
-| `tests/test_catalog.py`          | Catalog behavior and request rejection                           | Include ownership, alias, condition and invalid-record cases         |
-| `tests/test_stdio.py`            | Process-level client behavior                                    | Check tool discovery, calls, errors, schemas and EOF                 |
-| `tests/check_archives.py`        | Distribution contents                                            | Review the wheel and source archive independently                    |
-| `tests/check_install.py`         | Clean wheel installation                                         | Run the protocol tests against the installed executable              |
-| `tests/test_docs.py`             | Public documentation links                                       | Check local targets and heading fragments offline                    |
+| `tests/python/test_regex.py`     | Native ABI, worker lifecycle and regex regressions               | Replay the shared Desktop matrices                                   |
+| `tests/python/check_offline.py`  | Offline Linux wheel consumer                                     | Exercise the installed command without a toolchain or network        |
+| `tests/python/test_catalog.py`   | Catalog behavior and request rejection                           | Include ownership, alias, condition and invalid-record cases         |
+| `tests/python/test_stdio.py`     | Process-level client behavior                                    | Check tool discovery, calls, errors, schemas and EOF                 |
+| `tests/python/check_archives.py` | Distribution contents                                            | Review the wheel and source archive independently                    |
+| `tests/python/check_install.py`  | Clean wheel installation                                         | Run the protocol tests against the installed executable              |
+| `tests/python/test_docs.py`      | Public documentation links                                       | Check local targets and heading fragments offline                    |
 
 The entry point connects the adapter and catalog. Both use shared contracts. A change to framing or SDK registration belongs in the adapter. A change to which variants remain possible belongs in catalog logic. Neither query requires a Windows import.
 

@@ -43,7 +43,7 @@ The [typed models](../tools/catalog/models.py) define the input contract. Inspec
 
 ### Manifest inventory
 
-Pass `--snapshot DIRECTORY` for a version-one inventory. The root `manifest.json` supplies the schema and catalog versions, build, locale, coverage and a map of relative JSON filenames to SHA-256 digests. The loader checks each listed file before interpreting it. Use the [synthetic adapter test](../tests/test_builder.py) as a minimal example.
+Pass `--snapshot DIRECTORY` for a version-one inventory. The root `manifest.json` supplies the schema and catalog versions, build, locale, coverage and a map of relative JSON filenames to SHA-256 digests. The loader checks each listed file before interpreting it. Use the [synthetic adapter test](../tests/python/test_builder.py) as a minimal example.
 
 The snapshot includes `inventory.json`, `sources.json`, `locales/<language>.json`, `locales/<language>.labels.json`, optional `forms/*.json`, `combo_transitions.json` and `variants.json`. Locale labels use JSON-encoded arrays of kind, parent IDs and native ID. Forms join by full identity. Transitions identified by a display query require a unique local association. Source text for native copies is discarded. Scan time and file locations stay outside semantic content.
 

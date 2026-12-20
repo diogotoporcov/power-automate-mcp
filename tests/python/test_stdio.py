@@ -128,6 +128,35 @@ def _client(cwd: Path, protocol: str = MODERN, *, synthetic: bool = False) -> It
                 timer.cancel()
 
 
+def test_regex_then_catalog(tmp_path: Path) -> None:
+    """Keep catalog access available after multiple native requests."""
+    expected = os.environ.get("POWER_AUTOMATE_MCP_EXPECT_REGEX", "OK")
+
+    with _client(tmp_path) as send:
+        for op, extra in [
+            ("validate", {}),
+            ("match", {"text": "b"}),
+            ("replace", {"text": "b", "replacement": "x"}),
+        ]:
+            result = send(
+                "tools/call",
+                {
+                    "name": "desktop_regex_" + op,
+                    "arguments": {"pattern": "a", **extra},
+                },
+            )["result"]["structuredContent"]
+            assert result["status"] == expected
+
+            if expected == "UNAVAILABLE":
+                assert "valid" not in result
+
+            else:
+                assert result["valid"]
+
+        catalog = send("tools/call", {"name": SEARCH, "arguments": {"query": "replace"}})
+        assert catalog["result"]["structuredContent"]
+
+
 @pytest.mark.parametrize("mode", ["discover", "direct", "legacy"])
 def test_tools(tmp_path: Path, mode: str) -> None:
     """Check discovery, schemas, valid calls and private failures in each protocol mode."""
@@ -200,12 +229,15 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_action_relocate",
             "desktop_action_undo",
             "desktop_action_redo",
+            "desktop_regex_validate",
+            "desktop_regex_match",
+            "desktop_regex_replace",
         ]
 
         validators = {}
 
         for tool in tools:
-            if tool["name"] in {SEARCH, DESCRIBE}:
+            if tool["name"] in {SEARCH, DESCRIBE} or tool["name"].startswith("desktop_regex_"):
                 assert "offline" in tool["description"]
             elif tool["name"] in CONSOLE_TOOLS:
                 assert tool["description"]
@@ -246,6 +278,54 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             assert json.loads(text) == data
 
             return data
+
+        invoke("desktop_regex_match", {"pattern": MARKER, "text": "", "limit": True}, error=True)
+
+        for tool in tools:
+            properties = tool["inputSchema"]["properties"]
+
+            if tool["name"] == "desktop_regex_replace":
+                option = properties["activate_escape_sequences"]
+                assert option["type"] == "boolean" and option["default"] is False
+
+            elif tool["name"].startswith("desktop_regex_"):
+                assert "activate_escape_sequences" not in properties
+
+        pattern = r"(?<id>\d+)"
+        validation = invoke("desktop_regex_validate", {"pattern": pattern})
+        args = {"pattern": pattern, "text": "😀42"}
+        hits = invoke("desktop_regex_match", args)
+        preview = invoke("desktop_regex_replace", {**args, "replacement": "[${id}]"})
+
+        assert validation["status"] == hits["status"] == preview["status"] == "OK"
+        assert validation["groups"] == [{"name": "id", "number": 1}]
+        assert hits["matches"][0]["index"] == 2
+        assert preview["result"] == "😀[42]"
+
+        for enabled, expected in [(False, r"João\nMaria"), (True, "João\nMaria")]:
+            escaped = invoke(
+                "desktop_regex_replace",
+                {
+                    "pattern": ",",
+                    "text": "João,Maria",
+                    "replacement": r"\n",
+                    "activate_escape_sequences": enabled,
+                },
+            )
+            assert escaped["status"] == "OK" and escaped["result"] == expected
+
+        invalid_template = invoke(
+            "desktop_regex_replace",
+            {
+                "pattern": "a",
+                "text": "b",
+                "replacement": "$" + "9" * 18,
+            },
+        )
+        assert invalid_template["status"] == "INVALID_REPLACEMENT"
+
+        emoji = invoke("desktop_regex_replace", {"pattern": ".", "text": "😀", "replacement": "$&"})
+        assert emoji["result"] == "😀" and emoji["replacement_count"] == 2
 
         disabled = send("tools/call", {"name": "desktop_console_open", "arguments": {}})["result"]
         assert (
@@ -418,7 +498,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
 def test_readme_examples(tmp_path: Path) -> None:
     """Run the four published argument objects in order against a fresh process."""
-    readme = Path(__file__).resolve().parents[1] / "README.md"
+    readme = Path(__file__).resolve().parents[2] / "README.md"
     examples = re.findall(r"```json\n(.*?)\n```", readme.read_text(encoding="utf-8"), re.DOTALL)
 
     with _client(tmp_path) as send:
@@ -748,3 +828,44 @@ def test_view_update_over_stdio(tmp_path: Path) -> None:
         assert result["structuredContent"]["panels"]["actions"] is False
         invalid = call(UPDATE_VIEW, session_id=session, panels={"actions": None})
         assert invalid["isError"]
+
+
+def test_regex_matrix(tmp_path: Path) -> None:
+    """Check the shared Desktop fixtures through the installed command."""
+    data = (Path(__file__).resolve().parents[1] / "fixtures/regex.json").read_text(encoding="utf-8")
+    matrix = json.loads(data)
+
+    with _client(tmp_path) as send:
+
+        def call(operation: str, **arguments: object) -> Message:
+            params = {"name": "desktop_regex_" + operation, "arguments": arguments}
+            reply = send("tools/call", params)["result"]
+            content: Message = reply["structuredContent"]
+            assert json.loads(reply["content"][0]["text"]) == content
+
+            return content
+
+        for pattern, text, flag, template, positions, off, on in matrix["main"]:
+            args = dict(
+                pattern=pattern, text=text, ignore_case=flag, culture_invariant=pattern == "i"
+            )
+            hit = call("match", **args)
+            assert [m["index"] for m in hit["matches"]] == positions
+            assert call("match", limit=1, **args)["matches"] == hit["matches"][:1]
+
+            for enabled, expected in [(False, off), (True, on)]:
+                preview = call(
+                    "replace", replacement=template, activate_escape_sequences=enabled, **args
+                )
+                assert preview["result"] == expected
+
+        for pattern, text, template, enabled, expected in matrix["extra"]:
+            result = call(
+                "replace",
+                pattern=pattern,
+                text=text,
+                replacement=template,
+                activate_escape_sequences=enabled,
+            )
+            assert result["status"] == ("INVALID_REPLACEMENT" if expected is None else "OK")
+            assert result.get("result") == expected

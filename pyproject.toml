@@ -1,6 +1,6 @@
 [build-system]
-requires = ["uv_build==0.13.17"]
-build-backend = "uv_build"
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
 
 [project]
 name = "power-automate-mcp"
@@ -8,7 +8,7 @@ version = "0.1.0.dev0"
 description = "Unofficial MCP catalog, Console automation and Designer sessions for Power Automate for desktop"
 readme = "README.md"
 license = "GPL-3.0-only"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "licenses/*.txt"]
 requires-python = ">=3.12"
 dependencies = [
     "mcp==2.3.0",
@@ -22,6 +22,7 @@ power-automate-mcp = "power_automate_mcp.__main__:main"
 
 [dependency-groups]
 dev = [
+    "hatchling==1.33.0",
     "jsonschema==4.26.0",
     "mypy==2.5.0",
     "pytest==9.2.0",
@@ -30,11 +31,44 @@ dev = [
     "types-jsonschema==4.26.0.20261006",
 ]
 
-[tool.uv.build-backend]
-source-include = [
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "hatch_build.py" },
+    { file = "global.json" },
+    { file = "Directory.Build.props" },
+    { file = "src/dotnet/RegexEngine/*.cs" },
+    { file = "src/dotnet/RegexEngine/RegexEngine.csproj" },
+    { file = "src/dotnet/RegexEngine/packages.lock.json" },
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/power_automate_mcp"]
+exclude = ["*.dll", "*.so", "*.pyc", "**/__pycache__"]
+
+[tool.hatch.build.targets.wheel.hooks.custom]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/power_automate_mcp/**/*.py",
+    "/src/power_automate_mcp/**/*.json",
+    "global.json",
+    "hatch_build.py",
+    ".config/dotnet-tools.json",
+    "Directory.Build.props",
+    "src/dotnet/RegexEngine/*.cs",
+    "src/dotnet/RegexEngine/*.csproj",
+    "src/dotnet/RegexEngine/packages.lock.json",
+    "tests/dotnet/RegexEngine.Tests/*.cs",
+    "tests/dotnet/RegexEngine.Tests/*.csproj",
+    "tests/dotnet/RegexEngine.Tests/packages.lock.json",
+    "tests/fixtures/regex.json",
+    "docs/decisions/0007-native-regex.md",
     "docs/catalog.md",
-    "tests/test_builder.py",
-    "tests/test_console.py",
+    "docs/regex.md",
+    "tests/python/test_regex.py",
+    "tests/python/test_builder.py",
+    "tests/python/test_console.py",
     "tests/fixtures/catalog/baseline.json",
     "tests/fixtures/catalog/partial.json",
     "tools/__init__.py",
@@ -44,20 +78,21 @@ source-include = [
     "tools/catalog/models.py",
     "tools/catalog/compiler.py",
     "tools/catalog/compare.py",
-    "tests/check_archives.py",
-    "tests/check_install.py",
-    "tests/test_canvas.py",
-    "tests/test_editing.py",
-    "tests/test_explore.py",
-    "tests/test_management.py",
-    "tests/test_view.py",
-    "tests/test_catalog.py",
-    "tests/test_docs.py",
-    "tests/test_stdio.py",
-    "tests/test_sessions.py",
-    "tests/test_subflows.py",
-    "tests/test_interaction.py",
-    "tests/synthetic_designer.py",
+    "tests/python/check_archives.py",
+    "tests/python/check_install.py",
+    "tests/python/check_offline.py",
+    "tests/python/test_canvas.py",
+    "tests/python/test_editing.py",
+    "tests/python/test_explore.py",
+    "tests/python/test_management.py",
+    "tests/python/test_view.py",
+    "tests/python/test_catalog.py",
+    "tests/python/test_docs.py",
+    "tests/python/test_stdio.py",
+    "tests/python/test_sessions.py",
+    "tests/python/test_subflows.py",
+    "tests/python/test_interaction.py",
+    "tests/python/synthetic_designer.py",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "docs/architecture.md",
@@ -73,7 +108,15 @@ source-include = [
     ".editorconfig",
     ".prettierrc.json",
 ]
-source-exclude = ["**/*.log", "**/.env*", "**/__pycache__"]
+exclude = [
+    "**/*.log",
+    "**/.env*",
+    "**/__pycache__",
+    "**/dotnet/**/bin/**",
+    "**/dotnet/**/obj/**",
+    "**/dotnet/**/publish/**",
+    "**/dotnet/**/TestResults/**",
+]
 
 [tool.ruff]
 line-length = 100
@@ -101,5 +144,5 @@ init_forbid_extra = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-testpaths = ["tests"]
+testpaths = ["tests/python"]
 addopts = "--strict-markers"

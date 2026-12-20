@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
       PYTHONUTF8: "1"
@@ -25,6 +25,18 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+
+      - name: Check native code
+        run: |
+          dotnet tool restore
+          dotnet csharpier check Directory.Build.props src/dotnet tests/dotnet
+          dotnet restore tests/dotnet/RegexEngine.Tests --locked-mode
+          dotnet build tests/dotnet/RegexEngine.Tests --no-restore -c Release -warnaserror
+          dotnet test tests/dotnet/RegexEngine.Tests --no-build -c Release --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.ExcludeByFile=**/*.g.cs
+
       - run: python -m pip install uv==0.13.17
       - run: uv lock --check
       - run: uv sync --locked --python 3.12
@@ -32,12 +44,44 @@ jobs:
       - name: Check formatting, lint and types
         if: runner.os == 'Linux'
         run: |
-          uv run ruff format --check src tests tools
-          uv run ruff check src tests tools
-          uv run mypy src tests tools
-          npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "src/**/*.json" "tests/fixtures/catalog/*.json" ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
+          uv run ruff format --check src tests/python tools hatch_build.py
+          uv run ruff check src tests/python tools hatch_build.py
+          uv run mypy src tests/python tools hatch_build.py
+          npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "src/power_automate_mcp/**/*.json" "tests/fixtures/**/*.json" global.json .config/dotnet-tools.json ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
 
       - run: uv run pytest tests --cov=power_automate_mcp --cov=tools.catalog
       - run: uv build
-      - run: uv run python tests/check_archives.py
-      - run: uv run python tests/check_install.py
+      - name: Inspect Windows imports and exports
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dump = & $vswhere -latest -products '*' -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          & $dump /dependents /exports src/power_automate_mcp/PadRegex.dll
+      - name: Audit the glibc wheel on its build platform
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patchelf
+          python -m pip install auditwheel==6.8.2
+          mkdir build
+          mv dist/*.whl build/
+          auditwheel show build/*.whl
+          auditwheel repair --only-plat --plat manylinux_2_39_x86_64 -w dist build/*.whl
+          auditwheel show dist/*.whl
+          ldd src/power_automate_mcp/PadRegex.so
+      - run: uv run python tests/python/check_archives.py
+      - run: uv run python tests/python/check_install.py
+      - name: Test first use without network, checkout, compilers or shared .NET
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip download --only-binary=:all: -d build/wheels dist/*.whl
+          cp tests/python/check_offline.py build/wheels/
+          docker build -t regex-consumer - <<'EOF'
+          FROM python:3.12-slim-trixie
+          RUN apt-get update && apt-get install -y --no-install-recommends libicu76
+          EOF
+          docker run --rm --network none -v "$PWD/build/wheels:/wheels:ro" regex-consumer \
+            sh -ec 'python -m pip install --no-index --find-links=/wheels /wheels/power_automate_mcp-*.whl
+                    python -m pip check
+                    timeout 60 python -I /wheels/check_offline.py'

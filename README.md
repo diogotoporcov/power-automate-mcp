@@ -28,13 +28,13 @@ The development preview includes one reviewed synthetic action definition, **Rep
 
 ## Getting started
 
-Open PowerShell in the root of a fresh checkout. Use **Python 3.12 or later** and choose either pip or uv. The examples use Python 3.12 on Windows.
+Open PowerShell in a working directory with access to a compatible wheel on your package index. For an unpublished preview, substitute the local wheel path for the package name. Building from a [source checkout](CONTRIBUTING.md#set-up-a-checkout) requires the native toolchain. Use **Python 3.12 or later** and choose either pip or uv. The examples use Python 3.12 on Windows.
 
 **Using pip**
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\python.exe -m pip install power-automate-mcp
 ```
 
 <details>
@@ -42,7 +42,7 @@ py -3.12 -m venv .venv
 
 ```powershell
 uv venv --python 3.12 .venv
-uv pip install --python .\.venv\Scripts\python.exe .
+uv pip install --python .\.venv\Scripts\python.exe power-automate-mcp
 ```
 
 </details>
@@ -96,12 +96,19 @@ With your flow open in the Windows Designer, try these requests.
 
 > What does the Designer show about the block starting on line 4?
 
+## Offline .NET regex
+
+A compatible wheel includes the .NET 10 Native AOT engine for testing patterns before editing a flow. See the [regex guide](docs/regex.md) for JSON examples, limits and measured behavior of Ignore case, inline switches and replacement escapes. Only `desktop_regex_replace` accepts `activate_escape_sequences`. Leave it off for literal paths. Turn it on to interpret PAD escapes such as `\n` before expanding group references.
+
 ## Available tools
 
 | Tool                           | What it does                                                                              | Requires                          |
 | ------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------- |
 | `desktop_action_search`        | Finds catalog entries and returns stable action IDs.                                      | Packaged catalog                  |
 | `desktop_action_describe`      | Shows parameters, outputs and variants for the supplied settings.                         | Packaged catalog                  |
+| `desktop_regex_validate`       | Check .NET syntax and list capture groups.                                                | Packaged native library           |
+| `desktop_regex_match`          | Inspect matches, UTF-16 offsets and repeated captures.                                    | Packaged native library           |
+| `desktop_regex_replace`        | Preview bounded native substitutions with optional PAD escapes.                           | Packaged native library           |
 | `desktop_console_open`         | Starts or reuses the app and returns a Console ID, current page and observed environment. | Interactive Windows desktop       |
 | `desktop_console_navigate`     | Selects and checks Home, Flows or Templates.                                              | Console ID                        |
 | `desktop_console_refresh`      | Requests a library refresh and checks for completion.                                     | Console ID                        |
@@ -366,14 +373,15 @@ References expire after eviction, relevant changes or disconnect. After edits, l
 
 ## Compatibility
 
-| Area               | Development preview                                                                                                               |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                                       |
-| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                     |
-| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow. |
-| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                                   |
-| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.           |
-| Flow operations    | Windows tests confirmed creation, Rename and template drafts. Copy, Console Run and active Stop remain unverified.                |
+| Area               | Development preview                                                                                                                                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package            | Windows x64 is the primary target. Linux x86-64 with glibc and [system ICU](docs/regex.md#installation) targets offline catalog and regex use, pending CI verification. No universal wheel, ARM64, musl or macOS build. |
+| Offline catalog    | Platform-independent after installation. Power Automate is optional for both catalog tools.                                                                                                                             |
+| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                                                                                                           |
+| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.                                                                                       |
+| Interface language | English (`en-US`). The server reports missing or conflicting language evidence.                                                                                                                                         |
+| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.                                                                                                 |
+| Flow operations    | Windows tests confirmed creation, Rename and template drafts. Copy, Console Run and active Stop remain unverified.                                                                                                      |
 
 ## Privacy and security
 

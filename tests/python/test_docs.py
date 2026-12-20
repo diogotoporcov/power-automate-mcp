@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _headings(text: str) -> set[str]:
@@ -71,10 +71,10 @@ def test_public_links() -> None:
     files = {
         path.relative_to(ROOT).as_posix()
         for pattern in (
-            "src/**/*.py",
-            "src/**/*.json",
-            "tests/*.py",
-            "tests/fixtures/catalog/*.json",
+            "src/power_automate_mcp/**/*.py",
+            "src/power_automate_mcp/**/*.json",
+            "tests/python/*.py",
+            "tests/fixtures/**/*.json",
             "tools/**/*.py",
             "pyproject.toml",
             "LICENSE",

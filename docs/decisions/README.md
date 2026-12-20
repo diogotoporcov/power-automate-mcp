@@ -10,12 +10,13 @@ Start with the [architecture map](../architecture.md) for current behavior. Use 
 | 0004 | [Validate external inputs strictly](0004-strict-validation-at-external-boundaries.md)    | Accepted |
 | 0005 | [Choose native Designer interactions automatically](0005-native-designer-interaction.md) | Accepted |
 | 0006 | [Retain one isolated Windows worker per connection](0006-persistent-windows-worker.md)   | Accepted |
+| 0007 | [Bundle the native regex engine](0007-native-regex.md)                                   | Accepted |
 
 ## When to write a record
 
 Write an architecture decision record (ADR) when reversing a decision would require a public migration, move a trust boundary, change a persistent format or require coordinated work across components. Keep routine style choices in the [engineering guide](../engineering.md).
 
-Use one short Markdown file per decision. Choose the next available four-digit number and a descriptive lowercase slug. Add it to this index and the source distribution lists in `pyproject.toml` and `tests/check_archives.py` in the same change. Follow the [template](#template) and explain the strongest alternative and at least one cost of the choice.
+Use one short Markdown file per decision. Choose the next available four-digit number and a descriptive lowercase slug. Add it to this index and the source distribution lists in `pyproject.toml` and `tests/python/check_archives.py` in the same change. Follow the [template](#template) and explain the strongest alternative and at least one cost of the choice.
 
 ## Lifecycle
 

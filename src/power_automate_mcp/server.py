@@ -8,7 +8,7 @@ from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
-from . import editing, explore, management
+from . import editing, explore, management, regex_tools
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
@@ -226,6 +226,18 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             )
         )
 
+    runtime = regex_tools.Runtime()
+
+    for name, model_type in regex_tools.TOOLS.items():
+        tools.append(
+            types.Tool(
+                name=name,
+                description=model_type.__doc__ or name,
+                input_schema=model_type.model_json_schema(),
+                output_schema=regex_tools.Result.model_json_schema(),
+            )
+        )
+
     async def list_tools(
         _: ServerRequestContext[dict[str, object]], params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
@@ -234,6 +246,15 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     async def call_tool(
         _: ServerRequestContext[dict[str, object]], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
+        if params.name in regex_tools.TOOLS:
+            try:
+                query = regex_tools.TOOLS[params.name].model_validate(params.arguments)
+
+            except ValidationError:
+                return _error(INVALID)
+
+            return _success(await runtime.run(params.name, query))
+
         if params.name in explore.ALL_TOOLS:
             try:
                 request = explore.ALL_TOOLS[params.name].model_validate(params.arguments)
@@ -344,4 +365,5 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             await server.run(reader, writer, server.create_initialization_options())
 
     finally:
+        await runtime.close()
         await sessions.close()

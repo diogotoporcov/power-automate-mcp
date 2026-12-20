@@ -21,12 +21,16 @@ Small fixes can go directly to a pull request. For a new tool, public contract c
 
 ## Set up a checkout
 
-Use Python 3.12, uv and Node.js with npm. Start in a dedicated checkout. Run the following commands from its root. The sync step manages the project environment.
+Use Python 3.12, uv, Node.js with npm and the exact .NET 10 SDK from `global.json`. Follow the [Native AOT prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/) for the host. On Windows x64 install Visual Studio Build Tools with Desktop development with C++ and a Windows SDK. On Ubuntu 24.04 x64 install clang, zlib1g-dev and ICU. Use NuGet and Python indexes or pre-provision their caches. These are build requirements. Consumers install a matching wheel. Start in a dedicated checkout. Run the following commands from its root. The sync step manages the project environment.
 
 ```sh
+dotnet tool restore
+dotnet restore tests/dotnet/RegexEngine.Tests --locked-mode
 uv sync --locked --python 3.12
-uv run pytest tests/test_catalog.py -q
+uv run pytest tests/python/test_catalog.py -q
 ```
+
+The SDK and shared compiler policy live in `global.json` and `Directory.Build.props` at the repository root. The library and test projects live under `src/dotnet/` and `tests/dotnet/`. The editable hook publishes Release into the package on sync. uv tracks the project files, C# sources, lock and SDK as cache keys. After a missing or stale library, close running workers and use `uv sync --locked --reinstall-package power-automate-mcp`. Compare the installed file with the RID-specific output under `src/dotnet/RegexEngine/bin/Release/net10.0`. Never copy a binary from another architecture. Use `dotnet csharpier format Directory.Build.props src/dotnet tests/dotnet` when editing C# or project XML.
 
 Read the [engineering guide](docs/engineering.md) before changing code. The [architecture map](docs/architecture.md) identifies the entry points, relevant tests and module boundaries. The [decision index](docs/decisions/README.md) records the reasons behind those boundaries. Use the repository checkout for the full set of guides and templates.
 
@@ -44,26 +48,35 @@ Exercise session changes with synthetic adapters. Standard protocol tests disabl
 
 ## Check your change
 
-For a documentation edit, run `uv run pytest tests/test_docs.py tests/test_stdio.py` to check local links and exercise the README examples. The link check covers inline links and ordinary Markdown heading fragments without fetching external URLs. Check formatting and any affected package contents. For code changes, run the relevant tests first, followed by the full checks.
+Keep Python tests, simulators and distribution checks directly in `tests/python/`. The managed tests live under `tests/dotnet/`. Both suites read shared data from `tests/fixtures/`. From the repository root, `uv run pytest` discovers the Python suite and `uv run pytest tests` still runs it explicitly.
+
+For a documentation edit, run `uv run pytest tests/python/test_docs.py tests/python/test_stdio.py` to check local links and exercise the README examples. The link check covers inline links and ordinary Markdown heading fragments without fetching external URLs. Check formatting and any affected package contents. For code changes, run the relevant tests first, followed by the full checks.
 
 ```sh
+dotnet csharpier check Directory.Build.props src/dotnet tests/dotnet
+dotnet build tests/dotnet/RegexEngine.Tests -c Release --no-restore -warnaserror
+dotnet test tests/dotnet/RegexEngine.Tests -c Release --no-build --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.ExcludeByFile=**/*.g.cs
 uv lock --check
-uv run ruff format --check src tests tools
-uv run ruff check src tests tools
-uv run mypy src tests tools
+uv run ruff format --check src tests/python tools hatch_build.py
+uv run ruff check src tests/python tools hatch_build.py
+uv run mypy src tests/python tools hatch_build.py
 uv run pytest tests --cov=power_automate_mcp --cov=tools.catalog
-npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "src/**/*.json" "tests/fixtures/catalog/*.json" ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
+npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "src/power_automate_mcp/**/*.json" "tests/fixtures/**/*.json" global.json .config/dotnet-tools.json ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
 ```
 
 For distribution changes, start with an empty build output directory in a dedicated checkout.
 
 ```sh
 uv build
-uv run python tests/check_archives.py
-uv run python tests/check_install.py
+uv run python tests/python/check_archives.py
+uv run python tests/python/check_install.py
 ```
 
-Review the expected archive entries before changing them. The default build produces a source distribution and builds the wheel from it. The installation check uses uv to install that wheel in a temporary environment and runs the stdio tests against its executable. To test another installation, set `POWER_AUTOMATE_MCP_EXECUTABLE` to its absolute executable path and run `uv run pytest tests/test_stdio.py`. The client starts the executable in a temporary directory.
+Review the expected archive entries before changing them. The default build produces a source distribution and builds the wheel from it. The installation check uses uv to install that wheel in a temporary environment and runs the stdio tests against its executable. To test another installation, set `POWER_AUTOMATE_MCP_EXECUTABLE` to its absolute executable path and run `uv run pytest tests/python/test_stdio.py`. The client starts the executable in a temporary directory.
+
+The wheel hook runs `dotnet publish src/dotnet/RegexEngine -c Release -r win-x64 -p:RestoreLockedMode=true -warnaserror` on Windows and substitutes `linux-x64` on Linux. Audit Windows imports with `dumpbin /dependents /exports`. The local Linux wheel uses the build host tag. Follow the workflow to check symbols with auditwheel, repair for manylinux 2.39, repeat archive and installation checks and run the disconnected ICU consumer before distribution. Check dynamically loaded modules as well. Never retag by renaming.
+
+When upgrading .NET, pin the SDK, intentionally refresh both locks with `dotnet restore tests/dotnet/RegexEngine.Tests --force-evaluate`, compare the MIT license and third-party notices against both Native AOT runtime packs and update `licenses/`. Rebuild and retest every wheel even for servicing fixes. Users receive the fix by upgrading the package. A system runtime update cannot patch embedded code.
 
 ## Before opening a pull request
 

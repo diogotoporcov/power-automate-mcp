@@ -13,7 +13,7 @@ from tools.catalog.compiler import Record, compile_catalog, digest, encode, iden
 from tools.catalog.ingest import apply_priorities, attach_reference, inventory, read_json
 from tools.catalog.models import Dataset, Observation
 
-FIXTURES = Path(__file__).parent / "fixtures" / "catalog"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "catalog"
 
 
 def _example(name: str = "baseline") -> Record:

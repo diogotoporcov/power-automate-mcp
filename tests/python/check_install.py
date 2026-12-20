@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 
 def main() -> None:
@@ -62,11 +63,15 @@ assert len(console.TOOLS) == 15
                 "-c",
                 """
 from importlib.metadata import distribution
+from importlib.util import find_spec
 from pathlib import Path
 
 package = distribution("power-automate-mcp")
 assert package.metadata["License-Expression"] == "GPL-3.0-only"
-assert package.metadata.get_all("License-File") == ["LICENSE"]
+assert package.metadata.get_all("License-File") == [
+    "LICENSE", "licenses/dotnet-license.txt", "licenses/dotnet-third-party-notices.txt"
+]
+assert find_spec("pythonnet") is None and find_spec("clr_loader") is None
 assert package.read_text("licenses/LICENSE") == Path("LICENSE").read_text(encoding="utf-8")
 """,
             ],
@@ -81,8 +86,38 @@ assert package.read_text("licenses/LICENSE") == Path("LICENSE").read_text(encodi
             raise FileNotFoundError(executable)
 
         subprocess.run(
-            [sys.executable, "-m", "pytest", "tests/test_stdio.py"],
-            env={**os.environ, "POWER_AUTOMATE_MCP_EXECUTABLE": str(executable)},
+            [sys.executable, "-m", "pytest", "tests/python/test_stdio.py"],
+            env={
+                **os.environ,
+                "POWER_AUTOMATE_MCP_EXECUTABLE": str(executable),
+            },
+            check=True,
+        )
+
+        member = "power_automate_mcp/" + ("PadRegex.dll" if os.name == "nt" else "PadRegex.so")
+        location = subprocess.check_output(
+            [python, "-I", "-c", "import sysconfig; print(sysconfig.get_path('platlib'))"],
+            text=True,
+        )
+        library = Path(location.strip()) / member
+
+        if not library.resolve().is_relative_to(env.resolve()):
+            raise ValueError("Expected the disposable installation")
+
+        with ZipFile(wheel) as archive:
+            if library.read_bytes() != archive.read(member):
+                raise ValueError("Installed library differs from wheel")
+
+        # Damage only this disposable installation after the positive checks.
+        library.rename(library.with_suffix(".disabled"))
+
+        subprocess.run(
+            [sys.executable, "-m", "pytest", "tests/python/test_stdio.py::test_regex_then_catalog"],
+            env={
+                **os.environ,
+                "POWER_AUTOMATE_MCP_EXECUTABLE": str(executable),
+                "POWER_AUTOMATE_MCP_EXPECT_REGEX": "UNAVAILABLE",
+            },
             check=True,
         )
 

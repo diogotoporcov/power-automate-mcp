@@ -19,7 +19,7 @@ A new child for every operation has simple cleanup and a higher startup cost. A 
 
 ## Consequences
 
-A blocked call delays other windows until the deadline. Cancellation can leave a dispatched command in effect. Retire the channel and never retry the command automatically. An opaque reference can survive process replacement only through independent checks against current observations. [Lifecycle tests](../../tests/test_sessions.py) exercise generation changes, queue cancellation and cleanup.
+A blocked call delays other windows until the deadline. Cancellation can leave a dispatched command in effect. Retire the channel and never retry the command automatically. An opaque reference can survive process replacement only through independent checks against current observations. [Lifecycle tests](../../tests/python/test_sessions.py) exercise generation changes, queue cancellation and cleanup.
 
 ## Revisit when
 
