@@ -162,6 +162,11 @@ class Runtime:
 
     async def _exchange(self, name: str, request: Validate) -> Result:
         if self._process is None:
+            creationflags = 0
+
+            if sys.platform == "win32":
+                creationflags = subprocess.CREATE_NO_WINDOW
+
             self._process = await asyncio.create_subprocess_exec(
                 sys.executable,
                 "-I",
@@ -171,7 +176,7 @@ class Runtime:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,
                 limit=_MAX_REPLY_BYTES,
-                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+                creationflags=creationflags,
             )
 
         process = self._process
