@@ -7,7 +7,64 @@ import pytest
 from power_automate_mcp import explore as e
 from power_automate_mcp.automation.clipboard import Clipboard
 from power_automate_mcp.automation.panels import Panels, Refused
-from power_automate_mcp.designer import Control
+from power_automate_mcp.automation.reading import Row
+from power_automate_mcp.automation.selection import Selection
+from power_automate_mcp.canvas import Action
+from power_automate_mcp.designer import CanvasControl, Control
+from power_automate_mcp.robin import actions, balanced
+
+BLOCK = (
+    "**REGION Outer\nIF 1 = 1 THEN\n# Inner\nELSE IF 1 = 2 THEN\n# B\nELSE\n# C\nEND\n**ENDREGION"
+)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        BLOCK,
+        "LOOP Index FROM 1 TO 2 STEP 1\nEND",
+        "LOOP FOREACH Item IN [1, 2]\nEND",
+        "BLOCK B\nON BLOCK ERROR\n THROW ERROR\n END\n# X\nEND",
+        "**REGION Test\n**REGION Deep\n**ENDREGION\n**ENDREGION",
+        "@@EnableLogging: 'False'\nDISABLE SET Value TO 2 + 3",
+        "/# One\nEND\nTwo #/",
+        "SET V TO $'''caf?\n   END\n?'''",
+        "Some.Module.Action Value: Item",
+    ],
+)
+def test_units(text: str) -> None:
+    """Count real margins without trimming literal interiors."""
+    rows = actions(text)
+    assert balanced(rows) == len(rows)
+    assert actions("\r\n   " + text + "\r\n") == rows
+
+    if "THROW" in text:
+        assert len(rows) == 3
+
+    if "?" in text:
+        assert len(rows) == 1 and "   END" in rows[0]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "END",
+        "ELSE",
+        "IF A THEN\n# swallowed",
+        "**REGION X\nEND",
+        "FUNCTION Main",
+        "@@X: 1",
+        "/# missing",
+        "BLOCK Bad\nON BLOCK ERROR\nTHROW",
+        "IF A THEN\nELSE\nELSE\nEND",
+        "SWITCH X",
+        "**ENDREGION",
+    ],
+)
+def test_incomplete(text: str) -> None:
+    """Reject partial boundaries before destructive commands."""
+    with pytest.raises(ValueError):
+        balanced(actions(text))
 
 
 @pytest.mark.parametrize(
@@ -196,3 +253,124 @@ def test_external_copy_before_send() -> None:
 
     with pytest.raises(RuntimeError):
         clip.capture(fail)
+
+
+def tail_surface(first: int, total: int) -> Mock:
+    """Expose a projected list, independent native membership and a logical endpoint."""
+    ui = Mock()
+    nodes = [Mock() for _ in range(total)]
+
+    for n, item in enumerate(nodes, 1):
+        item.GetRuntimeId.return_value = (10 * n,)
+        item.row = Row(Action(position=n, name="Comment", block=None), n, True)
+
+    ui.items = nodes
+    ui.total.return_value = total
+    ui._reveal.return_value = nodes[first - 1]
+    ui._row.side_effect = lambda node: node.row
+    ui._property.return_value = total
+    ui.container.FindItemByProperty.side_effect = [*nodes[first:], None]
+    ui._pattern.side_effect = lambda node, name: ui.container if name == "ItemContainer" else None
+    ui.selection_ids = {first: (10 * first,)}
+    ui.selected_nodes.return_value = [nodes[first - 1]]
+    ui.modified.side_effect = lambda modifier, fn: fn()
+    ui.key_message.side_effect = lambda key: setattr(
+        ui.selected_nodes, "return_value", nodes[first - 1 :]
+    )
+    ui.check_tail.side_effect = lambda n: Selection.check_tail(ui, n)
+    return ui
+
+
+@pytest.mark.parametrize("first", [1, 3])
+def test_projected_readback(first: int) -> None:
+    """Use one directed selection command and verify the provider chain."""
+    ui = tail_surface(first, 10)
+    assert Selection.select_tail(ui, first, 10)
+    ui.key_message.assert_called_once_with(ord("A") if first == 1 else ui.window.con.VK_END)
+    assert ui.container.FindItemByProperty.call_count == 11 - first
+    assert ui.selection_peers == ui.items[first - 1 :]
+    assert ui._row.call_count == 2
+    assert sorted(ui.selection_ids) == list(range(first, 11))
+
+
+@pytest.mark.parametrize(
+    "fault", ["sparse", "duplicate", "anchor", "last", "size", "extra", "missing"]
+)
+def test_tail_membership(fault: str) -> None:
+    """Reject holes, conflicting ordinals and equal-sized external selections."""
+    ui = tail_surface(3, 7)
+    nodes = ui.items
+
+    if fault == "sparse":
+        ui.key_message.side_effect = lambda key: setattr(
+            ui.selected_nodes, "return_value", [nodes[0], *nodes[3:]]
+        )
+
+    elif fault == "duplicate":
+        nodes[3].GetRuntimeId.return_value = (30,)
+
+    elif fault == "anchor":
+        ui.selected_nodes.return_value = [nodes[0]]
+
+    elif fault == "last":
+        nodes[6].row = Row(Action(position=8, name="Comment", block=None), 7, True)
+
+    elif fault == "size":
+        ui._property.side_effect = [7, 8]
+
+    elif fault == "extra":
+        ui.container.FindItemByProperty.side_effect = [*nodes[3:], Mock()]
+
+    else:
+        ui.container.FindItemByProperty.side_effect = [None]
+
+    with pytest.raises(Refused):
+        Selection.select_tail(ui, 3, 7)
+
+    assert ui.key_message.call_count <= 1
+
+
+@pytest.mark.parametrize("fault", ["folded", "ordinal", "provider"])
+def test_tail_fallback(fault: str) -> None:
+    """Fall back before selection when projection cannot prove a flat range."""
+    ui = tail_surface(3, 7)
+
+    if fault == "folded":
+        ui._property.return_value = 6
+
+    elif fault == "ordinal":
+        ui.items[2].row = Row(Action(position=3, name="Comment", block=None), 2, True)
+
+    else:
+        ui._pattern.side_effect = None
+        ui._pattern.return_value = None
+
+    assert not Selection.select_tail(ui, 3, 7)
+    ui.key_message.assert_not_called()
+
+
+def test_tail_change_after_selection() -> None:
+    """Recheck membership even after a valid range has been observed."""
+    ui = tail_surface(3, 7)
+    assert Selection.select_tail(ui, 3, 7)
+    ui.selected_nodes.return_value = [ui.items[0], *ui.items[3:]]
+
+    with pytest.raises(Refused, match="SELECTION_CHANGED"):
+        Selection.check_tail(ui, 7)
+
+
+def test_projection_is_only_a_hint() -> None:
+    """A projected ordinal cannot override a contradictory logical margin."""
+    ui = Mock()
+    node = Mock(CachedIsOffscreen=False, CachedProcessId=ui.pid, CurrentIsOffscreen=False)
+    node.GetCachedPropertyValue.return_value = 3
+    found = ui.canvas.FindAllBuildCache.return_value
+    found.Length = 1
+    found.GetElement.return_value = node
+    ui._row.return_value = Row(Action(position=7, name="Comment", block=None), 3, True)
+    ui._parts.return_value = ({CanvasControl.MARGIN: Mock(CurrentName="7")}, None)
+
+    with pytest.raises(Refused, match="POSITION_UNAVAILABLE"):
+        Selection.node(ui, 3)
+
+    assert Selection.node(ui, 7) is node

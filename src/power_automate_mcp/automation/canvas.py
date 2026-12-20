@@ -136,6 +136,16 @@ class Canvas:
         selected = self._pattern(strip, "Selection").GetCurrentSelection()
         _require(selected.Length == 1 and self.uia.CompareElements(selected.GetElement(0), tab))
         _require(tab.CurrentProcessId == self.pid and strip.CurrentProcessId == self.pid)
+        self._bind_canvas(strip, tab)
+
+    def verify_canvas(self) -> None:
+        """Revalidate the bound tab and list within an uninterrupted workspace job."""
+        self._root()
+        self._selected()
+        _require(self.tab.CurrentProcessId == self.pid and self.strip.CurrentProcessId == self.pid)
+        self._bind_canvas(self.strip, self.tab)
+
+    def _bind_canvas(self, strip: Any, tab: Any) -> None:
         condition = self.uia.CreatePropertyCondition(
             self.lib.UIA_AutomationIdPropertyId, CanvasControl.LIST.value
         )
@@ -182,9 +192,9 @@ class Canvas:
 
         return fields, counter
 
-    def _row(self, node: Any) -> Row | None:
+    def _row(self, node: Any, parts: tuple[dict[str, Any], Any] | None = None) -> Row | None:
         _require(node.CurrentProcessId == self.pid)
-        fields, counter = self._parts(node)
+        fields, counter = parts if parts is not None else self._parts(node)
         margin = fields.get(CanvasControl.MARGIN)
         text = margin.CurrentName if margin else None
 

@@ -33,10 +33,10 @@ def _units(text: str) -> Iterator[str]:
                 i += 1
 
         elif char in "\r\n":
-            unit = text[start:i].strip()
+            unit = text[start:i].lstrip()
 
             if unit:
-                yield unit
+                yield unit if unit.startswith(("#", "**REGION")) else unit.rstrip()
 
             i += 1
             start = i
@@ -67,61 +67,8 @@ def _units(text: str) -> Iterator[str]:
     if quote:
         raise ValueError("Unterminated source unit")
 
-    if tail := text[start:].strip():
-        yield tail
-
-
-def body_matches(text: str, expected: int) -> bool:
-    """Count logical units only within the observed lexical subset."""
-    count = 0
-    pending = False
-    block = False
-    handler = False
-
-    try:
-        for unit in _units(text):
-            if _DIRECTIVE.match(unit):
-                pending = True
-                continue
-
-            body = _DISABLED.sub("", unit, count=1)
-
-            if _HEADER.fullmatch(body) or _FOOTER.fullmatch(body):
-                return False
-
-            if block and body.startswith("ON BLOCK ERROR"):
-                handler = True
-                block = False
-                continue
-
-            if handler:
-                if body == "END":
-                    handler = False
-
-                elif body.split(maxsplit=1)[0] not in {"THROW", "REPEAT", "GOTO", "NEXT", "EXIT"}:
-                    return False
-
-                continue
-
-            if body.startswith("/#"):
-                if body.find("#/") != len(body) - 2:
-                    return False
-
-            elif not body.startswith("#") and not _ACTION.match(body):
-                return False
-
-            count += 1
-
-            if count > expected:
-                return False
-
-            pending = False
-            block = body.startswith("BLOCK ")
-
-    except ValueError:
-        return False
-
-    return count == expected and count > 0 and not handler and not pending
+    if tail := text[start:].lstrip():
+        yield tail if tail.startswith(("#", "**REGION")) else tail.rstrip()
 
 
 def definition_matches(text: str, name: str) -> bool:
@@ -163,3 +110,115 @@ def definition_matches(text: str, name: str) -> bool:
         return False
 
     return opened and closed
+
+
+def actions(text: str) -> list[str]:
+    """Group directives and inline handlers with the margin they describe."""
+    rows: list[str] = []
+    pending: list[str] = []
+    block = False
+    handler = False
+
+    for unit in _units(text):
+        body = _DISABLED.sub("", unit, count=1)
+
+        if handler:
+            if body == "END":
+                handler = False
+
+            elif body.split(maxsplit=1)[0] not in {"THROW", "REPEAT", "GOTO", "NEXT", "EXIT"}:
+                raise ValueError("Unknown handler")
+
+            rows[-1] += "\n" + unit
+            continue
+
+        if block and body == "ON BLOCK ERROR":
+            handler = True
+            block = False
+            rows[-1] += "\n" + unit
+            continue
+
+        block = False
+
+        if _DIRECTIVE.match(unit):
+            pending.append(unit)
+            continue
+
+        if _HEADER.fullmatch(body) or _FOOTER.fullmatch(body):
+            raise ValueError("Unexpected function")
+
+        if body.startswith("/#"):
+            if body.find("#/") != len(body) - 2:
+                raise ValueError("Invalid comment")
+
+        elif not body.startswith("#") and not _ACTION.match(body):
+            raise ValueError("Unknown unit")
+
+        rows.append("\n".join([*pending, unit]))
+        pending.clear()
+        block = body.startswith("BLOCK ")
+
+    if handler or pending or not rows:
+        raise ValueError("Incomplete source")
+
+    return rows
+
+
+def body_matches(text: str, expected: int) -> bool:
+    """Count logical units only within the observed lexical subset."""
+    try:
+        return len(actions(text)) == expected
+
+    except ValueError:
+        return False
+
+
+def boundary(row: str) -> str:
+    """Classify a delimiter from source, independent of its displayed title."""
+    unit = next(u for u in _units(row) if not _DIRECTIVE.match(u))
+    keyword = _DISABLED.sub("", unit, count=1).split(maxsplit=1)[0]
+
+    if keyword in {"**REGION", "**ENDREGION", "IF", "LOOP", "BLOCK", "ELSE", "END"}:
+        return keyword
+
+    if keyword in {"SWITCH", "CASE", "DEFAULT", "ON", "WHILE", "FOREACH", "ELSEIF"}:
+        raise ValueError("Unsupported boundary")
+
+    return ""
+
+
+class OpenBlock(ValueError):
+    """The bounded window may end before the matching closer."""
+
+
+def balanced(rows: list[str], *, first_block: bool = False) -> int:
+    """Require complete pairs or locate the first opener's closing margin."""
+    stack: list[str] = []
+
+    for index, row in enumerate(rows, 1):
+        kind = boundary(row)
+
+        if kind in {"**REGION", "IF", "LOOP", "BLOCK"}:
+            stack.append(kind)
+
+        elif kind == "ELSE":
+            if not stack or stack[-1] != "IF":
+                raise ValueError("Unmatched branch")
+
+            if not re.match(r"ELSE\s+IF\s", row):
+                stack[-1] = "ELSE"
+
+        elif kind in {"**ENDREGION", "END"}:
+            if not stack or (stack.pop() == "**REGION") != (kind == "**ENDREGION"):
+                raise ValueError("Unmatched closer")
+
+        if first_block and not stack:
+            if index == 1:
+                raise ValueError("Expected opener")
+
+            return index
+
+    if stack or not rows:
+        raise OpenBlock("Missing closer")
+
+    return len(rows)

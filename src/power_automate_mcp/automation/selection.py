@@ -134,17 +134,32 @@ class Selection(Panels):
                 with suppress(Exception):
                     self._dialog_button(handle, "cancel")()
 
-    def nodes(self) -> list[Any]:
-        """Read fresh direct list items from the active canvas."""
-        return self.find(
-            self.canvas, "ControlType", self.lib.UIA_ListItemControlTypeId, direct=True
-        )
-
     def node(self, n: int) -> Any:
         """Resolve a visible logical margin without interpreting action titles."""
+        # Projection is a search hint. Only the candidate's own margin proves its address.
+        condition = self.uia.CreatePropertyCondition(
+            self.lib.UIA_ControlTypePropertyId, self.lib.UIA_ListItemControlTypeId
+        )
+        cache = self.uia.properties("ProcessId", "IsOffscreen", "PositionInSet")
+        found = self.canvas.FindAllBuildCache(self.lib.TreeScope_Children, condition, cache)
+        candidates = [found.GetElement(i) for i in range(found.Length)]
+        visible = [x for x in candidates if not x.CachedIsOffscreen]
+        require(all(x.CachedProcessId == self.pid for x in visible))
+        hints = [
+            x
+            for x in visible
+            if x.GetCachedPropertyValue(self.lib.UIA_PositionInSetPropertyId) == n
+        ]
+
+        if len(hints) == 1:
+            row = self._row(hints[0])
+
+            if row and row.visible and row.action.position == n:
+                return hints[0]
+
         matches = []
 
-        for x in self.nodes():
+        for x in visible:
             fields, _ = self._parts(x)
             margin = fields.get(CanvasControl.MARGIN)
 
@@ -156,11 +171,16 @@ class Selection(Panels):
         return matches[0]
 
     def _reveal(self, n: int) -> Any:
-        frame = self.observe()
+        self._selected()
 
-        if n not in frame.rows or not frame.rows[n].visible:
-            self.goto(n)
+        try:
+            return self.node(n)
 
+        except Refused as problem:
+            if str(problem) != "POSITION_UNAVAILABLE":
+                raise
+
+        self.goto(n)
         return self.node(n)
 
     def expand(self, r: Expand) -> Result:
@@ -211,13 +231,15 @@ class Selection(Panels):
     def selected(self) -> list[int]:
         """Verify each selected margin, refusing incomplete virtualization evidence."""
         snapshot = self.selected_nodes()
-        ids = {tuple(x.GetRuntimeId()) for x in snapshot}
+        identifiers = [tuple(x.GetRuntimeId()) for x in snapshot]
+        ids = set(identifiers)
+        by_margin: dict[int, tuple[int, ...]] = {}
         require(len(ids) == len(snapshot))
         rows: dict[int, Row] = {}
         ordinals: list[int] = []
         uncertain = set()
 
-        for item in snapshot:
+        for item, identifier in zip(snapshot, identifiers, strict=True):
             virtual = self._pattern(item, "VirtualizedItem")
 
             if virtual:
@@ -230,7 +252,8 @@ class Selection(Panels):
 
                 wait(materialized, "SELECTION_UNCONFIRMED")
 
-            row = self._row(item)
+            parts = self._parts(item)
+            row = self._row(item, parts)
             require(
                 row and row.ordinal and self._pattern(item, "SelectionItem").CurrentIsSelected,
                 "SELECTION_UNCONFIRMED",
@@ -239,15 +262,19 @@ class Selection(Panels):
             n = row.action.position
             require(n not in rows)
             rows[n] = row
+            by_margin[n] = identifier
             ordinals.append(row.ordinal)
 
             if not row.action.block:
-                toggle = self._parts(item)[0].get(CanvasControl.TOGGLE)
+                toggle = parts[0].get(CanvasControl.TOGGLE)
 
                 if toggle and (not row.visible or not toggle.CurrentIsOffscreen):
                     uncertain.add(n)
 
         require(ids == {tuple(x.GetRuntimeId()) for x in self.selected_nodes()})
+        # Retain virtual peers through fingerprinting, including any intervening viewport read.
+        self.selection_peers = snapshot
+        self.selection_ids = by_margin
         self.selection_rows = delimit(rows)
         self.uncertain_blocks = uncertain
         self.ordinals = ordinals
@@ -257,15 +284,26 @@ class Selection(Panels):
     def fingerprint(self) -> str:
         """Keep process-local evidence of the tab and selected occurrences private."""
         ids = [tuple(x.GetRuntimeId()) for x in self.selected_nodes()]
+        require(sorted(ids) == sorted(self.selection_ids.values()), "SELECTION_CHANGED")
+
+        # Realizing the end of a range can hide the first opener's toggle.
+        # Only single occurrences can authorize edits by reference.
+        single = len(ids) == 1
         structure = [
-            (n, row.action.name, row.ordinal) for n, row in sorted(self.selection_rows.items())
+            (
+                n,
+                self.selection_ids[n],
+                row.action.name,
+                row.ordinal,
+                row.action.block if single else None,
+            )
+            for n, row in sorted(self.selection_rows.items())
         ]
 
         return sha256(repr((self.key, sorted(ids), structure)).encode()).hexdigest()
 
     def _focus_selection(self) -> Any:
         self.front()
-        self._selected()
         focus = self.uia.GetFocusedElement()
         require(
             any(self.uia.CompareElements(focus, x) for x in self.selected_nodes()), "FOCUS_CHANGED"
@@ -273,13 +311,19 @@ class Selection(Panels):
 
         return focus
 
-    def modified(self, modifier: int, action: Callable[[], None]) -> None:
+    def modified(self, modifier: int, action: Callable[[], None], *, canvas: bool = False) -> None:
         """Refuse held keys and release only a modifier acquired here."""
         api = import_module("win32api")
         con = self.window.con
-        self._focus_selection()
-        keys = (con.VK_SHIFT, con.VK_CONTROL, con.VK_MENU, con.VK_LWIN, con.VK_RWIN)
-        require(not any(api.GetAsyncKeyState(k) < 0 for k in keys), "INPUT_BUSY")
+
+        if canvas:
+            self.front()
+            require(self.canvas.CurrentHasKeyboardFocus, "FOCUS_CHANGED")
+
+        else:
+            self._focus_selection()
+
+        self.unmodified()
 
         try:
             api.keybd_event(modifier, 0, 0, 0)
@@ -425,11 +469,20 @@ class Selection(Panels):
 
         return projected
 
-    def choose(self, r: Select, *, recursive: bool = False) -> list[int]:
+    def choose(
+        self, r: Select, *, recursive: bool = False, projected: int | None = None
+    ) -> list[int]:
         """Verify exact membership after each independently dispatched selection."""
-        self._locate()
+        if projected is None:
+            self._locate()
+
+        else:
+            self._root()
+            self._selected()
+
         con = self.window.con
         total = self.total()
+        require(projected is None or total == projected, "COUNT_CHANGED")
 
         if r.mode == "clear":
             for node in self.selected_nodes():
@@ -454,23 +507,124 @@ class Selection(Panels):
             wanted = sorted(r.positions or [r.position or 0])
             require(wanted[-1] <= total, "POSITION_UNAVAILABLE")
 
-        wanted = self._plan(wanted, r, recursive)
+        if projected is None or r.mode != "range":
+            wanted = self._plan(wanted, r, recursive)
+
         self._anchor(wanted[0])
 
-        for i, n in enumerate(wanted[1:], 1):
-            if r.mode == "range":
-                self.modified(con.VK_SHIFT, lambda: self.key_message(con.VK_DOWN))
+        if r.mode == "range" and len(wanted) > 1:
+            self._extend(wanted)
 
-            else:
+        elif r.mode == "positions":
+            for i, n in enumerate(wanted[1:], 1):
                 self._materialize(n, self.hints[n])
                 self._additional(n)
-
-            if r.mode == "positions":
                 exact(self.selected(), wanted[: i + 1])
 
         exact(self.selected(), wanted)
 
         return wanted
+
+    def select_tail(self, first: int, total: int) -> bool:
+        """Select a terminal readback range only on a fully projected canvas."""
+        self.verify_canvas()
+        require(self.total() == total, "COUNT_CHANGED")
+        node = self._reveal(first)
+        row = self._row(node)
+        provider = self._pattern(self.canvas, "ItemContainer")
+
+        if (
+            not provider
+            or not row
+            or row.ordinal != first
+            or row.action.position != first
+            or self._property(node, "SizeOfSet") != total
+        ):
+            return False
+
+        self._anchor(first)
+        identifiers = {first: tuple(node.GetRuntimeId())}
+        require(identifiers == self.selection_ids, "SELECTION_CHANGED")
+
+        # WPF can recycle virtual item peers between successive provider calls.
+        # Pin them only while the range is being selected and recopied.
+        self.selection_peers = [node]
+        item = node
+
+        for n in range(first + 1, total + 1):
+            item = provider.FindItemByProperty(item, 0, self.variant())
+            require(item, "SELECTION_UNCONFIRMED")
+            self.selection_peers.append(item)
+            identifiers[n] = tuple(item.GetRuntimeId())
+
+        require(not provider.FindItemByProperty(item, 0, self.variant()), "COUNT_CHANGED")
+        require(len(set(identifiers.values())) == len(identifiers), "SELECTION_UNCONFIRMED")
+        con = self.window.con
+        key = ord("A") if first == 1 else con.VK_END
+
+        def extend() -> None:
+            require(
+                [tuple(x.GetRuntimeId()) for x in self.selected_nodes()] == [identifiers[first]],
+                "SELECTION_CHANGED",
+            )
+            self.key_message(key)
+
+        self.modified(con.VK_CONTROL if first == 1 else con.VK_SHIFT, extend)
+        self.selection_ids = identifiers
+        self.check_tail(total)
+
+        return True
+
+    def check_tail(self, total: int) -> None:
+        """Verify every selected identity and the independent terminal margin."""
+        nodes = self.selected_nodes()
+        by_id = {tuple(x.GetRuntimeId()): x for x in nodes}
+        require(
+            len(nodes) == len(by_id) and set(by_id) == set(self.selection_ids.values()),
+            "SELECTION_CHANGED",
+        )
+        last = by_id[self.selection_ids[total]]
+        virtual = self._pattern(last, "VirtualizedItem")
+
+        if virtual:
+            self.front()
+            self._selected()
+            dispatch(virtual.Realize)
+            wait(lambda: not self._pattern(last, "VirtualizedItem"), "SELECTION_UNCONFIRMED")
+
+        row = self._row(last)
+        require(
+            row
+            and row.action.position == total
+            and row.ordinal == total
+            and self._property(last, "SizeOfSet") == total,
+            "SELECTION_UNCONFIRMED",
+        )
+
+    def unmodified(self) -> None:
+        """Block plain key commands when the user holds a modifier."""
+        api = import_module("win32api")
+        con = self.window.con
+        keys = (con.VK_SHIFT, con.VK_CONTROL, con.VK_MENU, con.VK_LWIN, con.VK_RWIN)
+        require(not any(api.GetAsyncKeyState(k) < 0 for k in keys), "INPUT_BUSY")
+
+    def _extend(self, wanted: list[int]) -> None:
+        # A SelectionItem can retain the previous Shift anchor on the focused row.
+        con = self.window.con
+        self._focus_selection()
+        self.unmodified()
+        self.key_message(con.VK_DOWN)
+        exact(self.selected(), [wanted[1]])
+        self._focus_selection()
+        self.key_message(con.VK_UP)
+        exact(self.selected(), [wanted[0]])
+
+        def extend() -> None:
+            for _ in wanted[1:]:
+                self._selected()
+                self.key_message(con.VK_DOWN)
+
+        self.modified(con.VK_SHIFT, extend)
 
     def all_positions(self, total: int) -> list[int]:
         """Prove projected selection and account for recursive collapsed blocks."""
