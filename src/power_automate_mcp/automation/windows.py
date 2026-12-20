@@ -762,7 +762,11 @@ def _serve(uia: Any, library: Any) -> None:
                 diagnostic = Result(
                     status="RESPONSE_TOO_LARGE", clipboard=result.exploration.result.clipboard
                 )
-                fallback = Scan(exploration=Observation(result=diagnostic))
+                fallback = Scan(
+                    exploration=Observation(
+                        result=diagnostic, command_digest=result.exploration.command_digest
+                    )
+                )
 
             else:
                 fallback = Scan(failure="AUTOMATION_FAILED")

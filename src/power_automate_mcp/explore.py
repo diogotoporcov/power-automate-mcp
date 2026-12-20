@@ -4,31 +4,20 @@ from collections import OrderedDict
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from secrets import token_urlsafe
-from typing import Annotated, Final, Literal, Self
+from typing import Final, Literal, Self
 
 from pydantic import Field, model_validator
 
+from . import management as m
+from .management import Bound as Bound
+from .management import Group as Group
+from .management import Name as Name
+from .management import Page as Page
+from .management import Position as Position
+from .management import Scope as Scope
+from .management import Severity as Severity
+from .management import Token as Token
 from .models import Contract
-
-type Token = Annotated[str, Field(min_length=1, max_length=100)]
-type Name = Annotated[str, Field(min_length=1, max_length=256, pattern=r"\S")]
-type Position = Annotated[int, Field(ge=1, le=2147483647)]
-type Scope = Literal["global", "local"]
-type Group = Literal["input", "output", "flow"]
-type Severity = Literal["warning", "error"]
-
-
-class Bound(Contract):
-    """Operate on one bound window."""
-
-    session_id: Token = Field(description="Opaque Designer session on this connection.")
-
-
-class Page(Bound):
-    """Repeat the same filters with the returned continuation."""
-
-    limit: int = Field(default=25, ge=1, le=100, description="Maximum records returned.")
-    cursor: Token | None = Field(default=None, description="Continue a verified inventory.")
 
 
 class Search(Page):
@@ -179,6 +168,9 @@ TOOLS: Final[dict[str, type[Bound]]] = {
 }
 
 
+ALL_TOOLS: Final = TOOLS | m.TOOLS
+
+
 class Variable(Contract):
     """Native name and owner only."""
 
@@ -243,18 +235,56 @@ _REFERENCE_CAPACITY: Final = 1024
 _REFERENCE_BYTES: Final = 24
 
 
+class Managed(Result):
+    """Panel rows or an observed change to the Designer."""
+
+    entries: list[m.Entry] = Field(
+        default_factory=list, description="Contextual rows in native order."
+    )
+    dispatched: bool | None = Field(
+        default=False, description="Effect command sent, or unknown on interruption."
+    )
+    favorite: bool | None = Field(default=None, description="Confirmed final star state.")
+    name: str | None = Field(default=None, description="Confirmed resulting name.")
+    copy_ref: Token | None = Field(default=None, description="Private receipt for explicit Paste.")
+    sort_by: m.SortBy | None = Field(default=None, description="Observed dropdown key.")
+    sort_order: m.SortOrder | None = Field(default=None, description="Observed dropdown direction.")
+    inventory: list[str] | None = Field(
+        default=None, description="Dropdown order after the operation."
+    )
+    tabs: list[str] | None = Field(default=None, description="Open tabs in visual order.")
+
+
 class Job(Contract):
     """Typed worker command with resolved context."""
 
     offset: int = Field(default=0, ge=0)
     operation: str = ""
-    request: Search | Variables | Usages | Errors | Goto | Select | Expand | Robin | Definition
+    request: (
+        Search
+        | Variables
+        | Usages
+        | Errors
+        | Goto
+        | Select
+        | Expand
+        | Robin
+        | Definition
+        | m.Request
+    )
 
     variable: Variable | None = None
-    source: Search | Usages | Errors | None = None
+    source: Search | Usages | m.Usage | Errors | None = None
+    entry: m.Entry | None = None
+    panel: m.Panel | None = None
+    receipt: m.Receipt | None = None
     hit: Hit | None = None
     selection: list[Position] | None = None
     revision: str | None = None
+
+    def digest(self) -> str:
+        """Bind a new management reply to all operands on this private channel."""
+        return sha256(self.model_dump_json().encode()).hexdigest()
 
     @model_validator(mode="before")
     @classmethod
@@ -267,19 +297,19 @@ class Job(Contract):
         op = raw.get("operation")
 
         if isinstance(request, Bound) and op is None:
-            op = next((key for key, model in TOOLS.items() if type(request) is model), None)
+            op = next((key for key, model in ALL_TOOLS.items() if type(request) is model), None)
 
-        if not isinstance(op, str) or op not in TOOLS:
+        if not isinstance(op, str) or op not in ALL_TOOLS:
             raise ValueError("Unknown exploration route")
 
-        return {**raw, "operation": op, "request": TOOLS[op].model_validate(request)}
+        return {**raw, "operation": op, "request": ALL_TOOLS[op].model_validate(request)}
 
     @model_validator(mode="after")
     def resolved(self) -> Self:
         """Check dependent private evidence before dispatch."""
         r = self.request
 
-        if type(r) is not TOOLS[self.operation]:
+        if type(r) is not ALL_TOOLS[self.operation]:
             raise ValueError("Ambiguous operation")
 
         if self.source and self.source.session_id != r.session_id:
@@ -287,6 +317,31 @@ class Job(Contract):
 
         if self.offset and not (isinstance(r, Page) and r.cursor):
             raise ValueError("Unexpected cursor offset")
+
+        needs_action = isinstance(r, m.Favorite)
+        needs_element = isinstance(
+            r, m.DeleteElement | m.RenameElement | m.ElementUsages
+        ) or isinstance(self.source, m.ElementUsages)
+        needs_category = isinstance(r, m.Panel) and bool(r.category_ref)
+        needs_group = isinstance(r, m.Elements) and bool(r.parent_ref)
+        expected_kind = (
+            "action"
+            if needs_action
+            else "category"
+            if needs_category
+            else "element"
+            if needs_element
+            else "group"
+            if needs_group
+            else None
+        )
+
+        if (
+            (self.entry.kind if self.entry else None) != expected_kind
+            or (needs_action != bool(self.panel) or isinstance(r, m.Paste) != bool(self.receipt))
+            or (self.panel and self.panel.session_id != r.session_id)
+        ):
+            raise ValueError("Mismatched management evidence")
 
         using_hit = isinstance(r, Goto) and bool(r.hit_ref)
         using_variable = isinstance(r, Usages) or isinstance(self.source, Usages)
@@ -314,7 +369,9 @@ _FAILURES: Final = frozenset(
         "RESULTS_UNCONFIRMED SCOPE_UNAVAILABLE SELECTION_CHANGED SELECTION_UNCONFIRMED "
         "STALE_REFERENCE SUBFLOW_COPY_UNAVAILABLE SUBFLOW_UNCONFIRMED UNCONFIRMED "
         "UNEXPECTED_DIALOG UNKNOWN_LOCATION UNSAFE_POINT VARIABLE_UNAVAILABLE VARIABLES_CHANGED "
-        "VIEW_CHANGED STALE_CURSOR RESPONSE_TOO_LARGE"
+        "VIEW_CHANGED STALE_CURSOR RESPONSE_TOO_LARGE COMMAND_UNAVAILABLE TARGET_NOT_FOUND "
+        "AMBIGUOUS_TARGET NAME_CONFLICT INVALID_NAME MAIN_PROTECTED MANUAL_ORDER_REQUIRED "
+        "DECISION_REQUIRED EFFECT_UNKNOWN AUTOMATION_FAILED"
     ).split()
 )
 
@@ -341,7 +398,7 @@ def _matches_row(request: Page, row: Hit | Variable) -> bool:
         )
 
     return row.severity is None and row.source == (
-        "usage" if isinstance(request, Usages) else "text"
+        "usage" if isinstance(request, Usages | m.Usage) else "text"
     )
 
 
@@ -362,16 +419,177 @@ def _selection_matches(request: Select, selected: list[int] | None) -> bool:
     return selected == sorted(request.positions or ([request.position] if request.position else []))
 
 
+def _compatible_change(job: Job, result: Managed, receipt: m.Receipt | None) -> bool:
+    r = job.request
+
+    if not isinstance(r, m.Browse | m.Mutation) or result.copy_ref:
+        return False
+
+    fields = set(result.model_dump(exclude_defaults=True)) - {"status"}
+
+    if result.status.isupper():
+        return (
+            result.status in _FAILURES
+            and not receipt
+            and not fields - {"dispatched", "changed"}
+            and result.changed is not True
+            and (result.dispatched is False or result.changed is None)
+            and (result.status != "EFFECT_UNKNOWN" or result.dispatched is not False)
+        )
+
+    if isinstance(r, m.Browse):
+        kinds = {"category", "action"} if isinstance(r, m.Panel) else {"group", "element"}
+
+        return (
+            not fields - {"entries", "returned", "total", "complete"}
+            and not receipt
+            and result.status == ("listed" if result.complete else "partial")
+            and result.total == (result.returned if result.complete else None)
+            and all(
+                row.kind in kinds
+                and not (row.category_ref or row.action_ref or row.element_ref or row.catalog_id)
+                for row in result.entries
+            )
+        )
+
+    if (
+        result.status != "confirmed"
+        or (result.changed is None and not (isinstance(r, m.Sort) and result.dispatched))
+        or (result.changed is not None and result.changed != result.dispatched)
+        or result.entries
+        or fields
+        - {
+            "changed",
+            "dispatched",
+            "name",
+            "inventory",
+            "tabs",
+            "subflow",
+            "sort_by",
+            "sort_order",
+            "favorite",
+        }
+        or bool(receipt) != isinstance(r, m.Copy)
+    ):
+        return False
+
+    if isinstance(r, m.Favorite):
+        return result.favorite == r.favorite and not fields - {"changed", "dispatched", "favorite"}
+
+    fields -= {"changed", "dispatched"}
+
+    if isinstance(r, m.Copy):
+        return bool(not fields and receipt and receipt.name == r.subflow and result.changed)
+
+    if isinstance(r, m.DeleteElement):
+        return result.changed is True and not fields
+
+    if isinstance(r, m.RenameElement):
+        return result.name == r.new_name and fields == {"name"}
+
+    if isinstance(r, m.Sort | m.Move):
+        if fields - {"inventory", "sort_by", "sort_order"}:
+            return False
+
+    elif isinstance(r, m.Close):
+        if fields - {"tabs", "subflow"}:
+            return False
+
+    elif fields - {"inventory", "tabs", "name", "subflow"}:
+        return False
+
+    if isinstance(r, m.Sort):
+        return bool(
+            result.sort_by
+            and result.sort_order
+            and (not r.sort_by or r.sort_by == result.sort_by)
+            and (not r.sort_order or r.sort_order == result.sort_order)
+        )
+
+    if isinstance(r, m.Close):
+        if result.tabs is None or len(set(result.tabs)) != len(result.tabs):
+            return False
+
+        if result.tabs and result.subflow not in result.tabs:
+            return False
+
+        if r.scope == "others":
+            return result.tabs == [r.subflow]
+
+        if r.scope == "all":
+            return not result.tabs and result.subflow is None
+
+        if r.scope == "left":
+            return result.tabs[:1] == [r.subflow]
+
+        if r.scope == "right":
+            return result.tabs[-1:] == [r.subflow]
+
+        return r.subflow not in result.tabs and result.changed is True
+
+    if not result.inventory or len(set(result.inventory)) != len(result.inventory):
+        return False
+
+    if isinstance(r, m.Delete):
+        return result.changed is True and r.subflow not in result.inventory
+
+    if isinstance(r, m.Move):
+        return r.subflow in result.inventory and r.subflow != result.inventory[0]
+
+    if isinstance(r, m.Edit):
+        return (
+            result.name == r.new_name
+            and r.new_name in result.inventory
+            and result.changed == (r.subflow != r.new_name)
+            and (not result.changed or r.subflow not in result.inventory)
+        )
+
+    if isinstance(r, m.Paste):
+        return bool(
+            job.receipt
+            and result.changed
+            and result.name == job.receipt.paste_name
+            and job.receipt.name in result.inventory
+            and result.name in result.inventory
+        )
+
+    return bool(result.changed and result.name == r.name and result.name in result.inventory)
+
+
 class Observation(Contract):
     """Private result with optional selection fingerprint."""
 
-    result: Result
+    result: Result | Managed
+    command_digest: str | None = None
+    receipt: m.Receipt | None = None
     revision: str | None = None
 
     def compatible(self, job: Job) -> bool:
         """Match both the operation and its operands before projecting any worker data."""
         r = job.request
         result = self.result
+
+        if isinstance(r, m.Request):
+            if self.command_digest != job.digest():
+                return False
+
+        elif self.command_digest is not None:
+            return False
+
+        if isinstance(result, Managed):
+            return (
+                not self.revision
+                and not self.logical_count
+                and _compatible_change(job, result, self.receipt)
+            )
+
+        if self.receipt or (
+            isinstance(r, m.Request)
+            and not isinstance(r, m.Usage)
+            and result.status != "RESPONSE_TOO_LARGE"
+        ):
+            return False
+
         fields = set(result.model_dump(exclude_defaults=True)) - {"status"}
         copying = type(r) in (Definition, Robin)
 
@@ -431,7 +649,7 @@ class Observation(Contract):
                 and result.selected == [result.position]
             )
 
-        if result.subflow != r.subflow:
+        if isinstance(r, m.Mutation) or result.subflow != r.subflow:
             return False
 
         if isinstance(r, Select):
@@ -501,8 +719,11 @@ class Observation(Contract):
         """Keep failed observations free of code and private reference tokens."""
         result = self.result
 
-        if (result.status == "copied") != bool(result.robin) or result.returned != len(
-            result.items
+        if (
+            (result.status == "copied") != bool(result.robin)
+            or result.returned
+            != len(result.entries if isinstance(result, Managed) else result.items)
+            or (isinstance(result, Managed) and result.items)
         ):
             raise ValueError("Invalid private result")
 
@@ -529,6 +750,8 @@ class Stale(Exception):
 @dataclass(frozen=True)
 class _Saved:
     request: Bound
+    entry: m.Entry | None = None
+    receipt: m.Receipt | None = None
     variable: Variable | None = None
     hit: Hit | None = None
     selection: list[int] | None = None
@@ -571,18 +794,41 @@ class References:
 
             return record[1:]
 
-        if isinstance(r, Usages):
+        if isinstance(r, m.Favorite):
+            record = get(r.action_ref, "action")[0]
+            fields.update(entry=record.entry, panel=record.request)
+
+        elif isinstance(r, m.Panel) and r.category_ref:
+            category = get(r.category_ref, "category")[0]
+            origin = category.request
+
+            if not isinstance(origin, m.Panel) or (origin.view, origin.query) != (r.view, r.query):
+                raise Stale
+
+            fields["entry"] = category.entry
+
+        elif isinstance(r, m.Elements) and r.parent_ref:
+            fields["entry"] = get(r.parent_ref, "group")[0].entry
+
+        elif isinstance(r, m.RenameElement | m.DeleteElement | m.ElementUsages):
+            fields["entry"] = get(r.element_ref, "element")[0].entry
+
+        elif isinstance(r, m.Paste):
+            fields["receipt"] = get(r.copy_ref, "copy")[0].receipt
+
+        elif isinstance(r, Usages):
             fields["variable"] = get(r.variable_ref, "variable")[0].variable
 
         elif isinstance(r, Goto) and r.hit_ref:
             saved = get(r.hit_ref, "hit")[0]
 
-            if not isinstance(saved.request, Search | Usages | Errors):
+            if not isinstance(saved.request, Search | Usages | Errors | m.Usage):
                 raise Stale
 
             fields["source"] = saved.request
             fields["variable"] = saved.variable
             fields["hit"] = saved.hit
+            fields["entry"] = saved.entry
 
         elif isinstance(r, Robin) and r.selection_ref:
             saved = get(r.selection_ref, "selection")[0]
@@ -610,6 +856,16 @@ class References:
             saved = _Saved(r, selection=result.selected, revision=observation.revision)
             return result.model_copy(update={"selection_ref": self._put("selection", saved)})
 
+        if isinstance(r, m.Mutation) and isinstance(result, Managed):
+            if result.dispatched and not isinstance(r, m.Copy | m.Favorite | m.Sort | m.Close):
+                for token, (_, prior, _, _) in list(self.records.items()):
+                    if prior.request.session_id == r.session_id:
+                        del self.records[token]
+
+            if observation.receipt:
+                key = self._put("copy", _Saved(r, receipt=observation.receipt))
+                return result.model_copy(update={"copy_ref": key})
+
         if not isinstance(r, Page) or result.status.isupper():
             return result
 
@@ -618,8 +874,29 @@ class References:
         if expected and expected != digest:
             raise Stale
 
-        saved = _Saved(r.model_copy(update={"cursor": None}), variable=job.variable)
+        saved = _Saved(
+            r.model_copy(update={"cursor": None}), variable=job.variable, entry=job.entry
+        )
         stop = offset + r.limit
+
+        if isinstance(result, Managed):
+            entries = result.entries[offset:stop]
+
+            for index, entry in enumerate(entries):
+                field = {"action": "action_ref", "category": "category_ref"}.get(
+                    entry.kind, "element_ref"
+                )
+                key = self._put(entry.kind, replace(saved, entry=entry))
+                entries[index] = entry.model_copy(update={field: key})
+
+            cursor = (
+                self._put("cursor", saved, stop, digest) if stop < len(result.entries) else None
+            )
+
+            return result.model_copy(
+                update={"entries": entries, "returned": len(entries), "next_cursor": cursor}
+            )
+
         items = result.items[offset:stop]
 
         for i, row in enumerate(items):

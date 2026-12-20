@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from contextlib import suppress
 
+from .. import management as m
 from ..designer import WORKSPACE as LABEL
 from ..designer import Control as C
 from ..designer import SubflowControl
@@ -86,6 +87,9 @@ class Workspace(Selection):
 
     def _execute(self, job: Job) -> Result:
         r = job.request
+
+        if isinstance(r, m.Request):
+            raise Refused("INVALID_REQUEST")
 
         if isinstance(r, Search | Variables | Usages | Errors):
             return self._inventory(job)
