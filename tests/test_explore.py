@@ -8,7 +8,8 @@ import pytest
 from pydantic import ValidationError
 
 from power_automate_mcp import explore as e
-from power_automate_mcp.automation.panels import Refused, inventory
+from power_automate_mcp.automation.clipboard import Clipboard
+from power_automate_mcp.automation.panels import Refused, dispatch, inventory
 from power_automate_mcp.automation.reading import Row
 from power_automate_mcp.automation.selection import Selection, exact, verify_recursive
 from power_automate_mcp.automation.workspace import Workspace
@@ -132,6 +133,28 @@ def test_homonyms() -> None:
         assert replay.variable == v and replay.source == lookup
 
 
+def test_selection_refs() -> None:
+    """Bind evidence to one subflow and require the same selection revision."""
+    refs = e.References()
+    select = e.Select(session_id="s", subflow="Local", mode="single", position=1)
+    observation = e.Observation(result=e.Result(status="selected", selected=[1]), revision="old")
+    result = refs.publish(e.Job(request=select), 0, "", observation)
+    read = e.Robin(
+        session_id="s", subflow="Local", scope="selection", selection_ref=result.selection_ref
+    )
+    job = refs.resolve(read)[0]
+    assert job.selection == [1]
+    worker = Mock()
+    worker.selected.return_value = [1]
+    worker.fingerprint.return_value = "new"
+
+    with pytest.raises(Refused, match="STALE_REFERENCE"):
+        Workspace._body(worker, read, job)
+
+    with pytest.raises(e.Stale):
+        refs.resolve(read.model_copy(update={"subflow": "Global"}))
+
+
 def test_recursive() -> None:
     """Guard an isolated opening, missing counter and same-sized wrong selection."""
     block = Block(expanded=False, action_count=7, end_position=9)
@@ -203,6 +226,83 @@ def test_modifier() -> None:
     action.assert_not_called()
     assert api.keybd_event.call_count == 2
     assert api.keybd_event.call_args.args[2] == worker.window.con.KEYEVENTF_KEYUP
+
+
+class Clip(Clipboard):
+    """Provide deterministic clipboard generations without touching the desktop."""
+
+    def __init__(self) -> None:
+        """Start with an identical previous text and no Windows handles."""
+        self.cb = Mock()
+        self.gui = Mock()
+        self.pid = 9
+        self.proc = Mock()
+        self.proc.GetWindowThreadProcessId.return_value = (0, self.pid)
+        self.cb.CountClipboardFormats.return_value = 0
+        self.cb.EnumClipboardFormats.return_value = 0
+        self.cb.GetClipboardData.return_value = "/# ação\r\n日本語 #/\r\n"
+        self.handles = {}
+        self.mark = (1, 8)
+        self.restores = 0
+
+    def _mark(self) -> tuple[int, int]:
+        return self.mark
+
+    def _restore(self, mark: tuple[int, int], prior: dict[int, bytes], complete: bool) -> str:
+        if self.mark != mark:
+            return "external"
+
+        self.restores += 1
+        return "restored"
+
+    def perform(self) -> None:
+        """Represent acceptance before an exception."""
+        self.mark = (self.mark[0] + 1, 9)
+        raise RuntimeError
+
+
+def test_clipboard() -> None:
+    """Preserve multiline text and distinguish consecutive identical copies."""
+    clip = Clip()
+
+    for _ in range(2):
+        result = clip.copy(lambda: clip.perform, lambda text: None)
+        assert result.robin == clip.cb.GetClipboardData.return_value
+        assert result.clipboard == "restored"
+
+    assert clip.restores == 2
+
+    def interfere(text: str) -> None:
+        clip.mark = (10, 11)
+
+    result = clip.copy(lambda: clip.perform, interfere)
+    assert result.robin is None and result.clipboard == "external"
+    assert clip.restores == 2
+    clip.proc.GetWindowThreadProcessId.return_value = (0, 11)
+    assert clip.copy(lambda: clip.perform, Mock()).robin is None
+    assert clip.restores == 2
+
+
+def test_interrupted() -> None:
+    """Timeout, preparation failure and cancellation never cause a second dispatch."""
+    clip = Clip()
+    action = Mock()
+
+    with patch("power_automate_mcp.automation.clipboard._TIMEOUT_S", 0):
+        assert clip.copy(lambda: action, Mock()).status == "COPY_TIMEOUT"
+
+    action.assert_called_once()
+
+    with pytest.raises(Refused):
+        clip.copy(Mock(side_effect=Refused("FOCUS_CHANGED")), Mock())
+
+    with pytest.raises(asyncio.CancelledError):
+        clip.copy(lambda: clip.perform, Mock(side_effect=asyncio.CancelledError))
+
+    assert clip.restores == 1 and clip.gui.DestroyWindow.call_count == 3
+    accepted = Mock(side_effect=RuntimeError)
+    dispatch(accepted)
+    accepted.assert_called_once()
 
 
 def test_virtual_grid() -> None:
@@ -371,6 +471,47 @@ def test_private_boundary() -> None:
         e.Observation(result=e.Result(status="COPY_TIMEOUT", robin="unrelated"))
 
 
+def test_definition() -> None:
+    """Dispatch only the exact subflow object and verify its original header."""
+    from power_automate_mcp.designer import Control, SubflowControl
+
+    worker = Mock()
+    worker.name = "Review"
+    item = Mock(CurrentIsOffscreen=False)
+    worker.find.return_value = [item]
+    command = Mock(CurrentName="Copy", CurrentIsEnabled=True)
+    worker.by_id.side_effect = lambda key, *args: (
+        [command] if key == Control.SUB_FLOW_ITEM_CONTEXT_MENU_COPY else [item]
+    )
+    worker.one.side_effect = lambda key, *args: (
+        Mock(CurrentName="Review") if key == SubflowControl.NAME_TEXT else item
+    )
+    worker._pattern.return_value.CurrentExpandCollapseState = (
+        worker.lib.ExpandCollapseState_Collapsed
+    )
+    clip = Clip()
+    clip.cb.GetClipboardData.return_value = "FUNCTION Review\r\nEND FUNCTION\r\n"
+    dropdown = worker._pattern.return_value
+    worker._pattern.side_effect = lambda node, key: (
+        Mock(Invoke=clip.perform) if node is command else dropdown
+    )
+
+    with patch("power_automate_mcp.automation.workspace.Clipboard", return_value=clip):
+        r = e.Definition(session_id="s", subflow="Review")
+        assert Workspace._definition(worker, r).robin == clip.cb.GetClipboardData.return_value
+        clip.cb.GetClipboardData.return_value = "FUNCTION Other\r\nEND FUNCTION\r\n"
+        assert Workspace._definition(worker, r).robin is None
+        worker.name = "Main"
+        worker.one.side_effect = lambda key, *args: (
+            Mock(CurrentName="Main") if key == SubflowControl.NAME_TEXT else item
+        )
+        clip.cb.GetClipboardData.return_value = "\r\nFUNCTION Main_copy GLOBAL\r\nEND FUNCTION\r\n"
+        assert (
+            Workspace._definition(worker, e.Definition(session_id="s", subflow="Main")).robin
+            == clip.cb.GetClipboardData.return_value
+        )
+
+
 def test_empty_variables() -> None:
     """An explicit empty state still needs an unfiltered selected tab."""
     from power_automate_mcp.automation.panels import Panels
@@ -450,6 +591,38 @@ def test_nested_plan() -> None:
     worker.expand.assert_not_called()
     assert Selection._plan(worker, wanted, request, False) == wanted
     assert [call.args[0].position for call in worker.expand.call_args_list] == [1, 2]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "WAIT 1\nWAIT 2",
+        "some random string",
+        "FUNCTION Main\nEND FUNCTION",
+        "WAIT $'''unfinished",
+        "@@name: 'pending'",
+    ],
+)
+def test_unconfirmed_body(text: str) -> None:
+    """Reject excess actions and malformed clipboard contents."""
+    from power_automate_mcp.robin import body_matches
+
+    assert not body_matches(text, 1)
+
+
+def test_lexical_boundaries() -> None:
+    """Quoted multiline operands and comments may contain apparent function markers."""
+    from power_automate_mcp.robin import body_matches, definition_matches
+
+    source = "/# café\r\nFUNCTION Demo\r\n#/\r\nUnknown.Module $'''END FUNCTION\r\n雪'''\r\n"
+    assert body_matches(source, 2)
+    definition = "FUNCTION Main_copy GLOBAL\r\n" + source + "END FUNCTION\r\n"
+    assert definition_matches(definition, "Main")
+    assert not definition_matches("WAIT 10\n" + definition, "Main")
+    assert not definition_matches(definition + "WAIT 30", "Main")
+    assert not definition_matches(definition * 2, "Main")
+    assert not definition_matches("FUNCTION Main GLOBAL\nFUNCTION Main\nEND FUNCTION", "Main")
+    assert not definition_matches("FUNCTION Main GLOBAL\nWAIT 1", "Main")
 
 
 def test_incompatible_observations() -> None:
@@ -543,6 +716,24 @@ def test_direct_search() -> None:
     worker.key_message.assert_not_called()
 
 
+def test_handler_boundaries() -> None:
+    """Do not hide an extra action in a block error directive."""
+    from power_automate_mcp.robin import body_matches
+
+    head = "BLOCK Example\r\nON BLOCK ERROR\r\n"
+    assert body_matches(head + "THROW\r\nEND\r\n", 1)
+    assert not body_matches(head + "WAIT 1\r\nEND\r\n", 1)
+    assert not body_matches(head + "THROW\r\n", 1)
+
+
+def test_disabled_windows_imports() -> None:
+    """An empty backup needs no Windows allocation flags."""
+    import sys
+
+    with patch.dict(sys.modules, {"win32con": None}):
+        Clip()._backup({})
+
+
 def test_loading_errors() -> None:
     """A visible progress indicator prevents confirmation of an empty collection."""
     from power_automate_mcp.automation.panels import Panels
@@ -631,6 +822,66 @@ def test_materialization_overlap(change: str, continuation: bool) -> None:
 
     grid.GetItem.assert_called_once_with(offset + 2, 0)
     assert worker.find.call_count == 2
+
+
+@pytest.mark.parametrize("space", [" ", "  ", "\t", " \t "])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_function_markers(space: str, newline: str) -> None:
+    """Use the same token boundaries in action copies and complete definitions."""
+    from power_automate_mcp.robin import body_matches, definition_matches
+
+    header = f"FUNCTION{space}Main_copy{space}GLOBAL"
+    footer = f"END{space}FUNCTION"
+    for marker in (header, footer, "FUNCTION", footer + " trailing"):
+        assert not body_matches("  " + marker + newline, 1)
+        assert not body_matches("DISABLE" + space + marker, 1)
+
+    source = newline.join(
+        [
+            f"# {footer}",
+            f"/# {header}",
+            footer + " #/",
+            f"SET X TO $'''{header}",
+            footer + "'''",
+            "FUNCTIONAL 1",
+            "ENDPOINT 2",
+        ]
+    )
+    assert body_matches(source, 5)
+    definition = newline.join(["  " + header, "@@name: '" + footer + "'", source, footer + "  "])
+    assert definition_matches(definition, "Main")
+    assert not definition_matches(header + newline + definition, "Main")
+    assert not definition_matches(header + newline + "END", "Main")
+    assert not definition_matches(definition + newline + "WAIT 2", "Main")
+
+
+@pytest.mark.parametrize(
+    "scope,positions,count,units,valid",
+    [
+        ("all", [1, 9], 2, 2, False),
+        ("all", [1, 9], 9, 2, False),
+        ("all", [1, 9], 10, 10, False),
+        ("all", [2, 9], 9, 9, False),
+        ("all", [1, 9], 9, 9, True),
+        ("selection", [5, 8, 12], 3, 3, True),
+        ("range", [10, 11, 18, 19, 20], 11, 11, True),
+    ],
+)
+def test_robin_coverage(
+    scope: str, positions: list[int], count: int, units: int, valid: bool
+) -> None:
+    """Only full bodies must span the entire one-based logical domain."""
+    bounds = {"start": 10, "end": 20} if scope == "range" else {}
+    request = e.Robin.model_validate(dict(session_id="s", subflow="Main", scope=scope, **bounds))
+    result = e.Result(
+        status="copied",
+        subflow="Main",
+        selected=positions,
+        robin="WAIT 1\r\n" * units,
+        clipboard="restored",
+    )
+    observation = e.Observation(result=result, logical_count=count)
+    assert observation.compatible(e.Job(request=request)) is valid
 
 
 def test_all_selection_evidence() -> None:

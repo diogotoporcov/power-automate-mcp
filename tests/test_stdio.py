@@ -167,6 +167,8 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_action_goto",
             "desktop_action_select",
             "desktop_action_expand",
+            "desktop_action_read_robin",
+            "desktop_subflow_read",
         ]
 
         validators = {}
@@ -235,6 +237,8 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "action_goto": {"hit_ref": MARKER},
             "action_expand": {"subflow": "Local", "position": 2, "expanded": False},
             "action_select": {"subflow": "Global", "mode": "clear"},
+            "action_read_robin": {"subflow": "Main", "scope": "all"},
+            "subflow_read": {"subflow": "Main"},
         }
 
         for op, fields in examples.items():

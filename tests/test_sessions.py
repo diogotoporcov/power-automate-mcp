@@ -667,3 +667,49 @@ def test_runtime_limits() -> None:
 
     runtime.close()
     assert not runtime.conditions and not runtime.cache_requests
+
+
+@pytest.mark.parametrize(
+    "code,positions,count",
+    [
+        ("WAIT 1\r\nWAIT 2\r\n", [1, 9], 2),
+        ("FUNCTION\tMain GLOBAL", [1], 1),
+        ("END \tFUNCTION", [1], 1),
+    ],
+)
+def test_rejected_body_projections(code: str, positions: list[int], count: int) -> None:
+    """Reject impossible coverage and structural markers on both private paths."""
+    from power_automate_mcp import explore as e
+    from power_automate_mcp.automation.worker import Request, Response, frame
+    from power_automate_mcp.server import _success
+
+    async def run() -> None:
+        fake = Fake(_window())
+        sessions = Sessions(fake)
+        candidate = (await sessions.discover(Discover())).candidates[0]
+        token = (await sessions.bind(Bind(candidate_id=candidate.candidate_id))).session_id
+        assert token
+        request = e.Robin(session_id=token, subflow="Main", scope="all")
+        command = Navigation(
+            target=_window().identity, name=None, exploration=e.Job(request=request)
+        )
+        message = Request(generation=1, sequence=1, command=command)
+        copied = e.Result(
+            status="copied", selected=positions, subflow="Main", robin=code, clipboard="restored"
+        )
+        scan = Scan(exploration=e.Observation(result=copied, logical_count=count))
+        response = Response(generation=1, sequence=1, scan=scan)
+        received = Response.model_validate_json(frame(response)[4:])
+
+        with pytest.raises(ValueError):
+            received.checked(Request.model_validate_json(frame(message)[4:]))
+
+        fake.result = received.scan
+        result = await sessions.explore(request)
+        assert result.status == "AUTOMATION_FAILED" and result.robin is None
+        reply = _success(result, include_nulls=True)
+        assert reply.structured_content and reply.structured_content["robin"] is None
+        assert all(word not in str(reply.content) for word in ("FUNCTION", "WAIT"))
+        await sessions.close()
+
+    asyncio.run(run())

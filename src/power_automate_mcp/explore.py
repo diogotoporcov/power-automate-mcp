@@ -174,6 +174,8 @@ TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_goto": Goto,
     "desktop_action_select": Select,
     "desktop_action_expand": Expand,
+    "desktop_action_read_robin": Robin,
+    "desktop_subflow_read": Definition,
 }
 
 
@@ -462,7 +464,35 @@ class Observation(Contract):
         ):
             return False
 
-        return False
+        from .robin import body_matches, definition_matches
+
+        if isinstance(r, Robin):
+            selected = result.selected
+
+            if not selected or selected != sorted(set(selected)):
+                return False
+
+            if self.logical_count is not None and self.logical_count < len(selected):
+                return False
+
+            if r.scope == "range":
+                if selected[0] != r.start or selected[-1] != r.end or not r.start or not r.end:
+                    return False
+
+                count = r.end - r.start + 1
+                return (self.logical_count is None or self.logical_count == count) and body_matches(
+                    result.robin, count
+                )
+
+            if r.scope == "all" and (selected[0] != 1 or selected[-1] != self.logical_count):
+                return False
+
+            if job.selection and selected != job.selection:
+                return False
+
+            return body_matches(result.robin, self.logical_count or len(selected))
+
+        return result.selected is None and definition_matches(result.robin, r.subflow)
 
     logical_count: Position | None = None
 
