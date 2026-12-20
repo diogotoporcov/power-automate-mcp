@@ -198,6 +198,8 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_action_set_note",
             "desktop_action_cut",
             "desktop_action_relocate",
+            "desktop_action_undo",
+            "desktop_action_redo",
         ]
 
         validators = {}
@@ -296,6 +298,8 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "action_set_logging": {"subflow": "Main", "position": 1, "enabled": False},
             "action_cut": {"subflow": "Main", "position": 1},
             "action_relocate": {"subflow": "Main", "position": 1, "placement": "end"},
+            "action_undo": {"subflow": "Main"},
+            "action_redo": {"subflow": "Main"},
             "action_move": {"subflow": "Main", "position": 2, "direction": "up"},
         }
 

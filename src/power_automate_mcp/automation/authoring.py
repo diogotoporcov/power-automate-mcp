@@ -7,7 +7,7 @@ from time import perf_counter
 from typing import Final
 
 from .. import editing as ed
-from ..designer import Control
+from ..designer import WORKSPACE, Control
 from ..explore import Edited, Errors, Expand, Hit, Job, Observation, Select
 from ..robin import OpenBlock, actions, balanced, boundary
 from .clipboard import Clipboard
@@ -286,7 +286,7 @@ class Editor:
         ui = self.ui
         r = self.request
         explicit = isinstance(r, ed.Copy)
-        diagnostics = not isinstance(r, ed.Copy | ed.Inspection | ed.Relocate)
+        diagnostics = not isinstance(r, ed.Copy | ed.Inspection | ed.History | ed.Relocate)
         reason = None
         added = resolved = None
 
@@ -376,8 +376,8 @@ class Editor:
             changed=self.sent and not explicit if confirmed else None if self.sent else False,
             previous_total=self.initial,
             current_total=self.current,
-            start=self.start if confirmed else None,
-            count=self.count if confirmed else None,
+            start=self.start if confirmed and self.start else None,
+            count=self.count if confirmed and self.count else None,
             removed=self.removed
             if confirmed and (status != "partial" or isinstance(r, ed.Cut))
             else None,
@@ -633,6 +633,9 @@ class Editor:
         r = self.request
         first = last = position or 0
         rows: list[str] = []
+
+        if isinstance(r, ed.History):
+            return self.history(r, total)
 
         if isinstance(r, ed.Insert | ed.Replace):
             rows = self.parse(r.robin)
@@ -1059,6 +1062,37 @@ class Editor:
         self.copy = ed.Receipt.observe(self.clip.before, text, self.count)
 
         return "cut"
+
+    def history(self, r: ed.Undo | ed.Redo, total: int) -> str:
+        """Invoke exactly one Edit menu item and compare the current tab's complete body."""
+        ui = self.ui
+        before = self.read(1, total, total)
+        wanted = list(range(1, total + 1))
+
+        if not total:
+            ui.canvas.SetFocus()
+            exact(ui.selected(), [])
+            self.revision = ui.fingerprint()
+
+        ui.unmodified()
+        self.guard(total, wanted, self.revision)
+        key = "undo" if isinstance(r, ed.Undo) else "redo"
+        item = ui.menu(WORKSPACE["edit"], WORKSPACE[key])
+        action = ui.invoke(item)
+        ui.verify_environment()
+        self.guard(total, wanted, self.revision, menu=True)
+        require(item.CurrentIsEnabled and not item.CurrentIsOffscreen, "COMMAND_DISABLED")
+        self.dispatch(action, self.revision)
+
+        def changed() -> bool:
+            ui._locate()
+            self.current = ui.total()
+
+            return self.read(1, self.current, self.current) != before
+
+        wait(changed, "CONTENT_UNCONFIRMED")
+
+        return "undone" if isinstance(r, ed.Undo) else "redone"
 
     def relocate(self, r: ed.Relocate, first: int, last: int, total: int) -> str:
         """Check the complete permutation and reidentify the original before Delete."""

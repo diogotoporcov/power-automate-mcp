@@ -1,7 +1,7 @@
 """Contracts for guarded Robin edits on a bound Designer."""
 
 from hashlib import sha256
-from typing import Annotated, Final, Literal, Self
+from typing import Annotated, ClassVar, Final, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -228,8 +228,38 @@ class Relocate(Range):
         return self
 
 
+class History(Bound):
+    """Address the current native history for one subflow."""
+
+    subflow: Name = Field(description="Subflow whose current native history to use.")
+    ref: ClassVar[None] = None
+    position: ClassVar[None] = None
+    target: ClassVar[Target] = "line"
+
+
+class Undo(History):
+    """Undo one current native subflow step, possibly a manual edit. No MCP authorship check."""
+
+
+class Redo(History):
+    """Redo one current native subflow step, possibly a manual edit. No MCP authorship check."""
+
+
 Inspection = Properties | SetEnabled | SetLogging | SetName | SetNote
-Request = Insert | Copy | Paste | Delete | Replace | Duplicate | Move | Inspection | Cut | Relocate
+Request = (
+    Insert
+    | Copy
+    | Paste
+    | Delete
+    | Replace
+    | Duplicate
+    | Move
+    | Inspection
+    | Cut
+    | Relocate
+    | Undo
+    | Redo
+)
 TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_insert": Insert,
     "desktop_action_copy": Copy,
@@ -245,6 +275,8 @@ TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_set_note": SetNote,
     "desktop_action_cut": Cut,
     "desktop_action_relocate": Relocate,
+    "desktop_action_undo": Undo,
+    "desktop_action_redo": Redo,
 }
 
 
@@ -413,6 +445,18 @@ def compatible(
         report.start,
         report.count,
     )
+
+    if isinstance(request, History):
+        return (
+            report.status == ("undone" if isinstance(request, Undo) else "redone")
+            and report.dispatched
+            and report.changed is True
+            and not receipt
+            and before is not None
+            and after is not None
+            and not start
+            and not count
+        )
 
     if isinstance(request, Inspection | Relocate | Cut):
         return advanced_matches(request, report, receipt, selection)

@@ -51,6 +51,8 @@
     "left": "Close all subflows to the left",
     "right": "Close all subflows to the right",
     "edit": "Edit",
+    "undo": "Undo",
+    "redo": "Redo",
     "enable_action": "Enable action",
     "disable_action": "Disable action",
     "enable_logging": "Enable logging",

@@ -1455,6 +1455,8 @@ def test_projection_is_only_a_hint() -> None:
         (ed.Cut, {"start": 3, "end": 2}),
         (ed.Relocate, {"position": 1, "placement": "after"}),
         (ed.Relocate, {"position": 1, "placement": "end", "destination": 2}),
+        (ed.Undo, {"position": 1}),
+        (ed.Redo, {"steps": 2}),
     ],
 )
 def test_advanced_invalid(model: type[ed.Request], args: dict[str, object]) -> None:
@@ -1485,6 +1487,7 @@ class AdvancedDesk(Desk):
         )
         self.ui.selected_nodes.return_value = [Mock()]
         self.ui.invoke.return_value = self.toggle
+        self.ui.menu.return_value = self.item
         self.ids = list(range(1, len(rows) + 1))
         self.cut_text = ""
         self.ui.node.side_effect = self.node
@@ -1659,6 +1662,25 @@ def test_relocation_stop() -> None:
     result = desk.run(ed.Relocate(session_id="s", subflow="Main", position=3, placement="start"))
     assert result.status == "partial" and desk.events == [ord("V")]
     assert len(desk.rows) == 4
+
+
+@pytest.mark.parametrize("undo", [True, False])
+@pytest.mark.parametrize("fault", ["offscreen", "focus", "unavailable", "accepted"])
+def test_history_step(undo: bool, fault: str) -> None:
+    """Guard the current native entry without assuming its author."""
+    desk = AdvancedDesk(["SET A TO 1"])
+    desk.item.CurrentIsOffscreen = fault == "offscreen"
+
+    if fault == "focus":
+        desk.ui.verify_environment.side_effect = Refused("FOCUS_CHANGED")
+
+    elif fault == "unavailable":
+        desk.ui.menu.side_effect = Refused("COMMAND_DISABLED")
+
+    request = (ed.Undo if undo else ed.Redo)(session_id="s", subflow="Main")
+    report = desk.run(request)
+    assert report.changed is (fault == "accepted")
+    assert desk.events == ([1] if fault == "accepted" else [])
 
 
 @pytest.mark.parametrize("margins", [[1, 2], [1, 3]])
