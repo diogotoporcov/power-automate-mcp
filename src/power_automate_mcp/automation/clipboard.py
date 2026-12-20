@@ -3,11 +3,12 @@
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from importlib import import_module
+from threading import Event, Thread
 from time import monotonic, sleep
 from typing import Final
 
 from ..explore import Result
-from .panels import Refused, require
+from .panels import Refused, dispatch, require
 
 _TIMEOUT_S: Final = 1.5
 _POLL_S: Final = 0.02
@@ -116,10 +117,12 @@ class Clipboard:
                 del self.handles[key]
 
         with self._lock():
-            if self._mark()[1] != self.handle:
+            self.before = self._mark()
+
+            if self.before[1] != self.handle:
                 return "external"
 
-            if self._snapshot() != prior:
+            if self._snapshot() != prior or self.cb.CountClipboardFormats() != len(prior):
                 return "failed"
 
         return "restored" if complete else "partial"
@@ -128,51 +131,156 @@ class Clipboard:
         """Check the generation again at the final input boundary."""
         require(self.before == self._mark(), "CLIPBOARD_CHANGED")
 
-    def copy(
-        self, prepare: Callable[[], Callable[[], object]], confirm: Callable[[str], None]
-    ) -> Result:
-        """Require a new stable PAD-owned Unicode generation, even for identical text."""
-        self.handle = self.gui.CreateWindow("STATIC", "", 0, 0, 0, 0, 0, 0, 0, 0, None)
+    @contextmanager
+    def owner_window(self) -> Iterator[None]:
+        """Pump ownership requests independently of the worker's blocking COM calls."""
+        ready = Event()
+        stop = Event()
+        self.handle = 0
+
+        def pump() -> None:
+            try:
+                self.handle = self.gui.CreateWindow("STATIC", "", 0, 0, 0, 0, 0, 0, 0, 0, None)
+
+            except Exception:
+                return
+
+            finally:
+                ready.set()
+
+            try:
+                while not stop.wait(_POLL_S):
+                    self.gui.PumpWaitingMessages()
+
+            finally:
+                self.gui.DestroyWindow(self.handle)
+
+        thread = Thread(target=pump, name="clipboard-owner")
+        thread.start()
 
         try:
-            return self._transaction(prepare, confirm)
+            ready.wait()
+            require(self.handle, "BACKUP_FAILED")
+            yield
 
         finally:
+            stop.set()
+            thread.join()
+
             for handle in self.handles.values():
                 self.kernel.GlobalFree(self.ct.c_void_p(handle))
 
             self.handles.clear()
-            self.gui.DestroyWindow(self.handle)
 
-    def _transaction(
-        self, prepare: Callable[[], Callable[[], object]], confirm: Callable[[str], None]
-    ) -> Result:
+    def backup(self) -> dict[int, bytes]:
+        """Prepare every format before allowing any temporary write."""
         with self._lock():
-            before = self._mark()
-            prior = self._snapshot()
-            complete = len(prior) == self.cb.CountClipboardFormats()
-            require(before == self._mark(), "CLIPBOARD_CHANGED")
+            self.before = self._mark()
 
-        self._backup(prior)
-        action = prepare()
-        self.before = before
-        require(before == self._mark(), "CLIPBOARD_CHANGED")
+            try:
+                prior = self._snapshot()
+
+            except Exception:
+                raise Refused("BACKUP_FAILED") from None
+
+            require(len(prior) == self.cb.CountClipboardFormats(), "BACKUP_FAILED")
+            self.unchanged()
 
         try:
-            action()
-
-        except Refused:
-            raise
+            self._backup(prior)
 
         except Exception:
-            # A provider may have accepted Copy before reporting failure.
-            pass
+            raise Refused("BACKUP_FAILED") from None
+
+        return prior
+
+    @contextmanager
+    def transaction(self, *, explicit: bool = False) -> Iterator[None]:
+        """Track each attributable generation across an entire compound operation."""
+        self.outcome = "unused"
+        self.dirty = False
+        self.published = False
+
+        with self.owner_window():
+            if explicit:
+                self.before = self._mark()
+                prior = {}
+
+            else:
+                prior = self.backup()
+
+            try:
+                yield
+
+            finally:
+                if self.dirty and not explicit and not self.published:
+                    try:
+                        self.outcome = self._restore(self.before, prior, True)
+
+                    except Exception:
+                        self.outcome = "failed"
+
+                elif self.dirty and self.before != self._mark():
+                    self.outcome = "external"
+
+                elif self.dirty and self.published:
+                    self.outcome = "published"
+
+    def text(self) -> str:
+        """Read only the generation already established by the transaction."""
+        with self._lock():
+            self.unchanged()
+            require(
+                self.cb.IsClipboardFormatAvailable(self.cb.CF_UNICODETEXT), "FORMAT_UNAVAILABLE"
+            )
+            value = self.cb.GetClipboardData(self.cb.CF_UNICODETEXT)
+            require(isinstance(value, str) and value, "COPY_UNCONFIRMED")
+            self.unchanged()
+
+            return str(value)
+
+    def put(self, text: str, *, before_write: Callable[[], object] | None = None) -> None:
+        """Install plain Unicode and verify readback before releasing it to PAD."""
+        wrote = False
+
+        try:
+            with self._lock():
+                empty = self.cb.EmptyClipboard
+                require(callable(empty), "CLIPBOARD_WRITE_FAILED")
+                self.unchanged()
+
+                if before_write:
+                    before_write()
+
+                empty()
+                self.dirty = wrote = True
+                self.cb.SetClipboardText(text, self.cb.CF_UNICODETEXT)
+
+        except self.cb.error:
+            raise Refused("CLIPBOARD_WRITE_FAILED") from None
+
+        finally:
+            # Windows may synthesize additional formats when the writer closes.
+            if wrote:
+                published = self._mark()
+
+                if published[1] == self.handle:
+                    self.before = published
+
+        require(self.before[1] == self.handle and self.text() == text, "CLIPBOARD_WRITE_FAILED")
+
+    def capture(self, action: Callable[[], object]) -> str:
+        """Wait for a fresh Designer generation after a single Copy."""
+        self.unchanged()
+
+        action()
 
         deadline = monotonic() + _TIMEOUT_S
 
-        while self._mark()[0] == before[0]:
+        while self._mark()[0] == self.before[0]:
             if monotonic() >= deadline:
-                return Result(status="COPY_TIMEOUT", clipboard="unknown")
+                self.outcome = "unknown"
+                raise Refused("COPY_TIMEOUT")
 
             sleep(_POLL_S)
 
@@ -180,41 +288,42 @@ class Clipboard:
         mark = self._mark()
 
         if not mark[1] or self.proc.GetWindowThreadProcessId(mark[1])[1] != self.pid:
-            return Result(status="CLIPBOARD_CHANGED", clipboard="external")
+            self.outcome = "external"
+            raise Refused("CLIPBOARD_CHANGED")
 
-        result = Result(status="COPY_UNCONFIRMED")
-        restoration = "failed"
+        self.before = mark
+        self.dirty = True
+        self.outcome = "unknown"
 
-        try:
-            with self._lock():
-                require(mark == self._mark(), "CLIPBOARD_CHANGED")
-                require(
-                    self.cb.IsClipboardFormatAvailable(self.cb.CF_UNICODETEXT), "FORMAT_UNAVAILABLE"
-                )
-                text = self.cb.GetClipboardData(self.cb.CF_UNICODETEXT)
-                require(isinstance(text, str) and text and mark == self._mark(), "COPY_UNCONFIRMED")
+        return self.text()
 
-            confirm(text)
-            require(mark == self._mark(), "CLIPBOARD_CHANGED")
-            result = Result(status="copied", robin=text)
+    def copy(
+        self,
+        prepare: Callable[[], Callable[[], object]],
+        confirm: Callable[[str], None],
+        *,
+        perform: Callable[[Callable[[], object]], None] = dispatch,
+    ) -> Result:
+        """Require a fresh stable Designer generation, even for identical text."""
+        with self.transaction():
+            action = prepare()
 
-        except Refused as error:
-            result = Result(status=str(error))
-
-        except Exception:
-            result = Result(status="COPY_UNCONFIRMED")
-
-        finally:
             try:
-                restoration = self._restore(mark, prior, complete)
+                text = self.capture(lambda: perform(action))
+                confirm(text)
+                self.unchanged()
+                result = Result(status="copied", robin=text)
+
+            except Refused as error:
+                result = Result(status=str(error))
 
             except Exception:
-                restoration = "failed"
+                result = Result(status="COPY_UNCONFIRMED")
 
-        if restoration == "external":
+        if self.outcome == "external":
             result = Result(status="CLIPBOARD_CHANGED")
 
-        return result.model_copy(update={"clipboard": restoration})
+        return result.model_copy(update={"clipboard": self.outcome})
 
     def generation(self) -> tuple[int, int]:
         """Return generation and owner without reading user content."""

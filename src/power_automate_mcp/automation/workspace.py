@@ -246,14 +246,20 @@ class Workspace(Functions):
 
         clipboard = Clipboard(self.pid)
 
-        def send() -> None:
-            clipboard.unchanged()
-            self.key_message(ord("C"))
-
         def prepare() -> Callable[[], object]:
             check()
 
-            return lambda: self.modified(self.window.con.VK_CONTROL, send)
+            return self.prepare_key(ord("C"))
+
+        def perform(press: Callable[[], object]) -> None:
+            def send() -> None:
+                clipboard.unchanged()
+                require(self.fingerprint() == revision, "SELECTION_CHANGED")
+                clipboard.unchanged()
+                require(self.gui.GetForegroundWindow() == self.hwnd, "FOCUS_CHANGED")
+                dispatch(press)
+
+            self.modified(self.window.con.VK_CONTROL, send)
 
         def confirm(text: str) -> None:
             check()
@@ -261,7 +267,7 @@ class Workspace(Functions):
             require(r.scope != "all" or count == total, "COPY_UNCONFIRMED")
             require(body_matches(text, count), "COPY_UNCONFIRMED")
 
-        result = clipboard.copy(prepare, confirm)
+        result = clipboard.copy(prepare, confirm, perform=perform)
 
         return result.model_copy(update={"selected": selected, "subflow": self.name})
 

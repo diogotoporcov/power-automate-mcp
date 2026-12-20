@@ -183,15 +183,28 @@ class Panels(Canvas):
 
         return locate()
 
+    def prepare_key(self, key: int) -> Callable[[], None]:
+        """Resolve the provider and both argument lists before authorizing a key."""
+        con = self.window.con
+        send = self.gui.SendMessageTimeout
+        require(callable(send), "COMMAND_UNAVAILABLE")
+        down = (self.hwnd, con.WM_KEYDOWN, key, 0, con.SMTO_ABORTIFHUNG, _MESSAGE_TIMEOUT_MS)
+        up = (self.hwnd, con.WM_KEYUP, key, 0, con.SMTO_ABORTIFHUNG, _MESSAGE_TIMEOUT_MS)
+
+        def press() -> None:
+            try:
+                send(*down)
+
+            finally:
+                send(*up)
+
+        return press
+
     def key_message(self, key: int) -> None:
         """Send a key pair only to the verified window."""
+        press = self.prepare_key(key)
         require(self.gui.GetForegroundWindow() == self.hwnd, "FOCUS_CHANGED")
-        con = self.window.con
-
-        for message in (con.WM_KEYDOWN, con.WM_KEYUP):
-            self.gui.SendMessageTimeout(
-                self.hwnd, message, key, 0, con.SMTO_ABORTIFHUNG, _MESSAGE_TIMEOUT_MS
-            )
+        press()
 
     def switch(self, name: str) -> None:
         """Resolve closed tabs with the existing navigator, then verify the logical name."""

@@ -125,6 +125,7 @@ def main() -> None:
         "tests/check_archives.py",
         "tests/check_install.py",
         "tests/test_canvas.py",
+        "tests/test_editing.py",
         "tests/test_explore.py",
         "tests/test_management.py",
         "tests/test_view.py",
