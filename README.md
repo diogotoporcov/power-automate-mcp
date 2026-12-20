@@ -305,6 +305,39 @@ Check `dispatched`, `changed`, `start`, `count`, `removed` and both totals. Copy
 
 Temporary operations refuse unsupported backup formats with `BACKUP_FAILED`. Preserve valuable data elsewhere before using the clipboard. Even an internal read can invalidate a copy receipt by changing the clipboard generation. Explicit action Copy replaces the prior contents and can be retained in Windows history or sync. See [draft editing](docs/architecture.md#draft-editing) for confirmation limits.
 
+### Inspect and change action properties
+
+Use a bound English classic Designer with Power Fx off. These calls use the clipboard temporarily and can change the selection. **Request permission to read private names and notes and to edit the draft.** Read the result before sending another command.
+
+| Tool                         | Arguments                                                                       | Effect                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `desktop_action_properties`  | `{"session_id":"S","subflow":"Main","position":5}`                              | Read one occurrence without returning its Robin source.           |
+| `desktop_action_set_enabled` | `{"session_id":"S","subflow":"Main","start":5,"end":7,"enabled":false}`         | Disable an inclusive selection. Use true to enable.               |
+| `desktop_action_set_logging` | `{"session_id":"S","subflow":"Main","positions":[2,5],"enabled":true}`          | Set logging independently of execution.                           |
+| `desktop_action_set_name`    | `{"session_id":"S","subflow":"Main","position":5,"name":"Initialize customer"}` | Rename one occurrence. Pass `"name":null` to restore its default. |
+| `desktop_action_set_note`    | `{"session_id":"S","subflow":"Main","position":5,"note":"Check the result"}`    | Add or replace an action note. Pass `"note":null` to remove it.   |
+
+Read `properties.signature` for the native Robin token. A displayed name can be customized. `enabled` and `logging_enabled` describe the occurrence's own settings. They do not predict execution inside a disabled block. `capabilities` records support where known. `available` describes the observed menu. A hidden or disabled command can yield false availability and null capability. Null means insufficient evidence for a Boolean. A missing name or note directive yields null text. Notes can contain multiple lines and are distinct from Comment actions. Empty strings cannot request removal.
+
+The two state setters accept a position, inclusive range, distinct ordinary positions, a current selection token as `ref`, or a complete block using `position` and `"target":"block"`. Supply complete structures for enablement. Select compatible actions with a uniform starting state. Mixed states, comments and region delimiters can prevent a batch. Compare `modified` and `satisfied`. Check `incompatible` for margins excluded by the selection and `inconclusive` for unconfirmed outcomes. A partial batch can change only some members. A confirmed no-op returns `changed:false`. Unsupported forms, localization differences and unrecognized directives can prevent confirmation.
+
+### Cut, relocate and use native history
+
+**Get explicit authorization before removing actions, overwriting the clipboard or changing history.** Each example starts from its own draft state.
+
+| Tool                      | Arguments                                                                                   | Effect                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `desktop_action_cut`      | `{"session_id":"S","subflow":"Main","start":5,"end":7}`                                     | Remove a balanced range and leave verified Unicode Robin on the clipboard. |
+| `desktop_action_relocate` | `{"session_id":"S","subflow":"Main","start":2,"end":3,"placement":"after","destination":5}` | Recreate B and C after E. ABCDEF becomes ADEBCF.                           |
+| `desktop_action_undo`     | `{"session_id":"S","subflow":"Main"}`                                                       | Undo one current native step on that subflow.                              |
+| `desktop_action_redo`     | `{"session_id":"S","subflow":"Main"}`                                                       | Redo one available native step on that subflow.                            |
+
+Pass the Cut `copy_ref` immediately to `desktop_action_paste` in the same Designer session, including another subflow. Clipboard history and sync can retain source. Check the canvas and clipboard separately. A partial Cut confirms removal without a usable receipt. If only the count change is known, expect `EFFECT_UNKNOWN` with null `changed` and `removed`. Inspect the original margins before taking further action. Never repeat an uncertain Cut.
+
+Relocate interprets all positions in the original subflow. Use `start` or `end` without a destination, or `before` or `after` with a destination. Use `target` for a source block and `destination_target` for a destination block. A line immediately after an opener is inside the block. Overlapping targets and indistinguishable permutations are refused. An already satisfied boundary needs no edit. Replace and Relocate recheck both the inserted rows and the displaced source before Delete. A partial result confirms an earlier insertion. The copy may have changed or disappeared, and deletion may be outstanding. Inspect both locations. Recreation can lose breakpoints and other state absent from Robin. Prefer adjacent Move when possible.
+
+History includes manual changes. The server cannot attribute an entry to an MCP call. A batch Paste can be one step. Replace and Relocate can be two, so Undo can leave both copies. New edits can discard Redo. Confirmation reads the subflow body through the clipboard and can be inconclusive for changes invisible in Robin. No tool automatically rolls back another operation.
+
 ### Manage Designer panels and subflows
 
 These tools require a bound Designer and the same stdio connection throughout. **Changes affect the open draft.** Ask for explicit authorization before deleting a target, replacing clipboard data or changing favorites. These tools do not save, run or publish a flow. They can activate the window and leave panels, searches, tabs and selection changed.
