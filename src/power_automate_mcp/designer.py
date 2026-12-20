@@ -110,6 +110,11 @@ class Control(StrEnum):
     CLOSE_TAB = "PART_CloseButton"
     FUNCTION_TITLE = "FunctionTextBlockFindUsage"
     FUNCTION_KEY = "FunctionTextFindUsage"
+    ERRORS_GRID = "ErrorsGrid"
+    ERROR_COUNT = "ErrorCountTextBlock"
+    SHOW_ERRORS = "ShowOrHideErrorsButton"
+    CLEAR_ERROR_FILTERS = "ErrorsPanelClearAllFiltersButton"
+    FLOW_STATUS_ERRORS = "Flow_status_errors"
     FLOW_STATUS_READY = "Flow_status_ready"
 
 

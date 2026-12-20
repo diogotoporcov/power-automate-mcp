@@ -171,10 +171,15 @@ def _view_evidence(uia: Any, library: Any, root: Any, *, panels_only: bool = Fal
                 if value >= 0 and value.is_integer():
                     run_delay_ms = int(value)
 
-        ready = find("Flow_status_ready")
+        from ..designer import WORKSPACE, Control
 
-        if ready and not ready.CurrentIsOffscreen and ready.CurrentName == "Status: Ready":
+        ready = find(Control.FLOW_STATUS_READY.value)
+
+        if ready and not ready.CurrentIsOffscreen and ready.CurrentName == WORKSPACE["ready"]:
             execution_status = "ready"
+
+        elif (errors := find(Control.FLOW_STATUS_ERRORS.value)) and not errors.CurrentIsOffscreen:
+            execution_status = "errors"
 
     except Exception:
         # Missing or inaccessible controls are unknown, not a failed session.

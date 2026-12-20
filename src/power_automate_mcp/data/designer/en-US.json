@@ -58,6 +58,7 @@
     "usage": "Find usages of variable",
     "line": "Line: (\\d+)",
     "filters": "0 filters applied",
+    "ready": "Status: Ready",
     "errors": "Errors",
     "panel": "Errors list",
     "type_column": "Type",

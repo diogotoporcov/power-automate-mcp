@@ -96,10 +96,22 @@ class Panels(Canvas):
             self.gui.GetForegroundWindow() == self.hwnd and not self.window.minimized(),
             "FOCUS_CHANGED",
         )
-        ready = self.one(C.FLOW_STATUS_READY, root)
-        require(not ready.CurrentIsOffscreen, "NOT_READY")
+        self.idle(root)
 
         return root
+
+    def idle(self, root: Any) -> str:
+        """Accept only a unique visible idle marker on the current status bar."""
+        bar = self.one(C.STATUS_BAR, root)
+        markers = [
+            marker
+            for node in self.find(bar, "ClassName", "TextBlock")
+            if not node.CurrentIsOffscreen
+            and (marker := node.CurrentAutomationId or "").startswith("Flow_status_")
+        ]
+        require(markers in ([C.FLOW_STATUS_READY], [C.FLOW_STATUS_ERRORS]), "NOT_READY")
+
+        return str(markers[0])
 
     def find(self, parent: Any, prop: str, value: str | int, *, direct: bool = False) -> list[Any]:
         """Find descendants under the current verified process."""
@@ -123,7 +135,7 @@ class Panels(Canvas):
             require(len(views) == 1)
             view = views[0]
 
-            if key in {C.FLOW_STATUS_READY, C.STATUS_BAR}:
+            if key in {C.FLOW_STATUS_READY, C.FLOW_STATUS_ERRORS, C.STATUS_BAR}:
                 bars = self.find(view, "AutomationId", C.STATUS_BAR.value, direct=True)
                 require(len(bars) == 1)
 
@@ -286,11 +298,9 @@ class Panels(Canvas):
     def search_root(self) -> Any:
         """Guard a targeted ValuePattern call independently of foreground ownership."""
         root = self._root()
-        require(
-            not self.window.minimized()
-            and not self.one(C.FLOW_STATUS_READY, root).CurrentIsOffscreen,
-            "NOT_READY",
-        )
+        require(not self.window.minimized(), "NOT_READY")
+        self.idle(root)
+
         return root
 
     usage_heading: tuple[C, C, str] | None = None
@@ -743,7 +753,20 @@ class Panels(Canvas):
             ]
             return matches[0] if len(matches) == 1 else None
 
-        if not panel():
+        visible = panel()
+
+        if not visible and self.idle(self.front()) == C.FLOW_STATUS_ERRORS:
+            buttons = self.by_id(C.SHOW_ERRORS)
+            require(len(buttons) == 1 and buttons[0].CurrentIsEnabled, "PANEL_UNAVAILABLE")
+            toggle = self._pattern(buttons[0], "Toggle")
+            require(
+                toggle and toggle.CurrentToggleState == self.lib.ToggleState_Off,
+                "PANEL_UNAVAILABLE",
+            )
+            dispatch(toggle.Toggle)
+            wait(panel, "PANEL_UNAVAILABLE")
+
+        elif not visible:
             item = self.menu(self.one(C.TOP_MENU_VIEW).CurrentName, LABEL["errors"])
             dispatch(self._pattern(item, "Invoke").Invoke)
             wait(panel, "PANEL_UNAVAILABLE")
@@ -758,6 +781,26 @@ class Panels(Canvas):
         require(pattern, "LOADING")
         count = pattern.CurrentRowCount
         native = self.find(grid, "ClassName", "DataGridRow")
+
+        if len(native) < count and grid.CurrentAutomationId == C.ERRORS_GRID:
+            projected = []
+
+            for index in range(count):
+                try:
+                    cell = pattern.GetItem(index, 0)
+                    item = self.uia.ControlViewWalker.GetParentElement(cell)
+
+                    if item.CurrentClassName != "DataGridRow" or item.CurrentProcessId != self.pid:
+                        break
+
+                    projected.append(item)
+
+                except Exception:
+                    break
+
+            if len(projected) == count:
+                native = projected
+
         rows: list[Hit | Variable] = []
         complete = len(native) == count
 
@@ -778,6 +821,10 @@ class Panels(Canvas):
             ),
             "LOADING",
         )
+
+        if grid.CurrentAutomationId == C.ERRORS_GRID:
+            clear = self.by_id(C.CLEAR_ERROR_FILTERS, owner_panel)
+            complete &= len(clear) == 1 and not clear[0].CurrentIsEnabled
 
         for control in self.find(owner_panel, "ClassName", "ComboBox") + self.find(
             owner_panel, "ClassName", "CheckBox"

@@ -4,8 +4,34 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from power_automate_mcp import explore as e
 from power_automate_mcp.automation.clipboard import Clipboard
-from power_automate_mcp.automation.panels import Refused
+from power_automate_mcp.automation.panels import Panels, Refused
+from power_automate_mcp.designer import Control
+
+
+@pytest.mark.parametrize(
+    "marker",
+    [
+        "Flow_status_ready",
+        "Flow_status_errors",
+        "Flow_status_running",
+        "Flow_status_debug",
+        "unknown",
+        "",
+    ],
+)
+def test_idle(marker: str) -> None:
+    """Admit only a single positive idle observation."""
+    ui = Mock()
+    ui.find.return_value = [Mock(CurrentAutomationId=marker, CurrentIsOffscreen=False)]
+
+    if marker in {Control.FLOW_STATUS_READY, Control.FLOW_STATUS_ERRORS}:
+        assert Panels.idle(ui, Mock()) == marker
+
+    else:
+        with pytest.raises(Refused):
+            Panels.idle(ui, Mock())
 
 
 def test_unsupported() -> None:
@@ -100,6 +126,58 @@ def test_busy_and_timeout() -> None:
         command.assert_called_once()
 
     clip.cb.EmptyClipboard.assert_not_called()
+
+
+def test_status_transition() -> None:
+    """A ready-to-errors transition keeps the inspection route available."""
+    ui = Mock()
+    ui.window.minimized.return_value = False
+    ui.gui.GetForegroundWindow.return_value = ui.hwnd
+    ui.idle.side_effect = lambda root: Panels.idle(ui, root)
+    ui.find.side_effect = [
+        [Mock(CurrentAutomationId=marker, CurrentIsOffscreen=False)]
+        for marker in (Control.FLOW_STATUS_READY, Control.FLOW_STATUS_ERRORS)
+    ]
+    assert Panels.front(ui) == ui.root.return_value
+    assert Panels.search_root(ui) == ui._root.return_value
+
+
+@pytest.mark.parametrize("filtered", [False, True])
+def test_virtual_diagnostics(filtered: bool) -> None:
+    """Open an idle error panel and materialize missing rows without assuming filter state."""
+    ui = Mock()
+    ui.pid = 5
+    ui.idle.return_value = Control.FLOW_STATUS_ERRORS
+    ui.lib.ToggleState_Off = 0
+    panel = Mock(CurrentName="Errors list", CurrentIsOffscreen=False)
+    grid = Mock(CurrentAutomationId=Control.ERRORS_GRID, CurrentIsOffscreen=False)
+    pattern = Mock(CurrentRowCount=2, CurrentToggleState=0)
+    ui._pattern.return_value = pattern
+    rows = [Mock(CurrentClassName="DataGridRow", CurrentProcessId=5) for _ in range(2)]
+    ui.uia.ControlViewWalker.GetParentElement.side_effect = rows
+    ui.by_id.side_effect = [[Mock(CurrentIsEnabled=True)], [Mock(CurrentIsEnabled=filtered)]]
+
+    def find(parent: Mock, prop: str, key: str) -> list[Mock]:
+        if key == "SidePanel":
+            return [panel] if pattern.Toggle.called else []
+
+        if key == "DataGrid":
+            return [grid]
+
+        if key == "DataGridColumnHeader":
+            return [Mock(CurrentName=x) for x in ("Type", "Description", "Subflow", "Line")]
+
+        if key == "DataGridCell":
+            return [Mock(CurrentName=x) for x in ("Error", "", "Main", str(rows.index(parent) + 1))]
+
+        return []
+
+    ui.find.side_effect = find
+    response = Panels.diagnostics(ui, e.Errors(session_id="s", subflow="Main"))
+    assert [hit.position for hit in response.items if isinstance(hit, e.Hit)] == [1, 2]
+    assert response.complete is not filtered
+    pattern.Toggle.assert_called_once()
+    assert pattern.GetItem.call_count == 2
 
 
 def test_external_copy_before_send() -> None:
