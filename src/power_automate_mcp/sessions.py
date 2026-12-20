@@ -10,7 +10,7 @@ from typing import Annotated, Final, Literal, Protocol, Self
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
-from . import explore
+from . import editing, explore
 from .canvas import (
     PAGE_SIZE,
     CanvasOutcome,
@@ -856,9 +856,21 @@ class Sessions:
 
         try:
             job, offset, digest = self._explore.resolve(request)
-            scan = await self._scan(
-                Navigation(target=binding[0], name=None, exploration=job), session
-            )
+
+            try:
+                scan = await self._scan(
+                    Navigation(target=binding[0], name=None, exploration=job), session
+                )
+
+            finally:
+                if isinstance(request, editing.Action) and not isinstance(request, editing.Copy):
+                    affected = {
+                        key for key, value in self._bindings.items() if value[0] == binding[0]
+                    }
+                    self._pages = {
+                        key: value for key, value in self._pages.items() if value[0] not in affected
+                    }
+                    self._explore.retain(set(self._bindings) - affected)
 
             if scan.failure or not scan.exploration:
                 return explore.Result(

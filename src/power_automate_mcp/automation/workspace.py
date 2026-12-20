@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from contextlib import suppress
 
+from .. import editing as ed
 from .. import management as m
 from ..designer import WORKSPACE as LABEL
 from ..designer import Control as C
@@ -34,6 +35,11 @@ class Workspace(Functions):
 
     def run_job(self, job: Job) -> Observation:
         """Keep uncertain outcomes private and never replay an uncertain dispatch."""
+        if isinstance(job.request, ed.Request):
+            from .authoring import Editor
+
+            return Editor(self, job, job.request).run()
+
         managed = isinstance(job.request, m.Request)
         digest = job.digest() if managed else None
 
@@ -174,6 +180,7 @@ class Workspace(Functions):
         if isinstance(r, Robin):
             return self._body(r, job)
 
+        assert isinstance(r, Definition)
         return self._definition(r)
 
     def _logical_count(self, selected: list[int]) -> int:

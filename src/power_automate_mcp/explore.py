@@ -8,6 +8,7 @@ from typing import Final, Literal, Self
 
 from pydantic import Field, model_validator
 
+from . import editing as ed
 from . import management as m
 from .management import Bound as Bound
 from .management import Group as Group
@@ -168,7 +169,7 @@ TOOLS: Final[dict[str, type[Bound]]] = {
 }
 
 
-ALL_TOOLS: Final = TOOLS | m.TOOLS
+ALL_TOOLS: Final = TOOLS | m.TOOLS | ed.TOOLS
 
 
 class Variable(Contract):
@@ -255,6 +256,12 @@ class Managed(Result):
     tabs: list[str] | None = Field(default=None, description="Open tabs in visual order.")
 
 
+class Edited(Result):
+    """Carry a compact authoring report through the shared exploration channel."""
+
+    report: ed.Report
+
+
 class Job(Contract):
     """Typed worker command with resolved context."""
 
@@ -270,6 +277,7 @@ class Job(Contract):
         | Expand
         | Robin
         | Definition
+        | ed.Request
         | m.Request
     )
 
@@ -277,6 +285,7 @@ class Job(Contract):
     source: Search | Usages | m.Usage | Errors | None = None
     entry: m.Entry | None = None
     panel: m.Panel | None = None
+    action_copy: ed.Receipt | None = None
     receipt: m.Receipt | None = None
     hit: Hit | None = None
     selection: list[Position] | None = None
@@ -345,7 +354,14 @@ class Job(Contract):
 
         using_hit = isinstance(r, Goto) and bool(r.hit_ref)
         using_variable = isinstance(r, Usages) or isinstance(self.source, Usages)
-        using_selection = isinstance(r, Robin) and bool(r.selection_ref)
+        using_selection = (isinstance(r, Robin) and bool(r.selection_ref)) or (
+            isinstance(r, ed.Action) and bool(r.ref)
+        )
+
+        if isinstance(r, ed.Paste) != bool(self.action_copy) or (
+            isinstance(r, ed.Action) and using_selection and len(self.selection or []) != 1
+        ):
+            raise ValueError("Invalid edit evidence")
 
         if (
             using_hit != (self.source is not None)
@@ -373,6 +389,12 @@ _FAILURES: Final = frozenset(
         "AMBIGUOUS_TARGET NAME_CONFLICT INVALID_NAME MAIN_PROTECTED MANUAL_ORDER_REQUIRED "
         "DECISION_REQUIRED EFFECT_UNKNOWN AUTOMATION_FAILED"
     ).split()
+)
+
+
+_EDIT_FAILURES: Final = _FAILURES | frozenset(
+    "INCOMPLETE_STRUCTURE INVALID_ROBIN UNRESOLVED_BLOCK SOURCE_CHANGED COUNT_CHANGED "
+    "COUNT_UNCONFIRMED CONTENT_UNCONFIRMED CLIPBOARD_WRITE_FAILED BUDGET_EXHAUSTED".split()
 )
 
 
@@ -559,8 +581,9 @@ def _compatible_change(job: Job, result: Managed, receipt: m.Receipt | None) -> 
 class Observation(Contract):
     """Private result with optional selection fingerprint."""
 
-    result: Result | Managed
+    result: Result | Managed | Edited
     command_digest: str | None = None
+    action_copy: ed.Receipt | None = None
     receipt: m.Receipt | None = None
     revision: str | None = None
 
@@ -568,6 +591,25 @@ class Observation(Contract):
         """Match both the operation and its operands before projecting any worker data."""
         r = job.request
         result = self.result
+
+        if isinstance(r, ed.Request):
+            return (
+                isinstance(result, Edited)
+                and self.command_digest == job.digest()
+                and not self.revision
+                and not self.logical_count
+                and not self.receipt
+                and (not result.status.isupper() or result.status in _EDIT_FAILURES)
+                and (result.report.reason is None or result.report.reason in _EDIT_FAILURES)
+                and result.status == result.report.status
+                and result == Edited(status=result.status, report=result.report)
+                and ed.compatible(
+                    r, result.report, self.action_copy, job.action_copy, job.selection
+                )
+            )
+
+        if isinstance(result, Edited) or self.action_copy:
+            return False
 
         if isinstance(r, m.Request):
             if self.command_digest != job.digest():
@@ -720,7 +762,7 @@ class Observation(Contract):
         result = self.result
 
         if (
-            (result.status == "copied") != bool(result.robin)
+            (not isinstance(result, Edited) and result.status == "copied") != bool(result.robin)
             or result.returned
             != len(result.entries if isinstance(result, Managed) else result.items)
             or (isinstance(result, Managed) and result.items)
@@ -751,6 +793,7 @@ class Stale(Exception):
 class _Saved:
     request: Bound
     entry: m.Entry | None = None
+    action_copy: ed.Receipt | None = None
     receipt: m.Receipt | None = None
     variable: Variable | None = None
     hit: Hit | None = None
@@ -813,6 +856,9 @@ class References:
         elif isinstance(r, m.RenameElement | m.DeleteElement | m.ElementUsages):
             fields["entry"] = get(r.element_ref, "element")[0].entry
 
+        elif isinstance(r, ed.Paste):
+            fields["action_copy"] = get(r.copy_ref, "action_copy")[0].action_copy
+
         elif isinstance(r, m.Paste):
             fields["receipt"] = get(r.copy_ref, "copy")[0].receipt
 
@@ -839,6 +885,18 @@ class References:
             fields["selection"] = saved.selection
             fields["revision"] = saved.revision
 
+        if isinstance(r, ed.Action) and r.ref:
+            saved = get(r.ref, "selection")[0]
+
+            if (
+                not isinstance(saved.request, Select)
+                or saved.request.subflow != r.subflow
+                or len(saved.selection or []) != 1
+            ):
+                raise Stale
+
+            fields.update(selection=saved.selection, revision=saved.revision)
+
         if isinstance(r, Page) and r.cursor:
             prior, offset, digest = get(r.cursor, "cursor")
 
@@ -851,6 +909,15 @@ class References:
         """Page a fresh inventory and retain only the evidence needed for replay."""
         r = job.request
         result = observation.result
+
+        if isinstance(result, Edited):
+            if observation.action_copy:
+                key = self._put("action_copy", _Saved(r, action_copy=observation.action_copy))
+                report = result.report.model_copy(update={"copy_ref": key})
+
+                return result.model_copy(update={"report": report})
+
+            return result
 
         if isinstance(r, Select) and result.selected and observation.revision:
             saved = _Saved(r, selection=result.selected, revision=observation.revision)

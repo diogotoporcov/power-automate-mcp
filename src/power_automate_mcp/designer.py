@@ -110,6 +110,8 @@ class Control(StrEnum):
     CLOSE_TAB = "PART_CloseButton"
     FUNCTION_TITLE = "FunctionTextBlockFindUsage"
     FUNCTION_KEY = "FunctionTextFindUsage"
+    MOVE_ACTIONS_UP = "ProgramItemContextMenuItemMoveActionsUp"
+    MOVE_ACTIONS_DOWN = "ProgramItemContextMenuItemMoveActionsDown"
     ERRORS_GRID = "ErrorsGrid"
     ERROR_COUNT = "ErrorCountTextBlock"
     SHOW_ERRORS = "ShowOrHideErrorsButton"

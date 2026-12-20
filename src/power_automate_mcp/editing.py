@@ -1,0 +1,387 @@
+"""Contracts for guarded Robin edits on a bound Designer."""
+
+from hashlib import sha256
+from typing import Annotated, Final, Literal, Self
+
+from pydantic import Field, model_validator
+
+from .management import Bound, Name, Position, Severity, Token
+from .models import Contract
+
+type Placement = Literal["start", "end", "before", "after"]
+type Target = Literal["line", "block"]
+type Source = Annotated[
+    str, Field(min_length=1, max_length=1048576, pattern=r"^[^\x00]*[^\s\x00][^\x00]*$")
+]
+
+
+class Action(Bound):
+    """Identify a logical margin or revalidate a single selected occurrence."""
+
+    subflow: Name = Field(description="Exact logical subflow in the open draft.")
+    position: Position | None = Field(None, description="One-based logical margin.")
+    ref: Token | None = Field(
+        None, description="Single occurrence selection_ref from action_select."
+    )
+    target: Target = Field("line", description="Use block only on a supported opening delimiter.")
+
+
+class Destination(Action):
+    """Resolve one insertion boundary."""
+
+    placement: Placement = Field(description="Insert at an endpoint or relative to one anchor.")
+
+    @model_validator(mode="after")
+    def anchor(self) -> Self:
+        """Forbid unrelated anchors on endpoints."""
+        relative = self.placement in ("before", "after")
+
+        if bool(self.position) + bool(self.ref) != int(relative) or (
+            not relative and self.target != "line"
+        ):
+            raise ValueError("Invalid destination")
+
+        return self
+
+
+class Insert(Destination):
+    """Insert a complete Robin fragment into the open draft in one Paste."""
+
+    robin: Source = Field(description="Pure Robin source, including any complete structures.")
+
+
+class Paste(Destination):
+    """Paste a verified action copy into this Designer's open draft."""
+
+    copy_ref: Token = Field(description="Latest action copy receipt from this session.")
+
+
+class Range(Action):
+    """Address a single action, complete block or inclusive interval."""
+
+    start: Position | None = Field(None, description="First margin of an inclusive interval.")
+    end: Position | None = Field(None, description="Last margin of an inclusive interval.")
+
+    @model_validator(mode="after")
+    def scope(self) -> Self:
+        """Reject implicit scope enlargement."""
+        many = isinstance(self, Copy) and self.all
+        sparse = isinstance(self, Copy) and bool(self.positions)
+
+        if bool(self.position) + bool(self.ref) + bool(self.start) + many + sparse != 1:
+            raise ValueError("Choose one source")
+
+        if bool(self.start) != bool(self.end) or (
+            self.start and self.end and self.end < self.start
+        ):
+            raise ValueError("Invalid interval")
+
+        if self.target == "block" and not (self.position or self.ref):
+            raise ValueError("Expected an opener")
+
+        return self
+
+
+class Copy(Range):
+    """Replace clipboard contents with selected Robin and return a paste receipt."""
+
+    all: bool = Field(False, description="Copy all actions instead of a range.")
+    positions: list[Position] | None = Field(
+        None, min_length=2, description="Distinct ordinary actions in visual order."
+    )
+
+    @model_validator(mode="after")
+    def unique(self) -> Self:
+        """Require distinct logical addresses."""
+        if self.positions and len(set(self.positions)) != len(self.positions):
+            raise ValueError("Repeated position")
+
+        return self
+
+
+class Delete(Range):
+    """Remove only a structurally complete range from the open draft."""
+
+
+class Replace(Range):
+    """Insert before the original, then verify and delete it. May leave both in the draft."""
+
+    robin: Source = Field(description="Complete replacement Robin fragment.")
+
+
+class Duplicate(Range):
+    """Duplicate actions in the draft, by default immediately after the source."""
+
+    placement: Placement = Field(
+        "after", description="Relative to source unless destination is given."
+    )
+    destination: Position | None = Field(
+        None, description="Optional destination line for before or after."
+    )
+
+    @model_validator(mode="after")
+    def endpoint(self) -> Self:
+        """Reject conflicting destination operands."""
+        if self.destination and self.placement in ("start", "end"):
+            raise ValueError("Unexpected destination")
+
+        return self
+
+
+class Move(Range):
+    """Move a balanced range by one adjacent ordinary action in the open draft."""
+
+    direction: Literal["up", "down"] = Field(
+        description="Swap with the preceding or following action."
+    )
+
+
+Request = Insert | Copy | Paste | Delete | Replace | Duplicate | Move
+TOOLS: Final[dict[str, type[Bound]]] = {
+    "desktop_action_insert": Insert,
+    "desktop_action_copy": Copy,
+    "desktop_action_paste": Paste,
+    "desktop_action_delete": Delete,
+    "desktop_action_replace": Replace,
+    "desktop_action_duplicate": Duplicate,
+    "desktop_action_move": Move,
+}
+
+
+class Receipt(Contract):
+    """Private evidence for Unicode text left by explicit action Copy."""
+
+    generation: int
+    owner: int
+    digest: str = Field(pattern="^[a-f0-9]{64}$")
+    count: Position
+
+    @classmethod
+    def observe(cls, mark: tuple[int, int], text: str, count: int) -> Self:
+        """Keep a digest instead of retaining action source on the connection."""
+        return cls(
+            generation=mark[0], owner=mark[1], digest=sha256(text.encode()).hexdigest(), count=count
+        )
+
+
+class Issue(Contract):
+    """Describe a diagnostic without returning user literals."""
+
+    severity: Severity
+    position: Position | None
+
+
+class Timing(Contract):
+    """Elapsed worker milliseconds through preparation, dispatch and observation."""
+
+    prepare: int = Field(ge=0)
+    dispatch: int = Field(ge=0)
+    confirm: int = Field(ge=0)
+    cleanup: int = Field(ge=0)
+
+
+class Report(Contract):
+    """Separate the draft effect from clipboard and diagnostic evidence."""
+
+    timing_ms: Timing | None = Field(None, description="Worker phase durations in milliseconds.")
+    status: str = Field(
+        pattern="^[A-Za-z_]+$",
+        description="Confirmed operation, partial replacement or refusal code.",
+    )
+    subflow: Name = Field(description="Requested logical subflow.")
+    dispatched: bool | None = Field(
+        None, description="Effect command attempted. Null after lost evidence."
+    )
+    changed: bool | None = Field(
+        None, description="Confirmed draft change, independent of clipboard state."
+    )
+    previous_total: int | None = Field(None, ge=0, description="Original logical action count.")
+    current_total: int | None = Field(None, ge=0, description="Last observed logical action count.")
+    start: Position | None = Field(
+        None, description="First affected margin, destination for a move."
+    )
+    count: Position | None = Field(
+        None, description="Affected actions, inserted count for replacement."
+    )
+    removed: int | None = Field(None, ge=0, description="Confirmed deletions, null when unknown.")
+    copy_ref: Token | None = Field(
+        None, description="Current action receipt. Use the latest after Paste."
+    )
+    clipboard: Literal[
+        "unused", "restored", "published", "failed", "partial", "external", "unknown"
+    ] = Field("unknown", description="Clipboard outcome independent of the draft.")
+    before: list[Issue] | None = Field(None, description="Observed diagnostics before editing.")
+    after: list[Issue] | None = Field(None, description="Observed diagnostics after editing.")
+    added: list[Issue] | None = Field(None, description="New diagnostics when comparable.")
+    resolved: list[Issue] | None = Field(None, description="Removed diagnostics when comparable.")
+    reason: str | None = Field(
+        None, pattern="^[A-Z_]+$", description="Cause of incomplete confirmation."
+    )
+
+
+def compatible(
+    request: Request,
+    report: Report,
+    receipt: Receipt | None,
+    previous: Receipt | None,
+    selection: list[int] | None,
+) -> bool:
+    """Correlate reported effects with the operation, interval and logical delta."""
+    from .robin import actions
+
+    if report.copy_ref or report.subflow != request.subflow or report.dispatched is None:
+        return False
+
+    if report.status.isupper():
+        return (
+            not receipt
+            and report.start is None
+            and report.removed is None
+            and report.dispatched == (report.status == "EFFECT_UNKNOWN")
+            and not report.count
+            and report.changed is (None if report.dispatched else False)
+        )
+
+    before, after, start, count = (
+        report.previous_total,
+        report.current_total,
+        report.start,
+        report.count,
+    )
+
+    if (
+        not report.dispatched
+        or before is None
+        or (after is None and report.status != "partial")
+        or not start
+        or not count
+    ):
+        return False
+
+    anchor = request.position or (selection[0] if selection else None)
+    expected = anchor
+    length = 1
+
+    if isinstance(request, Range):
+        if request.start and request.end:
+            expected = request.start
+            length = request.end - request.start + 1
+
+        elif isinstance(request, Copy) and request.all:
+            expected, length = 1, before
+
+        elif isinstance(request, Copy) and request.positions:
+            expected, length = min(request.positions), len(request.positions)
+
+        elif request.target == "block":
+            length = (report.removed or 1) if isinstance(request, Replace) else count
+
+        if not expected or expected + length - 1 > before:
+            return False
+
+        if request.target == "block" and length < 2 and report.status != "partial":
+            return False
+
+        if isinstance(request, Copy):
+            return (
+                report.status == "copied"
+                and report.changed is False
+                and start == expected
+                and count == length
+                and after == before
+                and report.clipboard == "published"
+                and receipt is not None
+                and receipt.count == count
+            )
+
+        if isinstance(request, Move):
+            expected += 1 if request.direction == "down" else -1
+
+        if isinstance(request, Duplicate):
+            anchor = request.destination or (
+                expected + length - 1 if request.placement == "after" else expected
+            )
+
+    if not report.changed or (receipt and not isinstance(request, Paste)):
+        return False
+
+    if isinstance(request, Destination | Duplicate):
+        if request.placement in ("start", "end"):
+            expected = 1 if request.placement == "start" else before + 1
+
+        elif anchor:
+            expected = anchor + int(request.placement == "after")
+
+            if (
+                isinstance(request, Destination)
+                and request.target == "block"
+                and request.placement == "after"
+            ):
+                if start <= expected:
+                    return False
+
+                expected = start
+
+    if start != expected or start > before + 1:
+        return False
+
+    if isinstance(request, Move):
+        return (
+            report.status == "moved"
+            and count == length
+            and before == after
+            and start + count - 1 <= after
+        )
+
+    if isinstance(request, Delete):
+        return (
+            report.status == "deleted"
+            and count == length == report.removed
+            and after == before - count
+        )
+
+    if isinstance(request, Insert | Replace):
+        try:
+            if count != len(actions(request.robin)):
+                return False
+
+        except ValueError:
+            return False
+
+    if isinstance(request, Replace):
+        if report.status == "partial":
+            return report.reason is not None
+
+        return (
+            report.status == "replaced"
+            and report.removed == length
+            and after == before + count - length
+        )
+
+    if isinstance(request, Paste):
+        if (
+            not previous
+            or count != previous.count
+            or (
+                receipt
+                and (
+                    receipt.digest != previous.digest
+                    or receipt.count != count
+                    or report.clipboard != "restored"
+                )
+            )
+        ):
+            return False
+
+        status = "pasted"
+
+    elif isinstance(request, Duplicate):
+        if count != length:
+            return False
+
+        status = "duplicated"
+
+    else:
+        status = "inserted"
+
+    return report.status == status and after == before + count

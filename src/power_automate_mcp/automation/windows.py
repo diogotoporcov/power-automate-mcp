@@ -624,6 +624,7 @@ def _inspect(
 
                     try:
                         workspace = Workspace(uia, library, active_root, hwnd, pid, "")
+                        workspace.environment = identity.environment_name
                         explored = workspace.run_job(request.exploration)
                         if _environment_name(uia, library, guard()) != identity.environment_name:
                             return Scan(failure="TARGET_CHANGED")

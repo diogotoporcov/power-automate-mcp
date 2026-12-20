@@ -184,6 +184,13 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_subflow_sort",
             "desktop_subflow_delete",
             "desktop_subflow_close",
+            "desktop_action_insert",
+            "desktop_action_copy",
+            "desktop_action_paste",
+            "desktop_action_delete",
+            "desktop_action_replace",
+            "desktop_action_duplicate",
+            "desktop_action_move",
         ]
 
         validators = {}
@@ -269,6 +276,13 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "subflow_sort": {"sort_order": "ascending"},
             "subflow_delete": {"subflow": "Sample"},
             "subflow_close": {"subflow": "Sample", "scope": "others"},
+            "action_insert": {"subflow": "Main", "placement": "start", "robin": "# Hello"},
+            "action_copy": {"subflow": "Main", "all": True},
+            "action_paste": {"subflow": "Main", "placement": "end", "copy_ref": MARKER},
+            "action_delete": {"subflow": "Main", "position": 1},
+            "action_replace": {"subflow": "Main", "start": 1, "end": 2, "robin": "# Hello"},
+            "action_duplicate": {"subflow": "Main", "position": 1},
+            "action_move": {"subflow": "Main", "position": 2, "direction": "up"},
         }
 
         for op, fields in examples.items():
@@ -630,6 +644,21 @@ def test_canvas_continuation(tmp_path: Path, protocol: str) -> None:
         assert large["status"] == "RESPONSE_TOO_LARGE" and large["robin"] is None
         definition = call("desktop_subflow_read", session_id=session, subflow="Review")
         assert definition["robin"].startswith("FUNCTION Review")
+        copied = call("desktop_action_copy", session_id=session, subflow="Main", position=1)
+        assert copied["status"] == "copied" and copied["copy_ref"]
+        assert "robin" not in copied and "Private" not in json.dumps(copied)
+        args = dict(session_id=session, subflow="Other", copy_ref=copied["copy_ref"])
+        assert (
+            call("desktop_subflow_paste", session_id=session, copy_ref=copied["copy_ref"])["status"]
+            == "STALE_REFERENCE"
+        )
+        pasted = call("desktop_action_paste", placement="start", **args)
+        assert pasted["status"] == "pasted" and pasted["changed"]
+        assert pasted["copy_ref"] and pasted["copy_ref"] != copied["copy_ref"]
+        assert (
+            call("desktop_action_paste", placement="start", **args)["status"] == "STALE_REFERENCE"
+        )
+
         first = call("desktop_action_panel_search", session_id=session, limit=1)
         assert first["entries"][0]["category_ref"] and first["next_cursor"]
         second = call(

@@ -8,7 +8,7 @@ from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
-from . import explore, management
+from . import editing, explore, management
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
@@ -215,7 +215,11 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
                 description=f"Designer. {request_type.__doc__} May change the visible view.",
                 input_schema=request_type.model_json_schema(),
                 output_schema=(
-                    explore.Managed if name in management.TOOLS else explore.Result
+                    editing.Report
+                    if name in editing.TOOLS
+                    else explore.Managed
+                    if name in management.TOOLS
+                    else explore.Result
                 ).model_json_schema(),
             )
         )
@@ -236,6 +240,36 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
                 return _error(INVALID)
 
             outcome = await sessions.explore(request)
+
+            if isinstance(request, editing.Action):
+                if isinstance(outcome, explore.Edited):
+                    response = _success(outcome.report, include_nulls=True)
+
+                    if len(response.model_dump_json(by_alias=True).encode()) > _REPLY_BYTES:
+                        compact = outcome.report.model_copy(
+                            update=dict(before=None, after=None, added=None, resolved=None)
+                        )
+
+                        return _success(compact, include_nulls=True)
+
+                    return response
+
+                refused = outcome.status in {
+                    "INVALID_SESSION",
+                    "STALE_REFERENCE",
+                    "DESIGNER_BLOCKED",
+                    "UNSUPPORTED_PLATFORM",
+                    "DESKTOP_UNAVAILABLE",
+                }
+                report = editing.Report(
+                    status=outcome.status,
+                    subflow=request.subflow,
+                    dispatched=False if refused else None,
+                    changed=False if refused else None,
+                    clipboard="unused" if refused else "unknown",
+                )
+
+                return _success(report, include_nulls=True)
 
             if isinstance(outcome, explore.Managed) and isinstance(request, management.Panel):
                 entries = [

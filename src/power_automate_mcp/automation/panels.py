@@ -75,6 +75,16 @@ def inventory(rows: list[Hit | Variable], complete: bool) -> Result:
 class Panels(Canvas):
     """Share a live identity guard with canvas operations in this worker."""
 
+    environment: str | None = None
+
+    def verify_environment(self) -> None:
+        """Recheck the window context immediately before a draft effect."""
+        from .windows import _environment_name
+
+        require(
+            _environment_name(self.uia, self.lib, self.front()) == self.environment, "VIEW_CHANGED"
+        )
+
     def _root(self) -> Any:
         root = self.root()
 

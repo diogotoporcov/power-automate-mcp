@@ -60,6 +60,8 @@ def main() -> None:
             "automation/functions.py",
             "automation/trees.py",
             "robin.py",
+            "editing.py",
+            "automation/authoring.py",
             "automation/selection.py",
             "automation/panels.py",
             "automation/clipboard.py",

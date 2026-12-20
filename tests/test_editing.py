@@ -1,15 +1,20 @@
 """Exercise authoring with synthetic Designer evidence."""
 
+from collections.abc import Callable
+from contextlib import nullcontext
 from unittest.mock import Mock, patch
 
 import pytest
+from pydantic import ValidationError
 
+from power_automate_mcp import editing as ed
 from power_automate_mcp import explore as e
+from power_automate_mcp.automation.authoring import Editor, compare
 from power_automate_mcp.automation.clipboard import Clipboard
 from power_automate_mcp.automation.panels import Panels, Refused
 from power_automate_mcp.automation.reading import Row
 from power_automate_mcp.automation.selection import Selection
-from power_automate_mcp.canvas import Action
+from power_automate_mcp.canvas import Action, Block
 from power_automate_mcp.designer import CanvasControl, Control
 from power_automate_mcp.robin import actions, balanced
 
@@ -68,6 +73,276 @@ def test_incomplete(text: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("model", "values"),
+    [
+        (ed.Copy, {}),
+        (ed.Copy, {"positions": [2, 2]}),
+        (ed.Copy, {"all": True, "position": 1}),
+        (ed.Delete, {"start": 2, "end": 1}),
+        (ed.Delete, {"ref": "s", "position": 1}),
+        (ed.Delete, {"start": 1, "end": 2, "target": "block"}),
+        (ed.Move, {"position": 1, "direction": "top"}),
+        (ed.Duplicate, {"position": 1, "placement": "end", "destination": 3}),
+        (ed.Insert, {"placement": "before", "robin": "# X"}),
+        (ed.Insert, {"placement": "end", "position": 1, "robin": "# X"}),
+        (ed.Insert, {"placement": "end", "robin": "# X\x00Y"}),
+        (ed.Insert, {"placement": "end", "robin": " "}),
+        (ed.Replace, {"position": True, "robin": "# X"}),
+    ],
+)
+def test_bad_request(model: type[ed.Action], values: dict[str, object]) -> None:
+    """Reject contradictory operands and coercion."""
+    with pytest.raises(ValidationError):
+        model.model_validate(dict(session_id="s", subflow="Main", **values))
+
+
+class Desk:
+    """Model native state without Windows imports, including post-acceptance errors."""
+
+    def __init__(self, rows: list[str]) -> None:
+        """Prepare synthetic actions and a preexisting multiple selection."""
+        self.rows = rows
+        self.selected = [1, 2]
+        self.ui = Mock()
+        self.clip = Mock()
+        self.ui.window.con.VK_DELETE = 127
+        self.ui.idle.return_value = Control.FLOW_STATUS_READY
+        self.ui.by_id.return_value = []
+        self.ui.total.side_effect = lambda: len(self.rows)
+        self.ui.selected.side_effect = lambda: self.selected
+        self.ui.fingerprint.side_effect = lambda: str(self.selected)
+        self.ui.observe.return_value.rows = {}
+        self.ui.choose.side_effect = lambda r, **kw: self.choose(r)
+        self.ui.select_tail.return_value = False
+        self.ui._reveal.side_effect = lambda n: self.ui.observe.return_value.rows.get(n, Mock())
+        self.ui._row.side_effect = lambda item: item
+        self.ui._anchor.side_effect = lambda n: setattr(self, "selected", [n])
+        self.ui.modified.side_effect = lambda key, fn, **kw: fn()
+        self.ui.key_message.side_effect = self.key
+        self.ui.prepare_key.side_effect = lambda key: lambda: self.key(key)
+        self.ui.gui.GetForegroundWindow.return_value = self.ui.hwnd
+        self.clip.capture.side_effect = self.capture
+        self.clip.put.side_effect = self.put
+        self.clip.transaction.return_value = nullcontext()
+        self.clip.outcome = "restored"
+        self.clip.before = (1, 9)
+        self.clip.generation.return_value = (1, 9)
+        self.clip.text.side_effect = lambda: self.text
+        self.text: str = ""
+        self.events: list[int] = []
+        self.interrupt = ""
+        self.ui.invoke.return_value = self.move
+
+    def put(self, text: str, *, before_write: Callable[[], object] | None = None) -> None:
+        """Simulate preparation followed by drift."""
+        if before_write:
+            before_write()
+
+        self.text = text
+
+        if self.interrupt == "focus":
+            self.ui._focus_selection.side_effect = Refused("FOCUS_CHANGED")
+
+        elif self.interrupt == "selection":
+            self.selected = [3]
+
+        elif self.interrupt == "clipboard":
+            self.clip.unchanged.side_effect = Refused("CLIPBOARD_CHANGED")
+
+        elif self.interrupt == "external":
+            self.rows.insert(0, "# X")
+
+        elif self.interrupt == "tab":
+            self.ui._locate.side_effect = Refused("VIEW_CHANGED")
+
+    def choose(self, r: e.Select) -> list[int]:
+        """Project the selection requested by the worker."""
+        self.ui.selection_ids = {i: (i,) for i in range(1, len(self.rows) + 1)}
+        self.selected = sorted(r.positions or range(r.start or 1, (r.end or 0) + 1))
+        return self.selected
+
+    def move(self) -> None:
+        """Move one range upward and raise after acceptance."""
+        first, last = self.selected[0] - 1, self.selected[-1]
+        self.rows[first - 1 : last] = self.rows[first:last] + [self.rows[first - 1]]
+        raise RuntimeError
+
+    def capture(self, fn: Callable[[], None]) -> str:
+        """Return the exact selected source."""
+        fn()
+        return "\r\n".join(self.rows[i - 1] for i in self.selected)
+
+    def key(self, key: int) -> None:
+        """Apply each dispatched mutation at most once."""
+        if key == ord("C"):
+            if self.interrupt == "replace" and self.events and self.selected == [3]:
+                self.rows[2] = "# changed"
+
+            return
+
+        if key == 93:
+            return
+
+        self.events.append(key)
+
+        if key == ord("V"):
+            i = self.selected[0] - 1 if self.selected else len(self.rows)
+            self.rows[i:i] = actions(self.text)
+
+            if self.interrupt == "neighbor":
+                self.rows[-1] = "# changed"
+
+        elif key == 127:
+            del self.rows[self.selected[0] - 1 : self.selected[-1]]
+
+        raise RuntimeError("provider after acceptance")
+
+    def run(self, r: ed.Request, receipt: ed.Receipt | None = None) -> ed.Report:
+        """Use the actual private wire and check the correlated response."""
+        if r.ref:
+            refs = e.References()
+            select = e.Select(session_id=r.session_id, subflow=r.subflow, mode="single", position=2)
+            observed = e.Observation(
+                result=e.Result(status="selected", selected=[2], subflow=r.subflow),
+                revision=self.ui.fingerprint(),
+            )
+            token = refs.publish(e.Job(request=select), 0, "", observed).selection_ref
+            assert token
+            r = r.model_copy(update={"ref": token})
+
+            if isinstance(r, ed.Paste):
+                source = ed.Copy(session_id=r.session_id, subflow=r.subflow, position=1)
+                report = ed.Report(
+                    status="copied",
+                    subflow=r.subflow,
+                    dispatched=True,
+                    changed=False,
+                    start=1,
+                    count=1,
+                    removed=0,
+                    previous_total=3,
+                    current_total=3,
+                    clipboard="published",
+                )
+                copy = refs.publish(
+                    e.Job(request=source),
+                    0,
+                    "",
+                    e.Observation(
+                        result=e.Edited(status="copied", report=report), action_copy=receipt
+                    ),
+                )
+                assert isinstance(copy, e.Edited) and copy.report.copy_ref
+                r = r.model_copy(update={"copy_ref": copy.report.copy_ref})
+
+            job = refs.resolve(r)[0]
+
+        else:
+            job = e.Job(request=r, action_copy=receipt)
+
+        wire = e.Job.model_validate_json(job.model_dump_json())
+
+        with patch("power_automate_mcp.automation.authoring.Clipboard", return_value=self.clip):
+            outcome = Editor(self.ui, wire, r).run()
+
+        result = e.Observation.model_validate_json(outcome.model_dump_json())
+        assert result.compatible(wire), result
+        assert not result.compatible(wire.model_copy(update={"offset": 1}))
+        assert isinstance(result.result, e.Edited)
+
+        return result.result.report
+
+
+@pytest.mark.parametrize(
+    ("where", "position", "index"),
+    [("start", None, 0), ("end", None, 3), ("before", 2, 1), ("after", 2, 2), ("after", 3, 3)],
+)
+def test_insert(where: ed.Placement, position: int | None, index: int) -> None:
+    """Preserve both neighbors after a provider error."""
+    original = ["# A", "# B", "# C"]
+    desk = Desk(original.copy())
+    result = desk.run(
+        ed.Insert(session_id="s", subflow="Main", placement=where, position=position, robin=BLOCK)
+    )
+    assert result.status == "inserted" and result.start == index + 1
+    assert desk.rows == original[:index] + actions(BLOCK) + original[index:]
+    assert desk.events == [ord("V")]
+
+
+@pytest.mark.parametrize(
+    "fault", ["focus", "selection", "external", "clipboard", "tab", "neighbor"]
+)
+def test_drift(fault: str) -> None:
+    """Never attribute an equivalent external edit or repeat an uncertain one."""
+    desk = Desk(["# A"])
+    desk.interrupt = fault
+    result = desk.run(ed.Insert(session_id="s", subflow="Main", placement="start", robin="# X"))
+
+    if fault == "neighbor":
+        assert result.dispatched and result.changed is None and desk.events == [ord("V")]
+
+    else:
+        assert not result.dispatched and result.changed is False and not desk.events
+
+
+@pytest.mark.parametrize("position", [1, 2, 4, 6, 8, 9])
+def test_delimiters(position: int) -> None:
+    """Keep a partial selection from orphaning a delimiter."""
+    desk = Desk(actions(BLOCK))
+    result = desk.run(ed.Delete(session_id="s", subflow="Main", position=position))
+    assert result.status == "INCOMPLETE_STRUCTURE" and not desk.events
+
+
+def test_composite() -> None:
+    """Remap a nested span and keep insert and delete independently observable."""
+    desk = Desk(actions(BLOCK) + ["# X"])
+    assert (
+        desk.run(ed.Duplicate(session_id="s", subflow="Main", position=1, target="block")).start
+        == 10
+    )
+    assert desk.rows == actions(BLOCK) * 2 + ["# X"]
+    assert (
+        desk.run(ed.Delete(session_id="s", subflow="Main", position=1, target="block")).removed == 9
+    )
+    assert desk.rows == actions(BLOCK) + ["# X"]
+
+    desk = Desk(["# A", "# B", "# C"])
+    result = desk.run(ed.Replace(session_id="s", subflow="Main", position=2, robin="# B"))
+    assert result.status == "replaced" and desk.rows == ["# A", "# B", "# C"]
+    assert desk.events == [ord("V"), 127]
+
+    desk.events.clear()
+    desk.interrupt = "replace"
+    result = desk.run(ed.Replace(session_id="s", subflow="Main", position=2, robin="# X"))
+    assert result.status == "partial" and result.reason == "SOURCE_CHANGED"
+    assert desk.events == [ord("V")]
+
+
+def test_move() -> None:
+    """Verify a range permutation after an Invoke error."""
+    desk = Desk(["# A", "# B", "# C"])
+    desk.ui.window.con.VK_APPS = 93
+    result = desk.run(ed.Move(session_id="s", subflow="Main", start=2, end=3, direction="up"))
+    assert result.status == "moved" and desk.rows == ["# B", "# C", "# A"]
+    desk.ui.invoke.assert_called_once()
+
+
+def test_copy() -> None:
+    """Scope a receipt to source type, generation and owner."""
+    desk = Desk(["# A", "# B", "# C"])
+    desk.clip.outcome = "published"
+    result = desk.run(ed.Copy(session_id="s", subflow="Main", positions=[3, 1]))
+    assert result.count == 2 and desk.text == "# A\r\n# C"
+    paste = ed.Paste(session_id="s", subflow="Other", placement="end", copy_ref="key")
+    desk.clip.outcome = "restored"
+
+    for mark in [(1, 8), (2, 9)]:
+        assert not desk.run(paste, ed.Receipt.observe(mark, desk.text, 2)).dispatched
+
+    assert desk.run(paste, ed.Receipt.observe((1, 9), desk.text, 2)).status == "pasted"
+
+
+@pytest.mark.parametrize(
     "marker",
     [
         "Flow_status_ready",
@@ -89,6 +364,17 @@ def test_idle(marker: str) -> None:
     else:
         with pytest.raises(Refused):
             Panels.idle(ui, Mock())
+
+
+def test_diagnostics() -> None:
+    """Compare duplicate warnings by location after displacements."""
+    hit = e.Hit(
+        order=1, source="diagnostic", subflow="Main", position=3, label="text", severity="warning"
+    )
+    shifted = hit.model_copy(update={"position": 5})
+    assert compare([hit, hit], [shifted], 2, 0, 2) == ([], [hit])
+    assert compare([shifted], [hit], 2, 2, 0) == ([], [])
+    assert compare([hit], [shifted], 3, 1, 0) == ([shifted], [hit])
 
 
 def test_unsupported() -> None:
@@ -185,6 +471,54 @@ def test_busy_and_timeout() -> None:
     clip.cb.EmptyClipboard.assert_not_called()
 
 
+def test_restore_failure() -> None:
+    """Keep a confirmed edit independent of a failed restore."""
+    desk = Desk([])
+    desk.clip.outcome = "failed"
+    report = desk.run(ed.Insert(session_id="s", subflow="Main", placement="end", robin="# X"))
+    assert report.status == "inserted" and report.changed and report.clipboard == "failed"
+    assert desk.events == [ord("V")]
+
+    clip = fake_clipboard()
+
+    with clip.transaction():
+        clip.put("# X")
+        clip.cb.EmptyClipboard.side_effect = OSError
+
+    assert clip.outcome == "failed"
+
+
+def test_reference_scope() -> None:
+    """Require a single current selection and the correct session and subflow."""
+    refs = e.References()
+    job = e.Job(request=e.Select(session_id="s", subflow="Main", position=1, mode="single"))
+    result = e.Result(status="selected", selected=[1], subflow="Main")
+    ref = refs.publish(job, 0, "", e.Observation(result=result, revision="original")).selection_ref
+    assert ref
+    request = ed.Delete(session_id="s", subflow="Main", ref=ref)
+    resolved = refs.resolve(request)[0]
+    assert resolved.selection == [1] and resolved.revision == "original"
+
+    for change in ({"session_id": "x"}, {"subflow": "Other"}):
+        with pytest.raises(e.Stale):
+            refs.resolve(request.model_copy(update=change))
+
+    with pytest.raises(e.Stale):
+        refs.resolve(ed.Paste(session_id="s", subflow="Main", placement="end", copy_ref=ref))
+
+    desk = Desk(["# A"])
+    desk.selected = [1]
+
+    with patch("power_automate_mcp.automation.authoring.Clipboard", return_value=desk.clip):
+        outcome = Editor(desk.ui, resolved, request).run()
+
+    assert outcome.result.status == "STALE_REFERENCE" and not desk.events
+    refs.retain(set())
+
+    with pytest.raises(e.Stale):
+        refs.resolve(request)
+
+
 def test_status_transition() -> None:
     """A ready-to-errors transition keeps the inspection route available."""
     ui = Mock()
@@ -237,6 +571,201 @@ def test_virtual_diagnostics(filtered: bool) -> None:
     assert pattern.GetItem.call_count == 2
 
 
+def test_closed_block() -> None:
+    """Reveal the collapsed boundary before accepting exact membership."""
+    desk = Desk(actions(BLOCK))
+    desk.ui.observe.return_value.rows = {1: Mock()}
+    desk.ui.observe.return_value.rows[1].action.block.expanded = False
+    result = desk.run(
+        ed.Insert(session_id="s", subflow="Main", placement="before", position=1, robin="# X")
+    )
+    assert result.status == "inserted"
+    desk.ui.expand.assert_called_once()
+
+
+@pytest.mark.parametrize("line", [2, 3, 4])
+def test_reject_block_anchor(line: int) -> None:
+    """Never silently select the containing block for an ordinary row, branch or closer."""
+    desk = Desk(["IF 1 = 1 THEN", "# inside", "ELSE", "END"])
+    result = desk.run(ed.Delete(session_id="s", subflow="Main", position=line, target="block"))
+    assert result.status == "UNRESOLVED_BLOCK" and not result.dispatched
+
+
+class NativeDesk(Desk):
+    """Count individual provider calls below the real foreground check."""
+
+    def __init__(self) -> None:
+        """Expose independent tab, selection and provider evidence."""
+        super().__init__(["# A", "# B", "# C"])
+        self.selected = [2]
+        self.down: list[int] = []
+        self.up: list[int] = []
+        self.identity = 20
+        self.title = "Comment"
+        self.block: Block | None = None
+        self.ui.key = "tab"
+        self.ui.hwnd = 8
+        self.ui.window.con.WM_KEYDOWN = 1
+        self.ui.window.con.WM_KEYUP = 2
+        self.ui.window.con.VK_APPS = 93
+        self.ui.gui.GetForegroundWindow.return_value = 8
+        self.ui.gui.SendMessageTimeout.side_effect = self.send
+        self.ui.prepare_key.side_effect = lambda key: Panels.prepare_key(self.ui, key)
+        self.ui.key_message.side_effect = lambda key: Panels.key_message(self.ui, key)
+        self.ui.selected_nodes.side_effect = lambda: [self.node(n) for n in self.selected]
+        self.ui.node.side_effect = self.node
+        self.ui._reveal.side_effect = self.node
+        self.ui._row.side_effect = lambda item, *args: item.row
+        self.ui._parts.return_value = ({}, None)
+        self.ui._pattern.side_effect = lambda item, name: (
+            None if name == "VirtualizedItem" else Mock(CurrentIsSelected=True)
+        )
+        self.ui.selected.side_effect = lambda: Selection.selected(self.ui)
+        self.ui.fingerprint.side_effect = lambda: Selection.fingerprint(self.ui)
+        self.ui.selected()
+
+    def node(self, n: int) -> Mock:
+        """Recreate a UIA element for the current logical occurrence."""
+        item = Mock()
+        is_source = (
+            self.rows[n - 1] in ("# B", "# D") and n == self.rows.index(self.rows[n - 1]) + 1
+        )
+        item.GetRuntimeId.return_value = (self.identity if is_source else n,)
+        item.row = Row(
+            Action(
+                position=n,
+                name=self.title if is_source else None,
+                block=self.block if is_source else None,
+            ),
+            n,
+            True,
+        )
+        return item
+
+    def choose(self, r: e.Select) -> list[int]:
+        """Collect the same final snapshot as the native selection planner."""
+        super().choose(r)
+        return Selection.selected(self.ui)
+
+    def send(self, hwnd: int, message: int, key: int, *args: object) -> None:
+        """Record key attempts even if a provider raises after acceptance."""
+        if message == 1:
+            self.down.append(key)
+            self.key(key)
+
+        else:
+            self.up.append(key)
+
+
+def operation(kind: str, desk: NativeDesk, *, ref: bool = False) -> ed.Report:
+    """Prepare an action request and a valid action receipt where needed."""
+    kwargs: dict[str, object] = dict(session_id="s", subflow="Main")
+    kwargs.update({"ref": "selection"} if ref else {"position": 2})
+    receipt = None
+    models: dict[str, type[ed.Request]] = {
+        "insert": ed.Insert,
+        "replace": ed.Replace,
+        "delete": ed.Delete,
+        "paste": ed.Paste,
+        "duplicate": ed.Duplicate,
+        "move": ed.Move,
+        "copy": ed.Copy,
+    }
+    model = models[kind]
+
+    if kind in ("insert", "paste"):
+        kwargs["placement"] = "before"
+
+    if kind in ("insert", "replace"):
+        kwargs["robin"] = "# X"
+
+    if kind == "paste":
+        desk.text = "# X"
+        receipt = ed.Receipt.observe((1, 9), desk.text, 1)
+        kwargs["copy_ref"] = "copy"
+
+    if kind == "move":
+        kwargs["direction"] = "up"
+
+    if kind == "copy":
+        desk.clip.outcome = "published"
+
+    return desk.run(model.model_validate(kwargs), receipt)
+
+
+@pytest.mark.parametrize("kind", ["insert", "paste", "replace", "duplicate", "delete"])
+def test_last_foreground(kind: str) -> None:
+    """An external equivalent effect never licenses the next command."""
+    desk = NativeDesk()
+    fired = False
+
+    def foreground() -> int:
+        nonlocal fired
+
+        if not fired and (desk.ui.unmodified.called if kind == "delete" else desk.clip.put.called):
+            fired = True
+
+            if kind == "delete":
+                del desk.rows[1]
+
+            elif kind == "duplicate":
+                desk.rows.insert(2, "# B")
+
+            else:
+                desk.rows.insert(1, "# X")
+
+            return 0
+
+        return 8
+
+    desk.ui.gui.GetForegroundWindow.side_effect = foreground
+    result = operation(kind, desk)
+    assert fired
+    assert (result.status, result.dispatched, result.changed, desk.events) == (
+        "FOCUS_CHANGED",
+        False,
+        False,
+        [],
+    ), (result.status, desk.down, desk.rows)
+
+
+def test_selection_during_environment() -> None:
+    """Recheck actual positions after the binding check."""
+    desk = NativeDesk()
+
+    def shift() -> None:
+        if desk.ui.unmodified.called:
+            desk.selected = [1]
+
+    desk.ui.verify_environment.side_effect = shift
+    result = operation("delete", desk)
+    assert not result.dispatched and not desk.events, (result.status, desk.down, desk.rows)
+    assert desk.rows == ["# A", "# B", "# C"]
+
+
+def test_diagnostics_replacement() -> None:
+    """Keep the original occurrence across diagnostics."""
+    desk = NativeDesk()
+
+    def replace(*args: object) -> list[object]:
+        if desk.identity == 30:
+            return []
+
+        desk.identity = 30
+        desk.title = "Display message"
+        desk.rows[1] = "# D"
+        return []
+
+    desk.ui.by_id.side_effect = replace
+    result = operation("delete", desk, ref=True)
+    assert desk.identity == 30
+    assert result.status == "STALE_REFERENCE" and not result.dispatched, (
+        result.status,
+        desk.down,
+        desk.rows,
+    )
+
+
 def test_external_copy_before_send() -> None:
     """A new generation from the same PID does not prove that Copy ran."""
     clip = fake_clipboard()
@@ -253,6 +782,471 @@ def test_external_copy_before_send() -> None:
 
     with pytest.raises(RuntimeError):
         clip.capture(fail)
+
+
+KINDS = ("insert", "paste", "delete", "replace", "duplicate", "copy", "move")
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_authorized_occurrence(kind: str) -> None:
+    """Preserve authorization across internal reads and a confirmed shift."""
+    desk = NativeDesk()
+    result = operation(kind, desk, ref=True)
+    assert result.status.islower() and result.status != "partial", result
+    assert result.dispatched and result.changed is (kind != "copy")
+    assert desk.down == desk.up
+    assert desk.down.count(127) == int(kind in ("delete", "replace"))
+    assert desk.down.count(ord("V")) == int(kind in ("insert", "paste", "duplicate", "replace"))
+    assert desk.down.count(93) == int(kind == "move")
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("fault", ["id", "name", "block", "tab"])
+def test_occurrence_during_preparation(kind: str, fault: str) -> None:
+    """Refuse replacement at an unchanged logical position and count."""
+    desk = NativeDesk()
+
+    def drift() -> None:
+        if fault == "id":
+            desk.identity += 1
+
+        elif fault == "name":
+            desk.title = "Display message"
+
+        elif fault == "tab":
+            desk.ui.key = "other"
+
+        else:
+            desk.block = Block(expanded=True, action_count=1, end_position=None)
+
+    desk.ui.verify_environment.side_effect = drift
+    result = operation(kind, desk, ref=True)
+    assert result.status == "STALE_REFERENCE" and not result.dispatched, result
+    assert not desk.events and desk.rows == ["# A", "# B", "# C"]
+
+    if kind == "copy":
+        assert not desk.down
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_selection_during_effect_preparation(kind: str) -> None:
+    """Detect a one-for-one selection change, including inside a Move popup."""
+    desk = NativeDesk()
+    desk.ui.verify_environment.side_effect = lambda: setattr(desk, "selected", [1])
+    result = operation(kind, desk)
+    assert not result.dispatched and result.changed is False
+    assert not desk.events and desk.rows == ["# A", "# B", "# C"]
+
+    if kind == "copy":
+        assert not desk.down
+
+
+@pytest.mark.parametrize("phase", ["prepare", "tab", "clipboard", "focus", "environment"])
+def test_same_size_selection(phase: str) -> None:
+    """Keep an unrelated same-sized range intact during final checks."""
+    desk = NativeDesk()
+    changed = False
+
+    def drift() -> None:
+        nonlocal changed
+
+        if desk.ui.unmodified.called:
+            changed = True
+            desk.selected = [1, 2]
+
+    checks = {
+        "prepare": desk.ui.unmodified,
+        "tab": desk.ui._selected,
+        "environment": desk.ui.verify_environment,
+        "clipboard": desk.clip.unchanged,
+        "focus": desk.ui._focus_selection,
+    }
+    checks[phase].side_effect = drift
+    result = desk.run(ed.Delete(session_id="s", subflow="Main", start=2, end=3))
+    assert changed and not result.dispatched and not desk.events
+    assert desk.rows == ["# A", "# B", "# C"]
+
+
+@pytest.mark.parametrize(
+    "phase", ["method", "args", "focus", "unrelated", "timeout", "accepted", "keyup"]
+)
+def test_provider_boundary(phase: str) -> None:
+    """Only an attempted keydown permits reconciliation after an error."""
+    desk = NativeDesk()
+
+    def prepare() -> None:
+        if phase == "method":
+            del desk.ui.gui.SendMessageTimeout
+
+        elif phase == "args":
+            del desk.ui.window.con.SMTO_ABORTIFHUNG
+
+        elif phase in ("focus", "unrelated"):
+            desk.ui.gui.GetForegroundWindow.return_value = 0
+
+            if phase == "unrelated":
+                desk.rows[2] = "# D"
+
+    def send(hwnd: int, message: int, key: int, *args: object) -> None:
+        if key == 127 and phase == "timeout" and message == 1:
+            desk.down.append(key)
+            raise TimeoutError
+
+        if key == 127 and phase == "keyup":
+            if message == 1:
+                desk.down.append(key)
+                del desk.rows[1]
+                return
+
+            desk.up.append(key)
+            raise OSError
+
+        desk.send(hwnd, message, key, *args)
+
+    desk.ui.gui.SendMessageTimeout.side_effect = send
+    desk.ui.unmodified.side_effect = prepare
+
+    with (
+        patch("power_automate_mcp.automation.panels._WAIT_S", 0.01),
+        patch("power_automate_mcp.automation.panels.sleep"),
+    ):
+        result = operation("delete", desk)
+
+    attempted = phase in ("timeout", "accepted", "keyup")
+    assert desk.down.count(127) == desk.up.count(127) == int(attempted)
+    assert result.dispatched is attempted
+
+    if phase == "timeout":
+        assert result.status == "EFFECT_UNKNOWN" and result.changed is None
+
+    elif attempted:
+        assert result.status == "deleted" and result.changed
+
+    else:
+        assert result.changed is False and desk.rows[1] == "# B"
+
+
+@pytest.mark.parametrize("phase", ["focus", "selection", "id", "unknown"])
+def test_replace_second_step(phase: str) -> None:
+    """Keep confirmed insertion evidence when deletion cannot be established."""
+    desk = NativeDesk()
+
+    def interfere() -> None:
+        if phase == "focus":
+            desk.ui.gui.GetForegroundWindow.return_value = 0
+
+        elif phase == "selection":
+            desk.selected = [1]
+
+        elif phase == "id":
+            desk.identity += 1
+
+    def send(hwnd: int, message: int, key: int, *args: object) -> None:
+        if phase == "unknown" and key == 127 and message == 1:
+            desk.ui._locate.side_effect = Refused("VIEW_CHANGED")
+
+        desk.send(hwnd, message, key, *args)
+
+    desk.ui.unmodified.side_effect = interfere
+    desk.ui.gui.SendMessageTimeout.side_effect = send
+    result = operation("replace", desk, ref=True)
+    assert result.status == "partial" and result.dispatched and result.changed, result
+    assert result.removed is None and result.count == 1
+    assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == int(phase == "unknown")
+    assert desk.rows == (
+        ["# A", "# X", "# C"] if phase == "unknown" else ["# A", "# X", "# B", "# C"]
+    )
+
+
+@pytest.mark.parametrize("fault", ["before", "after", "changed"])
+def test_explicit_copy_attribution(fault: str) -> None:
+    """Separate preflight, native Copy and evidence after dispatch."""
+    desk = NativeDesk()
+
+    def send(hwnd: int, message: int, key: int, *args: object) -> None:
+        desk.send(hwnd, message, key, *args)
+
+        if message == 1:
+            if fault == "changed":
+                desk.selected = [1]
+
+            raise TimeoutError
+
+    desk.ui.gui.SendMessageTimeout.side_effect = send
+
+    if fault == "before":
+        desk.ui.gui.GetForegroundWindow.return_value = 0
+
+    result = operation("copy", desk)
+    assert desk.down == desk.up == ([] if fault == "before" else [ord("C")])
+
+    if fault == "before":
+        assert (
+            result.status == "FOCUS_CHANGED" and not result.dispatched and result.changed is False
+        )
+
+    elif fault == "changed":
+        assert result.status == "EFFECT_UNKNOWN" and result.dispatched and result.changed is None
+
+    else:
+        assert result.status == "copied" and result.dispatched and result.changed is False
+
+
+@pytest.mark.parametrize("fault", ["disabled", "drift", "accepted"])
+def test_move_invocation(fault: str) -> None:
+    """Count actual Invoke calls separately from opening the popup."""
+    desk = NativeDesk()
+    invoke = Mock(side_effect=desk.move)
+    item = Mock(CurrentIsEnabled=True)
+    desk.ui.one.return_value = item
+    desk.ui.invoke.return_value = invoke
+
+    def interfere() -> None:
+        if fault == "disabled":
+            item.CurrentIsEnabled = False
+
+        elif fault == "drift":
+            desk.selected = [1]
+
+    desk.ui.verify_environment.side_effect = interfere
+    result = operation("move", desk)
+    assert desk.down.count(93) == 1
+    assert invoke.call_count == int(fault == "accepted")
+    assert result.dispatched is (fault == "accepted")
+    assert desk.rows == (["# B", "# A", "# C"] if fault == "accepted" else ["# A", "# B", "# C"])
+
+
+def test_modifier_release() -> None:
+    """Release an acquired modifier even when preflight fails."""
+    desk = NativeDesk()
+    api = Mock()
+    action = Mock(side_effect=Refused("FOCUS_CHANGED"))
+    con = desk.ui.window.con
+
+    with (
+        patch("power_automate_mcp.automation.selection.import_module", return_value=api),
+        patch("power_automate_mcp.automation.selection.sleep"),
+        pytest.raises(Refused),
+    ):
+        Selection.modified(desk.ui, con.VK_CONTROL, action)
+
+    assert api.keybd_event.call_count == 2
+    api.keybd_event.assert_called_with(con.VK_CONTROL, 0, con.KEYEVENTF_KEYUP, 0)
+    assert not desk.down
+
+
+def test_virtualized_range_identity() -> None:
+    """A temporarily hidden toggle must not invalidate a multi-row observation."""
+    desk = NativeDesk()
+    desk.title = "Region"
+    desk.selected = [2, 3]
+    desk.block = Block(expanded=True, action_count=1, end_position=None)
+    desk.ui.selected()
+    revision = desk.ui.fingerprint()
+    desk.block = None
+    desk.ui.selected()
+    assert desk.ui.fingerprint() == revision
+    desk.identity += 1
+    desk.ui.selected()
+    assert desk.ui.fingerprint() != revision
+
+
+def test_interruption_between_replace_reads() -> None:
+    """Do not silently reacquire a lost selection between two verified phases."""
+    desk = NativeDesk()
+    interrupted = False
+
+    def drift() -> None:
+        nonlocal interrupted
+
+        if desk.events == [ord("V")] and desk.down[-1] == ord("C") and len(desk.selected) == 4:
+            interrupted = True
+            desk.selected = [1]
+
+    desk.ui._focus_selection.side_effect = drift
+    result = operation("replace", desk)
+    assert interrupted
+    assert result.status == "partial" and desk.events == [ord("V")], (desk.down, desk.rows)
+
+
+def test_unavailable_invoke_method() -> None:
+    """Do not attribute a menu effect if the provider has no callable method."""
+    desk = NativeDesk()
+    desk.ui.invoke.return_value = None
+    result = operation("move", desk)
+    assert desk.down.count(93) == 1 and not result.dispatched
+    assert result.status == "COMMAND_UNAVAILABLE" and desk.rows == ["# A", "# B", "# C"]
+
+
+@pytest.mark.parametrize("mark", [(2, 9), (1, 8)])
+def test_final_clipboard_mark(mark: tuple[int, int]) -> None:
+    """Abort on a changed generation or owner during final membership checks."""
+    desk = NativeDesk()
+    desk.ui.verify_environment.side_effect = lambda: setattr(
+        desk.clip.generation, "return_value", mark
+    )
+    result = operation("insert", desk)
+    assert result.status == "CLIPBOARD_CHANGED" and result.changed is False
+    assert not result.dispatched and not desk.events
+
+
+class BlockDesk(NativeDesk):
+    """Change the body only after the first bounded block observation."""
+
+    def __init__(self, fault: str, *, folded: bool = False) -> None:
+        """Start with an adjacent action on each side of the requested region."""
+        super().__init__()
+        inside = ["# Inside", "# X"]
+
+        if fault in ("nested", "inner", "wide", "wide_ok"):
+            inside = ["**REGION Inner", *[f"# Row{i}" for i in range(9)], "**ENDREGION"]
+
+        self.rows = ["# A", "**REGION Area", *inside, "**ENDREGION", "# Outside"]
+        self.original = self.rows.copy()
+        self.fault = fault
+        self.invocations = 0
+        self.ui._reveal.side_effect = self.reveal
+        self.ui.selected()
+
+        if folded:
+            self.ui.observe.return_value.rows = {len(self.rows): Mock()}
+            self.ui.observe.return_value.rows[len(self.rows)].action.block.expanded = False
+
+    def node(self, n: int) -> Mock:
+        """Follow each original occurrence across an accepted replacement insertion."""
+        item = super().node(n)
+
+        if (
+            hasattr(self, "original")
+            and len(self.rows) == len(self.original) + 1
+            and self.rows[1] == "# Y"
+        ):
+            rid = 1000 if n == 2 else n - 1 if n > 2 else n
+
+            if self.fault == "displaced" and n == 4:
+                rid = 2000
+
+            item.GetRuntimeId.return_value = (rid,)
+
+        return item
+
+    def move(self) -> None:
+        """Count actual command invocations separately from opening the menu."""
+        self.invocations += 1
+        super().move()
+
+    def reveal(self, n: int) -> Mock:
+        """Apply a single test transition before resolving the requested address."""
+        self.interfere(n)
+        node = self.node(n)
+
+        if n in self.ui.observe.return_value.rows:
+            node.row = self.ui.observe.return_value.rows[n]
+
+        return node
+
+    def interfere(self, n: int) -> None:
+        """Keep all RuntimeIds tied to their margins even as Robin changes."""
+        if self.ui._reveal.call_count != (3 if len(self.original) > 8 else 2):
+            return
+
+        if self.fault == "shrink":
+            self.rows.append(self.rows.pop(3))
+
+        elif self.fault == "grow":
+            self.rows[-2:] = self.rows[-2:][::-1]
+
+        elif self.fault == "missing":
+            self.rows[-2] = "# Missing"
+
+        elif self.fault == "wrong":
+            self.rows[-2] = "END"
+
+        elif self.fault == "opener":
+            self.rows[1] = "**REGION New"
+
+        elif self.fault == "nested":
+            self.rows[2] = "IF 1 = 1 THEN"
+            self.rows[-3] = "END"
+
+        elif self.fault == "inner":
+            self.rows[2] = "**REGION Different"
+
+        elif self.fault == "wide":
+            self.rows[4] = "# Changed"
+
+
+def edit_block(desk: BlockDesk, kind: str, placement: str = "after") -> ed.Report:
+    """Exercise the seven public block operands through the wire."""
+    model = ed.TOOLS["desktop_action_" + kind]
+    args: dict[str, object] = dict(session_id="s", subflow="Main", position=2, target="block")
+    receipt = None
+
+    if kind in ("insert", "paste"):
+        args["placement"] = placement
+
+    if kind in ("insert", "replace"):
+        args["robin"] = "# Y"
+
+    if kind == "paste":
+        desk.text = "# Y"
+        receipt = ed.Receipt.observe((1, 9), desk.text, 1)
+        args["copy_ref"] = "receipt"
+
+    if kind == "copy":
+        desk.clip.outcome = "published"
+
+    if kind == "move":
+        args["direction"] = "up"
+
+    request = model.model_validate(args)
+    assert isinstance(request, ed.Request)
+    return desk.run(request, receipt)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize(
+    "fault", ["shrink", "grow", "missing", "wrong", "opener", "nested", "inner", "wide"]
+)
+def test_exact_block(kind: str, fault: str) -> None:
+    """A balanced prefix or a substituted nested block cannot authorize an effect."""
+    desk = BlockDesk(fault)
+    result = edit_block(desk, kind)
+    assert result.status == "SOURCE_CHANGED" and result.changed is False
+    assert not result.dispatched and not desk.events and not desk.invocations
+    assert not desk.clip.put.called and desk.rows != desk.original
+    assert "# Outside" in desk.rows
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("variant", ["expanded", "folded", "wide_ok"])
+def test_stable_block(kind: str, variant: str) -> None:
+    """Revalidate one complete block across expansion and multiple windows."""
+    desk = BlockDesk(variant, folded=variant == "folded")
+    result = edit_block(desk, kind)
+    assert result.dispatched and result.status.islower() and result.status != "partial", result
+    assert desk.rows.count("# Outside") == 1
+
+    if kind == "copy":
+        assert desk.text.splitlines() == desk.original[1:-1]
+
+    if variant == "folded":
+        desk.ui.expand.assert_called()
+
+
+@pytest.mark.parametrize("kind", ["insert", "paste"])
+def test_before_block_shift(kind: str) -> None:
+    """Before also requires the originally authorized structure."""
+    desk = BlockDesk("shrink")
+    assert not edit_block(desk, kind, "before").dispatched
+    assert not desk.events
+
+
+def test_balanced_arbitrary_range() -> None:
+    """Allow multiple complete structures and an ordinary neighbor in a range."""
+    desk = Desk(["# First", *actions(BLOCK), "**REGION Two", "**ENDREGION", "# Last"])
+    result = desk.run(ed.Delete(session_id="s", subflow="Main", start=2, end=len(desk.rows)))
+    assert result.status == "deleted" and desk.rows == ["# First"]
 
 
 def tail_surface(first: int, total: int) -> Mock:
@@ -357,6 +1351,73 @@ def test_tail_change_after_selection() -> None:
 
     with pytest.raises(Refused, match="SELECTION_CHANGED"):
         Selection.check_tail(ui, 7)
+
+
+@pytest.mark.parametrize("unexpected", ["# Different", "**ENDREGION", "# Same "])
+def test_batch_content(unexpected: str) -> None:
+    """Exact local comparison protects literals and order even for equal counts."""
+    desk = NativeDesk()
+    original = desk.capture
+
+    def substitute(fn: Callable[[], None]) -> str:
+        text = original(fn)
+
+        if desk.events:
+            return text.replace("# Expected", unexpected)
+
+        return text
+
+    desk.clip.capture.side_effect = substitute
+    result = desk.run(
+        ed.Insert(session_id="s", subflow="Main", placement="end", robin="# Same\n# Expected")
+    )
+    assert result.status == "EFFECT_UNKNOWN" and result.reason == "CONTENT_UNCONFIRMED"
+    assert desk.events == [ord("V")]
+
+
+def test_displaced_block_identity() -> None:
+    """An identical replacement occurrence cannot inherit permission to delete."""
+    desk = BlockDesk("displaced")
+    result = edit_block(desk, "replace")
+    assert result.status == "partial" and result.reason == "SOURCE_CHANGED"
+    assert desk.events == [ord("V")] and desk.rows[2:] == desk.original[1:]
+
+
+def test_block_publication_boundary() -> None:
+    """Losing foreground before publication cannot leave a block receipt."""
+    desk = BlockDesk("expanded")
+
+    def change_focus(text: str, *, before_write: Callable[[], object]) -> None:
+        desk.ui.gui.GetForegroundWindow.return_value = 0
+        before_write()
+
+    desk.clip.put.side_effect = change_focus
+    result = edit_block(desk, "copy")
+    assert result.status == "FOCUS_CHANGED" and not result.dispatched
+    assert not desk.events and not desk.text
+
+
+@pytest.mark.parametrize("first", [1, 3])
+def test_terminal_copy_comparison(first: int) -> None:
+    """Verify the whole fragment and neighbor under one post-Paste capture."""
+    desk = NativeDesk()
+    desk.rows = desk.rows[:first] if first > 1 else []
+    desk.selected = []
+    source = "@@EnableLogging: 'False'\nDISABLE SET Demo TO 1 + 2\n# ação\n# ação\n/# one\n  two #/"
+
+    def tail(start: int, total: int) -> bool:
+        desk.selected = list(range(start, total + 1))
+        desk.ui.selected()
+        return True
+
+    desk.ui.select_tail.side_effect = tail
+    desk.ui.check_tail.side_effect = lambda n: Selection.check_tail(desk.ui, n)
+    desk.ui._property.side_effect = lambda *args: len(desk.rows)
+    report = desk.run(ed.Insert(session_id="s", subflow="Main", placement="end", robin=source))
+    assert report.status == "inserted"
+    assert desk.ui.check_tail.call_count == 2
+    assert desk.down == ([ord("C")] if first > 1 else []) + [ord("V"), ord("C")]
+    assert desk.rows[-4:] == actions(source)
 
 
 def test_projection_is_only_a_hint() -> None:

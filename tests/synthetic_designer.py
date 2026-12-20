@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Callable
 from functools import partial
 
-from power_automate_mcp import explore, management
+from power_automate_mcp import editing, explore, management
 from power_automate_mcp.automation.library import View, resolve
 from power_automate_mcp.automation.reading import Frame, read
 from power_automate_mcp.automation.reading import Row as CanvasRow
@@ -274,6 +274,37 @@ class Designer:
                 job = Navigation.model_validate_json(request.model_dump_json()).exploration
                 assert job
                 operation = job.request
+
+                if isinstance(operation, editing.Copy | editing.Paste):
+                    copying = isinstance(operation, editing.Copy)
+                    receipt = editing.Receipt.observe((1, 0), "# Private", 1)
+                    assert copying or job.action_copy == receipt
+
+                    report = editing.Report(
+                        status="copied" if copying else "pasted",
+                        subflow=operation.subflow,
+                        dispatched=True,
+                        changed=not copying,
+                        previous_total=1,
+                        current_total=1 if copying else 2,
+                        start=1,
+                        count=1,
+                        removed=0,
+                        clipboard="published" if copying else "restored",
+                    )
+                    observed = explore.Observation(
+                        result=explore.Edited(status=report.status, report=report),
+                        action_copy=receipt
+                        if copying
+                        else receipt.model_copy(update={"generation": 2}),
+                        command_digest=job.digest(),
+                    )
+
+                    return Scan(
+                        exploration=explore.Observation.model_validate_json(
+                            observed.model_dump_json()
+                        )
+                    )
 
                 if isinstance(operation, management.Panel | management.Favorite):
                     if isinstance(operation, management.Panel):
