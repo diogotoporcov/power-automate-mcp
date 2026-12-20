@@ -1442,6 +1442,12 @@ def test_projection_is_only_a_hint() -> None:
     [
         (ed.Properties, {}),
         (ed.Properties, {"position": 1, "ref": "t"}),
+        (ed.SetName, {"position": 1}),
+        (ed.SetName, {"position": 1, "name": ""}),
+        (ed.SetName, {"position": 1, "name": "a\nb"}),
+        (ed.SetNote, {"position": 1}),
+        (ed.SetNote, {"position": 1, "note": ""}),
+        (ed.SetNote, {"position": 1, "target": "block", "note": None}),
         (ed.SetEnabled, {"enabled": 1, "position": 1}),
         (ed.SetEnabled, {"enabled": True, "positions": [1, 1]}),
         (ed.SetLogging, {"enabled": False, "start": 2}),
@@ -1593,6 +1599,104 @@ def test_logging_preserves_disabled_metadata(already: bool) -> None:
     result = desk.run(ed.SetLogging(session_id="s", subflow="Main", position=1, enabled=False))
     assert result.changed is not already and desk.rows == [prefix + source]
     assert len(desk.events) == int(not already)
+
+
+@pytest.mark.parametrize("fault", ["inline", "drift", "accepted", "reset"])
+def test_rename_confirmation(fault: str) -> None:
+    """Only Enter or the explicit Reset command authorizes a name change."""
+    source = "SET A TO 1"
+    renamed = "@@CustomName: 'A name'\n" + source
+    desk = AdvancedDesk([renamed if fault == "reset" else source])
+    field = Mock(CurrentIsReadOnly=False, CurrentValue="Set variable")
+    box = Mock(CurrentHasKeyboardFocus=True)
+    desk.ui.window.con.VK_RETURN = 13
+    desk.ui._pattern.return_value = field
+    desk.ui.by_id.side_effect = lambda key, *args: [box if key == Control.RENAME_BOX else desk.item]
+
+    def write(text: str) -> None:
+        field.CurrentValue = text
+
+        if fault == "drift":
+            box.CurrentHasKeyboardFocus = False
+
+    def enter() -> None:
+        desk.events.append(13)
+        desk.rows[0] = source if fault == "reset" else renamed
+        raise RuntimeError
+
+    def open_editor() -> None:
+        if fault == "inline":
+            box.CurrentHasKeyboardFocus = False
+
+    desk.ui.invoke.return_value = enter if fault == "reset" else open_editor
+    field.SetValue.side_effect = write
+    desk.ui.prepare_key.side_effect = lambda k: enter if k == 13 else lambda: desk.key(k)
+    result = desk.run(
+        ed.SetName(
+            session_id="s", subflow="Main", position=1, name=None if fault == "reset" else "A name"
+        )
+    )
+    assert result.changed is (fault in ("accepted", "reset"))
+    assert len(desk.events) == int(bool(result.changed))
+
+
+@pytest.mark.parametrize("fault", ["owner", "environment", "focus", "save", "clear"])
+def test_note_dialog(fault: str) -> None:
+    """Verify form ownership, note readback and the final Save boundary."""
+    source = "SET X TO 1"
+    desk = AdvancedDesk(["@@CustomNote: 'Old'\n" + source])
+    ui = desk.ui
+    ui.hwnd = 11
+    ui.gui.GetForegroundWindow.return_value = 11
+    ui.gui.GetWindow.return_value = 12 if fault == "owner" else 11
+    ui.window.con.VK_RETURN = 13
+    ui.environment = "E"
+    form = Mock(CurrentProcessId=ui.pid, CurrentAutomationId=Control.DIALOG_WINDOW)
+    ui.uia.ElementFromHandle.return_value = form
+    ui.uia.CompareElements.return_value = True
+    box = Mock(CurrentHasKeyboardFocus=True)
+    field = Mock(CurrentValue="Old", CurrentIsReadOnly=False)
+    ui._pattern.return_value = field
+    save = Mock(CurrentIsEnabled=True)
+    cancel = Mock()
+    ui.one.side_effect = lambda key, *args: {
+        Control.NOTE_BOX: box,
+        Control.ACTION_CANCEL: cancel,
+        Control.ACTION_SAVE: save,
+    }[key]
+
+    def write(value: str) -> None:
+        field.CurrentValue = value
+
+        if fault == "focus":
+            box.CurrentHasKeyboardFocus = False
+
+    def submit() -> None:
+        ui.gui.GetForegroundWindow.return_value = 11
+        desk.events.append(1)
+        desk.rows[0] = source if fault == "clear" else "@@CustomNote: 'A\\\\r\\\\nB'\n" + source
+        raise RuntimeError
+
+    field.SetValue.side_effect = write
+    ui.invoke.side_effect = lambda item: submit if item is save else cancel
+    ui.prepare_key.side_effect = lambda k: (
+        (lambda: setattr(ui.gui.GetForegroundWindow, "return_value", 20))
+        if k == 13
+        else lambda: desk.key(k)
+    )
+    request = ed.SetNote(
+        session_id="s", subflow="Main", position=1, note=None if fault == "clear" else "A\nB"
+    )
+
+    with patch(
+        "power_automate_mcp.automation.windows._environment_name",
+        return_value="X" if fault == "environment" else "E",
+    ):
+        report = desk.run(request)
+
+    assert report.changed is (fault in ("save", "clear"))
+    assert len(desk.events) == int(bool(report.changed))
+    assert cancel.call_count == int(fault in ("environment", "focus"))
 
 
 def test_partial_native_batch() -> None:

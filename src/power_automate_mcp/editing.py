@@ -162,6 +162,22 @@ class Properties(Single):
     """Inspect one occurrence, including private names and notes, without returning Robin."""
 
 
+class SetName(Single):
+    """Rename one occurrence or explicitly pass null to reset its name."""
+
+    name: Annotated[str, Field(min_length=1, pattern=r"^[^\r\n\x00]+$")] | None = Field(
+        description="Custom display name or null for the default."
+    )
+
+
+class SetNote(Single):
+    """Edit one action note through its form or explicitly pass null to clear it."""
+
+    note: Annotated[str, Field(min_length=1, pattern=r"^[^\x00]+$")] | None = Field(
+        description="Action note or null for removal."
+    )
+
+
 def valid_selection(request: Action, selection: list[int] | None) -> bool:
     """Only state operations on lines may consume multiple selected margins."""
     if not selection or selection != sorted(set(selection)):
@@ -188,7 +204,7 @@ class SetLogging(State):
     """Set logging independently of action enablement."""
 
 
-Inspection = Properties | SetEnabled | SetLogging
+Inspection = Properties | SetEnabled | SetLogging | SetName | SetNote
 Request = Insert | Copy | Paste | Delete | Replace | Duplicate | Move | Inspection
 TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_insert": Insert,
@@ -201,6 +217,8 @@ TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_properties": Properties,
     "desktop_action_set_enabled": SetEnabled,
     "desktop_action_set_logging": SetLogging,
+    "desktop_action_set_name": SetName,
+    "desktop_action_set_note": SetNote,
 }
 
 

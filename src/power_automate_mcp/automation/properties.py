@@ -1,5 +1,7 @@
 """Inspect native occurrence commands and verify metadata edits by independent recopy."""
 
+from contextlib import suppress
+from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
 from .. import editing as ed
@@ -7,7 +9,7 @@ from ..canvas import Block
 from ..designer import WORKSPACE, CanvasControl, Control
 from ..robin import boundary, metadata, signature
 from .functions import Functions
-from .panels import Refused, require
+from .panels import Refused, dispatch, require, wait
 
 if TYPE_CHECKING:
     from .authoring import Editor
@@ -113,6 +115,105 @@ def open_menu(editor: "Editor", wanted: list[int], total: int) -> Any:
     return menu
 
 
+def rename_action(editor: "Editor", name: str, total: int) -> None:
+    """Submit one verified inline value with Enter."""
+    ui = editor.ui
+    box = wait(lambda: ui.by_id(Control.RENAME_BOX, ui.node(editor.start)), "COMMAND_UNAVAILABLE")
+    require(len(box) == 1 and box[0].CurrentHasKeyboardFocus, "FOCUS_CHANGED")
+    field = ui._pattern(box[0], "Value")
+    require(field and not field.CurrentIsReadOnly, "COMMAND_DISABLED")
+    press = ui.prepare_key(ui.window.con.VK_RETURN)
+
+    try:
+        dispatch(lambda: field.SetValue(name))
+        wait(lambda: field.CurrentValue == name, "INVALID_NAME")
+        ui.verify_environment()
+        editor.check_reference()
+        editor.guard(total, [editor.start], editor.revision, menu=True)
+        require(box[0].CurrentHasKeyboardFocus and field.CurrentValue == name, "FOCUS_CHANGED")
+        editor.dispatch(press, editor.revision)
+
+    finally:
+        if not editor.sent:
+            with suppress(Exception):
+                ui.front()
+
+                if box[0].CurrentHasKeyboardFocus:
+                    ui.key_message(ui.window.con.VK_ESCAPE)
+
+
+def edit_note(editor: "Editor", old: str | None, value: str | None, total: int) -> None:
+    """Confirm an owned note form without saving the flow."""
+    from .windows import _environment_name
+
+    ui = editor.ui
+    ui.unmodified()
+    root = ui.front()
+    revision = editor.revision
+    press = ui.prepare_key(ui.window.con.VK_RETURN)
+    ui.verify_environment()
+    editor.check_reference()
+    editor.guard(total, [editor.start], revision)
+    editor.dispatch(press, revision, effect=False)
+
+    def dialog() -> Any:
+        handle = ui.gui.GetForegroundWindow()
+
+        if handle == ui.hwnd:
+            return None
+
+        require(ui.gui.GetWindow(handle, ui.window.con.GW_OWNER) == ui.hwnd, "FOCUS_CHANGED")
+        form = ui.uia.ElementFromHandle(handle)
+        require(
+            form.CurrentProcessId == ui.pid and form.CurrentAutomationId == Control.DIALOG_WINDOW,
+            "UNEXPECTED_DIALOG",
+        )
+
+        return form
+
+    form = wait(dialog, "UNEXPECTED_DIALOG")
+    cancel = ui.invoke(ui.one(Control.ACTION_CANCEL, form))
+    text = (value or "").replace("\n", "\r\n")
+
+    try:
+        box = ui.one(Control.NOTE_BOX, form)
+        field = ui._pattern(box, "Value")
+        require(field.CurrentValue.replace("\r\n", "\n") == (old or ""), "SOURCE_CHANGED")
+        box.SetFocus()
+        wait(
+            lambda: not field.CurrentIsReadOnly and box.CurrentHasKeyboardFocus, "COMMAND_DISABLED"
+        )
+        dispatch(lambda: field.SetValue(text))
+        wait(lambda: field.CurrentValue == text, "UNCONFIRMED")
+
+        save = ui.one(Control.ACTION_SAVE, form)
+        action = ui.invoke(save)
+        require(ui.uia.CompareElements(root, ui.uia.ElementFromHandle(ui.hwnd)))
+        require(_environment_name(ui.uia, ui.lib, root) == ui.environment)
+        ui.idle(root)
+        ui._selected()
+        require(ui.fingerprint() == revision, "SELECTION_CHANGED")
+        editor.clip.unchanged()
+        require(
+            ui.uia.CompareElements(dialog(), form)
+            and box.CurrentHasKeyboardFocus
+            and field.CurrentValue == text
+            and save.CurrentIsEnabled,
+            "FOCUS_CHANGED",
+        )
+
+        start = editor.begin_effect()
+        dispatch(action)
+        editor.command_s += perf_counter() - start
+        wait(lambda: ui.gui.GetForegroundWindow() == ui.hwnd, "UNEXPECTED_DIALOG")
+
+    finally:
+        if not editor.sent:
+            with suppress(Exception):
+                if ui.uia.CompareElements(dialog(), form):
+                    dispatch(cancel)
+
+
 def inspect_or_update(
     editor: "Editor", request: ed.Inspection, first: int, last: int, total: int
 ) -> str:
@@ -195,6 +296,19 @@ def inspect_or_update(
             elif not request.enabled:
                 attrs["@@EnableLogging"] = "False"
 
+        else:
+            is_name = isinstance(request, ed.SetName)
+            name = "@@CustomName" if is_name else "@@CustomNote"
+            value = request.name if isinstance(request, ed.SetName) else request.note
+            key = Control.RENAME_ACTION if value else Control.RESET_ACTION
+
+            if value is None:
+                attrs.pop(name, None)
+
+            else:
+                require(value.strip(), "INVALID_NAME")
+                attrs[name] = value.replace("\r\n", "\n")
+
         expected.append((attrs, body))
 
         if before == expected[-1]:
@@ -202,7 +316,16 @@ def inspect_or_update(
         else:
             changed.append(n)
 
-    _apply_menu(editor, request, total, wanted, key, changed, satisfied)
+    if isinstance(request, ed.SetNote):
+        editor.check_reference()
+
+        if changed:
+            edit_note(
+                editor, decoded[0][0].get("@@CustomNote"), expected[0][0].get("@@CustomNote"), total
+            )
+
+    else:
+        _apply_menu(editor, request, total, wanted, key, changed, satisfied)
 
     if changed:
         require(editor.sent, "UNCONFIRMED")
@@ -230,7 +353,7 @@ def inspect_or_update(
 
 def _apply_menu(
     editor: "Editor",
-    request: ed.SetEnabled | ed.SetLogging,
+    request: ed.SetEnabled | ed.SetLogging | ed.SetName,
     total: int,
     wanted: list[int],
     key: Control,
@@ -257,6 +380,7 @@ def _apply_menu(
     if changed:
         require(offered(item), "COMMAND_DISABLED")
         action = ui.invoke(item)
+        inline = isinstance(request, ed.SetName) and request.name is not None
         ui.verify_environment()
         editor.check_reference()
         editor.guard(total, wanted, editor.revision, menu=True)
@@ -266,4 +390,7 @@ def _apply_menu(
             require(state(item, logging) is (not request.enabled), "SOURCE_CHANGED")
             editor.inconclusive = changed
 
-        editor.dispatch(action, editor.revision)
+        editor.dispatch(action, editor.revision, effect=not inline)
+
+        if isinstance(request, ed.SetName) and request.name is not None:
+            rename_action(editor, request.name, total)
