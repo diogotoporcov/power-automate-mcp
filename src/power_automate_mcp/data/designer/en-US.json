@@ -26,6 +26,18 @@
     "Else if"
   ],
   "workspace": {
+    "delete": "Delete",
+    "rename": "Rename",
+    "usages": "Find usages",
+    "element_usage": "Find usages of UI element",
+    "empty_elements": "No UI elements to display",
+    "web_page": "Web Page '",
+    "window": "Window '",
+    "element_message": "UI element '{name}' will be deleted. This action can't be undone. Delete anyway?",
+    "screen_delete": "Delete screen",
+    "app_delete": "Delete appmask",
+    "element_delete": "Delete UI elelement",
+    "computer": "Local computer",
     "edit": "Edit",
     "goto": "Go to line",
     "ok": "OK",

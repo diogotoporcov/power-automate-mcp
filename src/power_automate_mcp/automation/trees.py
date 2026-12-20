@@ -2,13 +2,15 @@
 
 from collections.abc import Callable
 from contextlib import suppress
+from functools import partial
 from importlib import import_module
 from time import monotonic
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from .. import management as m
+from ..designer import WORKSPACE as LABEL
 from ..designer import Control as C
-from ..explore import Job, Managed
+from ..explore import Job, Managed, Result
 from .panels import Refused, dispatch, require, wait
 from .selection import Selection
 from .uia import POPUP_CLASS, child_windows
@@ -18,6 +20,35 @@ _SEARCH_SETTLE_S: Final = 0.35
 _MAX_DEPTH: Final = 24
 _MAX_REALIZATIONS: Final = 32
 type Rows = list[tuple[m.Entry, Any]]
+
+
+def classify(path: list[str]) -> Literal["desktop", "web"] | None:
+    """Use only known repository ancestors, never a leaf name or a selector."""
+    if any(part.startswith(LABEL["web_page"]) for part in path):
+        return "web"
+
+    if (
+        path
+        and path[0] == LABEL["computer"]
+        and any(part.startswith(LABEL["window"]) for part in path)
+    ):
+        return "desktop"
+
+    return None
+
+
+def repository_role(name: str) -> Literal["computer", "window", "page"] | None:
+    """Recognize localized grouping templates while leaving custom names unclassified."""
+    if name == LABEL["computer"]:
+        return "computer"
+
+    if name.startswith(LABEL["window"]):
+        return "window"
+
+    if name.startswith(LABEL["web_page"]):
+        return "page"
+
+    return None
 
 
 def resolve(rows: Rows, entry: m.Entry) -> Any:
@@ -243,7 +274,7 @@ class Trees(Selection):
 
         return [observed[key] for key in sorted(observed)]
 
-    def _level(self, parent: Any, path: list[str], panel: m.Panel) -> Rows:
+    def _level(self, parent: Any, path: list[str], panel: m.Panel | None) -> Rows:
         require(len(path) < _MAX_DEPTH, "RESULTS_UNCONFIRMED")
         nodes = self._materialized(parent)
         rows: Rows = []
@@ -273,9 +304,13 @@ class Trees(Selection):
                 name=node.CachedName,
                 path=path,
                 automation_id=node.CachedAutomationId or None,
-                kind="action" if leaf else "category",
+                kind=("action" if leaf else "category")
+                if panel
+                else ("element" if leaf else "group"),
+                technology=None if panel else classify(path if leaf else [*path, node.CachedName]),
+                role=None if panel or leaf else repository_role(node.CachedName),
                 available=bool(node.CachedIsEnabled),
-                favorite=True if leaf and panel.view == "favorites" else None,
+                favorite=True if leaf and panel and panel.view == "favorites" else None,
             )
             rows.append((row, node))
 
@@ -291,13 +326,13 @@ class Trees(Selection):
                 lambda: pattern.CurrentExpandCollapseState == self.lib.ExpandCollapseState_Expanded
             )
 
-    def _walk(self, parent: Any, path: list[str], panel: m.Panel, deep: bool) -> Rows:
+    def _walk(self, parent: Any, path: list[str], panel: m.Panel | None, deep: bool) -> Rows:
         rows: Rows = []
 
         for entry, node in self._level(parent, path, panel):
             rows.append((entry, node))
 
-            if deep and entry.kind == "category":
+            if deep and entry.kind in ("category", "group"):
                 self._expand_tree(node)
                 children = self._walk(node, [*path, entry.name], panel, deep)
 
@@ -308,12 +343,12 @@ class Trees(Selection):
 
         return rows
 
-    def _branch(self, tree: Any, panel: m.Panel, path: list[str]) -> Any:
+    def _branch(self, tree: Any, panel: m.Panel | None, path: list[str]) -> Any:
         for index, name in enumerate(path):
             matches = [
                 node
                 for row, node in self._level(tree, path[:index], panel)
-                if row.name == name and row.kind == "category"
+                if row.name == name and row.kind in ("category", "group")
             ]
             require(matches, "STALE_REFERENCE")
             require(len(matches) == 1, "AMBIGUOUS_TARGET")
@@ -327,11 +362,29 @@ class Trees(Selection):
 
         return tree
 
-    def browse(self, r: m.Panel, parent: m.Entry | None) -> Managed:
-        """Preserve native category descendants."""
+    def _repository(self) -> Any:
+        panel = self._open_panel(C.REPOSITORY)
+        edit = self._pattern(self.one(C.ELEMENT_SEARCH, panel), "Value")
+
+        if edit.CurrentValue:
+            dispatch(lambda: edit.SetValue(""))
+            wait(lambda: edit.CurrentValue == "")
+
+        trees = self.by_id(C.ELEMENT_TREE, panel)
+
+        if not trees:
+            require(self.find(panel, "Name", LABEL["empty_elements"]), "PANEL_UNAVAILABLE")
+            return None
+
+        require(len(trees) == 1, "AMBIGUOUS_TARGET")
+
+        return trees[0]
+
+    def browse(self, r: m.Browse, parent: m.Entry | None) -> Managed:
+        """Preserve native category descendants and the repository's contextual names."""
         self.complete = True
-        panel = r
-        tree = self._actions(panel, replay=bool(r.cursor))
+        panel = r if isinstance(r, m.Panel) else None
+        tree = self._actions(panel, replay=bool(r.cursor)) if panel else self._repository()
         rows: Rows = []
 
         if tree:
@@ -343,21 +396,22 @@ class Trees(Selection):
                     (root.CurrentAutomationId or None) == parent.automation_id, "STALE_REFERENCE"
                 )
 
-            deep = not parent and len(r.query) >= 2
+            deep = not parent and (panel is None or len(r.query) >= 2)
             rows = self._walk(root, path, panel, deep)
 
-            require(
-                self.uia.CompareElements(tree, self._actions(panel, replay=True)),
-                "RESULTS_CHANGED",
-            )
+            if panel:
+                require(
+                    self.uia.CompareElements(tree, self._actions(panel, replay=True)),
+                    "RESULTS_CHANGED",
+                )
 
-            if parent and not rows:
+            if not rows and (parent or not panel):
                 self.complete = False
 
         elif parent:
             raise Refused("STALE_REFERENCE")
 
-        entries = [row for row, _ in rows]
+        entries = [row for row, _ in rows if panel or r.query.casefold() in row.name.casefold()]
 
         return Managed(
             status="listed" if self.complete else "partial",
@@ -429,4 +483,180 @@ class Trees(Selection):
 
         return Managed(
             status="confirmed", favorite=r.favorite, changed=changed, dispatched=self.sent
+        )
+
+    def _element_rows(self, entry: m.Entry) -> Rows:
+        self.complete = True
+        tree = self._repository()
+        require(tree, "STALE_REFERENCE")
+        parent = self._branch(tree, None, entry.path)
+        rows = self._level(parent, entry.path, None)
+        require(self.complete, "RESULTS_UNCONFIRMED")
+
+        return rows
+
+    def _element_command(self, node: Any, key: str) -> Callable[[], object]:
+        selection = self._pattern(node, "SelectionItem")
+        require(selection, "COMMAND_UNAVAILABLE")
+        dispatch(selection.Select)
+        wait(lambda: selection.CurrentIsSelected)
+        menu = self.context(node)
+        require(selection.CurrentIsSelected)
+        commands = [
+            x
+            for x in self.find(menu, "ClassName", "MenuItem", direct=True)
+            if x.CurrentName == LABEL[key]
+            and (key != "delete" or x.CurrentAutomationId == C.DELETE_ELEMENT)
+        ]
+        require(len(commands) == 1, "COMMAND_UNAVAILABLE")
+        self.front()
+
+        return self.invoke(commands[0])
+
+    def usage_page(self, name: str) -> Result | None:
+        """Reuse a matching page only while the original grid is still observable."""
+        prior = self._heading(name, True)
+
+        if self.offset:
+            saved = self.uia.pages.get(self.hwnd)
+            require(prior and saved and saved[0] == self.page, "STALE_CURSOR")
+
+            return self._results(name, True)
+
+        if prior:
+            self._clear_results(prior[0], name)
+
+        return None
+
+    def element_usages(self, entry: m.Entry) -> Result:
+        """Resolve the contextual leaf before asking the native usage provider."""
+        self.usage_heading = C.FUNCTION_TITLE, C.FUNCTION_KEY, LABEL["element_usage"]
+
+        if page := self.usage_page(entry.name):
+            return page
+
+        node = resolve(self._element_rows(entry), entry)
+        command = self._element_command(node, "usages")
+        require(node.CurrentName == entry.name)
+        dispatch(command)
+
+        return self._results(entry.name, True)
+
+    def confirm_delete(self, dialog: Any, title: str, message: str) -> None:
+        """Submit only the exact single-target prompt in the same owned modal."""
+        handle = dialog.CurrentNativeWindowHandle
+        texts = self.find(dialog, "ClassName", "TextBox")
+        buttons = self.by_id(C.BUTTON, dialog)
+        actions = [x for x in buttons if x.CurrentName == LABEL["delete"]]
+        require(
+            len(texts) == 1
+            and texts[0].CurrentName == message
+            and len(actions) == 1
+            and len(buttons) == 2
+            and any(x.CurrentName == LABEL["cancel"] for x in buttons),
+            "DECISION_REQUIRED",
+        )
+        action = self.invoke(actions[0])
+        require(
+            self._owned(title).CurrentNativeWindowHandle == handle
+            and texts[0].CurrentName == message
+        )
+        self.send(action)
+
+    def _remove_element(self, node: Any, entry: m.Entry) -> None:
+        command = self._element_command(node, "delete")
+        require(node.CurrentName == entry.name)
+        # The initial Delete can already have effects even if no modal appears.
+        self.send(command)
+        wait(lambda: self.gui.GetForegroundWindow() != self.hwnd, "EFFECT_UNKNOWN")
+        handle = self.gui.GetForegroundWindow()
+        require(self.gui.GetWindow(handle, self.window.con.GW_OWNER) == self.hwnd, "FOCUS_CHANGED")
+        title = self.uia.ElementFromHandle(handle).CurrentName
+        key = next(
+            (k for k in ("element_delete", "screen_delete", "app_delete") if LABEL[k] == title),
+            None,
+        )
+
+        if not key:
+            raise Refused("UNEXPECTED_DIALOG")
+
+        dialog = self._owned(key)
+        require(dialog and dialog.CurrentNativeWindowHandle == handle)
+
+        try:
+            require(key == "element_delete", "DECISION_REQUIRED")
+            self.confirm_delete(dialog, key, LABEL["element_message"].format(name=entry.name))
+            wait(lambda: not self.gui.IsWindowVisible(handle), "EFFECT_UNKNOWN")
+
+        finally:
+            with suppress(Exception):
+                if (
+                    self.gui.IsWindowVisible(handle)
+                    and self._owned(key).CurrentNativeWindowHandle == handle
+                ):
+                    (cancel,) = [
+                        x for x in self.by_id(C.BUTTON, dialog) if x.CurrentName == LABEL["cancel"]
+                    ]
+                    dispatch(self.invoke(cancel))
+                    wait(lambda: not self.gui.IsWindowVisible(handle))
+
+    def change_element(self, r: m.RenameElement | m.DeleteElement, entry: m.Entry) -> Managed:
+        """Only submit inline edits and never accept an unrecognized consequence."""
+        deleting = isinstance(r, m.DeleteElement)
+
+        if deleting:
+            self.lookup = None
+            self.offset = 0
+            self.limit = 1
+            self.page = ""
+            usage = self.element_usages(entry)
+            require(usage.complete and usage.total == 0, "DECISION_REQUIRED")
+
+        rows = self._element_rows(entry)
+        node = resolve(rows, entry)
+        require(entry.path and entry.kind == "element", "COMMAND_UNAVAILABLE")
+        expected = [row.name for row, _ in rows]
+        require(expected.count(entry.name) == 1, "AMBIGUOUS_TARGET")
+        expected.remove(entry.name)
+
+        if isinstance(r, m.RenameElement):
+            if entry.name == r.new_name:
+                return Managed(status="confirmed", changed=False, name=entry.name)
+
+            require(all(x.casefold() != r.new_name.casefold() for x in expected), "NAME_CONFLICT")
+            expected.append(r.new_name)
+            command = self._element_command(node, "rename")
+            require(node.CurrentName == entry.name)
+            dispatch(command)
+            editors = wait(lambda: self.find(node, "ClassName", "TextBox"), "COMMAND_UNAVAILABLE")
+            require(len(editors) == 1 and editors[0].CurrentHasKeyboardFocus)
+            value = self._pattern(editors[0], "Value")
+            require(value.CurrentValue == entry.name)
+            self.front()
+            self.send(partial(value.SetValue, r.new_name))
+            require(value.CurrentValue == r.new_name and editors[0].CurrentHasKeyboardFocus)
+            # Preserve the final focus guard. A Windows error after the key message
+            # can still be reconciled against the sibling inventory.
+            try:
+                self.key_message(self.window.con.VK_RETURN)
+
+            except Refused:
+                raise
+
+            except Exception:
+                pass
+
+        else:
+            self._remove_element(node, entry)
+
+        wait(
+            lambda: sorted(x.name for x, _ in self._element_rows(entry)) == sorted(expected),
+            "EFFECT_UNKNOWN",
+        )
+
+        return Managed(
+            status="confirmed",
+            changed=True,
+            dispatched=True,
+            name=r.new_name if isinstance(r, m.RenameElement) else None,
         )

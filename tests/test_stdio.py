@@ -171,6 +171,10 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_subflow_read",
             "desktop_action_panel_search",
             "desktop_action_set_favorite",
+            "desktop_ui_element_list",
+            "desktop_ui_element_find_usages",
+            "desktop_ui_element_rename",
+            "desktop_ui_element_delete",
         ]
 
         validators = {}
@@ -243,6 +247,10 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "subflow_read": {"subflow": "Main"},
             "action_panel_search": {"query": "variable"},
             "action_set_favorite": {"action_ref": MARKER, "favorite": True},
+            "ui_element_list": {},
+            "ui_element_find_usages": {"element_ref": MARKER},
+            "ui_element_rename": {"element_ref": MARKER, "new_name": "Example"},
+            "ui_element_delete": {"element_ref": MARKER},
         }
 
         for op, fields in examples.items():

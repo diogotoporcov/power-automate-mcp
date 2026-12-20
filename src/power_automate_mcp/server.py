@@ -209,7 +209,15 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     designer_tools = explore.TOOLS | {
         name: model
         for name, model in management.TOOLS.items()
-        if model in (management.Panel, management.Favorite)
+        if model
+        in (
+            management.Panel,
+            management.Favorite,
+            management.Elements,
+            management.ElementUsages,
+            management.RenameElement,
+            management.DeleteElement,
+        )
     }
     native_ids = catalog.native_identities()
 

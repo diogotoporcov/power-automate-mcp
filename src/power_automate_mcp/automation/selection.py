@@ -47,7 +47,7 @@ class Selection(Panels):
 
         return count
 
-    def _owned(self) -> Any:
+    def _owned(self, title: str = "goto") -> Any:
         handle = self.gui.GetForegroundWindow()
 
         if handle == self.hwnd:
@@ -58,7 +58,7 @@ class Selection(Panels):
         require(
             dialog.CurrentProcessId == self.pid
             and dialog.CurrentAutomationId == C.DIALOG_WINDOW
-            and dialog.CurrentName == LABEL["goto"],
+            and dialog.CurrentName == LABEL[title],
             "UNEXPECTED_DIALOG",
         )
 

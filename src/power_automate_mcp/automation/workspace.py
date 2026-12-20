@@ -121,6 +121,9 @@ class Workspace(Trees):
         if isinstance(r, Usages) and job.variable:
             return self.usages(job.variable)
 
+        if isinstance(r, m.ElementUsages) and job.entry:
+            return self.element_usages(job.entry)
+
         if isinstance(r, Errors):
             return self.diagnostics(r)
 
@@ -129,11 +132,14 @@ class Workspace(Trees):
     def _execute(self, job: Job) -> Result:
         r = job.request
 
-        if isinstance(r, m.Panel):
+        if isinstance(r, m.Browse):
             return self.browse(r, job.entry)
 
         if isinstance(r, m.Favorite):
             return self.favorite(r, job)
+
+        if isinstance(r, m.RenameElement | m.DeleteElement) and job.entry:
+            return self.change_element(r, job.entry)
 
         if isinstance(r, m.Browse | m.Mutation):
             raise Refused("INVALID_REQUEST")

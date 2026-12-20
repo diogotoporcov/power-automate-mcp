@@ -84,6 +84,12 @@ class Control(StrEnum):
     ACTION_TREE = "ActionsTreeView"
     ACTION_SEARCH = "SearchActionsSearchBox"
     STAR = "ItemFavoriteButton"
+    REPOSITORY = "ControlsRepoSidePanelItem"
+    DELETE_ELEMENT = "DeleteSelectorMenuItem"
+    ELEMENT_TREE = "LocalRepositoryTreeView"
+    ELEMENT_SEARCH = "SearchBox"
+    FUNCTION_TITLE = "FunctionTextBlockFindUsage"
+    FUNCTION_KEY = "FunctionTextFindUsage"
     FLOW_STATUS_READY = "Flow_status_ready"
 
 

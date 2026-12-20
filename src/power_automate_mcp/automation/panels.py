@@ -280,6 +280,8 @@ class Panels(Canvas):
         )
         return root
 
+    usage_heading: tuple[C, C, str] | None = None
+
     def _heading(self, query: str, usage: bool) -> tuple[Any, int] | None:
         """Check the direct heading and counter without traversing result rows."""
         title = (
@@ -290,6 +292,11 @@ class Panels(Canvas):
             if usage
             else C.RESULTS_KEYWORD_TEXT_FIND_USAGE
         )
+        heading = LABEL["usage" if usage else "find"]
+
+        if usage and self.usage_heading:
+            title, keyword, heading = self.usage_heading
+
         (view,) = self.find(self.search_root(), "ClassName", "JobDesignerView", direct=True)
 
         for panel in self.find(view, "ClassName", "SidePanel", direct=True):
@@ -299,9 +306,13 @@ class Panels(Canvas):
             labels = self.find(panel, "ClassName", "TextBlock", direct=True)
             fields = {x.CurrentAutomationId: x.CurrentName for x in labels}
 
-            if (
+            if usage and heading == LABEL["element_usage"]:
+                if heading not in fields.values() or query not in fields.values():
+                    continue
+
+            elif (
                 len(fields) != len(labels)
-                or fields.get(title) != LABEL["usage" if usage else "find"]
+                or fields.get(title) != heading
                 or fields.get(keyword) != query
             ):
                 continue
