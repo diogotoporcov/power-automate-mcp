@@ -204,8 +204,32 @@ class SetLogging(State):
     """Set logging independently of action enablement."""
 
 
+class Cut(Range):
+    """Cut a complete interval and replace clipboard contents with verified Robin."""
+
+
+class Relocate(Range):
+    """Recreate at an original boundary, then delete the source. Can leave both copies."""
+
+    placement: Placement = Field(description="Destination relative to the original margins.")
+    destination: Position | None = Field(None, description="Original line for before or after.")
+    destination_target: Target = Field(
+        "line", description="Resolve a destination opener as a whole block."
+    )
+
+    @model_validator(mode="after")
+    def anchor(self) -> Self:
+        """Require a destination exactly for relative placements."""
+        if bool(self.destination) != (self.placement in ("before", "after")) or (
+            not self.destination and self.destination_target == "block"
+        ):
+            raise ValueError("Invalid destination")
+
+        return self
+
+
 Inspection = Properties | SetEnabled | SetLogging | SetName | SetNote
-Request = Insert | Copy | Paste | Delete | Replace | Duplicate | Move | Inspection
+Request = Insert | Copy | Paste | Delete | Replace | Duplicate | Move | Inspection | Cut | Relocate
 TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_insert": Insert,
     "desktop_action_copy": Copy,
@@ -219,6 +243,8 @@ TOOLS: Final[dict[str, type[Bound]]] = {
     "desktop_action_set_logging": SetLogging,
     "desktop_action_set_name": SetName,
     "desktop_action_set_note": SetNote,
+    "desktop_action_cut": Cut,
+    "desktop_action_relocate": Relocate,
 }
 
 
@@ -388,7 +414,7 @@ def compatible(
         report.count,
     )
 
-    if isinstance(request, Inspection):
+    if isinstance(request, Inspection | Relocate | Cut):
         return advanced_matches(request, report, receipt, selection)
 
     if (
@@ -530,7 +556,7 @@ def compatible(
 
 
 def advanced_matches(
-    request: Inspection,
+    request: Inspection | Relocate | Cut,
     report: Report,
     receipt: Receipt | None,
     selection: list[int] | None,
@@ -564,8 +590,63 @@ def advanced_matches(
     ):
         return False
 
+    if isinstance(request, Cut):
+        return bool(
+            start == first
+            and report.dispatched
+            and report.changed
+            and report.removed == count
+            and after == total - count
+            and (
+                report.status == "cut"
+                and receipt
+                and receipt.count == count
+                and report.clipboard == "published"
+                or report.status == "partial"
+                and not receipt
+                and report.reason
+            )
+        )
+
     if receipt or report.changed is not report.dispatched:
         return False
+
+    if isinstance(request, Relocate):
+        anchor = request.destination
+        gap = 1 if request.placement == "start" else total + 1
+
+        if anchor:
+            if anchor > total or first <= anchor <= last:
+                return False
+
+            gap = anchor + int(request.placement == "after")
+
+            if request.destination_target == "block" and request.placement == "after":
+                actual = start + count if report.status != "partial" and start > first else start
+
+                if actual <= gap or actual > total + 1:
+                    return False
+
+                gap = actual
+
+        if report.status == "partial":
+            return bool(report.reason and report.dispatched and start == gap)
+
+        final = gap - count if gap > last else gap
+
+        return (
+            after == total
+            and start == final
+            and (
+                report.status == "relocated"
+                and report.dispatched is True
+                and final != first
+                and report.removed == count
+                or report.status == "unchanged"
+                and report.dispatched is False
+                and final == first
+            )
+        )
 
     if not isinstance(report, PropertyReport) or start != first or total != after:
         return False

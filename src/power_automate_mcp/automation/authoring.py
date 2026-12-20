@@ -1,6 +1,7 @@
 """Plan and verify one draft operation inside the existing Designer worker."""
 
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from time import perf_counter
 from typing import Final
@@ -103,6 +104,20 @@ class BlockScope:
         )
 
 
+@dataclass(frozen=True)
+class Insertion:
+    """Retain the verified intermediate interval independently of selection."""
+
+    first: int
+    rows: tuple[str, ...]
+    identities: tuple[tuple[int, ...], ...]
+
+    @property
+    def last(self) -> int:
+        """Return the inclusive end of the intermediate interval."""
+        return self.first + len(self.rows) - 1
+
+
 class Editor:
     """Retain observations only through one serialized worker request."""
 
@@ -121,6 +136,7 @@ class Editor:
         self.current: int | None = None
         self.sent = False
         self.inserted = False
+        self.intermediate: Insertion | None = None
         self.start = 0
         self.count = 0
         self.removed = 0
@@ -135,6 +151,7 @@ class Editor:
         self.satisfied: list[int] | None = None
         self.incompatible: list[int] | None = None
         self.inconclusive: list[int] | None = None
+        self.source_shift = 0
         self.scope: BlockScope | None = None
 
     def identity(self, row: Row, identifier: tuple[int, ...]) -> tuple[object, ...]:
@@ -178,7 +195,11 @@ class Editor:
             return
 
         assert self.job.selection
-        position = self.job.selection[0] + (self.count if self.inserted else 0)
+        position = self.job.selection[0]
+
+        if self.inserted:
+            position += self.source_shift if isinstance(self.request, ed.Relocate) else self.count
+
         require(self.occurrence(position) == self.reference, "STALE_REFERENCE")
 
     def dispatch(self, action: Callable[[], object], revision: str, *, effect: bool = True) -> None:
@@ -265,7 +286,7 @@ class Editor:
         ui = self.ui
         r = self.request
         explicit = isinstance(r, ed.Copy)
-        diagnostics = not isinstance(r, ed.Copy | ed.Inspection)
+        diagnostics = not isinstance(r, ed.Copy | ed.Inspection | ed.Relocate)
         reason = None
         added = resolved = None
 
@@ -302,22 +323,25 @@ class Editor:
 
             self.cleanup_s = perf_counter() - cleanup
 
-            if isinstance(r, ed.Copy | ed.Paste):
+            if isinstance(r, ed.Copy | ed.Paste | ed.Cut):
                 try:
                     self.receipt()
 
-                except Exception:
+                except Exception as error:
                     self.copy = None
-                    self.clip.outcome = "external"
+                    reason_code = str(error) if isinstance(error, Refused) else "COPY_UNCONFIRMED"
+                    self.clip.outcome = (
+                        "external" if reason_code == "CLIPBOARD_CHANGED" else "unknown"
+                    )
 
-                    if explicit:
-                        raise Refused("CLIPBOARD_CHANGED") from None
+                    if explicit or isinstance(r, ed.Cut):
+                        raise Refused(reason_code) from None
 
             if diagnostics:
                 self.after = self.diagnostics()
 
                 if self.before is not None and self.after is not None:
-                    inserted = 0 if isinstance(r, ed.Delete | ed.Move) else self.count
+                    inserted = 0 if isinstance(r, ed.Delete | ed.Move | ed.Cut) else self.count
                     added, resolved = compare(
                         self.before,
                         self.after,
@@ -333,7 +357,8 @@ class Editor:
             status = (
                 "partial"
                 if (self.modified and self.inconclusive)
-                or (self.inserted and isinstance(r, ed.Replace))
+                or (self.inserted and isinstance(r, ed.Replace | ed.Relocate))
+                or (self.removed and isinstance(r, ed.Cut))
                 else "EFFECT_UNKNOWN"
                 if self.sent
                 else reason
@@ -353,7 +378,9 @@ class Editor:
             current_total=self.current,
             start=self.start if confirmed else None,
             count=self.count if confirmed else None,
-            removed=self.removed if confirmed and status != "partial" else None,
+            removed=self.removed
+            if confirmed and (status != "partial" or isinstance(r, ed.Cut))
+            else None,
             reason=reason,
             clipboard=getattr(self.clip, "outcome", "unused"),
             before=issues(self.before),
@@ -386,7 +413,7 @@ class Editor:
         self.copy = None
         self.clip.handle = 0
 
-        if isinstance(self.request, ed.Copy):
+        if isinstance(self.request, ed.Copy | ed.Cut):
             require(self.clip.outcome == "published", "CLIPBOARD_CHANGED")
 
         if self.clip.outcome in ("published", "restored"):
@@ -397,6 +424,7 @@ class Editor:
             self.clip.before = mark
             observed = ed.Receipt.observe(mark, self.clip.text(), expected.count)
             require(observed.digest == expected.digest, "CLIPBOARD_CHANGED")
+            require(self.clip.generation() == mark, "CLIPBOARD_CHANGED")
             self.copy = observed
 
     def check_transition(self) -> None:
@@ -663,7 +691,10 @@ class Editor:
 
                 return "copied"
 
-            if isinstance(r, ed.Delete | ed.Move | ed.Replace):
+            if isinstance(r, ed.Relocate):
+                return self.relocate(r, first, last, total)
+
+            if isinstance(r, ed.Delete | ed.Move | ed.Replace | ed.Cut):
                 return self.change(r, first, last, total, rows)
 
             if not self.scope:
@@ -754,6 +785,7 @@ class Editor:
             self.dispatch(press, revision)
 
         ui.modified(ui.window.con.VK_CONTROL, send, canvas=not wanted)
+        require(self.sent, "UNCONFIRMED")
         self.observe(total + self.count)
         require(
             self.read(left, left + len(expected) - 1, total + self.count) == expected,
@@ -761,9 +793,37 @@ class Editor:
         )
         self.inserted = True
 
+        if isinstance(r, ed.Replace | ed.Relocate):
+            self.intermediate = Insertion(
+                left, tuple(expected), self.identities(left, left + len(expected) - 1)
+            )
+
+    def identities(self, first: int, last: int) -> tuple[tuple[int, ...], ...]:
+        """Capture provider identities by logical margin, independent of selection order."""
+        return tuple(self.ui.selection_ids[n] for n in range(first, last + 1))
+
+    def authorize_delete(self, first: int, last: int, total: int) -> None:
+        """Recheck the complete intermediate permutation once after preparing Delete."""
+        evidence = self.intermediate
+        require(evidence and self.inserted, "CONTENT_UNCONFIRMED")
+        assert evidence
+        offset = first - evidence.first
+        source_ids = evidence.identities[offset : offset + last - first + 1]
+        require(self.identities(first, last) == source_ids, "SOURCE_CHANGED")
+
+        rows = self.read(evidence.first, evidence.last, total)
+        require(tuple(rows) == evidence.rows, "CONTENT_UNCONFIRMED")
+        require(
+            self.identities(evidence.first, evidence.last) == evidence.identities, "SOURCE_CHANGED"
+        )
+
+        # Selection is deliberate. Rebind only to the same original occurrences.
+        self.choose(first, last, total)
+        require(self.identities(first, last) == source_ids, "SOURCE_CHANGED")
+
     def change(
         self,
-        r: ed.Delete | ed.Move | ed.Replace,
+        r: ed.Delete | ed.Move | ed.Replace | ed.Cut,
         first: int,
         last: int,
         total: int,
@@ -779,6 +839,16 @@ class Editor:
 
         if self.scope:
             self.scope.verify(source, self.ui.selection_ids)
+
+        original_ids = self.identities(first, last) if isinstance(r, ed.Cut | ed.Replace) else ()
+        neighbors: dict[int, tuple[int, ...]] = {}
+
+        if isinstance(r, ed.Cut):
+            if prefix:
+                neighbors[left] = self.ui.selection_ids[left]
+
+            if suffix:
+                neighbors[first] = self.ui.selection_ids[right]
 
         self.check(source)
         self.count = len(source)
@@ -809,6 +879,12 @@ class Editor:
                     selection, self.ui.selection_ids, shift=len(rows) if self.inserted else 0
                 )
 
+        if original_ids:
+            require(original_ids == self.identities(first, last), "SOURCE_CHANGED")
+
+        if isinstance(r, ed.Cut):
+            return self.cut(first, last, total, source, neighbors, final)
+
         self.command(first, last, total)
         self.observe(total if self.move else total - len(source))
         require(
@@ -820,6 +896,7 @@ class Editor:
             return "moved"
 
         self.removed = len(source)
+
         return "replaced" if isinstance(r, ed.Replace) else "deleted"
 
     def command(self, first: int, last: int, total: int) -> None:
@@ -845,7 +922,208 @@ class Editor:
         else:
             action = ui.prepare_key(ui.window.con.VK_DELETE)
             ui.verify_environment()
+
+            if isinstance(self.request, ed.Replace | ed.Relocate):
+                self.check_reference()
+                self.guard(total, wanted, revision)
+                self.authorize_delete(first, last, total)
+                ui.unmodified()
+                ui.verify_environment()
+
             self.check_reference()
             self.guard(total, wanted, revision)
 
         self.dispatch(action, revision)
+
+    def survivors(self, total: int) -> dict[int, tuple[int, ...]]:
+        """Inspect remaining identities only on failed Cut capture, without input."""
+        ui = self.ui
+        result: dict[int, tuple[int, ...]] = {}
+        container = ui._pattern(ui.canvas, "ItemContainer") if total > _BLOCK_WINDOW else None
+        item = None
+        peers = []
+
+        for n in range(1, total + 1):
+            require(perf_counter() < self.deadline, "BUDGET_EXHAUSTED")
+
+            if container:
+                item = container.FindItemByProperty(item, 0, ui.variant())
+                require(item, "COUNT_UNCONFIRMED")
+
+            else:
+                item = ui.node(n)
+                row = ui._row(item)
+                require(row and row.action.position == n, "POSITION_UNAVAILABLE")
+
+            # Keep virtual peers alive until the identity comparison is complete.
+            peers.append(item)
+            result[n] = tuple(item.GetRuntimeId())
+
+        if container:
+            require(not container.FindItemByProperty(item, 0, ui.variant()), "COUNT_UNCONFIRMED")
+
+        require(len(set(result.values())) == total, "SOURCE_CHANGED")
+
+        return result
+
+    def reconcile_cut(
+        self, total: int, neighbors: dict[int, tuple[int, ...]], source_ids: set[tuple[int, ...]]
+    ) -> None:
+        """Confirm the gap passively without writing over an external clipboard."""
+        ui = self.ui
+        remaining = total - self.count
+        self.observe(remaining)
+        ui.verify_environment()
+        ui._selected()
+        survivors = self.survivors(remaining)
+        require(source_ids.isdisjoint(survivors.values()), "SOURCE_CHANGED")
+
+        for n, identity in neighbors.items():
+            require(survivors[n] == identity, "SOURCE_CHANGED")
+
+            if remaining > _BLOCK_WINDOW:
+                # Container ordinals alone cannot establish logical margins.
+                node = ui.node(n)
+                row = ui._row(node)
+                require(
+                    row and row.action.position == n and tuple(node.GetRuntimeId()) == identity,
+                    "SOURCE_CHANGED",
+                )
+
+        ui._locate()
+        require(ui.total() == remaining and (neighbors or not remaining), "COUNT_CHANGED")
+        require(ui.gui.GetForegroundWindow() == ui.hwnd, "FOCUS_CHANGED")
+        self.removed = self.count
+
+    def cut(
+        self,
+        first: int,
+        last: int,
+        total: int,
+        source: list[str],
+        neighbors: dict[int, tuple[int, ...]],
+        remaining: list[str],
+    ) -> str:
+        """Capture one Cut, verify the surviving gap and publish only confirmed text."""
+        ui = self.ui
+        source_ids = set(self.identities(first, last))
+        press = ui.prepare_key(ord("X"))
+        wanted = list(range(first, last + 1))
+        revision = self.revision
+
+        def send() -> None:
+            ui.verify_environment()
+            self.check_reference()
+            self.guard(total, wanted, revision)
+            self.dispatch(press, revision)
+
+        try:
+            text = self.clip.capture(lambda: ui.modified(ui.window.con.VK_CONTROL, send))
+            require(self.sent and self.parse(text) == source, "COPY_UNCONFIRMED")
+
+        except Exception:
+            if self.sent:
+                # Keep the original capture failure even when passive evidence is incomplete.
+                with suppress(Exception):
+                    self.reconcile_cut(total, neighbors, source_ids)
+
+            raise
+
+        self.observe(total - self.count)
+
+        if neighbors:
+            try:
+                observed = self.read(min(neighbors), max(neighbors), total - self.count)
+
+            except Refused as error:
+                if str(error) in {
+                    "CLIPBOARD_CHANGED",
+                    "CLIPBOARD_BUSY",
+                    "COPY_TIMEOUT",
+                    "FORMAT_UNAVAILABLE",
+                }:
+                    with suppress(Exception):
+                        self.reconcile_cut(total, neighbors, source_ids)
+
+                raise
+
+            require(
+                observed == remaining
+                and all(self.ui.selection_ids[n] == rid for n, rid in neighbors.items()),
+                "CONTENT_UNCONFIRMED",
+            )
+
+        self.removed = self.count
+        self.clip.put(text)
+        self.clip.published = True
+        self.copy = ed.Receipt.observe(self.clip.before, text, self.count)
+
+        return "cut"
+
+    def relocate(self, r: ed.Relocate, first: int, last: int, total: int) -> str:
+        """Check the complete permutation and reidentify the original before Delete."""
+        scope = self.scope
+        anchor = r.destination
+        destination = None
+        gap = 1 if r.placement == "start" else total + 1
+
+        if anchor:
+            require(anchor <= total, "POSITION_UNAVAILABLE")
+            end = anchor
+
+            if r.destination_target == "block":
+                end = self.block(anchor, total)
+                destination = self.scope
+                self.scope = scope
+
+            require(end < first or anchor > last, "AMBIGUOUS_TARGET")
+            gap = anchor if r.placement == "before" else end + 1
+
+        left = max(1, min(first, gap, destination.first if destination else total) - 1)
+        right = min(total, max(last + 1, gap, destination.last if destination else 0))
+        prior = self.read(left, right, total)
+        source = prior[first - left : last - left + 1]
+        ids = self.identities(first, last)
+
+        if scope:
+            scope.verify(source, self.ui.selection_ids)
+
+        if destination:
+            destination.verify(
+                prior[destination.first - left : destination.last - left + 1], self.ui.selection_ids
+            )
+
+        self.check(source)
+        self.count = len(source)
+        final = gap - self.count if gap > last else gap
+        self.start = final
+
+        if final == first:
+            self.check_reference()
+            return "unchanged"
+
+        remaining = prior[: first - left] + prior[last - left + 1 :]
+        expected = remaining[: final - left] + source + remaining[final - left :]
+        require(expected != prior, "AMBIGUOUS_TARGET")
+        require(perf_counter() + _COMPOUND_RESERVE_S < self.deadline, "BUDGET_EXHAUSTED")
+        self.start = gap
+        self.paste(source, total, left, prior)
+        self.source_shift = self.count if gap < first else 0
+        first += self.source_shift
+        last += self.source_shift
+        observed = self.read(first, last, total + self.count)
+        require(
+            observed == source and ids == self.identities(first, last),
+            "SOURCE_CHANGED",
+        )
+
+        if scope:
+            scope.verify(observed, self.ui.selection_ids, shift=self.source_shift)
+
+        self.command(first, last, total + self.count)
+        self.observe(total)
+        require(self.read(left, right, total) == expected, "CONTENT_UNCONFIRMED")
+        self.removed = self.count
+        self.start = final
+
+        return "relocated"

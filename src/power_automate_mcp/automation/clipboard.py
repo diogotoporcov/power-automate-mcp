@@ -267,7 +267,8 @@ class Clipboard:
                 if published[1] == self.handle:
                     self.before = published
 
-        require(self.before[1] == self.handle and self.text() == text, "CLIPBOARD_WRITE_FAILED")
+        require(published[1] == self.handle, "CLIPBOARD_CHANGED")
+        require(self.text() == text, "CLIPBOARD_WRITE_FAILED")
 
     def capture(self, action: Callable[[], object]) -> str:
         """Wait for a fresh Designer generation after a single Copy."""

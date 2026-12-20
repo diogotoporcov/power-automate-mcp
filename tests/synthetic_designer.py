@@ -275,6 +275,37 @@ class Designer:
                 assert job
                 operation = job.request
 
+                if isinstance(operation, editing.Cut):
+                    # Exercise session projection for a verified gap with and without publication.
+                    published = operation.position == 1
+                    status = "cut" if published else "partial"
+                    report = editing.Report(
+                        status=status,
+                        subflow=operation.subflow,
+                        dispatched=True,
+                        changed=True,
+                        previous_total=2,
+                        current_total=1,
+                        start=operation.position,
+                        count=1,
+                        removed=1,
+                        clipboard="published" if published else "external",
+                        reason=None if published else "CLIPBOARD_CHANGED",
+                    )
+                    observed = explore.Observation(
+                        result=explore.Edited(status=status, report=report),
+                        action_copy=editing.Receipt.observe((1, 0), "# Private", 1)
+                        if published
+                        else None,
+                        command_digest=job.digest(),
+                    )
+
+                    return Scan(
+                        exploration=explore.Observation.model_validate_json(
+                            observed.model_dump_json()
+                        )
+                    )
+
                 if isinstance(operation, editing.Copy | editing.Paste):
                     copying = isinstance(operation, editing.Copy)
                     receipt = editing.Receipt.observe((1, 0), "# Private", 1)

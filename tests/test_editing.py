@@ -306,7 +306,7 @@ def test_composite() -> None:
     )
     assert desk.rows == actions(BLOCK) + ["# X"]
 
-    desk = Desk(["# A", "# B", "# C"])
+    desk = AdvancedDesk(["# A", "# B", "# C"])
     result = desk.run(ed.Replace(session_id="s", subflow="Main", position=2, robin="# B"))
     assert result.status == "replaced" and desk.rows == ["# A", "# B", "# C"]
     assert desk.events == [ord("V"), 127]
@@ -1452,6 +1452,9 @@ def test_projection_is_only_a_hint() -> None:
         (ed.SetEnabled, {"enabled": True, "positions": [1, 1]}),
         (ed.SetLogging, {"enabled": False, "start": 2}),
         (ed.SetLogging, {"enabled": False, "positions": [1, 2], "position": 1}),
+        (ed.Cut, {"start": 3, "end": 2}),
+        (ed.Relocate, {"position": 1, "placement": "after"}),
+        (ed.Relocate, {"position": 1, "placement": "end", "destination": 2}),
     ],
 )
 def test_advanced_invalid(model: type[ed.Request], args: dict[str, object]) -> None:
@@ -1483,6 +1486,16 @@ class AdvancedDesk(Desk):
         self.ui.selected_nodes.return_value = [Mock()]
         self.ui.invoke.return_value = self.toggle
         self.ids = list(range(1, len(rows) + 1))
+        self.cut_text = ""
+        self.ui.node.side_effect = self.node
+
+    def node(self, n: int) -> Mock:
+        """Resolve one passive margin without affecting the selection."""
+        node = Mock()
+        node.action.position = n
+        node.GetRuntimeId.return_value = (self.ids[n - 1],)
+
+        return node
 
     def choose(self, r: e.Select) -> list[int]:
         """Return stable row identifiers even when a neighboring paste shifts margins."""
@@ -1490,6 +1503,48 @@ class AdvancedDesk(Desk):
         self.ui.selection_ids = {n: (identifier,) for n, identifier in enumerate(self.ids, 1)}
 
         return result
+
+    def key(self, key: int) -> None:
+        """Simulate a Cut or insertion accepted before a provider error."""
+        if key == ord("X"):
+            self.events.append(key)
+            begin, end = self.selected[0] - 1, self.selected[-1]
+            self.cut_text = "\n".join(self.rows[begin:end])
+            del self.rows[begin:end]
+            del self.ids[begin:end]
+            raise RuntimeError
+
+        if key == ord("V"):
+            index = self.selected[0] - 1 if self.selected else len(self.ids)
+            self.ids[index:index] = list(
+                range(min(self.ids) - len(actions(self.text)), min(self.ids))
+            )
+
+            if self.interrupt == "identity":
+                self.ids[-1] = 100
+
+        elif key == 127:
+            del self.ids[self.selected[0] - 1 : self.selected[-1]]
+
+        super().key(key)
+
+    def capture(self, fn: Callable[[], None]) -> str:
+        """Simulate lost clipboard confirmation independently of the canvas."""
+        if self.interrupt == "replace":
+            return super().capture(fn)
+
+        fn()
+
+        if self.cut_text:
+            text = self.cut_text
+            self.cut_text = ""
+
+            if self.interrupt == "lost":
+                raise Refused("CLIPBOARD_CHANGED")
+
+            return text
+
+        return "\n".join(self.rows[i - 1] for i in self.selected)
 
     def toggle(self) -> None:
         """Modify one batch then fail at the provider boundary."""
@@ -1554,6 +1609,58 @@ def test_incompatible_state(rows: list[str]) -> None:
     assert not result.dispatched and not desk.events
 
 
+@pytest.mark.parametrize("lost", [True, False])
+def test_native_cut(lost: bool) -> None:
+    """Attribute deletion separately from receipt publication."""
+    desk = AdvancedDesk(["# A", "DISABLE SET B TO 2", "# C"])
+    desk.clip.outcome = "published" if not lost else "external"
+    desk.interrupt = "lost" if lost else ""
+    result = desk.run(ed.Cut(session_id="s", subflow="Main", position=2))
+    assert result.status == ("partial" if lost else "cut")
+    assert result.changed and result.removed == 1 and desk.events == [ord("X")]
+    assert desk.rows == ["# A", "# C"]
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "placement", "destination", "expected"),
+    [
+        (2, 3, "after", 5, "ADEBCF"),
+        (5, 6, "before", 2, "AEFBCD"),
+        (3, 4, "start", None, "CDABEF"),
+        (1, 2, "end", None, "CDEFAB"),
+        (2, 3, "before", 4, "ABCDEF"),
+        (2, 3, "after", 1, "ABCDEF"),
+    ],
+)
+def test_original_margins(
+    first: int, last: int, placement: ed.Placement, destination: int | None, expected: str
+) -> None:
+    """Verify the permutation against original positions in both directions."""
+    desk = AdvancedDesk(["# " + c for c in "ABCDEF"])
+    report = desk.run(
+        ed.Relocate(
+            session_id="s",
+            subflow="Main",
+            start=first,
+            end=last,
+            placement=placement,
+            destination=destination,
+        )
+    )
+    assert desk.rows == ["# " + c for c in expected]
+    assert report.status == ("unchanged" if expected == "ABCDEF" else "relocated")
+    assert desk.events == ([] if expected == "ABCDEF" else [ord("V"), 127])
+
+
+def test_relocation_stop() -> None:
+    """An identical displaced row cannot substitute for the original."""
+    desk = AdvancedDesk(["# A", "# B", "# B"])
+    desk.interrupt = "identity"
+    result = desk.run(ed.Relocate(session_id="s", subflow="Main", position=3, placement="start"))
+    assert result.status == "partial" and desk.events == [ord("V")]
+    assert len(desk.rows) == 4
+
+
 @pytest.mark.parametrize("margins", [[1, 2], [1, 3]])
 def test_state_selection_token(margins: list[int]) -> None:
     """Round-trip a verified group through the reference store and reject drift."""
@@ -1578,6 +1685,9 @@ def test_state_selection_token(margins: list[int]) -> None:
         assert Editor(desk.ui, job, request).run().result.status == "STALE_REFERENCE"
 
     assert desk.events == [1]
+
+    with pytest.raises(e.Stale):
+        refs.resolve(ed.Cut(session_id="s", subflow="Main", ref=token))
 
 
 @pytest.mark.parametrize("already", [True, False])
@@ -1713,7 +1823,7 @@ def test_partial_native_batch() -> None:
     assert result.modified == [1] and result.inconclusive == [2] and desk.events == [1]
 
 
-@pytest.mark.parametrize("operation", ["state"])
+@pytest.mark.parametrize("operation", ["cut", "relocate", "state"])
 @pytest.mark.parametrize("fault", ["growth", "shrink", "identity"])
 def test_scope_changes(operation: str, fault: str) -> None:
     """Require the original closing delimiter despite unchanged canvas totals."""
@@ -1738,7 +1848,610 @@ def test_scope_changes(operation: str, fault: str) -> None:
     source = dict(session_id="s", subflow="Main", position=2, target="block")
     request: ed.Request
 
-    request = ed.SetEnabled.model_validate(dict(source, enabled=False))
+    if operation == "cut":
+        request = ed.Cut.model_validate(source)
+
+    elif operation == "relocate":
+        request = ed.Relocate.model_validate(dict(source, placement="end"))
+
+    else:
+        request = ed.SetEnabled.model_validate(dict(source, enabled=False))
 
     result = desk.run(request)
     assert result.status == "SOURCE_CHANGED" and not desk.events
+
+
+@pytest.mark.parametrize("destination", [2, 3, 4])
+def test_overlapping_relocation(destination: int) -> None:
+    """Even an interior anchor in a block cannot double as a destination."""
+    desk = AdvancedDesk(["# A", "IF 1 = 1 THEN", "WAIT 1", "END", "# B"])
+    result = desk.run(
+        ed.Relocate(
+            session_id="s",
+            subflow="Main",
+            position=2,
+            target="block",
+            placement="after",
+            destination=destination,
+        )
+    )
+    assert result.status == "AMBIGUOUS_TARGET" and not desk.events
+
+
+def test_relocate_after_block() -> None:
+    """Resolve the destination closer before calculating the original gap."""
+    desk = AdvancedDesk(["# A", "IF 1 = 1 THEN", "WAIT 1", "END", "# B"])
+    result = desk.run(
+        ed.Relocate(
+            session_id="s",
+            subflow="Main",
+            position=1,
+            placement="after",
+            destination=2,
+            destination_target="block",
+        )
+    )
+    assert result.start == 4 and desk.rows[3] == "# A" and desk.events == [ord("V"), 127]
+
+
+@pytest.mark.parametrize("operation", ["cut", "relocate"])
+def test_no_dispatch_despite_external_delta(operation: str) -> None:
+    """An intervening equivalent change cannot authorize a second destructive step."""
+    desk = AdvancedDesk(["# A", "# B", "# C"])
+
+    def skip(key: int, fn: Callable[[], None], **kwargs: object) -> None:
+        if desk.ui.prepare_key.call_args.args[0] == ord("C"):
+            fn()
+
+        elif operation == "cut":
+            desk.rows.pop(1)
+
+        else:
+            desk.rows.append("# B")
+
+    desk.ui.modified.side_effect = skip
+    request = (
+        ed.Cut(session_id="s", subflow="Main", position=2)
+        if operation == "cut"
+        else ed.Relocate(session_id="s", subflow="Main", position=2, placement="end")
+    )
+    result = desk.run(request)
+    assert not result.dispatched and result.changed is False and not desk.events
+
+
+class TransferDesk(NativeDesk):
+    """Drive real command preparation, selection and clipboard transactions."""
+
+    def __init__(self, rows: list[str], fault: str = "") -> None:
+        """Keep identities independent of position and model the Windows clipboard."""
+        self.ids = list(range(1, len(rows) + 1))
+        super().__init__()
+        self.rows = rows
+        self.fault = fault
+        self.generation = 1
+        self.owner = 8
+        self.text = "prior"
+        self.inserted = -1
+        self.cut = False
+        self.external = False
+        self.ui.prepare_key.side_effect = self.prepare
+        self.ui.selection_ids = {}
+        self.ui.selected()
+
+        clip = fake_clipboard()
+        self.native = clip
+        clip.pid = 42
+        clip.proc = Mock()
+        clip.proc.GetWindowThreadProcessId.side_effect = lambda h: (1, 42 if h == 9 else 99)
+        clip.owner = self.get_owner
+        clip.cb.GetClipboardSequenceNumber.side_effect = lambda: self.generation
+        clip.cb.GetClipboardData.side_effect = self.get_data
+        clip.cb.EmptyClipboard.side_effect = lambda: self.write("", 8)
+        clip.cb.SetClipboardText.side_effect = self.publish
+        self.published_reads = 0
+        clip.cb.CloseClipboard.side_effect = self.closed
+        clip.gui.DestroyWindow.side_effect = self.destroyed
+
+    def transfer(self, job: e.Job) -> e.Observation:
+        """Cross both private serialization boundaries and check the response."""
+        job = e.Job.model_validate_json(job.model_dump_json())
+        assert isinstance(job.request, ed.Request)
+
+        with (
+            patch("power_automate_mcp.automation.authoring.Clipboard", return_value=self.native),
+            patch("power_automate_mcp.automation.clipboard.sleep"),
+        ):
+            result = Editor(self.ui, job, job.request).run()
+
+        observed = e.Observation.model_validate_json(result.model_dump_json())
+        assert observed.compatible(job), observed
+
+        return observed
+
+    def closed(self) -> None:
+        """A delayed external owner can arrive on close or after readback."""
+        if self.cut and not self.external and self.owner == 8:
+            if self.fault == "close" or (self.fault == "after_read" and self.published_reads == 1):
+                self.write("external", 10)
+
+    def destroyed(self, handle: int) -> None:
+        """Simulate an external generation while releasing the hidden owner."""
+        if self.fault == "destroy":
+            self.write("external", 10)
+
+    def choose(self, r: e.Select) -> list[int]:
+        """Recreate the all-selection case for nested ranges."""
+        if r.mode == "all":
+            self.selected = list(range(1, len(self.rows) + 1))
+            return Selection.selected(self.ui)
+
+        return super().choose(r)
+
+    def node(self, n: int) -> Mock:
+        """Materialize the current margin with its persistent test identity."""
+        item = super().node(n)
+        item.GetRuntimeId.return_value = (self.ids[n - 1],)
+        return item
+
+    def write(self, text: str, owner: int) -> None:
+        """Track independent changes and fail on writes over an external generation."""
+        assert not self.external
+        self.text = text
+        self.generation += 1
+        self.owner = owner
+        self.external = owner == 10
+
+    def get_owner(self) -> int:
+        """Interrupt the publication check on transaction exit."""
+        if self.fault == "exit" and self.native.published and not self.external:
+            self.write("external", 10)
+
+        return self.owner
+
+    def change_generation(self, key: int) -> str:
+        """Simulate a same-owner write while capture is being verified."""
+        self.generation += 1
+        self.external = True
+        self.text = "external"
+
+        return self.text
+
+    def get_data(self, key: int) -> str:
+        """Read the current synthetic Unicode data."""
+        if self.cut and self.owner == 8:
+            self.published_reads += 1
+
+            if self.native.published:
+                if self.fault == "receipt":
+                    self.write("external", 10)
+
+                elif self.fault == "receipt_failure":
+                    raise OSError
+
+        return self.text
+
+    def publish(self, text: str, key: int) -> None:
+        """Install text under the hidden owner."""
+        if self.fault == "write_failure":
+            raise OSError
+
+        self.write(text, 8)
+
+        if self.fault == "unicode":
+            self.write("external", 10)
+
+    def prepare(self, key: int) -> Callable[[], None]:
+        """Interleave external changes at the destructive command boundary."""
+        if key == 127 and self.fault == "prepare":
+            self.rows[self.inserted] = "# Y"
+
+        if key == ord("X") and self.fault == "before":
+            self.write("external", 10)
+
+        return Panels.prepare_key(self.ui, key)
+
+    def key(self, key: int) -> None:
+        """Apply a single native key, optionally racing an independent edit."""
+        start = self.selected[0] - 1 if self.selected else len(self.rows)
+        end = self.selected[-1] if self.selected else start
+
+        if key == ord("C"):
+            if self.cut and self.fault == "neighbors":
+                self.write("external", 10)
+                return
+
+            if self.inserted >= 0 and self.ids[start] == 2 and 100 not in self.ids[start:end]:
+                if self.fault in ("content", "both"):
+                    self.rows[self.inserted] = "# Y"
+
+                if self.fault in ("identity", "both"):
+                    self.ids[self.inserted] = 900
+
+                if self.fault == "remove":
+                    del self.rows[self.inserted]
+                    del self.ids[self.inserted]
+
+                elif self.fault == "source":
+                    self.rows[start] = "# Y"
+
+                elif self.fault == "boundary":
+                    self.rows[self.inserted + 1], self.rows[self.inserted + 2] = (
+                        self.rows[self.inserted + 2],
+                        self.rows[self.inserted + 1],
+                    )
+
+            self.write("\n".join(self.rows[i - 1] for i in self.selected), 9)
+            return
+
+        self.events.append(key)
+
+        if key == ord("V"):
+            self.inserted = start
+            rows = actions(self.text)
+            self.rows[start:start] = rows
+            self.ids[start:start] = list(range(100, 100 + len(rows)))
+
+        elif key == 127:
+            del self.rows[start:end]
+            del self.ids[start:end]
+
+        elif key == ord("X"):
+            self.cut = True
+            text = "\n".join(self.rows[start:end])
+
+            if self.fault.startswith("wrong"):
+                start += 1
+                end += 1
+
+            if self.fault == "partial":
+                end -= 1
+
+            if self.fault != "noop":
+                del self.rows[start:end]
+                del self.ids[start:end]
+
+            if self.fault == "moved":
+                # The expected gap is intact, but B still exists in place of D.
+                self.rows[-1] = "# B"
+                self.ids[-1] = 2
+
+            if self.fault == "clone":
+                self.rows[start] = "# B"
+                self.ids[start] = 1000
+
+            if self.fault == "focus":
+                self.ui.gui.GetForegroundWindow.return_value = 0
+
+            if self.fault in ("lost", "wrong", "noop", "partial", "clone", "focus", "moved"):
+                self.write("external", 10)
+
+            else:
+                self.write("# incompatible" if self.fault == "wrong_text" else text, 9)
+
+                if self.fault == "format":
+                    self.native.cb.IsClipboardFormatAvailable.return_value = False
+
+                elif self.fault == "busy":
+                    self.native.cb.OpenClipboard.side_effect = OSError
+
+                elif self.fault == "generation":
+                    self.native.cb.GetClipboardData.side_effect = self.change_generation
+
+                elif self.fault == "restore":
+                    self.native.cb.IsClipboardFormatAvailable.return_value = False
+                    self.native.cb.EmptyClipboard.side_effect = OSError
+
+        raise RuntimeError("provider after acceptance")
+
+
+@pytest.mark.parametrize(
+    ("fault", "status", "outcome", "reason"),
+    [
+        ("", "cut", "published", None),
+        ("before", "CLIPBOARD_CHANGED", "external", "CLIPBOARD_CHANGED"),
+        ("wrong", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
+        ("wrong_text", "EFFECT_UNKNOWN", "restored", "COPY_UNCONFIRMED"),
+        ("moved", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
+        ("clone", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
+        ("noop", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
+        ("partial", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
+        ("focus", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
+        ("format", "partial", "restored", "FORMAT_UNAVAILABLE"),
+        ("busy", "partial", "failed", "CLIPBOARD_BUSY"),
+        ("generation", "partial", "external", "CLIPBOARD_CHANGED"),
+        ("restore", "partial", "failed", "FORMAT_UNAVAILABLE"),
+        ("write_failure", "partial", "restored", "CLIPBOARD_WRITE_FAILED"),
+        ("receipt_failure", "partial", "unknown", "COPY_UNCONFIRMED"),
+        *[
+            (stage, "partial", "external", "CLIPBOARD_CHANGED")
+            for stage in (
+                "lost",
+                "neighbors",
+                "unicode",
+                "close",
+                "after_read",
+                "exit",
+                "destroy",
+                "receipt",
+            )
+        ],
+    ],
+)
+def test_cut_reconciliation(fault: str, status: str, outcome: str, reason: str | None) -> None:
+    """A count delta or lost publication must never invent a receipt or an effect."""
+    desk = TransferDesk(["# A", "# B", "# C", "# D"], fault)
+    count = 2 if fault == "partial" else 1
+    request = ed.Cut(session_id="s", subflow="Main", start=2, end=1 + count)
+    job = e.Job(request=request)
+    result = desk.transfer(job)
+    assert isinstance(result.result, e.Edited)
+    report = result.result.report
+    assert (report.status, report.clipboard, report.reason) == (status, outcome, reason)
+    assert report.dispatched is (fault != "before")
+    assert desk.down.count(ord("X")) == int(report.dispatched)
+    assert desk.down == desk.up and not desk.down.count(127)
+    assert bool(result.action_copy) == (status == "cut")
+
+    if status == "EFFECT_UNKNOWN":
+        assert report.changed is None and report.removed is None
+
+    elif status == "partial" or status == "cut":
+        assert report.changed and report.removed == 1 and report.current_total == 3
+
+    else:
+        assert report.changed is False and report.removed is None
+
+    if fault.startswith("wrong"):
+        assert desk.rows == ["# A", "# B", "# D"]
+
+    if desk.external:
+        assert desk.text == "external" and desk.native.cb.SetClipboardData.call_count == 0
+
+    refs = e.References()
+    public = refs.publish(job, 0, "", result)
+    assert isinstance(public, e.Edited)
+    assert bool(public.report.copy_ref) == (status == "cut")
+
+    if public.report.copy_ref:
+        paste = ed.Paste(
+            session_id="s", subflow="Main", placement="end", copy_ref=public.report.copy_ref
+        )
+        resolved = refs.resolve(paste)[0]
+        assert resolved.action_copy == result.action_copy
+        desk.write("external", 10)
+        stale = desk.transfer(resolved)
+        assert stale.result.status == "CLIPBOARD_CHANGED" and ord("V") not in desk.down
+
+
+@pytest.mark.parametrize("fault", ["", "lost", "wrong"])
+def test_cut_block_survivors(fault: str) -> None:
+    """Require the right original closer's successor after a complete block Cut."""
+    desk = TransferDesk(["# A", "IF 1 = 1 THEN", "# B", "END", "# D"], fault)
+    request = ed.Cut(session_id="s", subflow="Main", position=2, target="block")
+    outcome = desk.transfer(e.Job(request=request))
+    assert isinstance(outcome.result, e.Edited)
+    report = outcome.result.report
+    assert desk.down.count(ord("X")) == 1
+    assert report.status == {"": "cut", "lost": "partial", "wrong": "EFFECT_UNKNOWN"}[fault]
+    assert report.removed == (None if fault == "wrong" else 3)
+
+
+@pytest.mark.parametrize("replace", [True, False])
+@pytest.mark.parametrize(
+    "fault", ["", "both", "identity", "content", "source", "prepare", "remove"]
+)
+def test_transfer_evidence(replace: bool, fault: str) -> None:
+    """Interleave changes during the displaced source copy or Delete preparation."""
+    desk = TransferDesk(["# A", "# B", "# C", "# D"], fault)
+    request = (
+        ed.Replace(session_id="s", subflow="Main", position=2, robin="# X")
+        if replace
+        else ed.Relocate(session_id="s", subflow="Main", position=2, placement="end")
+    )
+    outcome = desk.transfer(e.Job(request=request))
+    assert isinstance(outcome.result, e.Edited)
+    report = outcome.result.report
+    assert report.changed and report.dispatched
+    assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == int(not fault)
+    assert desk.down == desk.up
+
+    if fault:
+        assert report.status == "partial" and report.removed is None
+        assert 2 in desk.ids
+
+        if fault == "both":
+            assert desk.rows == (
+                ["# A", "# Y", "# B", "# C", "# D"]
+                if replace
+                else ["# A", "# B", "# C", "# D", "# Y"]
+            )
+
+    else:
+        assert report.status == ("replaced" if replace else "relocated")
+        assert desk.rows == (
+            ["# A", "# X", "# C", "# D"] if replace else ["# A", "# C", "# D", "# B"]
+        )
+
+
+@pytest.mark.parametrize(
+    ("size", "first", "last", "placement", "anchor"),
+    [
+        (size, first, last, placement, anchor)
+        for size in range(1, 7)
+        for first in range(1, size + 1)
+        for last in range(first, size + 1)
+        for placement in ("start", "end", "before", "after")
+        for anchor in (
+            [None]
+            if placement in ("start", "end")
+            else [n for n in range(1, size + 1) if not first <= n <= last]
+        )
+    ],
+)
+def test_relocation_matrix(
+    size: int, first: int, last: int, placement: ed.Placement, anchor: int | None
+) -> None:
+    """Compare every small interval against an independent remove-then-insert oracle."""
+    original = [f"# {n}" for n in range(1, size + 1)]
+    desk = AdvancedDesk(original.copy())
+    expected = original.copy()
+    del expected[first - 1 : last]
+
+    if anchor:
+        index = expected.index(original[anchor - 1]) + int(placement == "after")
+    else:
+        index = 0 if placement == "start" else len(expected)
+
+    expected[index:index] = original[first - 1 : last]
+    result = desk.run(
+        ed.Relocate(
+            session_id="s",
+            subflow="Main",
+            start=first,
+            end=last,
+            placement=placement,
+            destination=anchor,
+        )
+    )
+    assert desk.rows == expected
+    assert result.status == ("unchanged" if original == expected else "relocated")
+    assert desk.events == ([] if original == expected else [ord("V"), 127])
+
+
+@pytest.mark.parametrize("fault", ["", "identity", "content", "prepare", "source"])
+@pytest.mark.parametrize(("length", "replacement"), [(1, "# X\n# Y"), (2, "# B"), (2, "# B\n# B")])
+def test_replace_inserted_interval(length: int, replacement: str, fault: str) -> None:
+    """An identical copy with another identity cannot authorize Delete."""
+    desk = TransferDesk(["# A", "# B", "# B", "# D"], fault)
+    job = e.Job(
+        request=ed.Replace(
+            session_id="s", subflow="Main", start=2, end=1 + length, robin=replacement
+        )
+    )
+    result = desk.transfer(job)
+    assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == int(not fault)
+
+    if fault:
+        assert result.result.status == "partial" and set(range(2, 2 + length)) <= set(desk.ids)
+
+    else:
+        assert result.result.status == "replaced"
+        assert desk.rows == ["# A", *actions(replacement), *(["# B"] if length == 1 else []), "# D"]
+
+
+@pytest.mark.parametrize("op", ["replace", "relocate"])
+@pytest.mark.parametrize("fault", ["", "identity", "boundary", "prepare"])
+def test_transfer_nested_boundaries(op: str, fault: str) -> None:
+    """Keep an entire nested source if the new structure drifts."""
+    block = ["**REGION Outer", "IF 1 = 1 THEN", "# B", "END", "**ENDREGION"]
+    desk = TransferDesk(["# A", *block, "# D"], fault)
+    request = (
+        ed.Replace(
+            session_id="s", subflow="Main", position=2, target="block", robin="\n".join(block)
+        )
+        if op == "replace"
+        else ed.Relocate(
+            session_id="s", subflow="Main", position=2, target="block", placement="start"
+        )
+    )
+    result = desk.transfer(e.Job(request=request))
+    assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == int(not fault)
+
+    if fault:
+        assert result.result.status == "partial" and set(range(2, 7)) <= set(desk.ids)
+
+    else:
+        assert result.result.status in ("relocated", "replaced")
+
+
+@pytest.mark.parametrize("placement", ["before", "after"])
+@pytest.mark.parametrize("fault", ["", "identity", "content"])
+def test_relocate_to_verified_block(placement: ed.Placement, fault: str) -> None:
+    """Use the anchor's full original span on either side of a destination block."""
+    desk = TransferDesk(["# A", "# B", "# C", "IF 1 = 1 THEN", "# B", "END", "# D"], fault)
+    request = ed.Relocate(
+        session_id="s",
+        subflow="Main",
+        position=2,
+        placement=placement,
+        destination=4,
+        destination_target="block",
+    )
+    outcome = desk.transfer(e.Job(request=request))
+    assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == int(not fault)
+    assert outcome.result.status == ("partial" if fault else "relocated")
+
+
+@pytest.mark.parametrize("op", ["replace", "relocate"])
+@pytest.mark.parametrize("phase", ["inserted", "delete", "selection"])
+def test_transfer_interruption(op: str, phase: str) -> None:
+    """Stop before dispatch on drift and never replay after accepted Delete."""
+    desk = TransferDesk(["# A", "# B", "# C", "# D"])
+    prepare = desk.prepare
+
+    def intercept(key: int) -> Callable[[], None]:
+        if (
+            key == ord("C")
+            and phase == "inserted"
+            and desk.inserted >= 0
+            and desk.selected == [desk.ids.index(2) + 1]
+        ):
+            desk.ids[desk.inserted] = 200
+
+        elif key == 127 and phase == "selection":
+            desk.selected = [1]
+
+        return prepare(key)
+
+    def send(hwnd: int, message: int, key: int, *args: object) -> None:
+        if key == 127 and phase == "delete" and message == 1:
+            desk.ui._locate.side_effect = Refused("VIEW_CHANGED")
+
+        desk.send(hwnd, message, key, *args)
+
+    desk.ui.prepare_key.side_effect = intercept
+    desk.ui.gui.SendMessageTimeout.side_effect = send
+    request = (
+        ed.Replace(session_id="s", subflow="Main", position=2, robin="# X")
+        if op == "replace"
+        else ed.Relocate(session_id="s", subflow="Main", position=2, placement="end")
+    )
+    result = desk.transfer(e.Job(request=request))
+    assert result.result.status == "partial"
+    assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == int(phase == "delete")
+
+
+@pytest.mark.parametrize("case", ["complete", "short", "duplicate", "moved", "wrong_margin"])
+def test_cut_virtual_survivors(case: str) -> None:
+    """An incomplete or contradictory item container cannot prove a Cut."""
+    desk = TransferDesk([f"# {n}" for n in range(11)], "lost")
+    pattern = desk.ui._pattern.side_effect
+    container = Mock()
+    desk.ui._pattern.side_effect = lambda item, name: (
+        container if name == "ItemContainer" else pattern(item, name)
+    )
+    counter = 0
+
+    def next_item(previous: object, prop: int, value: object) -> Mock | None:
+        nonlocal counter
+        counter += 1
+
+        if counter > len(desk.rows) or (case == "short" and counter == 5):
+            return None
+
+        item = desk.node(counter)
+
+        if counter == 6 and case in ("duplicate", "moved"):
+            item.GetRuntimeId.return_value = (2 if case == "moved" else 1,)
+
+        return item
+
+    container.FindItemByProperty.side_effect = next_item
+
+    if case == "wrong_margin":
+        desk.ui.node.side_effect = lambda n: desk.node(n + 1)
+
+    result = desk.transfer(e.Job(request=ed.Cut(session_id="s", subflow="Main", position=2)))
+    assert result.result.status == ("partial" if case == "complete" else "EFFECT_UNKNOWN")
+    assert desk.down.count(ord("X")) == 1 and desk.down[-1] == ord("X")
+    assert desk.text == "external" and counter > 0

@@ -196,6 +196,8 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_action_set_logging",
             "desktop_action_set_name",
             "desktop_action_set_note",
+            "desktop_action_cut",
+            "desktop_action_relocate",
         ]
 
         validators = {}
@@ -292,6 +294,8 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "action_set_note": {"subflow": "Main", "position": 1, "note": "Hello"},
             "action_set_enabled": {"subflow": "Main", "position": 1, "enabled": True},
             "action_set_logging": {"subflow": "Main", "position": 1, "enabled": False},
+            "action_cut": {"subflow": "Main", "position": 1},
+            "action_relocate": {"subflow": "Main", "position": 1, "placement": "end"},
             "action_move": {"subflow": "Main", "position": 2, "direction": "up"},
         }
 
@@ -668,6 +672,25 @@ def test_canvas_continuation(tmp_path: Path, protocol: str) -> None:
         assert (
             call("desktop_action_paste", placement="start", **args)["status"] == "STALE_REFERENCE"
         )
+
+        cut = call("desktop_action_cut", session_id=session, subflow="Main", position=1)
+        assert cut["status"] == "cut" and cut["copy_ref"] and cut["removed"] == 1
+        assert "Private" not in json.dumps(cut)
+        assert (
+            call(
+                "desktop_action_paste",
+                session_id=session,
+                subflow="Other",
+                placement="start",
+                copy_ref=cut["copy_ref"],
+            )["status"]
+            == "pasted"
+        )
+
+        partial = call("desktop_action_cut", session_id=session, subflow="Main", position=2)
+        assert partial["status"] == "partial" and partial["changed"] and partial["removed"] == 1
+        assert partial["copy_ref"] is None and partial["clipboard"] == "external"
+        assert partial["reason"] == "CLIPBOARD_CHANGED"
 
         first = call("desktop_action_panel_search", session_id=session, limit=1)
         assert first["entries"][0]["category_ref"] and first["next_cursor"]
