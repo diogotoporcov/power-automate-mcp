@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 
 from power_automate_mcp import authoring, robin
 from power_automate_mcp.catalog import QueryError, load_catalog
-from power_automate_mcp.models import Describe, Search
+from power_automate_mcp.models import Describe, Search, Values
 from power_automate_mcp.serialization import serialize
 
 CATALOG = load_catalog()
@@ -31,6 +31,46 @@ def _example(action: str, variant: str = "default") -> dict[str, Any]:
         for node, _ in CASES
         if node["action"] == action and node["parameters"].get("variant", "default") == variant
     )
+
+
+@pytest.mark.parametrize(
+    ("action", "variant", "key", "native", "suggestion"),
+    [
+        ("clipboard.get_text", "default", "text", "Text", "ClipboardText"),
+        ("folder.create", "default", "folder", "Folder", "NewFolder"),
+        ("folder.get_subfolders", "default", "subfolders", "Subfolders", "Folders"),
+        ("file.read_text_from_file", "read_text", "content", "Content", "FileContents"),
+        ("file.read_text_from_file", "read_text_as_list", "contents", "Contents", "FileContents"),
+        *[
+            (f"xml.get_xml_element_{field}", f"get_element_{field}{suffix}", key, native, name)
+            for field, name in (("attribute", "XmlAttributeValue"), ("value", "XmlElementValue"))
+            for suffix, key, native in (
+                ("", "text_value", "TextValue"),
+                ("_as_boolean", "boolean_value", "BooleanValue"),
+                ("_as_date_time", "date_time_value", "DateTimeValue"),
+                ("_as_numeric", "numeric_value", "NumericValue"),
+            )
+        ],
+    ],
+)
+def test_output_suggestions(
+    action: str, variant: str, key: str, native: str, suggestion: str
+) -> None:
+    """Keep Designer suggestions separate from the active Robin binding."""
+    inputs: Values = {} if variant == "default" else {"variant": variant}
+    description = CATALOG.describe(Describe(action=action, inputs=inputs))
+
+    assert description.status == "resolved"
+    assert set(description.outputs) == {key}
+    assert description.outputs[key].native_name == native
+    assert description.outputs[key].default_variable == suggestion
+
+    node = _example(action, variant) | {"outputs": {key: "ChosenName"}}
+    result = serialize(CATALOG, {"actions": node})
+
+    assert result.status == "complete" and not result.warnings
+    assert result.robin and result.robin.endswith(f" {native}=> ChosenName")
+    assert result.dependencies.produced == ["ChosenName"]
 
 
 @pytest.mark.parametrize(("node", "native"), CASES)

@@ -8,7 +8,7 @@
     "text": {
       "native_name": "Text",
       "data_type": "text",
-      "default_variable": "Text"
+      "default_variable": "ClipboardText"
     }
   },
   "variants": {

@@ -34,7 +34,7 @@
     "content": {
       "native_name": "Content",
       "data_type": "text",
-      "default_variable": "Content"
+      "default_variable": "FileContents"
     },
     "contents": {
       "native_name": "Contents",

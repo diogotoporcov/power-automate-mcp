@@ -19,7 +19,7 @@
     "folder": {
       "native_name": "Folder",
       "data_type": "folder",
-      "default_variable": "Folder"
+      "default_variable": "NewFolder"
     }
   },
   "variants": {

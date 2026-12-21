@@ -113,7 +113,7 @@
     "subfolders": {
       "native_name": "Subfolders",
       "data_type": "folder_list",
-      "default_variable": "Subfolders"
+      "default_variable": "Folders"
     }
   },
   "variants": {

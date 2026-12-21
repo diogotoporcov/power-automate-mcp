@@ -397,6 +397,32 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             description = invoke(DESCRIBE, {"action": hit["id"]})
             assert description["automation_id"] == query
 
+        path_action = "file.get_path_part"
+        outputs = invoke(DESCRIBE, {"action": path_action})["outputs"]
+        stem = outputs["file_name_without_extension"]
+        extension = outputs["extension"]
+
+        assert stem["native_name"] == "FileNameWithoutExtension"
+        assert stem["default_variable"] == "FileNameNoExtension"
+        assert extension["native_name"] == "Extension"
+        assert extension["default_variable"] == "FileExtension"
+
+        split_path = {
+            "action": path_action,
+            "parameters": {"file": "sample.txt"},
+            "outputs": {
+                "file_name_without_extension": "NomeEscolhido",
+                "extension": "ExtensaoEscolhida",
+            },
+        }
+        result = invoke(serializer, {"actions": split_path})
+
+        assert result["status"] == "complete" and not result["warnings"]
+        assert result["robin"] == (
+            "File.GetPathPart File: $'''sample.txt''' "
+            "FileNameWithoutExtension=> NomeEscolhido Extension=> ExtensaoEscolhida"
+        )
+
         replace = {
             "action": "text.replace",
             "parameters": {

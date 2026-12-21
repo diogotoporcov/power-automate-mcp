@@ -29,7 +29,7 @@
     "text_value": {
       "native_name": "TextValue",
       "data_type": "text",
-      "default_variable": "TextValue"
+      "default_variable": "XmlElementValue"
     },
     "boolean_value": {
       "native_name": "BooleanValue",
