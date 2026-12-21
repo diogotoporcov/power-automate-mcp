@@ -25,7 +25,7 @@ Ask your assistant how to configure an action or which subflow is open in a Desi
 - **Edit draft actions.** [Insert Robin, copy, paste, delete, replace, duplicate or move actions](#edit-draft-actions) in an authorized Designer.
 - **Navigate subflows.** Find subflows even when their tabs are closed. Switch to an open tab or open an existing subflow by name.
 
-The offline catalog covers six [Text actions](docs/serialization.md#text-actions). Search for `Text` to list them, then describe an action to inspect its parameters and outputs. Replace text supports literal and regular expression variants.
+The offline catalog covers 19 Text actions, 17 Variables actions and eight System actions. Search for `Text` to list that category. See [structured authoring](docs/serialization.md#additional-actions) for selectors, in-place edits and control structures. Replace text supports literal and regular expression variants.
 
 ## Getting started
 

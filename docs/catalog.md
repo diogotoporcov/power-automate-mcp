@@ -4,6 +4,8 @@ For reviewed runtime definitions, follow [Enable a catalog variant](serializatio
 
 Use the builder from a development checkout or an extracted source distribution. It compiles local evidence for review and compares two compilations. The installed server reads only reviewed package resources. It never opens a build artifact or exposes a maintenance tool.
 
+For the current [action and variant matrix](serialization.md#additional-actions), use the canonical ID and narrow a description with its selector. Numeric inputs retain their JSON type. Reference-only fields describe runtime expectations and can be omitted from a partial query. To add a category, check AutomationIds in the native panel, compile and review the evidence, add records under the canonical namespace and keep English labels in the matching locale pack. Review mutation targets, bounds and binding order separately in the emission policy. Add differential fixtures, archive membership checks and installed protocol tests before enabling emission.
+
 ## Try a synthetic update
 
 Run `uv sync --locked --python 3.12` once in a dedicated checkout. Choose a new output name for each command. The parent directory must already exist. These examples use the ignored build directory.

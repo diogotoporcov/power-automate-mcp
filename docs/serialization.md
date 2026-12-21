@@ -58,11 +58,11 @@ Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no
 
 ### Values
 
-- SET and IF operands accept strings, signed 32-bit integers, booleans, `{"var":"Customer"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"Customer"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
+- SET and IF operands accept strings, signed 32-bit integers, finite fixed-point numbers (integral floats share the signed integer limits), booleans, `{"var":"Customer"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"Customer"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
 - Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects control characters including tabs, standalone CR, NUL and Unicode line separators.
 - Names start with an ASCII letter and contain ASCII letters, digits or underscores. Avoid true, false, null, and, or and not as names. Use exact spelling for dependency matching.
 - Arithmetic accepts simple variable names, unsigned decimal integers up to 2147483647 without leading zeros and binary `+`, `-`, `*`, `/`. Spaces are optional between tokens. The tool emits single spaces and preserves operator order. It performs no arithmetic or type inference. Use structured IF comparisons. Calls, parentheses, indexing, free-form Robin and decimal expressions are unsupported.
-- WAIT accepts positive integer or fractional seconds through 2147483647, for example `0.3`. A floating-point value must have a fixed-point Python representation. Supply a number directly. SET decimals and WAIT references remain unsupported.
+- WAIT accepts positive integer or fractional seconds through 2147483647, for example `0.3`. A floating-point value must have a fixed-point Python representation. Supply a number directly. WAIT references remain unsupported. Decimal literals use the JSON number value with a dot. Keep identifiers and high-precision numbers as text when spelling or precision matters.
 
 ### Dependencies and control flow
 
@@ -144,7 +144,7 @@ END
 END
 ```
 
-Comments require nonblank text without `/#` or `#/`. Spaces before the closing delimiter belong to the comment text. The native ControlRepository header is reserved. Count upward from nonnegative integers with a positive integer step. For each accepts a nonempty array of nonnegative integers or a reference such as `{"var":"Rows"}`. Only the rethrow handler is enabled. Never supply separate END actions.
+Comments require nonblank text without `/#` or `#/`. Spaces before the closing delimiter belong to the comment text. The native ControlRepository header is reserved. Use signed integer bounds and a nonzero step directed toward the end. Each of these fields also accepts a variable reference. For each accepts a nonempty array of integers and strings or a reference such as `{"var":"Rows"}`. Only the rethrow handler is enabled. Never supply separate END actions.
 
 ### Occurrence metadata
 
@@ -317,10 +317,325 @@ These are local budgets for validation, editing compatibility and the duplicated
 
 1. Follow the [catalog review process](catalog.md). Add the action record and labels using the existing naming and redistribution rules. Preserve selectors, available_when, parameter_order and ordered output IDs in the action record.
 2. Add the canonical action ID and variant ID to `src/power_automate_mcp/data/emission.json`. An empty policy enables ordinary nonempty text and boolean literals with required arguments and explicit output names. Leave a variant absent to keep it descriptive.
-3. List allowed text references in `references`. Supply reviewed `enums` maps from option IDs to native qualified tokens. Use `defaults` to fill otherwise missing arguments, `fixed` to restrict supported values and `optional` for fields that can remain absent after defaults. Catalog defaults take precedence. Use `order` only for an independently verified permutation. No policy accepts raw source, expressions or executable templates.
+3. List allowed variable references in `references`. Supply reviewed `enums` maps from option IDs to native qualified tokens. Use `defaults` to fill otherwise missing arguments, `fixed` to restrict supported values and `optional` for fields that can remain absent after defaults. Catalog defaults take precedence. Use `order` only for an independently verified permutation. No policy accepts raw source, expressions or executable templates.
 4. Record independent form samples before generating fixtures. Vary one control at a time, copy each result immediately and distinguish selector changes from enum tokens. Use `available_when` for exact equality conditions. For a field shared by a subset of variants, map its ID to the applicable variant IDs in the action's `available_in` record. Each `parameter_order` must contain exactly the active native arguments. Optional text also accepts an empty literal. List independently suppressible bindings in `optional_outputs`.
 5. Test exact strings, omissions, inactive fields, references and failed batches. Use the [program fixtures](../tests/fixtures/text_programs.json) as examples. Update archive inventories and exercise the installed tools offline. In a disposable classic flow, insert the generated Robin, copy it back, inspect forms and errors, run and check typed results. Save a draft, reopen with a new session and repeat the checks.
 
 Reject structurally invalid requests and restrict confirmed incompatible combinations. When Robin is valid and the evidence is specific to an installation, report a nonblocking compatibility warning. For a supplementary Unicode risk, map the text field to a static code and message under `supplementary_unicode` in the emission policy. Keep input values out of messages.
 
 The synthetic catalog in `tests/python/test_serialization.py` exercises this extension without modifying the emitter. A new syntax family or value kind requires additional reviewed code.
+
+## Additional actions
+
+Use `desktop_action_search` for a display label or AutomationId and `desktop_action_describe` for argument types, choices, defaults and output IDs. Supply `variant` in `inputs` to narrow a description and in `parameters` to select a serializer variant. Omit it for single-signature records. Inactive inputs and bindings fail the request. Supply only the desired output names for the following records. Some fields have no verified default and require an explicit value.
+
+| Action                                       | Variant         | Active arguments in emission order                                                                      | Bindings                      |
+| -------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `if_system.if_process`                       | absent          | process_name                                                                                            | -                             |
+| `if_system.if_process`                       | running         | process_name                                                                                            | -                             |
+| `if_system.if_process`                       | absent_user     | process_user, process_name                                                                              | -                             |
+| `if_system.if_process`                       | running_user    | process_user, process_name                                                                              | -                             |
+| `system.delete_environment_variable`         | -               | name, type                                                                                              | -                             |
+| `system.get_environment_variable`            | inherited       | name                                                                                                    | value                         |
+| `system.get_environment_variable`            | scoped          | scope, name                                                                                             | value                         |
+| `system.ping`                                | -               | host_name, timeout                                                                                      | ping_result, round_trip_time  |
+| `system.run_application`                     | immediate       | window_style?, working_directory?, application_path, command_line_arguments?                            | process_id                    |
+| `system.run_application`                     | completion      | window_style?, working_directory?, application_path, command_line_arguments?, timeout                   | process_id, exit_code         |
+| `system.run_application`                     | load            | window_style?, working_directory?, application_path, command_line_arguments?, timeout                   | window_handle, process_id     |
+| `system.set_environment_variable`            | -               | name, value, type                                                                                       | -                             |
+| `system.terminate_process`                   | id              | process_id                                                                                              | -                             |
+| `system.terminate_process`                   | id_user         | process_user, process_id                                                                                | -                             |
+| `system.terminate_process`                   | name            | process_name                                                                                            | -                             |
+| `system.terminate_process`                   | name_user       | process_user, process_name                                                                              | -                             |
+| `text.convert_date_time_to_text`             | custom          | custom_format, date_time                                                                                | result                        |
+| `text.convert_date_time_to_text`             | standard        | date_time, standard_format                                                                              | result                        |
+| `text.convert_text_to_date_time`             | standard        | text                                                                                                    | date_time                     |
+| `text.convert_text_to_date_time`             | custom          | text, custom_format                                                                                     | date_time                     |
+| `text.create_html_content`                   | -               | html_editor                                                                                             | html_content                  |
+| `text.escape_for_regular_expression`         | -               | text                                                                                                    | escaped_text                  |
+| `text.from_number`                           | -               | number, decimal_places, use_thousands_separator                                                         | formatted_number              |
+| `text.get_subtext`                           | position_length | text, character_position, number_of_chars                                                               | subtext                       |
+| `text.get_subtext`                           | position        | text, character_position                                                                                | subtext                       |
+| `text.get_subtext`                           | length          | text, number_of_chars                                                                                   | subtext                       |
+| `text.get_subtext`                           | whole           | text                                                                                                    | subtext                       |
+| `text.join_text`                             | none            | list                                                                                                    | result                        |
+| `text.join_text`                             | custom          | list, custom_delimiter                                                                                  | result                        |
+| `text.join_text`                             | standard        | list, standard_delimiter, delimiter_times?                                                              | result                        |
+| `text.pad`                                   | -               | text?, pad_position, total_length, padding_text                                                         | padded_text                   |
+| `text.parse_text`                            | literal_all     | starting_position?, text, text_to_find, ignore_case?                                                    | occurrence_positions          |
+| `text.parse_text`                            | literal_first   | text, text_to_find, starting_position?, ignore_case?                                                    | occurrence_position           |
+| `text.parse_text`                            | regex_all       | starting_position?, text, text_to_find, ignore_case?                                                    | occurrence_positions, matches |
+| `text.parse_text`                            | regex_first     | starting_position?, text, text_to_find, ignore_case?                                                    | occurrence_position, match    |
+| `text.random`                                | -               | use_upper_case_letters, use_lower_case_letters, use_digits, use_symbols, minimum_length, maximum_length | random_text                   |
+| `text.recognize_entities_in_text`            | -               | text, mode, language                                                                                    | recognized_entities           |
+| `text.split_text`                            | standard        | text, standard_delimiter, delimiter_times?                                                              | result                        |
+| `text.split_text`                            | interval        | split_interval, text                                                                                    | result                        |
+| `text.split_text`                            | custom          | text, is_reg_ex?, custom_delimiter                                                                      | result                        |
+| `text.to_number`                             | -               | text                                                                                                    | number                        |
+| `variables.add_item_to_list`                 | -               | item, list                                                                                              | -                             |
+| `variables.clear_list`                       | -               | list                                                                                                    | -                             |
+| `variables.convert_custom_object_to_json`    | -               | custom_object                                                                                           | json                          |
+| `variables.convert_json_to_custom_object`    | -               | json                                                                                                    | custom_object                 |
+| `variables.create_new_list`                  | -               | -                                                                                                       | list                          |
+| `variables.decrease_variable`                | -               | value, decrement_value                                                                                  | -                             |
+| `variables.find_common_list_items`           | -               | first_list, second_list                                                                                 | output_list                   |
+| `variables.generate_random_number`           | multiple        | minimum_value, numbers_count, maximum_value, allow_duplicates?                                          | random_numbers                |
+| `variables.generate_random_number`           | single          | minimum_value, maximum_value                                                                            | random_number                 |
+| `variables.increase_variable`                | -               | value, increment_value                                                                                  | -                             |
+| `variables.merge_lists`                      | -               | first_list, second_list                                                                                 | output_list                   |
+| `variables.remove_duplicate_items_from_list` | -               | list, ignore_case?                                                                                      | -                             |
+| `variables.remove_item_from_list`            | index           | item_index, list                                                                                        | -                             |
+| `variables.remove_item_from_list`            | value           | list, item_match_all_occurrences?, item                                                                 | -                             |
+| `variables.reverse_list`                     | -               | list                                                                                                    | -                             |
+| `variables.shuffle_list`                     | -               | list                                                                                                    | -                             |
+| `variables.sort_list`                        | simple          | list                                                                                                    | -                             |
+| `variables.sort_list`                        | property        | sort_direction1?, sort_direction3?, sort_direction2?, property1, list, property3?, property2?           | -                             |
+| `variables.subtract_lists`                   | -               | first_list, second_list                                                                                 | output_list                   |
+| `variables.truncate_number`                  | decimal         | number                                                                                                  | result                        |
+| `variables.truncate_number`                  | integer         | number                                                                                                  | result                        |
+| `variables.truncate_number`                  | round           | number, decimal_places                                                                                  | result                        |
+| `wait_system.wait_for_process`               | start           | process_name                                                                                            | -                             |
+| `wait_system.wait_for_process`               | stop            | process_name                                                                                            | -                             |
+| `wait_system.wait_for_process`               | start_user      | process_user, process_name                                                                              | -                             |
+| `wait_system.wait_for_process`               | stop_user       | process_user, process_name                                                                              | -                             |
+
+Random number and text bounds are inclusive. Known inverted bounds and requests for more distinct integers than the interval contains produce `INVALID_RANGE`. Dynamic endpoints defer these checks to runtime.
+
+A question mark marks an optional argument or a field with a default. Boolean flags and enums require literals. All other native inputs accept variable references. List, custom object, datetime and mutation targets require references. Input types describe the expected value at runtime. A reference validates only the identifier and its availability. JSON conversion takes encoded JSON text. Pass its result by reference for the inverse conversion. Entity recognition returns an opaque table. A variable in `html_editor` supplies the entire markup string. A percent sign in literal markup stays literal.
+
+List actions with a single list target in Variables read and modify it. Merge, subtraction and common items write separate lists. Increment and decrement also report their target in both `used` and `produced`. The following program preserves repeated names and produces `Ana|Bia|Ana` on the tested English installation.
+
+```json
+{
+  "actions": [
+    {
+      "action": "text.split_text",
+      "parameters": {
+        "variant": "custom",
+        "text": " Ana , Bia , Ana ",
+        "custom_delimiter": ","
+      },
+      "outputs": {
+        "result": "Parts"
+      }
+    },
+    {
+      "action": "variables.create_new_list",
+      "parameters": {},
+      "outputs": {
+        "list": "CleanNames"
+      }
+    },
+    {
+      "action": "for_each",
+      "item": "Part",
+      "values": {
+        "var": "Parts"
+      },
+      "body": [
+        {
+          "action": "text.trim",
+          "parameters": {
+            "text": {
+              "var": "Part"
+            }
+          },
+          "outputs": {
+            "result": "Clean"
+          }
+        },
+        {
+          "action": "variables.add_item_to_list",
+          "parameters": {
+            "list": {
+              "var": "CleanNames"
+            },
+            "item": {
+              "var": "Clean"
+            }
+          },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "action": "text.join_text",
+      "parameters": {
+        "variant": "custom",
+        "list": {
+          "var": "CleanNames"
+        },
+        "custom_delimiter": "|"
+      },
+      "outputs": {
+        "result": "Joined"
+      }
+    }
+  ]
+}
+```
+
+```text
+Text.SplitText.SplitWithDelimiter Text: $''' Ana , Bia , Ana ''' IsRegEx: False CustomDelimiter: $''',''' Result=> Parts
+Variables.CreateNewList List=> CleanNames
+LOOP FOREACH Part IN Parts
+    Text.Trim Text: Part TrimOption: Text.TrimOption.Both TrimmedText=> Clean
+    Variables.AddItemToList Item: Clean List: CleanNames
+END
+Text.JoinText.JoinWithCustomDelimiter List: CleanNames CustomDelimiter: $'''|''' Result=> Joined
+```
+
+### Conditional and loop syntax
+
+Use the structural action names directly. The Actions panel also exposes these language constructs. Offline catalog search covers module signatures. Set variable uses `set`. An `if` includes `condition`, `then`, optional ordered `else_if` branches and optional `else`. The process predicate `if_system.if_process` uses the table parameters and requires `then`, with optional `else`. Wait for process emits a WAIT predicate. Its observed form has no timeout field.
+
+Use `=`, `<>`, `<`, `<=`, `>` or `>=` with two operands. Text predicates `contains`, `starts_with`, `ends_with` and their `not_` forms take `left`, `right` and optional `ignore_case`. Supply only `left` and `operator` for `is_empty`, `is_not_empty`, `is_blank` and `is_not_blank`. A `switch` takes ordered comparison cases and an optional default body. Cases accept the same operators. Supply `value` for binary cases and omit it for unary tests. Only text predicates accept `ignore_case`. The first matching case runs. Names must be defined along every path that reaches the next statement. A branch ending in an unconditional loop transfer drops out of that intersection. Without a fallback, the unmatched path remains possible. Loop bodies never guarantee assignments outside the loop. Unreachable statements still undergo structural validation and emission but add no dependencies.
+
+Use `loop_condition` with a condition and a body. Check dynamic steps and termination before running. A `next_loop` or `exit_loop` targets the nearest enclosing loop through intermediate branches and regions. Standalone transfers fail with `INVALID_STRUCTURE`. This example collects 1, 3 and 4.
+
+```json
+{
+  "actions": [
+    {
+      "action": "variables.create_new_list",
+      "parameters": {},
+      "outputs": {
+        "list": "Processed"
+      }
+    },
+    {
+      "action": "loop",
+      "index": "Counter",
+      "from": 1,
+      "to": 5,
+      "step": 1,
+      "body": [
+        {
+          "action": "if",
+          "condition": {
+            "left": {
+              "var": "Counter"
+            },
+            "operator": "=",
+            "right": 2
+          },
+          "then": [
+            {
+              "action": "next_loop"
+            }
+          ]
+        },
+        {
+          "action": "if",
+          "condition": {
+            "left": {
+              "var": "Counter"
+            },
+            "operator": "=",
+            "right": 5
+          },
+          "then": [
+            {
+              "action": "exit_loop"
+            }
+          ]
+        },
+        {
+          "action": "switch",
+          "value": {
+            "var": "Counter"
+          },
+          "cases": [
+            {
+              "operator": "=",
+              "value": 1,
+              "body": [
+                {
+                  "action": "variables.add_item_to_list",
+                  "parameters": {
+                    "list": {
+                      "var": "Processed"
+                    },
+                    "item": 1
+                  },
+                  "outputs": {}
+                }
+              ]
+            },
+            {
+              "operator": "=",
+              "value": 3,
+              "body": [
+                {
+                  "action": "variables.add_item_to_list",
+                  "parameters": {
+                    "list": {
+                      "var": "Processed"
+                    },
+                    "item": 3
+                  },
+                  "outputs": {}
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "action": "variables.add_item_to_list",
+              "parameters": {
+                "list": {
+                  "var": "Processed"
+                },
+                "item": {
+                  "var": "Counter"
+                }
+              },
+              "outputs": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "action": "text.join_text",
+      "parameters": {
+        "variant": "custom",
+        "list": {
+          "var": "Processed"
+        },
+        "custom_delimiter": "|"
+      },
+      "outputs": {
+        "result": "TraceText"
+      }
+    }
+  ]
+}
+```
+
+```text
+Variables.CreateNewList List=> Processed
+LOOP Counter FROM 1 TO 5 STEP 1
+    IF Counter = 2 THEN
+        NEXT LOOP
+    END
+    IF Counter = 5 THEN
+        EXIT LOOP
+    END
+    SWITCH Counter
+        CASE = 1
+            Variables.AddItemToList Item: 1 List: Processed
+        CASE = 3
+            Variables.AddItemToList Item: 3 List: Processed
+        DEFAULT
+            Variables.AddItemToList Item: Counter List: Processed
+    END
+END
+Text.JoinText.JoinWithCustomDelimiter List: Processed CustomDelimiter: $'''|''' Result=> TraceText
+```
+
+### Compatibility and verification
+
+Classic PAD 2.74.215.26322 preserved a composite fragment across draft reopening. Parse positions used UTF-16 units and regex split retained captured delimiters in the sample. Treat random output as a set of constraints. String conversions depend on culture. Successful serialization does not verify regex syntax, JSON validity, object shape, reference types, application paths or privileges. Review process and environment operations before execution. Bound waits independently.
+
+The expanded description response adds parameter and output families. Consumers with exhaustive enum handling should update before reading new records. The serializer accepts additional nodes and wider numeric inputs. Earlier IDs and warning behavior remain available.
