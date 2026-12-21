@@ -133,8 +133,11 @@ class Catalog:
             elif folded in terms:
                 rank = terms[folded]
 
-            elif tokens and tokens <= _tokens(" ".join([*technical, *terms])):
+            elif folded == key.partition(".")[0]:
                 rank = 3
+
+            elif tokens and tokens <= _tokens(" ".join([*technical, *terms])):
+                rank = 4
 
             else:
                 continue

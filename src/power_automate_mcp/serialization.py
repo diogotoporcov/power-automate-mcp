@@ -1,7 +1,9 @@
 """Resolve and compose bounded classic Robin documents without a Desktop session."""
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cache
 from typing import NoReturn
 
 from pydantic import ValidationError
@@ -210,9 +212,12 @@ class Resolved:
     inputs: dict[str, a.Value]
 
 
-def resolve(catalog: Catalog, node: a.Conventional, path: str) -> Resolved:
+type Lookup = Callable[[str], tuple[ActionDefinition, dict[str, Emission]] | None]
+
+
+def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
     """Choose a unique enabled variant without changing query semantics."""
-    pair = catalog.authoring(node.action)
+    pair = lookup(node.action)
 
     if not pair:
         raise Invalid(
@@ -378,9 +383,9 @@ class Scope:
 class Document:
     """Accumulate a single request, tracking definite assignments by lexical path."""
 
-    def __init__(self, catalog: Catalog, request: a.Request) -> None:
+    def __init__(self, lookup: Lookup, request: a.Request) -> None:
         """Initialize per-call budgets and dependency sets."""
-        self.catalog = catalog
+        self.lookup = lookup
         self.request = request
         self.separator = "\n" if request.separator == "lf" else "\r\n"
         self.lines: list[str] = []
@@ -498,10 +503,15 @@ class Document:
         return str(value)
 
     def _conventional(self, node: a.Conventional, path: str, scope: Scope) -> str:
-        result = resolve(self.catalog, node, path)
+        result = resolve(self.lookup, node, path)
         variant = result.variant
         policy = result.policy
         tokens = [variant.signature]
+
+        if warning := policy.compatibility_warning:
+            self.warnings.append(
+                a.CompatibilityWarning(code=warning.code, path=path, message=warning.message)
+            )
 
         for key in policy.order or variant.parameter_order:
             if key not in result.inputs:
@@ -510,6 +520,7 @@ class Document:
             value = result.inputs[key]
             field = result.definition.parameters[key]
             location = path + "/parameters/" + key
+
             notice = policy.supplementary_unicode.get(key)
 
             if notice and isinstance(value, str) and any(ord(c) > 0xFFFF for c in value):
@@ -517,7 +528,11 @@ class Document:
                     a.CompatibilityWarning(code=notice.code, path=location, message=notice.message)
                 )
 
-            if key in policy.enums:
+            if key in policy.option_prefixes:
+                assert isinstance(value, str)
+                encoded = policy.option_prefixes[key] + "." + field.options[value]
+
+            elif key in policy.enums:
                 assert isinstance(value, str)
                 encoded = policy.enums[key][value]
 
@@ -538,6 +553,9 @@ class Document:
             name = _identifier(node.outputs[key], path + "/outputs/" + key)
             self._write(name, scope)
             tokens.append(f"{result.definition.outputs[key].native_name}=> {name}")
+
+        if len(tokens) == 1:
+            tokens.append("_")
 
         statement = " ".join(tokens)
 
@@ -850,7 +868,7 @@ def serialize(catalog: Catalog, raw: object) -> a.Result:
         except ValidationError as error:
             raise _shape_error(error, catalog, raw) from None
 
-        document = Document(catalog, request)
+        document = Document(cache(catalog.authoring), request)
 
         return document.result(document.render())
 

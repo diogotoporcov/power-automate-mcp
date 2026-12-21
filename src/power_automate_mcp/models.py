@@ -124,6 +124,17 @@ class ParameterDefinition(Contract):
         "custom_object",
         "value",
         "variable",
+        "file",
+        "folder",
+        "file_collection",
+        "archive_sources",
+        "binary",
+        "xml_document",
+        "xml_node",
+        "data_table",
+        "date_value",
+        "custom_form",
+        "filter_rules",
     ] = Field(description="Accepted value family.")
     native_name: str | None = Field(
         default=None, description="Native argument, absent for selectors."
@@ -148,7 +159,17 @@ class ParameterDefinition(Contract):
         if self.kind == "number":
             return type(value) in (int, float)
 
-        return isinstance(value, str) and (self.kind == "text" or value in self.options)
+        if self.kind == "enum":
+            return isinstance(value, str) and value in self.options
+
+        return isinstance(value, str) and self.kind in (
+            "text",
+            "file",
+            "folder",
+            "file_collection",
+            "archive_sources",
+            "date_value",
+        )
 
     @model_validator(mode="after")
     def check_options(self) -> Self:
@@ -176,6 +197,14 @@ class OutputDefinition(Contract):
         "list",
         "custom_object",
         "data_table",
+        "file",
+        "folder",
+        "file_list",
+        "folder_list",
+        "binary",
+        "xml_document",
+        "xml_node",
+        "xml_node_list",
         "value",
     ] = Field(description="Produced value type.")
     native_name: str = Field(description="Native output binding.")

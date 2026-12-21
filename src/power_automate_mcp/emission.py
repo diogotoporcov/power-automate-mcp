@@ -59,8 +59,10 @@ class Emission(Contract):
     interval: InclusiveRange | None = None
     minimum: dict[Key, int] = Field(default_factory=dict)
     references: list[Key] = Field(default_factory=list)
+    compatibility_warning: WarningPolicy | None = None
     supplementary_unicode: dict[Key, WarningPolicy] = Field(default_factory=dict)
     enums: dict[Key, dict[Key, str]] = Field(default_factory=dict)
+    option_prefixes: dict[Key, str] = Field(default_factory=dict)
     defaults: Values = Field(default_factory=dict)
     fixed: Values = Field(default_factory=dict)
 
@@ -93,7 +95,17 @@ class Emission(Contract):
 
         for field in order:
             if (
-                fields[field].kind in ("list", "variable", "custom_object", "datetime")
+                fields[field].kind
+                in (
+                    "list",
+                    "variable",
+                    "custom_object",
+                    "datetime",
+                    "binary",
+                    "xml_document",
+                    "xml_node",
+                    "data_table",
+                )
                 and field not in self.references
             ):
                 raise ValueError("Missing reference policy")
@@ -104,7 +116,7 @@ class Emission(Contract):
         if any(
             k not in self.references
             or k in self.optional
-            or fields[k].kind not in ("list", "variable")
+            or fields[k].kind not in ("list", "variable", "xml_node", "xml_document")
             for k in self.modifies
         ):
             raise ValueError("Invalid mutation target")
@@ -115,8 +127,19 @@ class Emission(Contract):
         if any(fields[k].kind != "text" for k in self.supplementary_unicode):
             raise ValueError("Expected a text argument")
 
-        if self.enums.keys() != {k for k in order if fields[k].kind == "enum"}:
+        if self.enums.keys() & self.option_prefixes.keys():
+            raise ValueError("Duplicate enum policy")
+
+        if self.enums.keys() | self.option_prefixes.keys() != {
+            k for k in order if fields[k].kind == "enum"
+        }:
             raise ValueError("Missing enum bindings")
+
+        for field, prefix in self.option_prefixes.items():
+            if not _QUALIFIED.fullmatch(prefix) or any(
+                not _TOKEN.fullmatch(option) for option in fields[field].options.values()
+            ):
+                raise ValueError("Invalid native enum component")
 
         for field, options in self.enums.items():
             if not options or options.keys() - fields[field].options.keys():
