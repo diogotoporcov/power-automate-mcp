@@ -97,6 +97,14 @@ class Catalog:
                 for keyword in labels.keywords:
                     terms.setdefault(keyword.casefold(), 3)
 
+    def inventory(self) -> tuple[int, int, int]:
+        """Count definitions, native variants and validated Robin emission policies."""
+        return (
+            len(self._actions),
+            sum(len(action.variants) for action in self._actions.values()),
+            sum(map(len, self._emission.values())),
+        )
+
     def native_identities(self) -> dict[str, str]:
         """Map only unique, case-sensitive native identities to reviewed records."""
         matches: dict[str, list[str]] = {}

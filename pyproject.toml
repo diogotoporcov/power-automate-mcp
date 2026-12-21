@@ -12,6 +12,7 @@ license-files = ["LICENSE", "licenses/*.txt"]
 requires-python = ">=3.12"
 dependencies = [
     "mcp==2.3.0",
+    "packaging>=24.2",
     "pydantic>=2.14.4,<3",
     "comtypes==1.5.0; sys_platform == 'win32'",
     "pywin32==312; sys_platform == 'win32'",
@@ -103,6 +104,7 @@ include = [
     "tests/python/test_catalog.py",
     "tests/python/test_docs.py",
     "tests/python/test_stdio.py",
+    "tests/python/test_cli.py",
     "tests/python/test_sessions.py",
     "tests/python/test_subflows.py",
     "tests/python/test_interaction.py",

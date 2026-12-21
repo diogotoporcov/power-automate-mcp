@@ -182,23 +182,32 @@ def command_labels(desk: "Desktop", key: str) -> tuple[str, ...]:
     return labels(key, getattr(desk, "language", None))
 
 
-def entry_point() -> tuple[str, str] | None:
-    """Resolve Store registration or machine installation without user paths."""
+def store_package() -> str | None:
+    """Find the current user's PAD registration without starting the application."""
     reg = import_module("winreg")
 
     try:
         with reg.OpenKey(reg.HKEY_CURRENT_USER, _STORE_KEY) as key:
             for index in range(reg.QueryInfoKey(key)[0]):
-                package = reg.EnumKey(key, index)
+                package: str = reg.EnumKey(key, index)
 
                 if package.startswith("Microsoft.PowerAutomateDesktop_") and package.endswith(
                     "__8wekyb3d8bbwe"
                 ):
-                    return "explorer.exe", rf"shell:AppsFolder\{_STORE_FAMILY}!PAD.Console"
+                    return package
 
     except FileNotFoundError:
         pass
 
+    return None
+
+
+def entry_point(*, local_only: bool = False) -> tuple[str, str] | None:
+    """Resolve Store registration or machine installation without user paths."""
+    if store_package():
+        return "explorer.exe", rf"shell:AppsFolder\{_STORE_FAMILY}!PAD.Console"
+
+    reg = import_module("winreg")
     candidates = []
 
     try:
@@ -220,6 +229,16 @@ def entry_point() -> tuple[str, str] | None:
         )
 
     for candidate in candidates:
+        if local_only:
+            drive = import_module("win32file")
+
+            if (
+                not candidate.anchor
+                or candidate.drive.startswith("\\\\")
+                or (drive.GetDriveType(candidate.anchor) != drive.DRIVE_FIXED)
+            ):
+                continue
+
         if (
             candidate.is_absolute()
             and candidate.name.casefold() == _CONSOLE

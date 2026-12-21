@@ -97,6 +97,9 @@ def _verify_license(metadata: bytes, license_text: bytes) -> None:
     if headers.get("Requires-Python") != ">=3.12" or headers.get("Provides-Extra"):
         raise ValueError("Unexpected Python requirements")
 
+    if not any(dep.startswith("packaging>=") for dep in headers.get_all("Requires-Dist", [])):
+        raise ValueError("Missing requirement parser dependency")
+
     if any(
         dep.lower().startswith(("pythonnet", "clr-loader"))
         for dep in headers.get_all("Requires-Dist", [])
@@ -127,12 +130,16 @@ def main() -> None:
             "resources.py",
             "console.py",
             "automation/console.py",
+            "automation/diagnostics.py",
             "automation/environments.py",
             "automation/library.py",
             "automation/commands.py",
             "data/locales/en-US/console.json",
             "models.py",
             "server.py",
+            "doctor.py",
+            "modes.py",
+            "policy.py",
             "regex_engine.py",
             "regex_tools.py",
             "environment.py",
@@ -382,6 +389,7 @@ def main() -> None:
         "tests/python/test_catalog.py",
         "tests/python/test_docs.py",
         "tests/python/test_stdio.py",
+        "tests/python/test_cli.py",
         "tests/python/test_regex.py",
         "tests/python/test_sessions.py",
         "tests/python/test_subflows.py",

@@ -25,7 +25,8 @@ class _Reply(Contract):
     response: Result
 
 
-def _library_path() -> Path:
+def library_path() -> Path:
+    """Verify the platform and packaged file without loading native code."""
     names = {"win-amd64": "PadRegex.dll", "linux-x86_64": "PadRegex.so"}
     name = names.get(sysconfig.get_platform())
     package = Path(__file__).resolve().parent
@@ -46,7 +47,7 @@ class Engine:
 
     def __init__(self) -> None:
         """Verify the ABI before passing any pointers to the library."""
-        self._library = ctypes.CDLL(str(_library_path()))
+        self._library = ctypes.CDLL(str(library_path()))
         abi = self._library.pad_regex_abi
         abi.argtypes = []
         abi.restype = ctypes.c_int32

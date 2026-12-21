@@ -44,17 +44,22 @@ ACTION = "text.replace"
 
 
 @contextmanager
-def _client(cwd: Path, protocol: str = MODERN, *, synthetic: bool = False) -> Iterator[Send]:
+def _client(
+    cwd: Path, protocol: str = MODERN, *, synthetic: bool = False, mode: str | None = None
+) -> Iterator[Send]:
     binary = Path(sys.executable).with_name(
         "power-automate-mcp" + (".exe" if os.name == "nt" else "")
     )
     command = os.environ.get("POWER_AUTOMATE_MCP_EXECUTABLE", str(binary))
 
-    arguments = [command]
+    arguments = [command] if mode is None else [command, "--mode", mode]
 
     if synthetic:
         python = Path(command).with_name("python.exe" if os.name == "nt" else "python")
         arguments = [str(python), "-I", str(Path(__file__).with_name("synthetic_designer.py"))]
+
+        if mode:
+            arguments.append(mode)
 
     with subprocess.Popen(
         arguments,
@@ -65,7 +70,17 @@ def _client(cwd: Path, protocol: str = MODERN, *, synthetic: bool = False) -> It
         text=True,
         encoding="utf-8",
         env={
-            **{k: v for k, v in os.environ.items() if k not in {"PYTHONPATH", "PYTHONHOME"}},
+            **{
+                k: v
+                for k, v in os.environ.items()
+                if k
+                not in {
+                    "PYTHONPATH",
+                    "PYTHONHOME",
+                    "POWER_AUTOMATE_MCP_MODE",
+                    "POWER_AUTOMATE_MCP_LOCALE",
+                }
+            },
             "POWER_AUTOMATE_MCP_DESKTOP": "disabled",
         },
     ) as proc:
@@ -126,6 +141,107 @@ def _client(cwd: Path, protocol: str = MODERN, *, synthetic: bool = False) -> It
 
             finally:
                 timer.cancel()
+
+
+@pytest.mark.parametrize("protocol", [LEGACY, MODERN])
+@pytest.mark.parametrize("mode", ["full", "read-only", "offline"])
+def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
+    """Check every serialized hint and attempt direct calls outside each allowlist."""
+    local = {
+        SEARCH,
+        DESCRIBE,
+        "desktop_action_serialize",
+        "desktop_regex_validate",
+        "desktop_regex_match",
+        "desktop_regex_replace",
+    }
+    passive = {DISCOVER, BIND, STATUS}
+    additive = {
+        "desktop_flow_create",
+        "desktop_flow_copy",
+        "desktop_template_create",
+        "desktop_subflow_create",
+        "desktop_subflow_paste",
+    }
+
+    def listing(send: Send) -> list[Message]:
+        if protocol == LEGACY:
+            send(
+                "initialize", {"clientInfo": CLIENT, "capabilities": {}, "protocolVersion": LEGACY}
+            )
+            send("notifications/initialized", {})
+
+        tools: list[Message] = send("tools/list", {})["result"]["tools"]
+        return tools
+
+    with _client(tmp_path, protocol) as baseline:
+        complete = listing(baseline)
+
+    names = {t["name"] for t in complete}
+    allowed = {"full": names, "read-only": local | passive, "offline": local}[mode]
+
+    with _client(tmp_path, protocol, mode=mode) as send:
+        tools = listing(send)
+        assert tools == [t for t in complete if t["name"] in allowed]
+
+        for tool in tools:
+            name = tool["name"]
+            readonly = name in local | passive
+            hints = {"openWorldHint": name not in local, "readOnlyHint": readonly}
+
+            if not readonly:
+                hints.update(destructiveHint=name not in additive, idempotentHint=False)
+
+            assert tool["annotations"] == hints
+
+        for name in (names - allowed) | {"Desktop_flow_run", SEARCH + " ", "desktop_flow_run."}:
+            for args in ({}, {"mode": "full", MARKER: True}):
+                reply = send("tools/call", {"name": name, "arguments": args})
+                assert reply["error"]["code"] == -32602
+
+        if DISCOVER in allowed:
+            discovery = send("tools/call", {"name": DISCOVER, "arguments": {}})
+            assert discovery["result"]["structuredContent"]["status"] == "AUTOMATION_DISABLED"
+
+        for name, arguments in [
+            (SEARCH, {"query": "replace"}),
+            (DESCRIBE, {"action": ACTION}),
+            (
+                "desktop_action_serialize",
+                {"actions": {"action": "set", "variable": "X", "value": 1}},
+            ),
+            ("desktop_regex_validate", {"pattern": "a"}),
+            ("desktop_regex_match", {"pattern": "a", "text": "a"}),
+            ("desktop_regex_replace", {"pattern": "a", "text": "a", "replacement": "x"}),
+        ]:
+            result = send("tools/call", {"name": name, "arguments": arguments})["result"]
+            assert not result.get("isError") and result["structuredContent"]
+
+            if "regex" in name:
+                assert result["structuredContent"]["status"] == "OK"
+
+
+@pytest.mark.parametrize("protocol", [LEGACY, MODERN])
+def test_passive_cycle(tmp_path: Path, protocol: str) -> None:
+    """Allow internal binding while blocking navigation even with a valid session."""
+    with _client(tmp_path, protocol, synthetic=True, mode="read-only") as send:
+        if protocol == LEGACY:
+            send(
+                "initialize", {"clientInfo": CLIENT, "capabilities": {}, "protocolVersion": LEGACY}
+            )
+            send("notifications/initialized", {})
+
+        def invoke(tool: str, **args: str) -> Message:
+            return send("tools/call", {"name": tool, "arguments": args})
+
+        (candidate,) = invoke(DISCOVER)["result"]["structuredContent"]["candidates"]
+        binding = invoke(BIND, candidate_id=candidate["candidate_id"])
+        session = binding["result"]["structuredContent"]["session_id"]
+        before = invoke(STATUS, session_id=session)["result"]
+
+        assert before["structuredContent"]["status"] == "observed"
+        assert invoke(SELECT, session_id=session, name="Review")["error"]["code"] == -32602
+        assert invoke(STATUS, session_id=session)["result"] == before
 
 
 def test_regex_then_catalog(tmp_path: Path) -> None:

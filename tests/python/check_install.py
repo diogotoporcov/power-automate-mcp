@@ -1,5 +1,6 @@
 """Run protocol tests against a fresh installation of the built wheel."""
 
+import json
 import os
 import subprocess
 import sys
@@ -86,7 +87,13 @@ assert package.read_text("licenses/LICENSE") == Path("LICENSE").read_text(encodi
             raise FileNotFoundError(executable)
 
         subprocess.run(
-            [sys.executable, "-m", "pytest", "tests/python/test_stdio.py"],
+            [
+                sys.executable,
+                "-m",
+                "pytest",
+                "tests/python/test_stdio.py",
+                "tests/python/test_cli.py",
+            ],
             env={
                 **os.environ,
                 "POWER_AUTOMATE_MCP_EXECUTABLE": str(executable),
@@ -110,6 +117,19 @@ assert package.read_text("licenses/LICENSE") == Path("LICENSE").read_text(encodi
 
         # Damage only this disposable installation after the positive checks.
         library.rename(library.with_suffix(".disabled"))
+
+        report = subprocess.run(
+            [executable, "--mode", "offline", "doctor", "--json"],
+            capture_output=True,
+            cwd=directory,
+            timeout=20,
+            env={k: v for k, v in os.environ.items() if not k.startswith("POWER_AUTOMATE_MCP_")},
+        )
+        assert report.returncode == 1 and not report.stderr
+        assert any(
+            row["name"] == "Native regex engine" and row["detail"] == "Library missing"
+            for row in json.loads(report.stdout)["checks"]
+        )
 
         subprocess.run(
             [sys.executable, "-m", "pytest", "tests/python/test_stdio.py::test_regex_then_catalog"],

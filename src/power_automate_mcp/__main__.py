@@ -1,23 +1,79 @@
-"""Start the installed stdio server."""
+"""Parse local commands before importing the MCP server or platform adapters."""
 
-import asyncio
+import argparse
 import os
+from importlib.metadata import PackageNotFoundError, version
 
-from .automation.worker import Worker
-from .catalog import load_catalog
-from .server import serve
-from .sessions import Sessions
+from .modes import Mode, Settings
 
 
-def main() -> None:
-    """Load packaged data once and run the asynchronous transport."""
-    worker = Worker(enabled=os.getenv("POWER_AUTOMATE_MCP_DESKTOP") != "disabled")
-    sessions = Sessions(
-        worker, console_scan=worker.scan, configured=os.getenv("POWER_AUTOMATE_MCP_LOCALE")
+def _serve(settings: Settings) -> None:
+    import asyncio
+
+    from .catalog import load_catalog
+    from .server import serve
+
+    sessions = None
+
+    if settings.mode != Mode.OFFLINE:
+        from .automation.worker import Worker
+        from .sessions import Sessions
+
+        worker = Worker(enabled=settings.desktop)
+        sessions = Sessions(worker, console_scan=worker.scan, configured=settings.locale)
+
+    asyncio.run(serve(load_catalog(), sessions, settings.mode))
+
+
+def main() -> int:
+    """Run a local diagnostic or start one stdio connection."""
+    parser = argparse.ArgumentParser(
+        prog="power-automate-mcp",
+        description="Start the MCP stdio server or check the installation.",
+        allow_abbrev=False,
     )
+    parser.add_argument(
+        "--version", action="store_true", help="Show the installed version and exit."
+    )
+    parser.add_argument(
+        "--mode",
+        choices=list(Mode),
+        action="append",
+        help="Restrict the server or doctor (default: full).",
+    )
+    parser.add_argument("command", nargs="?", choices=["doctor"], help="Check the installation.")
+    parser.add_argument("--json", action="store_true", help="Print doctor results as JSON.")
+    args = parser.parse_args()
 
-    asyncio.run(serve(load_catalog(), sessions))
+    if args.version:
+        if args.command or args.mode or args.json:
+            parser.error("--version must be used alone.")
+
+        try:
+            print(parser.prog, version(parser.prog))
+
+        except PackageNotFoundError:
+            parser.exit(1, "Package metadata missing. Reinstall the wheel.\n")
+
+        return 0
+
+    if args.json and not args.command:
+        parser.error("--json requires doctor.")
+
+    try:
+        settings = Settings.resolve(args.mode or [], os.environ)
+
+    except ValueError as error:
+        parser.error(str(error))
+
+    if args.command:
+        from .doctor import doctor
+
+        return doctor(settings, args.json)
+
+    _serve(settings)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -490,6 +490,8 @@ def test_descriptive_variants(tmp_path: Path) -> None:
     """Keep description independent of permission to emit a variant."""
     path = _stored_replace(tmp_path)
     catalog = _load_resources(tmp_path)
+    assert catalog.inventory() == (1, 2, 0)
+
     node = {
         "action": "text.replace",
         "parameters": {"use_regex": True, "text": "Hello", "find": "H", "replacement": "Y"},
@@ -506,6 +508,7 @@ def test_descriptive_variants(tmp_path: Path) -> None:
     path.write_text(json.dumps(record), encoding="utf-8")
     catalog = _load_resources(tmp_path)
 
+    assert catalog.inventory() == (1, 2, 1)
     assert catalog.describe(request) == description
     assert serialize(catalog, {"actions": node}).status == "complete"
     node["parameters"] = {"use_regex": False}

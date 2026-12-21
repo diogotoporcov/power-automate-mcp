@@ -1,0 +1,459 @@
+"""Check installed commands and failure isolation without touching a desktop."""
+
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+from dataclasses import FrozenInstanceError
+from importlib.metadata import PackageNotFoundError, requires, version
+from pathlib import Path
+from unittest.mock import AsyncMock, Mock, patch
+
+import pytest
+from mcp import MCPError, types
+from packaging.requirements import Requirement
+
+from power_automate_mcp import catalog, doctor, policy, regex_engine, server
+from power_automate_mcp.automation import diagnostics, windows
+from power_automate_mcp.modes import Mode, Settings
+from power_automate_mcp.sessions import Sessions
+
+_MARKER = "private_canary_987"
+_OFFLINE = Settings(Mode.OFFLINE, False, None)
+
+
+def _run(
+    cwd: Path, *args: str, module: bool = False, overrides: dict[str, str] | None = None, **env: str
+) -> subprocess.CompletedProcess[str]:
+    binary = Path(sys.executable).with_name(
+        "power-automate-mcp.exe" if os.name == "nt" else "power-automate-mcp"
+    )
+    command = Path(os.environ.get("POWER_AUTOMATE_MCP_EXECUTABLE", binary))
+    python = command.with_name("python.exe" if os.name == "nt" else "python")
+    argv = [str(python), "-I", "-m", "power_automate_mcp"] if module else [str(command)]
+    clean = {
+        k: v for k, v in os.environ.items() if not k.startswith(("POWER_AUTOMATE_MCP_", "PYTHON"))
+    }
+
+    return subprocess.run(
+        [*argv, *args],
+        cwd=cwd,
+        env=clean | env | (overrides or {}),
+        capture_output=True,
+        text=True,
+        input="",
+        timeout=20,
+    )
+
+
+@pytest.mark.parametrize("module", [False, True])
+def test_commands(tmp_path: Path, module: bool) -> None:
+    """Keep executable and module equivalent, including clean server shutdown."""
+    help_text = _run(tmp_path, "--help", module=module)
+    assert help_text.returncode == 0 and "doctor" in help_text.stdout
+
+    release = _run(tmp_path, "--version", module=module)
+    assert release.returncode == 0
+    assert release.stdout.strip() == "power-automate-mcp " + version("power-automate-mcp")
+
+    result = _run(tmp_path, module=module, POWER_AUTOMATE_MCP_DESKTOP="disabled")
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+    report = _run(tmp_path, "doctor", "--json", module=module, POWER_AUTOMATE_MCP_MODE="offline")
+    assert report.returncode == 0 and not report.stderr and "\x1b" not in report.stdout
+
+    data = json.loads(report.stdout)
+    assert (data["format_version"], data["mode"], data["status"]) == (1, "offline", "healthy")
+    assert all(set(row) == {"name", "status", "detail", "remedy"} for row in data["checks"])
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        "--bad",
+        "--mod full",
+        "--json",
+        "--mode typo",
+        "doctor --version",
+        "--mode full --mode offline",
+        "--mode full",
+        "doctor --json --mode read-only",
+    ],
+)
+def test_invalid(tmp_path: Path, options: str) -> None:
+    """Reject invalid and conflicting arguments before starting a server."""
+    result = _run(tmp_path, *options.split(), POWER_AUTOMATE_MCP_MODE="offline")
+    assert result.returncode == 2 and result.stderr and not result.stdout
+
+
+@pytest.mark.parametrize("cli", [None, *Mode])
+@pytest.mark.parametrize("env", [None, *Mode])
+@pytest.mark.parametrize("disabled", [False, True])
+def test_settings(cli: Mode | None, env: Mode | None, disabled: bool) -> None:
+    """Exercise every combination, including attempts to revive disabled automation."""
+    source: dict[str, str] = {"POWER_AUTOMATE_MCP_LOCALE": "pt-BR"}
+    args: list[str] = [cli] if cli else []
+
+    if env:
+        source["POWER_AUTOMATE_MCP_MODE"] = env
+
+    if disabled:
+        source["POWER_AUTOMATE_MCP_DESKTOP"] = "disabled"
+
+    if cli and env and cli != env:
+        with pytest.raises(ValueError):
+            Settings.resolve(args, source)
+
+        return
+
+    settings = Settings.resolve(args, source)
+    expected = cli or env or Mode.FULL
+    source.clear()
+    assert settings == Settings(expected, not disabled and expected != Mode.OFFLINE, "pt-BR")
+
+    with pytest.raises(FrozenInstanceError):
+        field = "mode"
+        setattr(settings, field, expected)
+
+
+@pytest.mark.parametrize("key", ["MODE", "DESKTOP", "LOCALE"])
+def test_invalid_environment(tmp_path: Path, key: str) -> None:
+    """Never print invalid configuration values."""
+    result = _run(tmp_path, "doctor", "--json", overrides={"POWER_AUTOMATE_MCP_" + key: _MARKER})
+    assert result.returncode == 2 and not result.stdout and _MARKER not in result.stderr
+
+
+def test_unknown_tool() -> None:
+    """Require exact coverage for new tools even when filtering."""
+    tools = server._tools()
+    assert len(tools) == len(policy.EFFECTS) == 68
+    tools[0].name = "future"
+
+    for mode in Mode:
+        with pytest.raises(ValueError):
+            policy.advertised(tools, mode)
+
+
+@pytest.mark.parametrize("mode", [Mode.OFFLINE, Mode.READ_ONLY])
+def test_no_dispatch(mode: Mode) -> None:
+    """Count every desktop route and reject hidden names before argument validation."""
+    sessions = Mock(spec=Sessions)
+
+    async def check() -> None:
+        with patch.object(server, "Server") as factory, patch.object(server, "stdio_server") as io:
+            io.return_value.__aenter__.return_value = (None, None)
+            factory.return_value.run = AsyncMock()
+            await server.serve(catalog.load_catalog(), sessions, mode)
+            invoke = factory.call_args.kwargs["on_call_tool"]
+            sessions.close.assert_awaited_once()
+            sessions.reset_mock()
+
+            with patch.dict(os.environ, POWER_AUTOMATE_MCP_MODE="full"):
+                for name, effect in policy.EFFECTS.items():
+                    if effect.allowed(mode):
+                        continue
+
+                    for args in (None, {}, {"mode": "full", _MARKER: True}):
+                        params = types.CallToolRequestParams(name=name, arguments=args)
+
+                        with pytest.raises(MCPError):
+                            await invoke(None, params)
+
+            assert sessions.mock_calls == []
+
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize("problem", [ValueError, FileNotFoundError])
+def test_catalog_failure(problem: type[Exception], capsys: pytest.CaptureFixture[str]) -> None:
+    """Contain missing data, invalid data and import errors in a single report."""
+    with (
+        patch.object(catalog, "load_catalog", side_effect=problem(_MARKER)),
+        patch.object(doctor, "import_module", side_effect=ImportError(_MARKER)),
+        patch.object(regex_engine, "library_path", side_effect=FileNotFoundError(_MARKER)),
+    ):
+        assert doctor.doctor(_OFFLINE, True) == 1
+
+    output = capsys.readouterr()
+    assert _MARKER not in output.out and not output.err
+
+    data = json.loads(output.out)
+    assert data["status"] == "failed"
+    assert {c["name"] for c in data["checks"] if c["status"] == "fail"} == {
+        "mcp",
+        "pydantic",
+        "packaging",
+        "Action catalog",
+        "Native regex engine",
+    }
+
+
+@pytest.mark.parametrize("status", ["UNAVAILABLE", "TIMEOUT", "ENGINE_ERROR"])
+def test_native_failure(status: str) -> None:
+    """Treat an unusable installed library as a failure."""
+    with patch.object(doctor, "_match", return_value=status):
+        assert doctor._regex().status == "fail"
+
+
+@pytest.mark.parametrize(
+    ("installed", "running", "expected"),
+    [("Store package", False, "pass"), (None, False, "fail"), (None, True, "inconclusive")],
+)
+def test_pad(installed: str | None, running: bool, expected: str) -> None:
+    """Keep process presence separate from installation evidence."""
+    with (
+        patch.object(diagnostics, "pad_installation", return_value=installed),
+        patch.object(diagnostics, "pad_running", return_value=running),
+    ):
+        result = doctor._pad()
+        assert result.status == expected
+
+        if installed:
+            assert "closed" in result.detail
+
+
+def test_desktop_checks() -> None:
+    """Simulate both platforms, disabled automation and inaccessible registration."""
+    full = Settings(Mode.FULL, True, None)
+
+    with patch.object(sys, "platform", "linux"):
+        assert doctor._desktop(full)[0].status == "fail"
+
+    with (
+        patch.object(sys, "platform", "win32"),
+        patch.object(windows, "desktop_session", return_value=1) as session,
+        patch.object(diagnostics, "uia_available", return_value=True) as uia,
+        patch.object(diagnostics, "pad_installation", side_effect=PermissionError(_MARKER)) as pad,
+        patch.object(windows, "_inspect") as scan,
+    ):
+        for mode in Mode:
+            assert doctor._desktop(Settings(mode, False, None))[0].status == "disabled"
+
+        session.assert_not_called()
+        uia.assert_not_called()
+        pad.assert_not_called()
+
+        results = doctor._desktop(full)
+        assert results[-1].status == "inconclusive"
+        assert all(c.status == "pass" for c in results[:-1])
+        scan.assert_not_called()
+        assert _MARKER not in str(results)
+
+
+@pytest.mark.parametrize(
+    ("package", "installed", "expected"),
+    [
+        ("mcp", version("mcp"), "pass"),
+        ("mcp", "1.29.0", "fail"),
+        ("pydantic", "2.0", "fail"),
+        ("pydantic", "3.0.0", "fail"),
+        ("pydantic", version("pydantic"), "pass"),
+        ("mcp", _MARKER, "fail"),
+    ],
+)
+def test_installed_requirements(package: str, installed: str, expected: str) -> None:
+    """Use the installed distribution constraints even if imports would succeed."""
+    actual = {r.name: r for r in map(Requirement, requires("power-automate-mcp") or [])}
+
+    with patch.object(doctor, "version", return_value=installed):
+        check = doctor._dependency(package, actual[package], _OFFLINE)
+
+    assert check.status == expected
+    assert _MARKER not in str(check)
+
+    if installed == "1.29.0":
+        assert "Incompatible" in check.detail
+
+
+@pytest.mark.parametrize("package", ["comtypes", "pywin32"])
+def test_conditional_dependencies(package: str) -> None:
+    """Only probe matching desktop requirements when live access is enabled."""
+    full = Settings(Mode.FULL, True, None)
+    skipped = Requirement(f"{package}; sys_platform == 'other'")
+    applicable = Requirement(f"{package}>=2; sys_platform == '{sys.platform}'")
+
+    with patch.object(doctor, "version", return_value="1") as metadata:
+        assert doctor._dependency(package, skipped, full).status == "not_applicable"
+        assert doctor._dependency(package, applicable, _OFFLINE).status == "disabled"
+        metadata.assert_not_called()
+
+        assert doctor._dependency(package, applicable, full).status == "fail"
+        metadata.assert_called_once_with(package)
+
+
+def test_dependency_failures() -> None:
+    """Distinguish a missing package, missing metadata and an import failure."""
+    requirement = Requirement("mcp")
+
+    with patch.object(doctor, "version", side_effect=PackageNotFoundError(_MARKER)):
+        with patch.object(doctor, "find_spec", return_value=None):
+            assert doctor._dependency("mcp", requirement, _OFFLINE).detail == "Dependency missing"
+
+        assert (
+            doctor._dependency("mcp", requirement, _OFFLINE).detail
+            == "Distribution metadata missing"
+        )
+
+    with patch.object(doctor, "import_module", side_effect=ImportError(_MARKER)):
+        check = doctor._dependency("mcp", requirement, _OFFLINE)
+        assert check.detail == "Installed but import failed"
+
+    for raw in (None, [], ["mcp===" + _MARKER], ["bad @@@ " + _MARKER]):
+        with patch.object(doctor, "requires", return_value=raw):
+            (check,) = doctor._dependencies(_OFFLINE)
+            assert check.status == "fail" and _MARKER not in str(check)
+
+
+@pytest.mark.parametrize("policies", [0, 1, 2])
+def test_policy_inventory(policies: int) -> None:
+    """Report validated counts without imposing a second emission requirement."""
+    with patch.object(catalog, "load_catalog") as load:
+        load.return_value.inventory.return_value = (2, 2, policies)
+        definitions, variants = doctor._catalog()
+
+    assert definitions.status == variants.status == "pass"
+    assert definitions.detail == "2 definitions"
+    assert variants.detail == f"2 signatures, {policies} policies, {2 - policies} descriptive only"
+
+
+def test_schema_probe() -> None:
+    """Verify actual registration without opening stdio or constructing a worker."""
+    with (
+        patch.object(server, "stdio_server") as transport,
+        patch("power_automate_mcp.automation.worker.Worker") as worker,
+        patch.object(server, "Server") as sdk,
+    ):
+        for mode in Mode:
+            assert doctor._startup(mode).status == "pass"
+
+        with patch.object(server, "_tools", return_value=[]):
+            assert doctor._startup(Mode.FULL).status == "fail"
+
+        transport.assert_not_called()
+        worker.assert_not_called()
+        sdk.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("case", "mode", "disabled", "status", "starts"),
+    [
+        ("missing-designer", "offline", False, "failed", False),
+        ("missing-designer", "full", True, "failed", False),
+        ("invalid-designer", "read-only", False, "failed", False),
+        ("invalid-designer", "offline", True, "failed", False),
+        ("missing-console", "full", False, "failed", True),
+        ("missing-console", "read-only", False, "warning", True),
+        ("invalid-console", "full", True, "warning", True),
+        ("invalid-console", "offline", False, "warning", True),
+        ("invalid-console", "full", False, "failed", True),
+        ("missing-optional", "full", False, "healthy", True),
+        ("invalid-extra-designer", "read-only", False, "failed", True),
+        ("invalid-extra-designer", "offline", False, "warning", True),
+        ("invalid-extra-console", "read-only", False, "warning", True),
+        ("invalid-extra-console", "full", False, "failed", True),
+        ("missing-labels", "offline", False, "failed", False),
+        ("mixed", "offline", False, "healthy", True),
+        ("invalid-policy", "offline", False, "failed", False),
+        ("missing-api", "offline", False, "failed", False),
+        ("missing-parser", "offline", False, "failed", True),
+    ],
+)
+def test_resource_startup(
+    tmp_path: Path, case: str, mode: str, disabled: bool, status: str, starts: bool
+) -> None:
+    """Use separate interpreters and a private package copy to avoid cached resources."""
+    root = tmp_path / "power_automate_mcp"
+    shutil.copytree(
+        Path(catalog.__file__).parent, root, ignore=shutil.ignore_patterns("__pycache__")
+    )
+    data = root / "data"
+    locales = data / "locales"
+    setup = ""
+
+    if case == "missing-api":
+        setup = "import mcp.server.stdio, mcp; del mcp.MCPError"
+
+    elif case == "missing-parser":
+        setup = "sys.modules['packaging'] = None"
+
+    elif case == "missing-optional":
+        for surface in ("designer", "console"):
+            (locales / "pt-BR" / f"{surface}.json").unlink()
+
+    elif case == "missing-labels":
+        (locales / "en-US/actions/text.json").unlink()
+
+    elif case in {"mixed", "invalid-policy"}:
+        path = data / "actions/text/replace_text.json"
+        record = json.loads(path.read_bytes())
+        variant = record["variants"]["regex"]
+
+        if case == "mixed":
+            del variant["emission"]
+
+        else:
+            variant["emission"] = {"references": [_MARKER]}
+
+        path.write_text(json.dumps(record), encoding="utf-8")
+
+    else:
+        language = "pt-BR" if "extra" in case else "en-US"
+        path = locales / language / (case.split("-")[-1] + ".json")
+
+        if case.startswith("missing"):
+            path.unlink()
+
+        else:
+            path.write_text(json.dumps({_MARKER: []}), encoding="utf-8")
+
+    # Isolate host-specific PAD availability from the resource and startup checks.
+    script = f"""
+import sys
+sys.path.insert(0, sys.argv.pop(1))
+{setup}
+from power_automate_mcp import doctor
+from power_automate_mcp.__main__ import main
+doctor._desktop = lambda settings: []
+sys.exit(main())
+"""
+    command = [sys.executable, "-I", "-c", script, str(tmp_path), "--mode", mode]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("POWER_AUTOMATE_MCP_")}
+
+    if disabled:
+        env["POWER_AUTOMATE_MCP_DESKTOP"] = "disabled"
+
+    def run(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [*command, *args],
+            cwd=tmp_path,
+            env=env,
+            capture_output=True,
+            text=True,
+            input="",
+            timeout=25,
+        )
+
+    report = run("doctor", "--json")
+    assert report.returncode == int(status == "failed")
+    assert not report.stderr and _MARKER not in report.stdout
+    result = json.loads(report.stdout)
+    assert result["status"] == status and result["mode"] == mode
+    checks = {row["name"]: row for row in result["checks"]}
+
+    if case == "mixed":
+        actions, signatures, policies = catalog.load_catalog().inventory()
+        assert checks["Action catalog"]["detail"] == f"{actions} definitions"
+        assert checks["Robin policies"]["detail"] == (
+            f"{signatures} signatures, {policies - 1} policies, "
+            f"{signatures - policies + 1} descriptive only"
+        )
+
+    elif case == "missing-api":
+        assert "API" in checks["Server startup"]["detail"]
+
+    server_result = run()
+    assert (server_result.returncode == 0) == starts
+    assert not server_result.stdout

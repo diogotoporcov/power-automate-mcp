@@ -13,6 +13,8 @@ from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
 from .models import Contract, Describe, Description, Search, SearchResult
+from .modes import Mode
+from .policy import advertised
 from .serialization import serialize
 from .sessions import (
     ActionResult,
@@ -114,8 +116,7 @@ async def session_call(
     return _success(result, include_nulls=True)
 
 
-async def serve(catalog: Catalog, sessions: Sessions) -> None:
-    """Serve one stdio connection until the client closes stdin."""
+def _tools() -> list[types.Tool]:
     tools = [
         types.Tool(
             name=SEARCH,
@@ -208,8 +209,6 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             )
         )
 
-    native_ids = catalog.native_identities()
-
     for name, request_type in explore.ALL_TOOLS.items():
         response = (
             editing.PropertyReport
@@ -240,8 +239,6 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             )
         )
 
-    runtime = regex_tools.Runtime()
-
     for name, model_type in regex_tools.TOOLS.items():
         tools.append(
             types.Tool(
@@ -262,6 +259,21 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
         )
     )
 
+    return tools
+
+
+def tool_list(mode: Mode) -> list[types.Tool]:
+    """Build and validate the advertised schemas without initializing a connection."""
+    return advertised(_tools(), mode)
+
+
+async def serve(catalog: Catalog, sessions: Sessions | None, mode: Mode = Mode.FULL) -> None:
+    """Use one immutable allowlist for listing and dispatch until stdin closes."""
+    native_ids = catalog.native_identities()
+    tools = tool_list(mode)
+    allowed = frozenset(tool.name for tool in tools)
+    runtime = regex_tools.Runtime()
+
     async def list_tools(
         _: ServerRequestContext[dict[str, object]], params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
@@ -270,6 +282,9 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     async def call_tool(
         _: ServerRequestContext[dict[str, object]], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
+        if params.name not in allowed:
+            raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
+
         if params.name == SERIALIZE:
             reply = _success(serialize(catalog, params.arguments), include_nulls=True)
 
@@ -293,6 +308,12 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
                 return _error(INVALID)
 
             return _success(await runtime.run(params.name, query))
+
+        if params.name in {SEARCH, DESCRIBE}:
+            return call(catalog, params)
+
+        if sessions is None:
+            raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
 
         if params.name in explore.ALL_TOOLS:
             try:
@@ -386,10 +407,7 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
 
             return reply
 
-        if params.name in {DISCOVER, BIND, LIST, SELECT, READ, STATUS, UPDATE_VIEW}:
-            return await session_call(sessions, params)
-
-        return call(catalog, params)
+        return await session_call(sessions, params)
 
     server: Server[dict[str, object]] = Server(
         "power-automate-mcp",
@@ -405,4 +423,6 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
 
     finally:
         await runtime.close()
-        await sessions.close()
+
+        if sessions is not None:
+            await sessions.close()

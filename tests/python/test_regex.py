@@ -257,7 +257,7 @@ def test_unavailable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Reject a missing library and an incompatible ABI before execution."""
     from power_automate_mcp import regex_engine
 
-    monkeypatch.setattr(regex_engine, "_library_path", lambda: tmp_path / "missing.dll")
+    monkeypatch.setattr(regex_engine, "library_path", lambda: tmp_path / "missing.dll")
 
     with pytest.raises(OSError):
         Engine()
