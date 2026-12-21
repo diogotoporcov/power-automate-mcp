@@ -70,3 +70,11 @@ Selecting Specific time zone in the tested Designer produced a diagnostic announ
 3. Compare form settings, original and recopied Robin, diagnostics and any reopened draft separately. Check observable results independently, including receiver bytes where applicable.
 4. Append the build and evidence to the matrix. State the tested variants and conditions for a non-reproduction. Distinguish a verified fix from an untested path.
 5. Review warning coverage against the evidence and supported builds. Narrow a warning only with tests distinguishing affected inputs. Retire it only after the risk no longer applies to supported use or the operation has been removed. Preserve the historical entry and rationale. Installing a newer build alone changes no warning.
+
+## Designer lifecycle
+
+The Windows Store client with version control and an English classic Sequence exposed Save draft and a version history pane. The unsaved row survived Undo back to identical Robin. The draft button could remain enabled on a clean document. Neither an unpublished draft nor an enabled action establishes pending changes. Passive observation returns unknown without the required evidence.
+
+The verified clean layout showed a ready or saved marker and the visible message "There are no other versions" in the selected version panel. That message describes history. Local changes need separate evidence. In flows with earlier published versions, the adapter may be unable to verify a clean draft, confirm a save or discard, or proceed with Close. Never infer a clean document from missing rows or a virtualized list. Further validation needs an authorized synthetic flow with existing history, distinct saved and local markers, and independent reopening after each transition.
+
+Other history layouts, missing draft controls, execution states without readiness evidence and deployments without version control have no general fallback. A saved receipt confirms a native response. Verify durable contents by reopening independently when needed. See [Designer persistence](architecture.md#designer-persistence).

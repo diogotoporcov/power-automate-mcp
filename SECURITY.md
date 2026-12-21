@@ -25,3 +25,9 @@ Treat disclosure through validation errors, diagnostic output or packaged files 
 ## Before sharing evidence
 
 Review keys and values in nested objects, local paths, usernames, URLs, command lines and screenshots. Replace sensitive content at the source of your example. Avoid full flow exports, clipboard dumps, profile directories and unfiltered logs. If a credential was exposed, follow the issuer's revocation or rotation procedure.
+
+## Designer drafts and copies
+
+Full access permits persistent draft saves, independent flow creation, local discard and window closure. A copy can include edits that have never been saved to the source. Confirm the account, environment and intended destination before authorizing it. Grant discard only when the current local edits can be lost. Safe close defaults to refusal on pending changes.
+
+Keep exclusive control during these operations. UI Automation cannot distinguish every concurrent user action from an expected effect. After a timeout, cancellation or ambiguous receipt, inspect the Designer and Console before making another decision. Refresh bindings and references after document replacement. See [Save and close a Designer](README.md#save-and-close-a-designer).

@@ -8,7 +8,7 @@ Consider a client looking for the native signature `Text.Replace.ReplaceTextWith
 
 1. **Startup.** The `power-automate-mcp` entry point calls `main()` in `__main__.py`. It resolves immutable settings in `modes.py`. Help and version exit before the catalog or MCP imports. The local `doctor.py` command uses `automation/diagnostics.py` for Windows evidence and the existing isolated regex runtime for a functional check. Server startup loads the catalog once.
 2. **Loading.** `load_catalog()` reads installed package resources. The loader checks for duplicate JSON keys. Typed records check references, conditions, argument membership, duplicates and output references. The record supplies the native argument order, which tests verify against the example. The catalog builds lookup terms from separate language packs.
-3. **Discovery.** `server.serve()` builds 68 tools using input and output schemas from their models. `policy.py` checks complete classification, adds behavioral annotations and filters the list. Dispatch checks exact membership in the frozen set of advertised names before validation. See [ADR 0012](decisions/0012-operational-modes.md).
+3. **Discovery.** `server.serve()` builds 72 tools using input and output schemas from their models. `policy.py` checks complete classification, adds behavioral annotations and filters the list. Dispatch checks exact membership in the frozen set of advertised names before validation. See [ADR 0012](decisions/0012-operational-modes.md).
 4. **Search.** The adapter validates a `Search` request. `Catalog.search()` recognizes the exact signature, returns `text.replace` and identifies its `regex` variant. Ranking and the result limit apply to distinct actions.
 5. **Description.** The client calls `desktop_action_describe` with `{"action":"text.replace","inputs":{"use_regex":true}}`. Search did not set any session state. The request supplies the selector explicitly.
 6. **Response.** The catalog reports the regex signature, its active fields, ordered arguments and output metadata. The adapter emits equivalent structured and JSON text results. Closing stdin ends the process.
@@ -30,6 +30,20 @@ The catalog reads English action labels independently of the two native surfaces
 `serialization.py` resolves selectors, tracks definite assignments and emits a whole document in memory. Named arguments and output bindings follow the selected variant. Structured bodies own their closing margins. The lexical checks in `robin.py` verify the same boundaries used by editing. The adapter returns equivalent JSON and text without consulting a session or either worker. See the [contract](serialization.md) and [design decision](decisions/0008-offline-robin-authoring.md).
 
 Reference-only fields carry a runtime expectation such as list or datetime. The emitter tracks names without inferring values. For mutation targets it records reads before writes. Loop nesting is separate from indentation and lexical depth so a region, switch or condition can wrap a transfer. Exhaustive branches intersect only paths that can reach the next statement. Nested loops consume transfers locally. The process predicate reuses catalog argument resolution inside an IF block.
+
+## Designer persistence
+
+`lifecycle.py` owns the public inputs, result compatibility and private command. A lifecycle route in `Navigation` excludes simultaneous inspection, canvas, view and exploration operands. The persistent worker checks generation, sequence and result route. Only Sessions can issue a destination token after an independent scan. A verified Console context on that connection supplies the environment and account boundary for Save as.
+
+The passive reader reuses the sidebar state and status bar nodes. It looks inside an already selected version panel for local edit evidence. An empty list alone carries no meaning. The tested clean state also needs the visible empty-history message and an appropriate status. Save and Close can therefore be unavailable for layouts with multiple historical versions. Cache only structural controls.
+
+`automation/lifecycle.py` revalidates the target, rejects competing Designers and uses scoped UIA patterns. It verifies Save draft against the observed Designer language. Save as shares the template dialog, type selection inspection, ownership checks and receipt handling in `automation/commands.py`. It checks Flow repeatedly and never confirms an overwrite. A local discard reloads the document. Close checks a fresh clean state, issues WindowPattern.Close once and requires destruction of the old window and a successful scan without a matching replacement. Only a recognized owned unsaved prompt permits Cancel.
+
+Before submitting a copy, the worker inventories open Designers across environments, including unbound windows. A matching name in a compatible or unknown environment blocks submission. The worker records a verified Saved receipt before dismissal. A later failure to close the dialog or verify My flows yields `SAVED_UNLISTED`. Once creation is confirmed, failed or late discovery leaves `created` with a null session. A new token requires a unique destination in the source environment and either continuity of the retitled source or a new window with consistent process evidence.
+
+The worker resolves the callable before marking dispatch. A provider exception during invocation still requires independent observation. For a compound close, `dispatched` covers the entire operation. A confirmed save or discard appears in `completed_before_close` even if Close itself could never start.
+
+Sessions expires affected bindings and references under the desktop lock. Independent sessions survive. The worker drops structural caches for the target on return. Lost replies preserve uncertainty. After Edit, transient UIA element loss during startup can trigger another observation inside the same deadline. Dispatch remains single-shot.
 
 ## Console lifecycle
 

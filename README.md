@@ -68,7 +68,7 @@ power-automate-mcp --mode offline doctor --json
 
 | Mode             | Tools advertised and accepted                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `full` (default) | All 68 tools, including draft edits, persistent changes and flow execution.                                                                                  |
+| `full` (default) | All 72 tools, including draft edits, persistent changes and flow execution.                                                                                  |
 | `read-only`      | The six local tools plus `desktop_session_discover`, `desktop_session_bind` and `desktop_designer_status`.                                                   |
 | `offline`        | `desktop_action_search`, `desktop_action_describe`, `desktop_action_serialize`, `desktop_regex_validate`, `desktop_regex_match` and `desktop_regex_replace`. |
 
@@ -85,7 +85,7 @@ Example excerpt from a Windows installation
 ```text
 [PASS] Action catalog             106 definitions
 [PASS] Robin policies             216 signatures, 216 policies, 0 descriptive only
-[PASS] Server startup             Imports and 68 tool schemas ready
+[PASS] Server startup             Imports and 72 tool schemas ready
 [PASS] Native regex engine        Isolated match passed
 [PASS] UI Automation              Type library readable, session untested
 ```
@@ -206,6 +206,33 @@ A compatible wheel includes the .NET 10 Native AOT engine for testing patterns b
 | `desktop_action_read`          | Reads a page of numbered actions and reports structural evidence and gaps.                | Bound Windows Designer            |
 | `desktop_designer_status`      | Reads available state from a bound Designer without changing its view.                    | Bound Windows Designer            |
 | `desktop_designer_update_view` | Applies supported partial Designer view changes and reports uncertain effects.            | Bound Windows Designer            |
+
+### Save and close a Designer
+
+Use full mode and one verified session. With [version control](https://learn.microsoft.com/en-us/power-automate/desktop-flows/version-control), a saved draft can still be unpublished. Saving makes edits persistent. Publishing releases an official version and is outside these tools.
+
+| Tool                               | Effect                                                                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `desktop_designer_save`            | Save the current draft. A verified clean document returns `already_saved` without a save command.                                        |
+| `desktop_designer_save_as`         | Create a new personal flow including local edits. Call `desktop_console_open` on the same connection first. Supply an exact unused name. |
+| `desktop_designer_discard_changes` | Remove local edits and reload the last saved content in the open Designer. Obtain explicit authorization first.                          |
+| `desktop_designer_close`           | Close the window. The default `refuse` protects edits. Choose `save` or `discard` only with permission.                                  |
+
+These independent MCP `tools/call` parameter objects use `S` for the session returned by Edit or Bind. Substitute a fresh token as needed. Review each operation separately.
+
+```jsonl
+{"name":"desktop_designer_status","arguments":{"session_id":"S"}}
+{"name":"desktop_designer_save","arguments":{"session_id":"S"}}
+{"name":"desktop_designer_save_as","arguments":{"session_id":"S","name":"Invoice review copy"}}
+{"name":"desktop_designer_discard_changes","arguments":{"session_id":"S"}}
+{"name":"desktop_designer_close","arguments":{"session_id":"S","on_unsaved":"refuse"}}
+```
+
+Status remains passive in read-only and full modes. Look for `"persistence":{"save_state":"modified","has_unsaved_changes":true}`. Hidden or inconclusive version history normally returns `unknown` and `null`. A progress marker can establish `saving`. The full-mode operations can open version history and leave it visible. An unsupported or incomplete state can prevent saving or closing.
+
+A protected close with edits returns `{"status":"UNSAVED_CHANGES","dispatched":false,"session_id":null,"completed_before_close":null}`. A successful save and close can return `{"status":"closed","dispatched":true,"session_id":null,"completed_before_close":"saved"}`. Check the completed step even after a failed close. Dispatch refers to the document command, excluding panel navigation.
+
+After a submitted close, discard or Save as, rediscover and bind again before using the original document. Refresh dependent references. Save as returns `created` after a native receipt and Console checks. A non-null `session_id` belongs to the verified destination. A null token leaves its Designer unbound. `SAVED_UNLISTED` means the receipt was observed and library verification remains incomplete. Verify both names and contents independently. For `EFFECT_UNKNOWN`, cancellation or a lost reply, inspect the windows, status and Console list before deciding what to do. Never automatically repeat the command.
 
 ### Inspect or change the Designer view
 
