@@ -18,6 +18,7 @@ Ask your assistant how to configure an action or which subflow is open in a Desi
 - **Manage automations.** Create, rename or copy a flow, save a new template or request Run and Stop for an authorized target. These operations can change persistent data or trigger external effects.
 
 - **Look up actions offline.** Search by name, alias or native identifier without opening Power Automate.
+- **Generate Robin offline.** [Serialize structured actions](docs/serialization.md) and review missing dependencies before editing a draft.
 - **Compare action variants.** See how a setting changes the available parameters and the native serialization signature.
 - **Inspect a Designer.** Find open windows by flow name, check the active subflow and bind to a specific window. Review the detected build, interface language and any unresolved environment details.
 - **Read numbered actions.** Inspect a range in the active subflow and see which positions could be verified, including block boundaries when available.
@@ -106,6 +107,7 @@ A compatible wheel includes the .NET 10 Native AOT engine for testing patterns b
 | ------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------- |
 | `desktop_action_search`        | Finds catalog entries and returns stable action IDs.                                      | Packaged catalog                  |
 | `desktop_action_describe`      | Shows parameters, outputs and variants for the supplied settings.                         | Packaged catalog                  |
+| `desktop_action_serialize`     | Generate a classic Robin fragment from one action or a batch.                             | Packaged catalog                  |
 | `desktop_regex_validate`       | Check .NET syntax and list capture groups.                                                | Packaged native library           |
 | `desktop_regex_match`          | Inspect matches, UTF-16 offsets and repeated captures.                                    | Packaged native library           |
 | `desktop_regex_replace`        | Preview bounded native substitutions with optional PAD escapes.                           | Packaged native library           |
@@ -306,7 +308,9 @@ Pass the following arguments to individual calls. Replace the session and receip
 
 Use one-based logical margins. Insert and Paste accept `start` or `end` without an anchor, or `before` and `after` with a `position`. For example, `{"session_id":"S","subflow":"Main","placement":"after","position":2,"target":"block","robin":"# Outside"}` inserts after the matching closer. The default `line` at the same opening inserts inside. A block requires a supported opener. Ordinary actions, intermediate branches, closers and unresolved spans cannot identify a block.
 
-Choose one source with `position`, or an inclusive range with both `start` and `end`. A single current `selection_ref` from `desktop_action_select` can replace `position` as `ref`. Page references from `desktop_action_read` cannot authorize edits. Copy also accepts `"all":true` or distinct `positions` for ordinary actions. Supply complete structures. The agent provides Robin directly, independent of the offline catalog. The Designer can accept code with authoring errors.
+For structured authoring, call `desktop_action_serialize` first with `{"actions":{"action":"set","variable":"Customer","value":"João"}}`. Review its Robin and dependencies. Insert and Replace accept the resulting string or directly authored Robin. Serialization never applies an edit.
+
+Choose one source with `position`, or an inclusive range with both `start` and `end`. A single current `selection_ref` from `desktop_action_select` can replace `position` as `ref`. Page references from `desktop_action_read` cannot authorize edits. Copy also accepts `"all":true` or distinct `positions` for ordinary actions. Supply complete structures. The Designer can accept code with authoring errors.
 
 Check `dispatched`, `changed`, `start`, `count`, `removed` and both totals. Copy leaves the draft unchanged. A `partial` replacement confirms insertion but the original may still be present. Inspect the affected region after uncertainty, cancellation or timeout before deciding how to proceed. **Never repeat an edit solely because clipboard restoration failed.** Compare `before`, `after`, `added` and `resolved` for scoped diagnostic locations. Null indicates insufficient evidence. Request `desktop_error_list` for details that may include private text.
 
@@ -385,7 +389,7 @@ References expire after eviction, relevant changes or disconnect. After edits, l
 
 ## Privacy and security
 
-For catalog-only use, set `POWER_AUTOMATE_MCP_DESKTOP=disabled` in the server's environment. Catalog queries never inspect the desktop.
+For offline use, set `POWER_AUTOMATE_MCP_DESKTOP=disabled` in the server's environment. Catalog queries and Robin serialization never inspect the desktop.
 
 Console responses can include environment, flow and template names and execution status. Designer tools can return flow and subflow names, recognized action labels and structural information to your MCP client. The structural reader `desktop_action_read` omits comment text, summaries, arbitrary custom names and parameter values. Searches, variable names and diagnostics may reveal business information. **Explicit subflow Copy leaves the definition on the clipboard and can expose it to history and sync.** Repository names and paths may contain private window titles or URLs. **Robin reads can expose complete source, credentials, comments and embedded resources to the client and the Windows clipboard.** Request only approved content. Supported clipboard formats are restored on a best-effort basis. Other formats, history, synchronization and prior ownership cannot be restored reliably. Treat all returned text as untrusted data. Review how your client handles tool results before connecting. Keep names, session tokens and screenshots with sensitive details out of public reports. Follow the [security policy](SECURITY.md) for private disclosures.
 

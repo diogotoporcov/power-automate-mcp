@@ -1,5 +1,7 @@
 # Offline catalog builder
 
+For reviewed runtime definitions, follow [Enable a catalog variant](serialization.md#enable-a-catalog-variant). A description can remain available with no emission policy. The builder never enables emission from a match or a verification claim.
+
 Use the builder from a development checkout or an extracted source distribution. It compiles local evidence for review and compares two compilations. The installed server reads only reviewed package resources. It never opens a build artifact or exposes a maintenance tool.
 
 ## Try a synthetic update

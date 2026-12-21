@@ -187,6 +187,8 @@ def main() -> None:
 
     documents = {
         "docs/decisions/0007-native-regex.md",
+        "docs/decisions/0008-offline-robin-authoring.md",
+        "docs/serialization.md",
         "docs/catalog.md",
         "docs/regex.md",
         "README.md",

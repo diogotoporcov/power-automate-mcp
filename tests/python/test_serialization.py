@@ -1,5 +1,8 @@
 """Exercise standalone classic Robin authoring with synthetic, redistributable examples."""
 
+import json
+import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -368,6 +371,38 @@ def test_limits() -> None:
     ):
         result = serialize(CATALOG, {"actions": invalid})
         assert result.robin is None and result.diagnostics[0].code == "LIMIT_EXCEEDED"
+
+
+def test_guide() -> None:
+    """Validate every documented request and its adjacent output example."""
+    guide = Path(__file__).resolve().parents[2] / "docs/serialization.md"
+    examples = re.findall(
+        r"^```(json|text)\n(.*?)\n```", guide.read_text(encoding="utf8"), re.M | re.S
+    )
+    schema = Draft202012Validator(a.Request.model_json_schema())
+    count = 0
+
+    for index, (language, example) in enumerate(examples):
+        if language != "json":
+            continue
+
+        raw = json.loads(example)
+
+        if "actions" not in raw:
+            continue
+
+        count += 1
+        schema.validate(raw)
+        result = _ok(**raw)
+        kind, expected = examples[index + 1]
+
+        if kind == "text":
+            assert result.robin and result.robin.replace("\r\n", "\n") == expected
+
+        elif index == 0:
+            assert result.model_dump() == json.loads(expected)
+
+    assert count == 6
 
 
 def test_closed_context() -> None:

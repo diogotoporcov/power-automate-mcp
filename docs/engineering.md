@@ -99,6 +99,8 @@ Keep definitions with the code that owns their meaning. Share a definition only 
 
 ## Model the contract
 
+For [structured authoring](serialization.md), keep selectors, literal codecs and native output bindings separate. Test absent fields, explicit false, zero, empty text and null independently. Require exact text fixtures and structural readback for new encodings. Preserve directly authored Robin at the editing boundary.
+
 | Need                                                   | Starting point                                                                 |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | Validate external data or produce a public JSON Schema | A strict Pydantic model with field descriptions, bounds and synthetic examples |

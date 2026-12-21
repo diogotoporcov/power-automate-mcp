@@ -1,0 +1,222 @@
+# Serialize classic Robin offline
+
+Call `desktop_action_serialize` to generate a complete fragment for classic Sequence flows. The tool runs in Python with packaged data, including when `POWER_AUTOMATE_MCP_DESKTOP=disabled`. It needs no session, Power Automate installation, network, regex engine or clipboard. A successful result establishes only that the fragment passed the supported encoding and boundary checks. Designer acceptance, successful execution and the intended runtime result each need separate evidence.
+
+## Start with one action
+
+Use the same `actions` key for one object or a nonempty array. Only the outer request accepts `context` and `separator`. Supply ordinary JSON objects, never a JSON string containing a document.
+
+```json
+{ "actions": { "action": "set", "variable": "Customer", "value": "João" } }
+```
+
+```json
+{
+  "status": "complete",
+  "robin": "SET Customer TO $'''João'''",
+  "action_count": 1,
+  "logical_count": 1,
+  "line_count": 1,
+  "dependencies": {
+    "variables": [],
+    "subflows": [],
+    "used": [],
+    "produced": ["Customer"],
+    "unresolved_variables": [],
+    "unresolved_subflows": []
+  },
+  "diagnostics": []
+}
+```
+
+Inspect the result before passing its `robin` string to [Insert or Replace](../README.md#edit-draft-actions). Both tools also accept directly written Robin. Keep generated text private when the input contains sensitive data.
+
+## Compose a fragment
+
+```json
+{
+  "actions": [
+    { "action": "set", "variable": "Customer", "value": "João" },
+    { "action": "set", "variable": "Price", "value": 100 },
+    { "action": "set", "variable": "Quantity", "value": 3 },
+    { "action": "set", "variable": "Total", "value": { "expr": "Price * Quantity" } },
+    { "action": "wait", "seconds": 5 }
+  ]
+}
+```
+
+```text
+SET Customer TO $'''João'''
+SET Price TO 100
+SET Quantity TO 3
+SET Total TO Price * Quantity
+WAIT 5
+```
+
+Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no terminal newline. Internal LF and CRLF in strings and comments are preserved. Count JSON nodes including nested actions with `action_count`. Count logical positions including generated margins with `logical_count`. Directives and the inline handler belong to their opening action. Use `line_count` for physical lines only.
+
+### Values
+
+- SET and IF operands accept strings, signed 32-bit integers, booleans, `{"var":"Customer"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"Customer"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
+- Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects control characters including tabs, standalone CR, NUL and Unicode line separators.
+- Names start with an ASCII letter and contain ASCII letters, digits or underscores. Avoid true, false, null, and, or and not as names. Use exact spelling for dependency matching.
+- Arithmetic accepts simple variable names, unsigned decimal integers up to 2147483647 without leading zeros and binary `+`, `-`, `*`, `/`. Spaces are optional between tokens. The tool emits single spaces and preserves operator order. It performs no arithmetic or type inference. Use structured IF comparisons. Calls, parentheses, indexing, free-form Robin and decimal expressions are unsupported.
+- WAIT accepts positive integer or fractional seconds through 2147483647, for example `0.3`. A floating-point value must have a fixed-point Python representation. Supply a number directly. SET decimals and WAIT references remain unsupported.
+
+### Dependencies and control flow
+
+```json
+{
+  "context": { "variables": ["Age"], "subflows": ["Process"], "complete": true },
+  "actions": [
+    {
+      "action": "region",
+      "name": "Eligibility",
+      "body": [
+        {
+          "action": "if",
+          "condition": { "left": { "var": "Age" }, "operator": ">=", "right": 18 },
+          "then": [{ "action": "set", "variable": "Group", "value": "Adult" }],
+          "else_if": [
+            {
+              "condition": { "left": { "var": "Age" }, "operator": ">=", "right": 13 },
+              "then": [{ "action": "set", "variable": "Group", "value": "Teen" }]
+            }
+          ],
+          "else": [{ "action": "set", "variable": "Group", "value": "Child" }]
+        },
+        { "action": "run_subflow", "subflow": "Process" }
+      ]
+    }
+  ]
+}
+```
+
+```text
+**REGION Eligibility
+IF Age >= 18 THEN
+    SET Group TO $'''Adult'''
+ELSE IF Age >= 13 THEN
+    SET Group TO $'''Teen'''
+ELSE
+    SET Group TO $'''Child'''
+END
+CALL Process
+**ENDREGION
+```
+
+Supported comparisons are `=`, `<>`, `<`, `>`, `<=` and `>=`. Omit unused branches. Each body is a nonempty array. Nested regions keep their surrounding indentation. Use words separated by single spaces in region names. CALL accepts a simple target without arguments.
+
+`used` and `produced` list unique variable reads and possible writes in traversal order. Disabled assignments do not define a name. A read before a definite assignment requires an external variable. Regions share scope. A name assigned in every branch including ELSE becomes available afterward. Loop variables and assignments inside loops and error blocks stay local for this conservative check. The tool does not predict runtime reachability or effects of subflows.
+
+`variables` and `subflows` list external requirements, including declared ones. The two unresolved lists contain requirements absent from the supplied context. Such names are legal until `context.complete` is true. A closed context rejects undeclared requirements. Supplying a name never verifies its existence in the Designer.
+
+### Loops, comments and error handling
+
+```json
+{
+  "actions": [
+    { "action": "comment", "text": "Start" },
+    { "action": "comment", "text": "Phase one\nPhase two" },
+    { "action": "loop", "index": "Index", "from": 1, "to": 10, "step": 1, "body": [{ "action": "wait", "seconds": 1 }] },
+    { "action": "for_each", "item": "Item", "values": [1, 2], "body": [{ "action": "set", "variable": "Last", "value": { "var": "Item" } }] },
+    { "action": "block", "name": "Guard", "handler": "throw_error", "body": [{ "action": "wait", "seconds": 1 }] }
+  ]
+}
+```
+
+```text
+# Start
+/# Phase one
+Phase two #/
+LOOP Index FROM 1 TO 10 STEP 1
+    WAIT 1
+END
+LOOP FOREACH Item IN [1, 2]
+    SET Last TO Item
+END
+BLOCK Guard
+ON BLOCK ERROR
+    THROW ERROR
+END
+    WAIT 1
+END
+```
+
+Comments require nonblank text without `/#` or `#/`. The native ControlRepository header is reserved. Count upward from nonnegative integers with a positive integer step. For each accepts a nonempty array of nonnegative integers or a reference such as `{"var":"Rows"}`. Only the rethrow handler is enabled. Never supply separate END actions.
+
+### Occurrence metadata
+
+```json
+{
+  "actions": [
+    {"action":"set","variable":"TryCount","value":0,"metadata":{"logging":false,"name":"Initialize","note":"First\nSecond"}},
+    {"action":"set","variable":"TryCount","value":1,"metadata":{"enabled":false}}
+  ]
+}
+```
+
+Only SET accepts metadata. Logging off emits `@@EnableLogging: 'False'`. Name and note follow as `@@CustomName` and `@@CustomNote`. Use nonblank values without backslashes. Names are single-line and allow escaped apostrophes. Omit apostrophes in notes. Note breaks become serialized CRLF escapes. Set enabled to false for DISABLE alone. Omit logging for the ordinary behavior. Explicit logging on, null properties and directives combined with DISABLE are rejected.
+
+## Replace text
+
+```json
+{
+  "actions": {
+    "action": "text.replace",
+    "parameters": {
+      "text": "R63",
+      "find": "6",
+      "replacement": "x",
+      "use_regex": true,
+      "ignore_case": false,
+      "escape_sequences": false
+    },
+    "outputs": { "result": "R63Result" }
+  }
+}
+```
+
+```text
+Text.Replace.ReplaceTextWithRegex Text: $'''R63''' TextToFind: $'''6''' ReplaceWith: $'''x''' IgnoreCase: False ActivateEscapeSequences: False Result=> R63Result
+```
+
+Supply nonempty text, find and replacement, plus an explicit result variable. Only text also accepts a variable reference. All three switches default to false. The selector use_regex chooses the signature and is never emitted. Both switch values for ignore_case and escape_sequences are supported in regex mode. The serializer encodes the pattern and replacement as Robin literals. It neither evaluates regex nor processes replacement escapes. Use the [regex tools](regex.md) separately to examine matching and substitution.
+
+Literal mode uses `Text.Replace.ReplaceText`, places IgnoreCase before ReplaceWith and emits `ComparisonType: Text.TextComparisonType.CultureSensitive`. Omit comparison_type or specify `culture_sensitive`. Ordinal and enabled literal switches lack a reviewed encoding. Regex mode uses the observed replacement-first order and rejects comparison_type. The catalog description retains its original ordering for both variants.
+
+## Failures and limits
+
+An invalid request produces `status: "invalid"`, null Robin, zero counts, empty dependencies and one blocking diagnostic. Correct it and retry. JSON Pointer paths include zero-based array positions. Unknown keys are reported at their enclosing object so rejected text stays private. Transport-level malformed JSON can fail before this tool runs. Send unique keys because the transport may collapse duplicates.
+
+```json
+{
+  "code": "INACTIVE_PARAMETER",
+  "path": "/actions/2/parameters/comparison_type",
+  "message": "Remove this parameter or change the selector."
+}
+```
+
+Check `UNKNOWN_ACTION` against canonical IDs. `UNSUPPORTED_ACTION` and `UNSUPPORTED_VARIANT` indicate missing emission policy. For `AMBIGUOUS_VARIANT`, supply a selector. `INVALID_ENUM` identifies an unknown choice and `UNSUPPORTED_ENUM` a known choice without a spelling. For `UNRESOLVED_REFERENCE`, check spelling and the complete context. For `UNSUPPORTED_EXPRESSION`, split complex calculations or use directly authored Robin.
+
+These are local budgets for validation, editing compatibility and the duplicated text and structured reply. They do not establish PAD limits.
+
+| Resource                       | Limit                                                                                                                        |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Action nodes and nesting       | 500 total, 12 levels including the outer action                                                                              |
+| Text or comment                | 32,768 characters per value                                                                                                  |
+| Identifier or region name      | 128 characters                                                                                                               |
+| Custom name and note           | 128 and 1,024 characters                                                                                                     |
+| Arithmetic                     | 512 characters and 63 tokens                                                                                                 |
+| Context and collections        | 500 names per list, 500 distinct variable reads, 500 list items                                                              |
+| Request guard                  | 64 members per object, 500 items per array, 20,000 visited values, 48 container steps, 1,048,576 string characters in values |
+| Generated Robin and MCP result | 512 KiB UTF-8 and 4 MiB serialized tool result                                                                               |
+
+## Enable a catalog variant
+
+1. Follow the [catalog review process](catalog.md). Add the action record and labels using the existing naming and redistribution rules. Preserve selectors, available_when, parameter_order and ordered output IDs in the action record.
+2. Add the canonical action ID and variant ID to `src/power_automate_mcp/data/emission.json`. An empty policy enables ordinary nonempty text and boolean literals with required arguments and explicit output names. Leave a variant absent to keep it descriptive.
+3. List allowed text references in `references`. Supply reviewed `enums` maps from option IDs to native qualified tokens. Use `defaults` to fill otherwise missing arguments, `fixed` to restrict supported values and `optional` for fields that can remain absent after defaults. Catalog defaults take precedence. Use `order` only for an independently verified permutation. No policy accepts raw source, expressions or executable templates.
+4. Test selector decisions, omissions, invalid combinations and exact strings. Check installation and archive inventories. Demonstrate Designer acceptance and execution separately before making claims about them.
+
+The synthetic catalog in `tests/python/test_serialization.py` exercises this extension without modifying the emitter. A new syntax family or value kind requires additional reviewed code.

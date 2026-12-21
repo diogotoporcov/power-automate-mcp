@@ -13,6 +13,12 @@ Consider a client looking for the native signature `Text.Replace.ReplaceTextWith
 5. **Description.** The client calls `desktop_action_describe` with `{"action":"text.replace","inputs":{"use_regex":true}}`. Search did not set any session state. The request supplies the selector explicitly.
 6. **Response.** The catalog reports the regex signature, its active fields, ordered arguments and output metadata. The adapter emits equivalent structured and JSON text results. Closing stdin ends the process.
 
+## Offline Robin authoring
+
+`desktop_action_serialize` accepts one object or an ordered array in `actions`. The strict models in `authoring.py` distinguish text, references and arithmetic before any emission. `emission.py` checks opt-in policies against catalog records at load time. The query schemas stay independent of emission capabilities.
+
+`serialization.py` resolves selectors, tracks definite assignments and emits a whole document in memory. Named arguments and output bindings follow the selected variant. Structured bodies own their closing margins. The lexical checks in `robin.py` verify the same boundaries used by editing. The adapter returns equivalent JSON and text without consulting a session or either worker. See the [contract](serialization.md) and [design decision](decisions/0008-offline-robin-authoring.md).
+
 ## Console lifecycle
 
 The Console and a Designer can exist independently. `desktop_console_open` looks for a visible PAD Console root in the interactive Windows session. The worker checks the process, creation time, UIA runtime identity, account label digest and environment label. It can restore a minimized window. If no window is visible, a young host process gets time to finish starting. Otherwise the worker attempts one activation through the registered Store family or the machine installation. Activation can also bring back a tray instance. `opened` reports activation and `reused` reports an existing or pending window. The shell can appear before the account and environment. During initial discovery the worker waits for a ready page within the same host lifetime. A bound Console still rejects context drift.
