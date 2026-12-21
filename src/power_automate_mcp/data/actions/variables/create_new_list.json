@@ -1,0 +1,22 @@
+{
+  "id": "variables.create_new_list",
+  "automation_id": "Variables.CreateNewList",
+  "description": "Create new list.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#create-new-list",
+  "parameters": {},
+  "outputs": {
+    "list": {
+      "data_type": "list",
+      "native_name": "List",
+      "default_variable": "List"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Variables.CreateNewList",
+      "when": {},
+      "parameter_order": [],
+      "outputs": ["list"]
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "variables.truncate_number",
+  "automation_id": "Variables.TruncateNumber",
+  "description": "Extract a signed component or round to a chosen number of decimal places.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#truncate-number",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "decimal": "Decimal.",
+        "integer": "Integer.",
+        "round": "Round."
+      }
+    },
+    "number": {
+      "kind": "number",
+      "native_name": "Number",
+      "description": "Number."
+    },
+    "decimal_places": {
+      "kind": "integer",
+      "native_name": "DecimalPlaces",
+      "description": "Decimal places."
+    }
+  },
+  "outputs": {
+    "result": {
+      "data_type": "number",
+      "native_name": "Result",
+      "default_variable": "TruncatedValue"
+    }
+  },
+  "variants": {
+    "decimal": {
+      "signature": "Variables.TruncateNumber.GetDecimalPart",
+      "when": {
+        "variant": "decimal"
+      },
+      "parameter_order": ["number"],
+      "outputs": ["result"]
+    },
+    "integer": {
+      "signature": "Variables.TruncateNumber.GetIntegerPart",
+      "when": {
+        "variant": "integer"
+      },
+      "parameter_order": ["number"],
+      "outputs": ["result"]
+    },
+    "round": {
+      "signature": "Variables.TruncateNumber.RoundNumber",
+      "when": {
+        "variant": "round"
+      },
+      "parameter_order": ["number", "decimal_places"],
+      "outputs": ["result"]
+    }
+  },
+  "available_in": {
+    "decimal_places": ["round"]
+  }
+}

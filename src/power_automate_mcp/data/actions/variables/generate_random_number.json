@@ -1,0 +1,71 @@
+{
+  "id": "variables.generate_random_number",
+  "automation_id": "Variables.GenerateRandomNumber",
+  "description": "Draw one integer or a list from an inclusive interval.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#generate-random-number",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "multiple": "Multiple.",
+        "single": "Single."
+      }
+    },
+    "minimum_value": {
+      "kind": "integer",
+      "native_name": "MinimumValue",
+      "description": "Lowest possible integer, including negative values."
+    },
+    "numbers_count": {
+      "kind": "integer",
+      "native_name": "NumbersCount",
+      "description": "Number of values in the resulting list."
+    },
+    "maximum_value": {
+      "kind": "integer",
+      "native_name": "MaximumValue",
+      "description": "Highest possible integer in each draw."
+    },
+    "allow_duplicates": {
+      "kind": "boolean",
+      "native_name": "AllowDuplicates",
+      "description": "Allow repeated draws of the same integer.",
+      "default": false
+    }
+  },
+  "outputs": {
+    "random_numbers": {
+      "data_type": "list",
+      "native_name": "RandomNumbers",
+      "default_variable": "RandomNumbers"
+    },
+    "random_number": {
+      "data_type": "integer",
+      "native_name": "RandomNumber",
+      "default_variable": "RandomNumber"
+    }
+  },
+  "variants": {
+    "multiple": {
+      "signature": "Variables.GenerateRandomNumber.ListOfRandomNumbers",
+      "when": {
+        "variant": "multiple"
+      },
+      "parameter_order": ["minimum_value", "numbers_count", "maximum_value", "allow_duplicates"],
+      "outputs": ["random_numbers"]
+    },
+    "single": {
+      "signature": "Variables.GenerateRandomNumber.RandomNumber",
+      "when": {
+        "variant": "single"
+      },
+      "parameter_order": ["minimum_value", "maximum_value"],
+      "outputs": ["random_number"]
+    }
+  },
+  "available_in": {
+    "numbers_count": ["multiple"],
+    "allow_duplicates": ["multiple"]
+  }
+}

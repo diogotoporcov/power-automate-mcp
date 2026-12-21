@@ -299,6 +299,23 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         request_schema.validate({"actions": single})
         assert invoke(serializer, {"actions": single})["robin"] == "SET Price TO 3"
 
+        increment = {
+            "action": "variables.increase_variable",
+            "parameters": {"value": {"var": "Price"}, "increment_value": 1.25},
+        }
+        mutation = {"actions": [single, increment], "context": {"complete": True}}
+        request_schema.validate(mutation)
+        changed = invoke(serializer, mutation)
+        assert changed["robin"].endswith(
+            "Variables.IncreaseVariable Value: Price IncrementValue: 1.25"
+        )
+        assert changed["dependencies"]["used"] == changed["dependencies"]["produced"] == ["Price"]
+
+        for query in ("Variables.CreateNewList",):
+            hit = invoke(SEARCH, {"query": query})["matches"][0]
+            description = invoke(DESCRIBE, {"action": hit["id"]})
+            assert description["automation_id"] == query
+
         replace = {
             "action": "text.replace",
             "parameters": {

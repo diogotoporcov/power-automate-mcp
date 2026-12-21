@@ -1,0 +1,22 @@
+{
+  "id": "variables.clear_list",
+  "automation_id": "Variables.ClearList",
+  "description": "Remove every item from the target list in place.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#clear-list",
+  "parameters": {
+    "list": {
+      "kind": "list",
+      "native_name": "List",
+      "description": "List variable reference."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.ClearList",
+      "when": {},
+      "parameter_order": ["list"],
+      "outputs": []
+    }
+  }
+}

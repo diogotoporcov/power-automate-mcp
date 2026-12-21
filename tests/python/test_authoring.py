@@ -56,6 +56,21 @@ def test_scope() -> None:
     assert serialize(CATALOG, request).dependencies.produced == ["X"]
 
 
+def test_mutation() -> None:
+    """Read a target before marking it as written."""
+    node = {
+        "action": "variables.increase_variable",
+        "parameters": {"value": {"var": "N"}, "increment_value": 0.5},
+    }
+    result = serialize(CATALOG, {"actions": node})
+    assert result.robin == "Variables.IncreaseVariable Value: N IncrementValue: 0.5"
+    deps = result.dependencies
+    assert deps.used == deps.produced == deps.unresolved_variables == ["N"]
+
+    closed = serialize(CATALOG, {"actions": node, "context": {"complete": True}})
+    assert closed.diagnostics[0].path == "/actions/parameters/value/var"
+
+
 def test_nested() -> None:
     """Track the nearest loop across switch and region margins."""
     branch = SWITCH | {"cases": [CASE | {"body": [EXIT]}], "default": [NEXT]}
@@ -83,6 +98,7 @@ def test_nested() -> None:
             "then": [SET],
         },
         {"action": "loop_condition", "condition": {"left": 1, "operator": "="}, "body": [EXIT]},
+        {"action": "variables.clear_list", "parameters": {"list": "L"}},
         {
             "action": "text.get_subtext",
             "parameters": {"variant": "whole", "text": "X", "character_position": 0},
@@ -191,12 +207,50 @@ def test_case_operands() -> None:
         assert failure.diagnostics[0].path.startswith("/actions/cases/0/")
 
 
+def test_policy_consistency() -> None:
+    """An in-place operation needs a mandatory reference to its target."""
+    pair = CATALOG.authoring("variables.clear_list")
+    assert pair
+    definition, policies = pair
+    policy = policies["default"]
+
+    changes: list[dict[str, object]] = [
+        {"references": []},
+        {"optional": ["list"]},
+        {"minimum": {"list": 0}},
+    ]
+
+    for change in changes:
+        with pytest.raises(ValueError):
+            policy.model_copy(update=change).checked(definition, "default")
+
+
 def test_dynamic_range() -> None:
     """Resolve bounds before introducing the local loop counter."""
     loop = LOOP | {"from": {"var": "I"}, "to": -2, "step": {"var": "Delta"}}
     result = serialize(CATALOG, {"actions": loop})
     assert result.robin == "LOOP I FROM I TO -2 STEP Delta\r\n    NEXT LOOP\r\nEND"
     assert result.dependencies.unresolved_variables == ["I", "Delta"]
+
+
+def test_json_round_trip() -> None:
+    """Preserve JSON as escaped text and bind the intermediate object by name."""
+    payload = '{"id":"007","value":[true,null,{"x":"%N%"}]}'
+    parse = {
+        "action": "variables.convert_json_to_custom_object",
+        "parameters": {"json": payload},
+        "outputs": {"custom_object": "Data"},
+    }
+    encode = {
+        "action": "variables.convert_custom_object_to_json",
+        "parameters": {"custom_object": {"var": "Data"}},
+        "outputs": {"json": "Encoded"},
+    }
+    request = {"actions": [parse, encode], "context": {"complete": True}}
+    result = serialize(CATALOG, request)
+    assert result.robin and "%%N%%" in result.robin and r"\"007\"" in result.robin
+    assert result.dependencies.used == ["Data"]
+    assert result.dependencies.produced == ["Data", "Encoded"]
 
 
 @pytest.mark.parametrize("transfer", [NEXT, EXIT])
@@ -284,6 +338,13 @@ def test_non_fixed_number(value: float) -> None:
 
 def test_random_ranges() -> None:
     """Reject impossible literal combinations without guessing variable values."""
+    numbers: dict[str, object] = {
+        "variant": "multiple",
+        "minimum_value": 1,
+        "maximum_value": 2,
+        "numbers_count": 4,
+        "allow_duplicates": False,
+    }
     text: dict[str, object] = {
         "minimum_length": 8,
         "maximum_length": 2,
@@ -296,6 +357,14 @@ def test_random_ranges() -> None:
     def check(action: str, params: dict[str, object]) -> authoring.Result:
         return serialize(CATALOG, {"actions": {"action": action, "parameters": params}})
 
+    action = "variables.generate_random_number"
+    assert check(action, numbers).status == "invalid"
+    assert check(action, numbers | {"numbers_count": 2}).status == "complete"
+    assert check(action, numbers | {"numbers_count": 1, "minimum_value": 2}).status == "complete"
+    assert check(action, numbers | {"maximum_value": 0}).status == "invalid"
+    assert check(action, numbers | {"numbers_count": 0}).status == "invalid"
+    assert check(action, numbers | {"allow_duplicates": True}).status == "complete"
+    assert check(action, numbers | {"minimum_value": {"var": "Low"}}).status == "complete"
     assert check("text.random", text).status == "invalid"
     assert check("text.random", text | {"minimum_length": 2}).status == "complete"
     assert check("text.random", text | {"minimum_length": {"var": "N"}}).status == "complete"

@@ -1,0 +1,28 @@
+{
+  "id": "variables.convert_json_to_custom_object",
+  "automation_id": "Variables.ConvertJsonToCustomObject",
+  "description": "Convert JSON to custom object.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#convert-json-to-custom-object",
+  "parameters": {
+    "json": {
+      "kind": "text",
+      "native_name": "Json",
+      "description": "Json."
+    }
+  },
+  "outputs": {
+    "custom_object": {
+      "data_type": "custom_object",
+      "native_name": "CustomObject",
+      "default_variable": "JsonAsCustomObject"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Variables.ConvertJsonToCustomObject",
+      "when": {},
+      "parameter_order": ["json"],
+      "outputs": ["custom_object"]
+    }
+  }
+}

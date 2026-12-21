@@ -1,0 +1,33 @@
+{
+  "id": "variables.merge_lists",
+  "automation_id": "Variables.MergeLists",
+  "description": "Append the second sequence to the first in a new list.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#merge-lists",
+  "parameters": {
+    "first_list": {
+      "kind": "list",
+      "native_name": "FirstList",
+      "description": "First list variable reference."
+    },
+    "second_list": {
+      "kind": "list",
+      "native_name": "SecondList",
+      "description": "Second list variable reference."
+    }
+  },
+  "outputs": {
+    "output_list": {
+      "data_type": "list",
+      "native_name": "OutputList",
+      "default_variable": "OutputList"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Variables.MergeLists",
+      "when": {},
+      "parameter_order": ["first_list", "second_list"],
+      "outputs": ["output_list"]
+    }
+  }
+}

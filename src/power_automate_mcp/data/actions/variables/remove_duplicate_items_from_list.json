@@ -1,0 +1,28 @@
+{
+  "id": "variables.remove_duplicate_items_from_list",
+  "automation_id": "Variables.RemoveDuplicateItemsFromList",
+  "description": "Remove duplicate items from list.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#remove-duplicate-items-from-list",
+  "parameters": {
+    "list": {
+      "kind": "list",
+      "native_name": "List",
+      "description": "List variable reference."
+    },
+    "ignore_case": {
+      "kind": "boolean",
+      "native_name": "IgnoreCase",
+      "description": "Ignore case.",
+      "default": false
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.RemoveDuplicateItemsFromList",
+      "when": {},
+      "parameter_order": ["list", "ignore_case"],
+      "outputs": []
+    }
+  }
+}

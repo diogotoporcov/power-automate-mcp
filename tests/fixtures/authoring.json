@@ -367,5 +367,300 @@
       }
     },
     "Text.ToNumber Text: $'''Example''' Number=> Out0"
+  ],
+  [
+    {
+      "action": "variables.add_item_to_list",
+      "parameters": {
+        "item": "Example",
+        "list": {
+          "var": "Source"
+        }
+      }
+    },
+    "Variables.AddItemToList Item: $'''Example''' List: Source"
+  ],
+  [
+    {
+      "action": "variables.clear_list",
+      "parameters": {
+        "list": {
+          "var": "Source"
+        }
+      }
+    },
+    "Variables.ClearList List: Source"
+  ],
+  [
+    {
+      "action": "variables.convert_custom_object_to_json",
+      "parameters": {
+        "custom_object": {
+          "var": "Source"
+        }
+      },
+      "outputs": {
+        "json": "Out0"
+      }
+    },
+    "Variables.ConvertCustomObjectToJson CustomObject: Source Json=> Out0"
+  ],
+  [
+    {
+      "action": "variables.convert_json_to_custom_object",
+      "parameters": {
+        "json": "Example"
+      },
+      "outputs": {
+        "custom_object": "Out0"
+      }
+    },
+    "Variables.ConvertJsonToCustomObject Json: $'''Example''' CustomObject=> Out0"
+  ],
+  [
+    {
+      "action": "variables.create_new_list",
+      "parameters": {},
+      "outputs": {
+        "list": "Out0"
+      }
+    },
+    "Variables.CreateNewList List=> Out0"
+  ],
+  [
+    {
+      "action": "variables.decrease_variable",
+      "parameters": {
+        "value": {
+          "var": "Source"
+        },
+        "decrement_value": 1
+      }
+    },
+    "Variables.DecreaseVariable Value: Source DecrementValue: 1"
+  ],
+  [
+    {
+      "action": "variables.find_common_list_items",
+      "parameters": {
+        "first_list": {
+          "var": "Source"
+        },
+        "second_list": {
+          "var": "Source"
+        }
+      },
+      "outputs": {
+        "output_list": "Out0"
+      }
+    },
+    "Variables.FindCommonListItems FirstList: Source SecondList: Source OutputList=> Out0"
+  ],
+  [
+    {
+      "action": "variables.generate_random_number",
+      "parameters": {
+        "variant": "multiple",
+        "minimum_value": 0,
+        "numbers_count": 10,
+        "maximum_value": 100,
+        "allow_duplicates": false
+      },
+      "outputs": {
+        "random_numbers": "Out0"
+      }
+    },
+    "Variables.GenerateRandomNumber.ListOfRandomNumbers MinimumValue: 0 NumbersCount: 10 MaximumValue: 100 AllowDuplicates: False RandomNumbers=> Out0"
+  ],
+  [
+    {
+      "action": "variables.generate_random_number",
+      "parameters": {
+        "variant": "single",
+        "minimum_value": 0,
+        "maximum_value": 100
+      },
+      "outputs": {
+        "random_number": "Out0"
+      }
+    },
+    "Variables.GenerateRandomNumber.RandomNumber MinimumValue: 0 MaximumValue: 100 RandomNumber=> Out0"
+  ],
+  [
+    {
+      "action": "variables.increase_variable",
+      "parameters": {
+        "value": {
+          "var": "Source"
+        },
+        "increment_value": 1
+      }
+    },
+    "Variables.IncreaseVariable Value: Source IncrementValue: 1"
+  ],
+  [
+    {
+      "action": "variables.merge_lists",
+      "parameters": {
+        "first_list": {
+          "var": "Source"
+        },
+        "second_list": {
+          "var": "Source"
+        }
+      },
+      "outputs": {
+        "output_list": "Out0"
+      }
+    },
+    "Variables.MergeLists FirstList: Source SecondList: Source OutputList=> Out0"
+  ],
+  [
+    {
+      "action": "variables.remove_duplicate_items_from_list",
+      "parameters": {
+        "list": {
+          "var": "Source"
+        },
+        "ignore_case": false
+      }
+    },
+    "Variables.RemoveDuplicateItemsFromList List: Source IgnoreCase: False"
+  ],
+  [
+    {
+      "action": "variables.remove_item_from_list",
+      "parameters": {
+        "variant": "index",
+        "item_index": 1,
+        "list": {
+          "var": "Source"
+        }
+      }
+    },
+    "Variables.RemoveItemFromList.RemoveItemFromListByIndex ItemIndex: 1 List: Source"
+  ],
+  [
+    {
+      "action": "variables.remove_item_from_list",
+      "parameters": {
+        "variant": "value",
+        "list": {
+          "var": "Source"
+        },
+        "item_match_all_occurrences": false,
+        "item": "Example"
+      }
+    },
+    "Variables.RemoveItemFromList.RemoveItemFromListByValue List: Source ItemMatchAllOccurrences: False Item: $'''Example'''"
+  ],
+  [
+    {
+      "action": "variables.reverse_list",
+      "parameters": {
+        "list": {
+          "var": "Source"
+        }
+      }
+    },
+    "Variables.ReverseList List: Source"
+  ],
+  [
+    {
+      "action": "variables.shuffle_list",
+      "parameters": {
+        "list": {
+          "var": "Source"
+        }
+      }
+    },
+    "Variables.ShuffleList List: Source"
+  ],
+  [
+    {
+      "action": "variables.sort_list",
+      "parameters": {
+        "variant": "simple",
+        "list": {
+          "var": "Source"
+        }
+      }
+    },
+    "Variables.SortList.SortList List: Source"
+  ],
+  [
+    {
+      "action": "variables.sort_list",
+      "parameters": {
+        "variant": "property",
+        "sort_direction1": "ascending",
+        "sort_direction3": "ascending",
+        "sort_direction2": "ascending",
+        "property1": "Example",
+        "list": {
+          "var": "Source"
+        },
+        "property3": "Example",
+        "property2": "Example"
+      }
+    },
+    "Variables.SortList.SortListByProperty SortDirection1: Variables.SortDirection.Ascending SortDirection3: Variables.SortDirection.Ascending SortDirection2: Variables.SortDirection.Ascending Property1: $'''Example''' List: Source Property3: $'''Example''' Property2: $'''Example'''"
+  ],
+  [
+    {
+      "action": "variables.subtract_lists",
+      "parameters": {
+        "first_list": {
+          "var": "Source"
+        },
+        "second_list": {
+          "var": "Source"
+        }
+      },
+      "outputs": {
+        "output_list": "Out0"
+      }
+    },
+    "Variables.SubtractLists FirstList: Source SecondList: Source OutputList=> Out0"
+  ],
+  [
+    {
+      "action": "variables.truncate_number",
+      "parameters": {
+        "variant": "decimal",
+        "number": 1.0
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Variables.TruncateNumber.GetDecimalPart Number: 1.0 Result=> Out0"
+  ],
+  [
+    {
+      "action": "variables.truncate_number",
+      "parameters": {
+        "variant": "integer",
+        "number": 1.0
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Variables.TruncateNumber.GetIntegerPart Number: 1.0 Result=> Out0"
+  ],
+  [
+    {
+      "action": "variables.truncate_number",
+      "parameters": {
+        "variant": "round",
+        "number": 1.0,
+        "decimal_places": 3
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Variables.TruncateNumber.RoundNumber Number: 1.0 DecimalPlaces: 3 Result=> Out0"
   ]
 ]

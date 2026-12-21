@@ -1,0 +1,22 @@
+{
+  "id": "variables.reverse_list",
+  "automation_id": "Variables.ReverseList",
+  "description": "Reverse the target list in place.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#reverse-list",
+  "parameters": {
+    "list": {
+      "kind": "list",
+      "native_name": "List",
+      "description": "List variable reference."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.ReverseList",
+      "when": {},
+      "parameter_order": ["list"],
+      "outputs": []
+    }
+  }
+}

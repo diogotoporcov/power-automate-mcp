@@ -1,0 +1,61 @@
+{
+  "id": "variables.remove_item_from_list",
+  "automation_id": "Variables.RemoveItemFromList",
+  "description": "Modify the list by index or matching value.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#remove-item-from-list",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "index": "Index.",
+        "value": "Value."
+      }
+    },
+    "item_index": {
+      "kind": "integer",
+      "native_name": "ItemIndex",
+      "description": "Item index."
+    },
+    "list": {
+      "kind": "list",
+      "native_name": "List",
+      "description": "List variable reference."
+    },
+    "item_match_all_occurrences": {
+      "kind": "boolean",
+      "native_name": "ItemMatchAllOccurrences",
+      "description": "Item match all occurrences.",
+      "default": false
+    },
+    "item": {
+      "kind": "value",
+      "native_name": "Item",
+      "description": "Item."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "index": {
+      "signature": "Variables.RemoveItemFromList.RemoveItemFromListByIndex",
+      "when": {
+        "variant": "index"
+      },
+      "parameter_order": ["item_index", "list"],
+      "outputs": []
+    },
+    "value": {
+      "signature": "Variables.RemoveItemFromList.RemoveItemFromListByValue",
+      "when": {
+        "variant": "value"
+      },
+      "parameter_order": ["list", "item_match_all_occurrences", "item"],
+      "outputs": []
+    }
+  },
+  "available_in": {
+    "item_index": ["index"],
+    "item_match_all_occurrences": ["value"],
+    "item": ["value"]
+  }
+}

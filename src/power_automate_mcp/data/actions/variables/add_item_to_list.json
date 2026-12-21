@@ -1,0 +1,27 @@
+{
+  "id": "variables.add_item_to_list",
+  "automation_id": "Variables.AddItemToList",
+  "description": "Append one value to the target list. A list value becomes a nested item.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#add-item-to-list",
+  "parameters": {
+    "item": {
+      "kind": "value",
+      "native_name": "Item",
+      "description": "Item."
+    },
+    "list": {
+      "kind": "list",
+      "native_name": "List",
+      "description": "List variable reference."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.AddItemToList",
+      "when": {},
+      "parameter_order": ["item", "list"],
+      "outputs": []
+    }
+  }
+}

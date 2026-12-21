@@ -1,0 +1,101 @@
+{
+  "id": "variables.sort_list",
+  "automation_id": "Variables.SortList",
+  "description": "Sort the target list in place by value or by up to three properties.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#sort-list",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "simple": "Simple.",
+        "property": "Property."
+      }
+    },
+    "list": {
+      "kind": "list",
+      "native_name": "List",
+      "description": "List variable reference."
+    },
+    "sort_direction1": {
+      "kind": "enum",
+      "native_name": "SortDirection1",
+      "description": "Order for sort key 1 when that property is supplied.",
+      "options": {
+        "ascending": "Ascending.",
+        "descending": "Descending."
+      },
+      "default": "ascending"
+    },
+    "sort_direction3": {
+      "kind": "enum",
+      "native_name": "SortDirection3",
+      "description": "Order for sort key 3 when that property is supplied.",
+      "options": {
+        "ascending": "Ascending.",
+        "descending": "Descending."
+      },
+      "default": "ascending"
+    },
+    "sort_direction2": {
+      "kind": "enum",
+      "native_name": "SortDirection2",
+      "description": "Order for sort key 2 when that property is supplied.",
+      "options": {
+        "ascending": "Ascending.",
+        "descending": "Descending."
+      },
+      "default": "ascending"
+    },
+    "property1": {
+      "kind": "text",
+      "native_name": "Property1",
+      "description": "Item property used as sort key 1."
+    },
+    "property3": {
+      "kind": "text",
+      "native_name": "Property3",
+      "description": "Item property used as sort key 3."
+    },
+    "property2": {
+      "kind": "text",
+      "native_name": "Property2",
+      "description": "Item property used as sort key 2."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "simple": {
+      "signature": "Variables.SortList.SortList",
+      "when": {
+        "variant": "simple"
+      },
+      "parameter_order": ["list"],
+      "outputs": []
+    },
+    "property": {
+      "signature": "Variables.SortList.SortListByProperty",
+      "when": {
+        "variant": "property"
+      },
+      "parameter_order": [
+        "sort_direction1",
+        "sort_direction3",
+        "sort_direction2",
+        "property1",
+        "list",
+        "property3",
+        "property2"
+      ],
+      "outputs": []
+    }
+  },
+  "available_in": {
+    "sort_direction1": ["property"],
+    "sort_direction3": ["property"],
+    "sort_direction2": ["property"],
+    "property1": ["property"],
+    "property3": ["property"],
+    "property2": ["property"]
+  }
+}

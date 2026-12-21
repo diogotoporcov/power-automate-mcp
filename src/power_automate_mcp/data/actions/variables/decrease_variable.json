@@ -1,0 +1,27 @@
+{
+  "id": "variables.decrease_variable",
+  "automation_id": "Variables.DecreaseVariable",
+  "description": "Subtract an operand from the referenced variable in place.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#decrease-variable",
+  "parameters": {
+    "value": {
+      "kind": "variable",
+      "native_name": "Value",
+      "description": "Value variable reference."
+    },
+    "decrement_value": {
+      "kind": "number",
+      "native_name": "DecrementValue",
+      "description": "Decrement value."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.DecreaseVariable",
+      "when": {},
+      "parameter_order": ["value", "decrement_value"],
+      "outputs": []
+    }
+  }
+}

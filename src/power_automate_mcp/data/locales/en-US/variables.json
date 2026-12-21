@@ -1,0 +1,53 @@
+{
+  "variables.add_item_to_list": {
+    "name": "Add item to list"
+  },
+  "variables.clear_list": {
+    "name": "Clear list"
+  },
+  "variables.convert_custom_object_to_json": {
+    "name": "Convert custom object to JSON"
+  },
+  "variables.convert_json_to_custom_object": {
+    "name": "Convert JSON to custom object"
+  },
+  "variables.create_new_list": {
+    "name": "Create new list"
+  },
+  "variables.decrease_variable": {
+    "name": "Decrease variable"
+  },
+  "variables.find_common_list_items": {
+    "name": "Find common list items"
+  },
+  "variables.generate_random_number": {
+    "name": "Generate random number"
+  },
+  "variables.increase_variable": {
+    "name": "Increase variable"
+  },
+  "variables.merge_lists": {
+    "name": "Merge lists"
+  },
+  "variables.remove_duplicate_items_from_list": {
+    "name": "Remove duplicate items from list"
+  },
+  "variables.remove_item_from_list": {
+    "name": "Remove item from list"
+  },
+  "variables.reverse_list": {
+    "name": "Reverse list"
+  },
+  "variables.shuffle_list": {
+    "name": "Shuffle list"
+  },
+  "variables.sort_list": {
+    "name": "Sort list"
+  },
+  "variables.subtract_lists": {
+    "name": "Subtract lists"
+  },
+  "variables.truncate_number": {
+    "name": "Truncate number"
+  }
+}

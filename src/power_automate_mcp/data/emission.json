@@ -315,5 +315,160 @@
       "references": ["text"],
       "optional_outputs": ["number"]
     }
+  },
+  "variables.add_item_to_list": {
+    "default": {
+      "references": ["item", "list"],
+      "modifies": ["list"]
+    }
+  },
+  "variables.clear_list": {
+    "default": {
+      "references": ["list"],
+      "modifies": ["list"]
+    }
+  },
+  "variables.convert_custom_object_to_json": {
+    "default": {
+      "references": ["custom_object"],
+      "optional_outputs": ["json"]
+    }
+  },
+  "variables.convert_json_to_custom_object": {
+    "default": {
+      "references": ["json"],
+      "optional_outputs": ["custom_object"]
+    }
+  },
+  "variables.create_new_list": {
+    "default": {
+      "optional_outputs": ["list"]
+    }
+  },
+  "variables.decrease_variable": {
+    "default": {
+      "references": ["value", "decrement_value"],
+      "modifies": ["value"]
+    }
+  },
+  "variables.find_common_list_items": {
+    "default": {
+      "references": ["first_list", "second_list"],
+      "optional_outputs": ["output_list"]
+    }
+  },
+  "variables.generate_random_number": {
+    "multiple": {
+      "references": ["minimum_value", "numbers_count", "maximum_value"],
+      "minimum": {
+        "numbers_count": 1
+      },
+      "optional_outputs": ["random_numbers"],
+      "interval": {
+        "lower": "minimum_value",
+        "upper": "maximum_value",
+        "count": "numbers_count",
+        "allow_duplicates": "allow_duplicates"
+      }
+    },
+    "single": {
+      "references": ["minimum_value", "maximum_value"],
+      "optional_outputs": ["random_number"],
+      "interval": {
+        "lower": "minimum_value",
+        "upper": "maximum_value"
+      }
+    }
+  },
+  "variables.increase_variable": {
+    "default": {
+      "references": ["value", "increment_value"],
+      "modifies": ["value"]
+    }
+  },
+  "variables.merge_lists": {
+    "default": {
+      "references": ["first_list", "second_list"],
+      "optional_outputs": ["output_list"]
+    }
+  },
+  "variables.remove_duplicate_items_from_list": {
+    "default": {
+      "references": ["list"],
+      "modifies": ["list"]
+    }
+  },
+  "variables.remove_item_from_list": {
+    "index": {
+      "references": ["item_index", "list"],
+      "minimum": {
+        "item_index": 0
+      },
+      "modifies": ["list"]
+    },
+    "value": {
+      "references": ["list", "item"],
+      "modifies": ["list"]
+    }
+  },
+  "variables.reverse_list": {
+    "default": {
+      "references": ["list"],
+      "modifies": ["list"]
+    }
+  },
+  "variables.shuffle_list": {
+    "default": {
+      "references": ["list"],
+      "modifies": ["list"]
+    }
+  },
+  "variables.sort_list": {
+    "simple": {
+      "references": ["list"],
+      "modifies": ["list"]
+    },
+    "property": {
+      "enums": {
+        "sort_direction1": {
+          "ascending": "Variables.SortDirection.Ascending",
+          "descending": "Variables.SortDirection.Descending"
+        },
+        "sort_direction3": {
+          "ascending": "Variables.SortDirection.Ascending",
+          "descending": "Variables.SortDirection.Descending"
+        },
+        "sort_direction2": {
+          "ascending": "Variables.SortDirection.Ascending",
+          "descending": "Variables.SortDirection.Descending"
+        }
+      },
+      "references": ["property1", "list", "property3", "property2"],
+      "modifies": ["list"],
+      "optional": ["property3", "property2"]
+    }
+  },
+  "variables.subtract_lists": {
+    "default": {
+      "references": ["first_list", "second_list"],
+      "optional_outputs": ["output_list"]
+    }
+  },
+  "variables.truncate_number": {
+    "decimal": {
+      "references": ["number"],
+      "optional_outputs": ["result"]
+    },
+    "integer": {
+      "references": ["number"],
+      "optional_outputs": ["result"]
+    },
+    "round": {
+      "references": ["number", "decimal_places"],
+      "minimum": {
+        "decimal_places": 0
+      },
+      "optional_outputs": ["result"]
+    }
   }
 }

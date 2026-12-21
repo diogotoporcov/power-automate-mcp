@@ -1,0 +1,27 @@
+{
+  "id": "variables.increase_variable",
+  "automation_id": "Variables.IncreaseVariable",
+  "description": "Add an operand to the referenced variable in place.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#increase-variable",
+  "parameters": {
+    "value": {
+      "kind": "variable",
+      "native_name": "Value",
+      "description": "Value variable reference."
+    },
+    "increment_value": {
+      "kind": "number",
+      "native_name": "IncrementValue",
+      "description": "Increment value."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.IncreaseVariable",
+      "when": {},
+      "parameter_order": ["value", "increment_value"],
+      "outputs": []
+    }
+  }
+}
