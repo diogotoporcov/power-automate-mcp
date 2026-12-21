@@ -181,13 +181,34 @@ Only SET accepts metadata. Logging off emits `@@EnableLogging: 'False'`. Name an
 Text.Replace.ReplaceTextWithRegex Text: $'''R63''' TextToFind: $'''6''' ReplaceWith: $'''x''' IgnoreCase: False ActivateEscapeSequences: False Result=> R63Result
 ```
 
-Supply nonempty text, find and replacement, plus an explicit result variable. Only text also accepts a variable reference. All three switches default to false. The selector use_regex chooses the signature and is never emitted. Both switch values for ignore_case and escape_sequences are supported in regex mode. The serializer encodes the pattern and replacement as Robin literals. It neither evaluates regex nor processes replacement escapes. Use the [regex tools](regex.md) separately to examine matching and substitution.
+Supply an explicit result variable. Each of `text`, `find` and `replacement` accepts a nonempty string or a variable reference. Context checks cover all three references. They cannot establish runtime values or types. All switches default to false. The selector `use_regex` chooses the signature and is never emitted. Both modes support `ignore_case` and `escape_sequences`. The serializer neither evaluates regex nor processes replacement escapes. Use the [regex tools](regex.md) separately to examine matching and substitution.
 
-Literal mode uses `Text.Replace.ReplaceText`, places IgnoreCase before ReplaceWith and emits `ComparisonType: Text.TextComparisonType.CultureSensitive`. Omit comparison_type or specify `culture_sensitive`. The structured contract excludes ordinal comparison and enabled literal switches. Regex mode uses the observed replacement-first order and rejects comparison_type. The catalog description retains its original ordering for both variants.
+Literal mode places IgnoreCase before ReplaceWith. The default `comparison_type` is `culture_sensitive`. Choose `ordinal` to compare character codes, for example when a composed accent should match only the same representation. Regex mode uses the observed replacement-first order and rejects `comparison_type`. The catalog description retains its original ordering for both variants.
+
+```json
+{
+  "actions": {
+    "action": "text.replace",
+    "parameters": {
+      "text": "Aa.a",
+      "find": { "var": "Needle" },
+      "replacement": { "var": "Substitute" },
+      "comparison_type": "ordinal",
+      "ignore_case": true
+    },
+    "outputs": { "result": "Updated" }
+  },
+  "context": { "variables": ["Needle", "Substitute"], "complete": true }
+}
+```
+
+```text
+Text.Replace.ReplaceText Text: $'''Aa.a''' TextToFind: Needle IgnoreCase: True ReplaceWith: Substitute ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Updated
+```
 
 On Desktop 2.74.215.26322 (classic Sequence), both argument orders survived Copy and returned `AX.X` when replacing `a` with `X` in `Aa.a` with both switches off. The literal form showed culture-sensitive comparison even when ComparisonType was omitted. Supplying ComparisonType to the regex signature produced an unknown argument error. Saving an action form can rewrite the original Robin.
 
-Keep replacements nonempty. A pasted empty text literal removed digits in a regex test, but saving the empty field through the form produced a required-field diagnostic. A variable containing empty text also removed digits in the native test. These observations apply to direct Robin and do not expand the structured input contract.
+To remove matches, assign empty text with SET and reference that variable in `replacement`. In the tested Designer, the reference survived saving and reopening the draft. A pasted empty literal removed digits in a regex test, but saving the empty field through the form produced a required-field diagnostic. The serializer rejects empty literal arguments and an omitted replacement.
 
 ## Failures and limits
 
