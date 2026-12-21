@@ -74,5 +74,246 @@
       "references": ["text", "start_flag", "end_flag"],
       "optional_outputs": ["result", "found"]
     }
+  },
+  "text.convert_date_time_to_text": {
+    "custom": {
+      "references": ["custom_format", "date_time"],
+      "optional_outputs": ["result"]
+    },
+    "standard": {
+      "references": ["date_time"],
+      "enums": {
+        "standard_format": {
+          "short_date": "Text.WellKnownDateTimeFormat.ShortDate",
+          "long_date": "Text.WellKnownDateTimeFormat.LongDate",
+          "short_time": "Text.WellKnownDateTimeFormat.ShortTime",
+          "long_time": "Text.WellKnownDateTimeFormat.LongTime",
+          "full_date_time_short_time": "Text.WellKnownDateTimeFormat.FullDateTimeShortTime",
+          "full_date_time_long_time": "Text.WellKnownDateTimeFormat.FullDateTimeLongTime",
+          "general_date_time_short_time": "Text.WellKnownDateTimeFormat.GeneralDateTimeShortTime",
+          "general_date_time_long_time": "Text.WellKnownDateTimeFormat.GeneralDateTimeLongTime",
+          "sortable_date_time": "Text.WellKnownDateTimeFormat.SortableDateTime"
+        }
+      },
+      "optional_outputs": ["result"]
+    }
+  },
+  "text.convert_text_to_date_time": {
+    "standard": {
+      "references": ["text"],
+      "optional_outputs": ["date_time"]
+    },
+    "custom": {
+      "references": ["text", "custom_format"],
+      "optional_outputs": ["date_time"]
+    }
+  },
+  "text.create_html_content": {
+    "default": {
+      "references": ["html_editor"],
+      "optional_outputs": ["html_content"]
+    }
+  },
+  "text.escape_for_regular_expression": {
+    "default": {
+      "references": ["text"],
+      "optional_outputs": ["escaped_text"]
+    }
+  },
+  "text.from_number": {
+    "default": {
+      "references": ["number", "decimal_places"],
+      "minimum": {
+        "decimal_places": 0
+      },
+      "optional_outputs": ["formatted_number"]
+    }
+  },
+  "text.get_subtext": {
+    "position_length": {
+      "references": ["text", "character_position", "number_of_chars"],
+      "minimum": {
+        "character_position": 0,
+        "number_of_chars": 0
+      },
+      "optional_outputs": ["subtext"]
+    },
+    "position": {
+      "references": ["text", "character_position"],
+      "minimum": {
+        "character_position": 0
+      },
+      "optional_outputs": ["subtext"]
+    },
+    "length": {
+      "references": ["text", "number_of_chars"],
+      "minimum": {
+        "number_of_chars": 0
+      },
+      "optional_outputs": ["subtext"]
+    },
+    "whole": {
+      "references": ["text"],
+      "optional_outputs": ["subtext"]
+    }
+  },
+  "text.join_text": {
+    "none": {
+      "references": ["list"],
+      "optional_outputs": ["result"]
+    },
+    "custom": {
+      "references": ["list", "custom_delimiter"],
+      "optional_outputs": ["result"]
+    },
+    "standard": {
+      "references": ["list", "delimiter_times"],
+      "enums": {
+        "standard_delimiter": {
+          "space": "Text.StandardDelimiter.Space",
+          "tab": "Text.StandardDelimiter.Tab",
+          "new_line": "Text.StandardDelimiter.NewLine"
+        }
+      },
+      "minimum": {
+        "delimiter_times": 1
+      },
+      "optional_outputs": ["result"]
+    }
+  },
+  "text.pad": {
+    "default": {
+      "references": ["text", "total_length", "padding_text"],
+      "optional": ["text"],
+      "enums": {
+        "pad_position": {
+          "left": "Text.PadPosition.Left",
+          "right": "Text.PadPosition.Right"
+        }
+      },
+      "minimum": {
+        "total_length": 0
+      },
+      "optional_outputs": ["padded_text"]
+    }
+  },
+  "text.parse_text": {
+    "literal_all": {
+      "references": ["starting_position", "text", "text_to_find"],
+      "minimum": {
+        "starting_position": 0
+      },
+      "optional_outputs": ["occurrence_positions"]
+    },
+    "literal_first": {
+      "references": ["text", "text_to_find", "starting_position"],
+      "minimum": {
+        "starting_position": 0
+      },
+      "optional_outputs": ["occurrence_position"]
+    },
+    "regex_all": {
+      "references": ["starting_position", "text", "text_to_find"],
+      "minimum": {
+        "starting_position": 0
+      },
+      "optional_outputs": ["occurrence_positions", "matches"]
+    },
+    "regex_first": {
+      "references": ["starting_position", "text", "text_to_find"],
+      "minimum": {
+        "starting_position": 0
+      },
+      "optional_outputs": ["occurrence_position", "match"]
+    }
+  },
+  "text.random": {
+    "default": {
+      "references": ["minimum_length", "maximum_length"],
+      "minimum": {
+        "minimum_length": 0,
+        "maximum_length": 0
+      },
+      "optional_outputs": ["random_text"],
+      "interval": {
+        "lower": "minimum_length",
+        "upper": "maximum_length"
+      }
+    }
+  },
+  "text.recognize_entities_in_text": {
+    "default": {
+      "references": ["text"],
+      "enums": {
+        "mode": {
+          "date_time": "Text.RecognizerMode.DateTime",
+          "dimension": "Text.RecognizerMode.Dimension",
+          "temperature": "Text.RecognizerMode.Temperature",
+          "currency": "Text.RecognizerMode.Currency",
+          "number_range": "Text.RecognizerMode.NumberRange",
+          "number": "Text.RecognizerMode.Number",
+          "ordinal": "Text.RecognizerMode.Ordinal",
+          "percentage": "Text.RecognizerMode.Percentage",
+          "phone_number": "Text.RecognizerMode.PhoneNumber",
+          "email": "Text.RecognizerMode.Email",
+          "ip_address": "Text.RecognizerMode.IpAddress",
+          "mention": "Text.RecognizerMode.Mention",
+          "hashtag": "Text.RecognizerMode.Hashtag",
+          "url": "Text.RecognizerMode.Url",
+          "guid": "Text.RecognizerMode.Guid",
+          "quoted_text": "Text.RecognizerMode.QuotedText"
+        },
+        "language": {
+          "english": "Text.RecognizerLanguage.English",
+          "chinese": "Text.RecognizerLanguage.Chinese",
+          "spanish": "Text.RecognizerLanguage.Spanish",
+          "spanish_mexican": "Text.RecognizerLanguage.SpanishMexican",
+          "portuguese": "Text.RecognizerLanguage.Portuguese",
+          "french": "Text.RecognizerLanguage.French",
+          "german": "Text.RecognizerLanguage.German",
+          "italian": "Text.RecognizerLanguage.Italian",
+          "japanese": "Text.RecognizerLanguage.Japanese",
+          "dutch": "Text.RecognizerLanguage.Dutch",
+          "korean": "Text.RecognizerLanguage.Korean",
+          "swedish": "Text.RecognizerLanguage.Swedish",
+          "turkish": "Text.RecognizerLanguage.Turkish",
+          "hindi": "Text.RecognizerLanguage.Hindi"
+        }
+      },
+      "optional_outputs": ["recognized_entities"]
+    }
+  },
+  "text.split_text": {
+    "standard": {
+      "references": ["text", "delimiter_times"],
+      "enums": {
+        "standard_delimiter": {
+          "space": "Text.StandardDelimiter.Space",
+          "tab": "Text.StandardDelimiter.Tab",
+          "new_line": "Text.StandardDelimiter.NewLine"
+        }
+      },
+      "minimum": {
+        "delimiter_times": 1
+      },
+      "optional_outputs": ["result"]
+    },
+    "interval": {
+      "references": ["split_interval", "text"],
+      "minimum": {
+        "split_interval": 1
+      },
+      "optional_outputs": ["result"]
+    },
+    "custom": {
+      "references": ["text", "custom_delimiter"],
+      "optional_outputs": ["result"]
+    }
+  },
+  "text.to_number": {
+    "default": {
+      "references": ["text"],
+      "optional_outputs": ["number"]
+    }
   }
 }

@@ -1,0 +1,94 @@
+{
+  "id": "text.split_text",
+  "automation_id": "Text.SplitText",
+  "description": "Divide text by a separator, a regular expression or a fixed interval.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#split-text",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "standard": "Standard.",
+        "interval": "Interval.",
+        "custom": "Custom."
+      }
+    },
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Text."
+    },
+    "standard_delimiter": {
+      "kind": "enum",
+      "native_name": "StandardDelimiter",
+      "description": "Standard delimiter.",
+      "options": {
+        "space": "Space.",
+        "tab": "Tab.",
+        "new_line": "New line."
+      }
+    },
+    "delimiter_times": {
+      "kind": "integer",
+      "native_name": "DelimiterTimes",
+      "description": "Delimiter times.",
+      "default": 1
+    },
+    "split_interval": {
+      "kind": "integer",
+      "native_name": "SplitInterval",
+      "description": "Split interval."
+    },
+    "is_reg_ex": {
+      "kind": "boolean",
+      "native_name": "IsRegEx",
+      "description": "Is reg ex.",
+      "default": false
+    },
+    "custom_delimiter": {
+      "kind": "text",
+      "native_name": "CustomDelimiter",
+      "description": "Custom delimiter."
+    }
+  },
+  "outputs": {
+    "result": {
+      "data_type": "list",
+      "native_name": "Result",
+      "default_variable": "TextList"
+    }
+  },
+  "variants": {
+    "standard": {
+      "signature": "Text.SplitText.Split",
+      "when": {
+        "variant": "standard"
+      },
+      "parameter_order": ["text", "standard_delimiter", "delimiter_times"],
+      "outputs": ["result"]
+    },
+    "interval": {
+      "signature": "Text.SplitText.SplitAtNumberOfCharacters",
+      "when": {
+        "variant": "interval"
+      },
+      "parameter_order": ["split_interval", "text"],
+      "outputs": ["result"]
+    },
+    "custom": {
+      "signature": "Text.SplitText.SplitWithDelimiter",
+      "when": {
+        "variant": "custom"
+      },
+      "parameter_order": ["text", "is_reg_ex", "custom_delimiter"],
+      "outputs": ["result"]
+    }
+  },
+  "available_in": {
+    "standard_delimiter": ["standard"],
+    "delimiter_times": ["standard"],
+    "split_interval": ["interval"],
+    "is_reg_ex": ["custom"],
+    "custom_delimiter": ["custom"]
+  }
+}

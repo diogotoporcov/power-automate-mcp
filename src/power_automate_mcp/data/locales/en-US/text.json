@@ -77,5 +77,44 @@
         "between": "Get text between the two specified flags"
       }
     }
+  },
+  "text.convert_date_time_to_text": {
+    "name": "Convert datetime to text"
+  },
+  "text.convert_text_to_date_time": {
+    "name": "Convert text to datetime"
+  },
+  "text.create_html_content": {
+    "name": "Create HTML content"
+  },
+  "text.escape_for_regular_expression": {
+    "name": "Escape text for regular expression"
+  },
+  "text.from_number": {
+    "name": "Convert number to text"
+  },
+  "text.get_subtext": {
+    "name": "Get subtext"
+  },
+  "text.join_text": {
+    "name": "Join text"
+  },
+  "text.pad": {
+    "name": "Pad text"
+  },
+  "text.parse_text": {
+    "name": "Parse text"
+  },
+  "text.random": {
+    "name": "Create random text"
+  },
+  "text.recognize_entities_in_text": {
+    "name": "Recognize entities in text"
+  },
+  "text.split_text": {
+    "name": "Split text"
+  },
+  "text.to_number": {
+    "name": "Convert text to number"
   }
 }

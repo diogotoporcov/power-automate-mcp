@@ -1,0 +1,28 @@
+{
+  "id": "text.to_number",
+  "automation_id": "Text.ToNumber",
+  "description": "Convert text to number.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#convert-text-to-number",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Text."
+    }
+  },
+  "outputs": {
+    "number": {
+      "data_type": "number",
+      "native_name": "Number",
+      "default_variable": "TextAsNumber"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Text.ToNumber",
+      "when": {},
+      "parameter_order": ["text"],
+      "outputs": ["number"]
+    }
+  }
+}

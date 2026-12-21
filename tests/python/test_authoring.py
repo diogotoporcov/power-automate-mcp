@@ -1,5 +1,7 @@
 """Exercise catalog variants, loop ownership and branch scope."""
 
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -7,10 +9,13 @@ from jsonschema import Draft202012Validator
 
 from power_automate_mcp import authoring, robin
 from power_automate_mcp.catalog import load_catalog
+from power_automate_mcp.models import Describe
 from power_automate_mcp.serialization import serialize
 
 CATALOG = load_catalog()
 SCHEMA = Draft202012Validator(authoring.Request.model_json_schema())
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+CASES = json.loads((FIXTURES / "authoring.json").read_bytes())
 SET = {"action": "set", "variable": "X", "value": -1.5}
 READ = SET | {"value": {"var": "X"}}
 EXIT = {"action": "exit_loop"}
@@ -18,6 +23,28 @@ NEXT = {"action": "next_loop"}
 CASE = {"operator": "=", "value": 1, "body": [SET]}
 SWITCH = {"action": "switch", "value": 1, "cases": [CASE]}
 LOOP = {"action": "loop", "index": "I", "from": 3, "to": 1, "step": -1, "body": [NEXT]}
+
+
+@pytest.mark.parametrize(("node", "expected"), CASES)
+def test_variant(node: dict[str, Any], expected: str) -> None:
+    """Check native argument and binding order independently of schema validation."""
+    raw = {"actions": node, "separator": "lf"}
+    SCHEMA.validate(raw)
+    result = serialize(CATALOG, raw)
+    assert result.robin == expected
+    assert result.logical_count == len(robin.actions(expected))
+
+    selectors = (
+        {"variant": node["parameters"]["variant"]} if "variant" in node["parameters"] else {}
+    )
+    description = CATALOG.describe(Describe(action=node["action"], inputs=selectors))
+    assert description.status == "resolved"
+    assert set(description.outputs) == set(node.get("outputs", {}))
+
+    bad = node | {"outputs": {"unknown": "Y"}}
+    failed = serialize(CATALOG, {"actions": [SET, bad]})
+    assert failed.status == "invalid" and failed.robin is None
+    assert not failed.dependencies.produced and not failed.warnings
 
 
 def test_scope() -> None:
@@ -56,6 +83,19 @@ def test_nested() -> None:
             "then": [SET],
         },
         {"action": "loop_condition", "condition": {"left": 1, "operator": "="}, "body": [EXIT]},
+        {
+            "action": "text.get_subtext",
+            "parameters": {"variant": "whole", "text": "X", "character_position": 0},
+        },
+        {
+            "action": "text.from_number",
+            "parameters": {"number": True, "decimal_places": 1, "use_thousands_separator": False},
+        },
+        {
+            "action": "text.parse_text",
+            "parameters": {"variant": "literal_all", "text": "x", "text_to_find": "x"},
+            "outputs": {"matches": "L"},
+        },
     ],
 )
 def test_invalid(node: dict[str, Any]) -> None:
@@ -240,3 +280,22 @@ def test_numeric_schema(value: object) -> None:
 def test_non_fixed_number(value: float) -> None:
     """Reject nonfinite and exponential Robin literals."""
     assert serialize(CATALOG, {"actions": SET | {"value": value}}).status == "invalid"
+
+
+def test_random_ranges() -> None:
+    """Reject impossible literal combinations without guessing variable values."""
+    text: dict[str, object] = {
+        "minimum_length": 8,
+        "maximum_length": 2,
+        "use_upper_case_letters": True,
+        "use_lower_case_letters": False,
+        "use_digits": False,
+        "use_symbols": False,
+    }
+
+    def check(action: str, params: dict[str, object]) -> authoring.Result:
+        return serialize(CATALOG, {"actions": {"action": action, "parameters": params}})
+
+    assert check("text.random", text).status == "invalid"
+    assert check("text.random", text | {"minimum_length": 2}).status == "complete"
+    assert check("text.random", text | {"minimum_length": {"var": "N"}}).status == "complete"

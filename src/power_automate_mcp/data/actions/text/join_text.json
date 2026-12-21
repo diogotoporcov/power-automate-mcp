@@ -1,0 +1,81 @@
+{
+  "id": "text.join_text",
+  "automation_id": "Text.JoinText",
+  "description": "Concatenate list items in order with an optional separator.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#join-text",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "none": "None.",
+        "custom": "Custom.",
+        "standard": "Standard."
+      }
+    },
+    "list": {
+      "kind": "list",
+      "native_name": "List",
+      "description": "List variable reference."
+    },
+    "custom_delimiter": {
+      "kind": "text",
+      "native_name": "CustomDelimiter",
+      "description": "Custom delimiter."
+    },
+    "standard_delimiter": {
+      "kind": "enum",
+      "native_name": "StandardDelimiter",
+      "description": "Standard delimiter.",
+      "options": {
+        "space": "Space.",
+        "tab": "Tab.",
+        "new_line": "New line."
+      }
+    },
+    "delimiter_times": {
+      "kind": "integer",
+      "native_name": "DelimiterTimes",
+      "description": "Delimiter times.",
+      "default": 1
+    }
+  },
+  "outputs": {
+    "result": {
+      "data_type": "text",
+      "native_name": "Result",
+      "default_variable": "JoinedText"
+    }
+  },
+  "variants": {
+    "none": {
+      "signature": "Text.JoinText.Join",
+      "when": {
+        "variant": "none"
+      },
+      "parameter_order": ["list"],
+      "outputs": ["result"]
+    },
+    "custom": {
+      "signature": "Text.JoinText.JoinWithCustomDelimiter",
+      "when": {
+        "variant": "custom"
+      },
+      "parameter_order": ["list", "custom_delimiter"],
+      "outputs": ["result"]
+    },
+    "standard": {
+      "signature": "Text.JoinText.JoinWithDelimiter",
+      "when": {
+        "variant": "standard"
+      },
+      "parameter_order": ["list", "standard_delimiter", "delimiter_times"],
+      "outputs": ["result"]
+    }
+  },
+  "available_in": {
+    "custom_delimiter": ["custom"],
+    "standard_delimiter": ["standard"],
+    "delimiter_times": ["standard"]
+  }
+}

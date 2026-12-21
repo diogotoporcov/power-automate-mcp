@@ -1,0 +1,28 @@
+{
+  "id": "text.escape_for_regular_expression",
+  "automation_id": "Text.EscapeForRegularExpression",
+  "description": "Escape text for regular expression.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#escape-text-for-regular-expression",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Text."
+    }
+  },
+  "outputs": {
+    "escaped_text": {
+      "data_type": "text",
+      "native_name": "EscapedText",
+      "default_variable": "EscapedText"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Text.EscapeForRegularExpression",
+      "when": {},
+      "parameter_order": ["text"],
+      "outputs": ["escaped_text"]
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "id": "text.parse_text",
+  "automation_id": "Text.ParseText",
+  "description": "Locate literal or regex occurrences from a UTF-16 offset. Regex variants can also bind matched text.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#parse-text",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "literal_all": "Literal all.",
+        "literal_first": "Literal first.",
+        "regex_all": "Regex all.",
+        "regex_first": "Regex first."
+      }
+    },
+    "starting_position": {
+      "kind": "integer",
+      "native_name": "StartingPosition",
+      "description": "Zero-based UTF-16 offset for the first search.",
+      "default": 0
+    },
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Source string to search."
+    },
+    "text_to_find": {
+      "kind": "text",
+      "native_name": "TextToFind",
+      "description": "Literal substring or regular expression selected by the variant."
+    },
+    "ignore_case": {
+      "kind": "boolean",
+      "native_name": "IgnoreCase",
+      "description": "Ignore case.",
+      "default": false
+    }
+  },
+  "outputs": {
+    "occurrence_positions": {
+      "data_type": "list",
+      "native_name": "OccurrencePositions",
+      "default_variable": "Positions"
+    },
+    "occurrence_position": {
+      "data_type": "integer",
+      "native_name": "OccurrencePosition",
+      "default_variable": "Position"
+    },
+    "matches": {
+      "data_type": "list",
+      "native_name": "Matches",
+      "default_variable": "Matches"
+    },
+    "match": {
+      "data_type": "text",
+      "native_name": "Match",
+      "default_variable": "Match"
+    }
+  },
+  "variants": {
+    "literal_all": {
+      "signature": "Text.ParseText.Parse",
+      "when": {
+        "variant": "literal_all"
+      },
+      "parameter_order": ["starting_position", "text", "text_to_find", "ignore_case"],
+      "outputs": ["occurrence_positions"]
+    },
+    "literal_first": {
+      "signature": "Text.ParseText.ParseForFirstOccurrence",
+      "when": {
+        "variant": "literal_first"
+      },
+      "parameter_order": ["text", "text_to_find", "starting_position", "ignore_case"],
+      "outputs": ["occurrence_position"]
+    },
+    "regex_all": {
+      "signature": "Text.ParseText.RegexParse",
+      "when": {
+        "variant": "regex_all"
+      },
+      "parameter_order": ["starting_position", "text", "text_to_find", "ignore_case"],
+      "outputs": ["occurrence_positions", "matches"]
+    },
+    "regex_first": {
+      "signature": "Text.ParseText.RegexParseForFirstOccurrence",
+      "when": {
+        "variant": "regex_first"
+      },
+      "parameter_order": ["starting_position", "text", "text_to_find", "ignore_case"],
+      "outputs": ["occurrence_position", "match"]
+    }
+  }
+}

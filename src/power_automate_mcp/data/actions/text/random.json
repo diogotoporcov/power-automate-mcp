@@ -1,0 +1,60 @@
+{
+  "id": "text.random",
+  "automation_id": "Text.Random",
+  "description": "Generate a string from the selected character classes within length bounds.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#create-random-text",
+  "parameters": {
+    "use_upper_case_letters": {
+      "kind": "boolean",
+      "native_name": "UseUpperCaseLetters",
+      "description": "Use upper case letters."
+    },
+    "use_lower_case_letters": {
+      "kind": "boolean",
+      "native_name": "UseLowerCaseLetters",
+      "description": "Use lower case letters."
+    },
+    "use_digits": {
+      "kind": "boolean",
+      "native_name": "UseDigits",
+      "description": "Use digits."
+    },
+    "use_symbols": {
+      "kind": "boolean",
+      "native_name": "UseSymbols",
+      "description": "Use symbols."
+    },
+    "minimum_length": {
+      "kind": "integer",
+      "native_name": "MinimumLength",
+      "description": "Shortest allowed result. Set both bounds equal for a fixed length."
+    },
+    "maximum_length": {
+      "kind": "integer",
+      "native_name": "MaximumLength",
+      "description": "Longest allowed result, including the upper bound."
+    }
+  },
+  "outputs": {
+    "random_text": {
+      "data_type": "text",
+      "native_name": "RandomText",
+      "default_variable": "RandomText"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Text.Random",
+      "when": {},
+      "parameter_order": [
+        "use_upper_case_letters",
+        "use_lower_case_letters",
+        "use_digits",
+        "use_symbols",
+        "minimum_length",
+        "maximum_length"
+      ],
+      "outputs": ["random_text"]
+    }
+  }
+}

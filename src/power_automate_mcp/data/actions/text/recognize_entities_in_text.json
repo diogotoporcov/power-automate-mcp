@@ -1,0 +1,72 @@
+{
+  "id": "text.recognize_entities_in_text",
+  "automation_id": "Text.RecognizeEntitiesInText",
+  "description": "Return an opaque table of recognized entities for a language and entity family.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#recognize-entities-in-text",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Text."
+    },
+    "mode": {
+      "kind": "enum",
+      "native_name": "Mode",
+      "description": "Mode.",
+      "options": {
+        "date_time": "Date time.",
+        "dimension": "Dimension.",
+        "temperature": "Temperature.",
+        "currency": "Currency.",
+        "number_range": "Number range.",
+        "number": "Number.",
+        "ordinal": "Ordinal.",
+        "percentage": "Percentage.",
+        "phone_number": "Phone number.",
+        "email": "Email.",
+        "ip_address": "Ip address.",
+        "mention": "Mention.",
+        "hashtag": "Hashtag.",
+        "url": "Url.",
+        "guid": "Guid.",
+        "quoted_text": "Quoted text."
+      }
+    },
+    "language": {
+      "kind": "enum",
+      "native_name": "Language",
+      "description": "Language.",
+      "options": {
+        "english": "English.",
+        "chinese": "Chinese.",
+        "spanish": "Spanish.",
+        "spanish_mexican": "Spanish mexican.",
+        "portuguese": "Portuguese.",
+        "french": "French.",
+        "german": "German.",
+        "italian": "Italian.",
+        "japanese": "Japanese.",
+        "dutch": "Dutch.",
+        "korean": "Korean.",
+        "swedish": "Swedish.",
+        "turkish": "Turkish.",
+        "hindi": "Hindi."
+      }
+    }
+  },
+  "outputs": {
+    "recognized_entities": {
+      "data_type": "data_table",
+      "native_name": "RecognizedEntities",
+      "default_variable": "RecognizedEntities"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Text.RecognizeEntitiesInText",
+      "when": {},
+      "parameter_order": ["text", "mode", "language"],
+      "outputs": ["recognized_entities"]
+    }
+  }
+}

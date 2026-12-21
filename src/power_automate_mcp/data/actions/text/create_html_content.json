@@ -1,0 +1,28 @@
+{
+  "id": "text.create_html_content",
+  "automation_id": "Text.CreateHTMLContent",
+  "description": "Produce markup from literal HTML or a variable holding the document.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#create-html-content",
+  "parameters": {
+    "html_editor": {
+      "kind": "text",
+      "native_name": "HtmlEditor",
+      "description": "Html editor."
+    }
+  },
+  "outputs": {
+    "html_content": {
+      "data_type": "text",
+      "native_name": "HtmlContent",
+      "default_variable": "HtmlContent"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Text.CreateHTMLContent",
+      "when": {},
+      "parameter_order": ["html_editor"],
+      "outputs": ["html_content"]
+    }
+  }
+}

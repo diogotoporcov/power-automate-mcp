@@ -1,0 +1,78 @@
+{
+  "id": "text.get_subtext",
+  "automation_id": "Text.GetSubtext",
+  "description": "Extract a range using zero-based character positions.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#get-subtext",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "position_length": "Position length.",
+        "position": "Position.",
+        "length": "Length.",
+        "whole": "Whole."
+      }
+    },
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Text."
+    },
+    "character_position": {
+      "kind": "integer",
+      "native_name": "CharacterPosition",
+      "description": "Character position."
+    },
+    "number_of_chars": {
+      "kind": "integer",
+      "native_name": "NumberOfChars",
+      "description": "Number of chars."
+    }
+  },
+  "outputs": {
+    "subtext": {
+      "data_type": "text",
+      "native_name": "Subtext",
+      "default_variable": "Subtext"
+    }
+  },
+  "variants": {
+    "position_length": {
+      "signature": "Text.GetSubtext.GetSubtext",
+      "when": {
+        "variant": "position_length"
+      },
+      "parameter_order": ["text", "character_position", "number_of_chars"],
+      "outputs": ["subtext"]
+    },
+    "position": {
+      "signature": "Text.GetSubtext.GetSubtextFrom",
+      "when": {
+        "variant": "position"
+      },
+      "parameter_order": ["text", "character_position"],
+      "outputs": ["subtext"]
+    },
+    "length": {
+      "signature": "Text.GetSubtext.GetSubtextFromStartTo",
+      "when": {
+        "variant": "length"
+      },
+      "parameter_order": ["text", "number_of_chars"],
+      "outputs": ["subtext"]
+    },
+    "whole": {
+      "signature": "Text.GetSubtext.GetText",
+      "when": {
+        "variant": "whole"
+      },
+      "parameter_order": ["text"],
+      "outputs": ["subtext"]
+    }
+  },
+  "available_in": {
+    "character_position": ["position_length", "position"],
+    "number_of_chars": ["position_length", "length"]
+  }
+}

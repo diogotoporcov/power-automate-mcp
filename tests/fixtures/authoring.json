@@ -1,0 +1,371 @@
+[
+  [
+    {
+      "action": "text.convert_date_time_to_text",
+      "parameters": {
+        "variant": "custom",
+        "custom_format": "Example",
+        "date_time": {
+          "var": "Source"
+        }
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Text.ConvertDateTimeToText.FromCustomDateTime CustomFormat: $'''Example''' DateTime: Source Result=> Out0"
+  ],
+  [
+    {
+      "action": "text.convert_date_time_to_text",
+      "parameters": {
+        "variant": "standard",
+        "date_time": {
+          "var": "Source"
+        },
+        "standard_format": "short_date"
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Text.ConvertDateTimeToText.FromDateTime DateTime: Source StandardFormat: Text.WellKnownDateTimeFormat.ShortDate Result=> Out0"
+  ],
+  [
+    {
+      "action": "text.convert_text_to_date_time",
+      "parameters": {
+        "variant": "standard",
+        "text": "Example"
+      },
+      "outputs": {
+        "date_time": "Out0"
+      }
+    },
+    "Text.ConvertTextToDateTime.ToDateTime Text: $'''Example''' DateTime=> Out0"
+  ],
+  [
+    {
+      "action": "text.convert_text_to_date_time",
+      "parameters": {
+        "variant": "custom",
+        "text": "Example",
+        "custom_format": "Example"
+      },
+      "outputs": {
+        "date_time": "Out0"
+      }
+    },
+    "Text.ConvertTextToDateTime.ToDateTimeCustomFormat Text: $'''Example''' CustomFormat: $'''Example''' DateTime=> Out0"
+  ],
+  [
+    {
+      "action": "text.create_html_content",
+      "parameters": {
+        "html_editor": "Example"
+      },
+      "outputs": {
+        "html_content": "Out0"
+      }
+    },
+    "Text.CreateHTMLContent HtmlEditor: $'''Example''' HtmlContent=> Out0"
+  ],
+  [
+    {
+      "action": "text.escape_for_regular_expression",
+      "parameters": {
+        "text": "Example"
+      },
+      "outputs": {
+        "escaped_text": "Out0"
+      }
+    },
+    "Text.EscapeForRegularExpression Text: $'''Example''' EscapedText=> Out0"
+  ],
+  [
+    {
+      "action": "text.from_number",
+      "parameters": {
+        "number": 1.0,
+        "decimal_places": 2,
+        "use_thousands_separator": true
+      },
+      "outputs": {
+        "formatted_number": "Out0"
+      }
+    },
+    "Text.FromNumber Number: 1.0 DecimalPlaces: 2 UseThousandsSeparator: True FormattedNumber=> Out0"
+  ],
+  [
+    {
+      "action": "text.get_subtext",
+      "parameters": {
+        "variant": "position_length",
+        "text": "Example",
+        "character_position": 1,
+        "number_of_chars": 1
+      },
+      "outputs": {
+        "subtext": "Out0"
+      }
+    },
+    "Text.GetSubtext.GetSubtext Text: $'''Example''' CharacterPosition: 1 NumberOfChars: 1 Subtext=> Out0"
+  ],
+  [
+    {
+      "action": "text.get_subtext",
+      "parameters": {
+        "variant": "position",
+        "text": "Example",
+        "character_position": 1
+      },
+      "outputs": {
+        "subtext": "Out0"
+      }
+    },
+    "Text.GetSubtext.GetSubtextFrom Text: $'''Example''' CharacterPosition: 1 Subtext=> Out0"
+  ],
+  [
+    {
+      "action": "text.get_subtext",
+      "parameters": {
+        "variant": "length",
+        "text": "Example",
+        "number_of_chars": 1
+      },
+      "outputs": {
+        "subtext": "Out0"
+      }
+    },
+    "Text.GetSubtext.GetSubtextFromStartTo Text: $'''Example''' NumberOfChars: 1 Subtext=> Out0"
+  ],
+  [
+    {
+      "action": "text.get_subtext",
+      "parameters": {
+        "variant": "whole",
+        "text": "Example"
+      },
+      "outputs": {
+        "subtext": "Out0"
+      }
+    },
+    "Text.GetSubtext.GetText Text: $'''Example''' Subtext=> Out0"
+  ],
+  [
+    {
+      "action": "text.join_text",
+      "parameters": {
+        "variant": "none",
+        "list": {
+          "var": "Source"
+        }
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Text.JoinText.Join List: Source Result=> Out0"
+  ],
+  [
+    {
+      "action": "text.join_text",
+      "parameters": {
+        "variant": "custom",
+        "list": {
+          "var": "Source"
+        },
+        "custom_delimiter": "Example"
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Text.JoinText.JoinWithCustomDelimiter List: Source CustomDelimiter: $'''Example''' Result=> Out0"
+  ],
+  [
+    {
+      "action": "text.join_text",
+      "parameters": {
+        "variant": "standard",
+        "list": {
+          "var": "Source"
+        },
+        "standard_delimiter": "space",
+        "delimiter_times": 1
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Text.JoinText.JoinWithDelimiter List: Source StandardDelimiter: Text.StandardDelimiter.Space DelimiterTimes: 1 Result=> Out0"
+  ],
+  [
+    {
+      "action": "text.pad",
+      "parameters": {
+        "text": "Example",
+        "pad_position": "left",
+        "total_length": 10,
+        "padding_text": "Example"
+      },
+      "outputs": {
+        "padded_text": "Out0"
+      }
+    },
+    "Text.Pad Text: $'''Example''' PadPosition: Text.PadPosition.Left TotalLength: 10 PaddingText: $'''Example''' PaddedText=> Out0"
+  ],
+  [
+    {
+      "action": "text.parse_text",
+      "parameters": {
+        "variant": "literal_all",
+        "starting_position": 0,
+        "text": "Example",
+        "text_to_find": "Example",
+        "ignore_case": false
+      },
+      "outputs": {
+        "occurrence_positions": "Out0"
+      }
+    },
+    "Text.ParseText.Parse StartingPosition: 0 Text: $'''Example''' TextToFind: $'''Example''' IgnoreCase: False OccurrencePositions=> Out0"
+  ],
+  [
+    {
+      "action": "text.parse_text",
+      "parameters": {
+        "variant": "literal_first",
+        "text": "Example",
+        "text_to_find": "Example",
+        "starting_position": 0,
+        "ignore_case": false
+      },
+      "outputs": {
+        "occurrence_position": "Out0"
+      }
+    },
+    "Text.ParseText.ParseForFirstOccurrence Text: $'''Example''' TextToFind: $'''Example''' StartingPosition: 0 IgnoreCase: False OccurrencePosition=> Out0"
+  ],
+  [
+    {
+      "action": "text.parse_text",
+      "parameters": {
+        "variant": "regex_all",
+        "starting_position": 0,
+        "text": "Example",
+        "text_to_find": "Example",
+        "ignore_case": false
+      },
+      "outputs": {
+        "occurrence_positions": "Out0",
+        "matches": "Out1"
+      }
+    },
+    "Text.ParseText.RegexParse StartingPosition: 0 Text: $'''Example''' TextToFind: $'''Example''' IgnoreCase: False OccurrencePositions=> Out0 Matches=> Out1"
+  ],
+  [
+    {
+      "action": "text.parse_text",
+      "parameters": {
+        "variant": "regex_first",
+        "starting_position": 0,
+        "text": "Example",
+        "text_to_find": "Example",
+        "ignore_case": false
+      },
+      "outputs": {
+        "occurrence_position": "Out0",
+        "match": "Out1"
+      }
+    },
+    "Text.ParseText.RegexParseForFirstOccurrence StartingPosition: 0 Text: $'''Example''' TextToFind: $'''Example''' IgnoreCase: False OccurrencePosition=> Out0 Match=> Out1"
+  ],
+  [
+    {
+      "action": "text.random",
+      "parameters": {
+        "use_upper_case_letters": true,
+        "use_lower_case_letters": true,
+        "use_digits": true,
+        "use_symbols": true,
+        "minimum_length": 6,
+        "maximum_length": 10
+      },
+      "outputs": {
+        "random_text": "Out0"
+      }
+    },
+    "Text.Random UseUpperCaseLetters: True UseLowerCaseLetters: True UseDigits: True UseSymbols: True MinimumLength: 6 MaximumLength: 10 RandomText=> Out0"
+  ],
+  [
+    {
+      "action": "text.recognize_entities_in_text",
+      "parameters": {
+        "text": "Example",
+        "mode": "date_time",
+        "language": "english"
+      },
+      "outputs": {
+        "recognized_entities": "Out0"
+      }
+    },
+    "Text.RecognizeEntitiesInText Text: $'''Example''' Mode: Text.RecognizerMode.DateTime Language: Text.RecognizerLanguage.English RecognizedEntities=> Out0"
+  ],
+  [
+    {
+      "action": "text.split_text",
+      "parameters": {
+        "variant": "standard",
+        "text": "Example",
+        "standard_delimiter": "space",
+        "delimiter_times": 1
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Text.SplitText.Split Text: $'''Example''' StandardDelimiter: Text.StandardDelimiter.Space DelimiterTimes: 1 Result=> Out0"
+  ],
+  [
+    {
+      "action": "text.split_text",
+      "parameters": {
+        "variant": "interval",
+        "split_interval": 1,
+        "text": "Example"
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Text.SplitText.SplitAtNumberOfCharacters SplitInterval: 1 Text: $'''Example''' Result=> Out0"
+  ],
+  [
+    {
+      "action": "text.split_text",
+      "parameters": {
+        "variant": "custom",
+        "text": "Example",
+        "is_reg_ex": false,
+        "custom_delimiter": "Example"
+      },
+      "outputs": {
+        "result": "Out0"
+      }
+    },
+    "Text.SplitText.SplitWithDelimiter Text: $'''Example''' IsRegEx: False CustomDelimiter: $'''Example''' Result=> Out0"
+  ],
+  [
+    {
+      "action": "text.to_number",
+      "parameters": {
+        "text": "Example"
+      },
+      "outputs": {
+        "number": "Out0"
+      }
+    },
+    "Text.ToNumber Text: $'''Example''' Number=> Out0"
+  ]
+]

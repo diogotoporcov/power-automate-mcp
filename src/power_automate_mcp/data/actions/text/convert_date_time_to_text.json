@@ -1,0 +1,71 @@
+{
+  "id": "text.convert_date_time_to_text",
+  "automation_id": "Text.ConvertDateTimeToText",
+  "description": "Convert datetime to text.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#convert-datetime-to-text",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "custom": "Custom.",
+        "standard": "Standard."
+      }
+    },
+    "custom_format": {
+      "kind": "text",
+      "native_name": "CustomFormat",
+      "description": "Custom format."
+    },
+    "date_time": {
+      "kind": "datetime",
+      "native_name": "DateTime",
+      "description": "Date time variable reference."
+    },
+    "standard_format": {
+      "kind": "enum",
+      "native_name": "StandardFormat",
+      "description": "Standard format.",
+      "options": {
+        "short_date": "Short date.",
+        "long_date": "Long date.",
+        "short_time": "Short time.",
+        "long_time": "Long time.",
+        "full_date_time_short_time": "Full date time short time.",
+        "full_date_time_long_time": "Full date time long time.",
+        "general_date_time_short_time": "General date time short time.",
+        "general_date_time_long_time": "General date time long time.",
+        "sortable_date_time": "Sortable date time."
+      }
+    }
+  },
+  "outputs": {
+    "result": {
+      "data_type": "text",
+      "native_name": "Result",
+      "default_variable": "FormattedDateTime"
+    }
+  },
+  "variants": {
+    "custom": {
+      "signature": "Text.ConvertDateTimeToText.FromCustomDateTime",
+      "when": {
+        "variant": "custom"
+      },
+      "parameter_order": ["custom_format", "date_time"],
+      "outputs": ["result"]
+    },
+    "standard": {
+      "signature": "Text.ConvertDateTimeToText.FromDateTime",
+      "when": {
+        "variant": "standard"
+      },
+      "parameter_order": ["date_time", "standard_format"],
+      "outputs": ["result"]
+    }
+  },
+  "available_in": {
+    "custom_format": ["custom"],
+    "standard_format": ["standard"]
+  }
+}

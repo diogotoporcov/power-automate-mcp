@@ -1,0 +1,54 @@
+{
+  "id": "text.convert_text_to_date_time",
+  "automation_id": "Text.ConvertTextToDateTime",
+  "description": "Convert text to datetime.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#convert-text-to-datetime",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "standard": "Standard.",
+        "custom": "Custom."
+      }
+    },
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Text."
+    },
+    "custom_format": {
+      "kind": "text",
+      "native_name": "CustomFormat",
+      "description": "Custom format."
+    }
+  },
+  "outputs": {
+    "date_time": {
+      "data_type": "datetime",
+      "native_name": "DateTime",
+      "default_variable": "TextAsDateTime"
+    }
+  },
+  "variants": {
+    "standard": {
+      "signature": "Text.ConvertTextToDateTime.ToDateTime",
+      "when": {
+        "variant": "standard"
+      },
+      "parameter_order": ["text"],
+      "outputs": ["date_time"]
+    },
+    "custom": {
+      "signature": "Text.ConvertTextToDateTime.ToDateTimeCustomFormat",
+      "when": {
+        "variant": "custom"
+      },
+      "parameter_order": ["text", "custom_format"],
+      "outputs": ["date_time"]
+    }
+  },
+  "available_in": {
+    "custom_format": ["custom"]
+  }
+}

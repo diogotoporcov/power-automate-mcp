@@ -1,0 +1,47 @@
+{
+  "id": "text.pad",
+  "automation_id": "Text.Pad",
+  "description": "Repeat padding on the selected side up to the requested length.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#pad-text",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Text."
+    },
+    "pad_position": {
+      "kind": "enum",
+      "native_name": "PadPosition",
+      "description": "Pad position.",
+      "options": {
+        "left": "Left.",
+        "right": "Right."
+      }
+    },
+    "total_length": {
+      "kind": "integer",
+      "native_name": "TotalLength",
+      "description": "Total length."
+    },
+    "padding_text": {
+      "kind": "text",
+      "native_name": "PaddingText",
+      "description": "Padding text."
+    }
+  },
+  "outputs": {
+    "padded_text": {
+      "data_type": "text",
+      "native_name": "PaddedText",
+      "default_variable": "PaddedText"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Text.Pad",
+      "when": {},
+      "parameter_order": ["text", "pad_position", "total_length", "padding_text"],
+      "outputs": ["padded_text"]
+    }
+  }
+}

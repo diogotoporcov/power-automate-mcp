@@ -1,0 +1,38 @@
+{
+  "id": "text.from_number",
+  "automation_id": "Text.FromNumber",
+  "description": "Convert number to text.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#convert-number-to-text",
+  "parameters": {
+    "number": {
+      "kind": "number",
+      "native_name": "Number",
+      "description": "Number."
+    },
+    "decimal_places": {
+      "kind": "integer",
+      "native_name": "DecimalPlaces",
+      "description": "Decimal places."
+    },
+    "use_thousands_separator": {
+      "kind": "boolean",
+      "native_name": "UseThousandsSeparator",
+      "description": "Use thousands separator."
+    }
+  },
+  "outputs": {
+    "formatted_number": {
+      "data_type": "text",
+      "native_name": "FormattedNumber",
+      "default_variable": "FormattedNumber"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Text.FromNumber",
+      "when": {},
+      "parameter_order": ["number", "decimal_places", "use_thousands_separator"],
+      "outputs": ["formatted_number"]
+    }
+  }
+}
