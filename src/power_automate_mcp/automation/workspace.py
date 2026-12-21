@@ -195,6 +195,7 @@ class Workspace(Functions):
         return expected
 
     def _body(self, r: Robin, job: Job) -> Result:
+        clipboard = Clipboard(self.pid)
         total = self.total()
 
         if r.scope == "selection":
@@ -250,8 +251,6 @@ class Workspace(Functions):
                 require(not self.uncertain_blocks, "RECURSIVE_COPY_UNCONFIRMED")
 
             self._focus_selection()
-
-        clipboard = Clipboard(self.pid)
 
         def prepare() -> Callable[[], object]:
             check()

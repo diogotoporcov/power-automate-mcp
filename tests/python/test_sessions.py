@@ -695,7 +695,7 @@ def test_rejected_body_projections(code: str, positions: list[int], count: int) 
         )
         message = Request(generation=1, sequence=1, command=command)
         copied = e.Result(
-            status="copied", selected=positions, subflow="Main", robin=code, clipboard="restored"
+            status="copied", selected=positions, subflow="Main", robin=code, clipboard="published"
         )
         scan = Scan(exploration=e.Observation(result=copied, logical_count=count))
         response = Response(generation=1, sequence=1, scan=scan)

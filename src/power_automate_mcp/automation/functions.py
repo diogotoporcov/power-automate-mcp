@@ -474,8 +474,9 @@ class Functions(Trees):
         clipboard = Clipboard(self.pid)
 
         if isinstance(r, m.Copy):
-            action = self._command(r.subflow, C.SUB_FLOW_ITEM_CONTEXT_MENU_COPY)
             before = clipboard.generation()
+            action = self._command(r.subflow, C.SUB_FLOW_ITEM_CONTEXT_MENU_COPY)
+            require(clipboard.generation() == before, "CLIPBOARD_CHANGED")
             self.send(action)
             generation, owner = clipboard.copied(before, r.subflow)
             self.receipt = m.Receipt(generation=generation, owner=owner, name=r.subflow)

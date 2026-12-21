@@ -256,6 +256,17 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
             validators[tool["name"]] = Draft202012Validator(tool["outputSchema"])
 
+        for tool in tools:
+            if tool["name"] in (
+                "desktop_action_read_robin",
+                "desktop_subflow_read",
+                "desktop_action_select",
+                "desktop_subflow_copy",
+            ):
+                states = tool["outputSchema"]["properties"]["clipboard"]["enum"]
+                reads = tool["name"] in ("desktop_action_read_robin", "desktop_subflow_read")
+                assert ("published" in states) is reads
+
         limit = tools[0]["inputSchema"]["properties"]["limit"]
         assert (limit["type"], limit["minimum"], limit["maximum"], limit["examples"]) == (
             "integer",

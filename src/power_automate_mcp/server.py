@@ -211,20 +211,32 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     native_ids = catalog.native_identities()
 
     for name, request_type in explore.ALL_TOOLS.items():
+        response = (
+            editing.PropertyReport
+            if issubclass(request_type, editing.Inspection)
+            else editing.Report
+            if name in editing.TOOLS
+            else explore.Managed
+            if name in management.TOOLS
+            else explore.Result
+        )
+        output = response.model_json_schema()
+
+        if issubclass(response, explore.Result) and request_type not in (
+            explore.Robin,
+            explore.Definition,
+        ):
+            # Only Robin readers publish text through this shared response field.
+            clipboard = output["properties"]["clipboard"]
+            clipboard["enum"].remove("published")
+            clipboard["description"] = "Independent clipboard restoration outcome."
+
         tools.append(
             types.Tool(
                 name=name,
                 description=f"Designer. {request_type.__doc__} May change the visible view.",
                 input_schema=request_type.model_json_schema(),
-                output_schema=(
-                    editing.PropertyReport
-                    if issubclass(request_type, editing.Inspection)
-                    else editing.Report
-                    if name in editing.TOOLS
-                    else explore.Managed
-                    if name in management.TOOLS
-                    else explore.Result
-                ).model_json_schema(),
+                output_schema=output,
             )
         )
 

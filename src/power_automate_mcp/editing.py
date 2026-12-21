@@ -579,7 +579,7 @@ def compatible(
                 and (
                     receipt.digest != previous.digest
                     or receipt.count != count
-                    or report.clipboard != "restored"
+                    or report.clipboard != "published"
                 )
             )
         ):

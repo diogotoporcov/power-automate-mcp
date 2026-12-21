@@ -321,7 +321,7 @@ class Designer:
                         start=1,
                         count=1,
                         removed=0,
-                        clipboard="published" if copying else "restored",
+                        clipboard="published",
                     )
                     observed = explore.Observation(
                         result=explore.Edited(status=report.status, report=report),
@@ -378,7 +378,7 @@ class Designer:
                 copied = explore.Result(
                     status="copied",
                     robin=text,
-                    clipboard="restored",
+                    clipboard="published",
                     subflow=operation.subflow,
                     selected=list(range(1, repeats + 1))
                     if isinstance(operation, explore.Robin)

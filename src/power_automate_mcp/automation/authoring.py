@@ -317,7 +317,7 @@ class Editor:
                 self.before = self.diagnostics()
                 self.check_reference()
 
-            with self.clip.transaction(explicit=explicit and r.target != "block"):
+            with self.clip.transaction():
                 status = self.edit(position, self.initial)
                 cleanup = perf_counter()
 
@@ -416,7 +416,7 @@ class Editor:
         if isinstance(self.request, ed.Copy | ed.Cut):
             require(self.clip.outcome == "published", "CLIPBOARD_CHANGED")
 
-        if self.clip.outcome in ("published", "restored"):
+        if self.clip.outcome == "published":
             require(
                 mark[0] == self.clip.before[0] and mark[1] in (0, self.clip.before[1]),
                 "CLIPBOARD_CHANGED",
@@ -580,7 +580,6 @@ class Editor:
             else:
                 self.clip.put(text)
 
-            self.clip.published = True
             self.copy = ed.Receipt.observe(self.clip.before, text, len(rows))
 
         return rows
@@ -644,6 +643,7 @@ class Editor:
         elif isinstance(r, ed.Paste):
             expected = self.job.action_copy
             assert expected
+            require(self.clip.before == (expected.generation, expected.owner), "CLIPBOARD_CHANGED")
             text = self.clip.text()
             require(
                 ed.Receipt.observe(self.clip.before, text, expected.count) == expected,
@@ -735,6 +735,14 @@ class Editor:
             nearby = self.read(left, right, total)
 
         self.paste(rows, total, left, nearby)
+
+        if isinstance(r, ed.Paste):
+            # Verification copied the neighborhood. Renew only the authorized payload.
+            try:
+                self.clip.put(text)
+
+            except Exception as error:
+                self.clip.outcome = "external" if str(error) == "CLIPBOARD_CHANGED" else "failed"
 
         return (
             "duplicated"
@@ -1058,7 +1066,6 @@ class Editor:
 
         self.removed = self.count
         self.clip.put(text)
-        self.clip.published = True
         self.copy = ed.Receipt.observe(self.clip.before, text, self.count)
 
         return "cut"

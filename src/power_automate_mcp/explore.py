@@ -227,8 +227,11 @@ class Result(Contract):
     robin: str | None = Field(
         default=None, description="Original PAD text. May contain sensitive data."
     )
-    clipboard: Literal["unused", "restored", "partial", "external", "failed", "unknown"] = Field(
-        default="unused", description="Independent clipboard restoration outcome."
+    clipboard: Literal[
+        "unused", "restored", "published", "partial", "external", "failed", "unknown"
+    ] = Field(
+        default="unused",
+        description="Independent clipboard outcome. A fresh copy may replace prior contents.",
     )
 
 

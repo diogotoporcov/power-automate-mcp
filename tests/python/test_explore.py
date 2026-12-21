@@ -148,7 +148,10 @@ def test_selection_refs() -> None:
     worker.selected.return_value = [1]
     worker.fingerprint.return_value = "new"
 
-    with pytest.raises(Refused, match="STALE_REFERENCE"):
+    with (
+        patch("power_automate_mcp.automation.workspace.Clipboard"),
+        pytest.raises(Refused, match="STALE_REFERENCE"),
+    ):
         Workspace._body(worker, read, job)
 
     with pytest.raises(e.Stale):
@@ -241,19 +244,10 @@ class Clip(Clipboard):
         self.cb.CountClipboardFormats.return_value = 0
         self.cb.EnumClipboardFormats.return_value = 0
         self.cb.GetClipboardData.return_value = "/# ação\r\n日本語 #/\r\n"
-        self.handles = {}
         self.mark = (1, 8)
-        self.restores = 0
 
     def _mark(self) -> tuple[int, int]:
         return self.mark
-
-    def _restore(self, mark: tuple[int, int], prior: dict[int, bytes], complete: bool) -> str:
-        if self.mark != mark:
-            return "external"
-
-        self.restores += 1
-        return "restored"
 
     def perform(self) -> None:
         """Represent acceptance before an exception."""
@@ -268,19 +262,19 @@ def test_clipboard() -> None:
     for _ in range(2):
         result = clip.copy(lambda: clip.perform, lambda text: None)
         assert result.robin == clip.cb.GetClipboardData.return_value
-        assert result.clipboard == "restored"
+        assert result.clipboard == "published"
 
-    assert clip.restores == 2
+    clip.cb.EmptyClipboard.assert_not_called()
 
     def interfere(text: str) -> None:
         clip.mark = (10, 11)
 
     result = clip.copy(lambda: clip.perform, interfere)
     assert result.robin is None and result.clipboard == "external"
-    assert clip.restores == 2
+    clip.cb.EmptyClipboard.assert_not_called()
     clip.proc.GetWindowThreadProcessId.return_value = (0, 11)
     assert clip.copy(lambda: clip.perform, Mock()).robin is None
-    assert clip.restores == 2
+    clip.cb.EmptyClipboard.assert_not_called()
 
 
 def test_interrupted() -> None:
@@ -299,7 +293,7 @@ def test_interrupted() -> None:
     with pytest.raises(asyncio.CancelledError):
         clip.copy(lambda: clip.perform, Mock(side_effect=asyncio.CancelledError))
 
-    assert clip.restores == 1 and clip.gui.DestroyWindow.call_count == 3
+    assert clip.gui.DestroyWindow.call_count == 3
     accepted = Mock(side_effect=RuntimeError)
     dispatch(accepted)
     accepted.assert_called_once()
@@ -726,14 +720,6 @@ def test_handler_boundaries() -> None:
     assert not body_matches(head + "THROW\r\n", 1)
 
 
-def test_disabled_windows_imports() -> None:
-    """An empty backup needs no Windows allocation flags."""
-    import sys
-
-    with patch.dict(sys.modules, {"win32con": None}):
-        Clip()._backup({})
-
-
 def test_loading_errors() -> None:
     """A visible progress indicator prevents confirmation of an empty collection."""
     from power_automate_mcp.automation.panels import Panels
@@ -878,7 +864,7 @@ def test_robin_coverage(
         subflow="Main",
         selected=positions,
         robin="WAIT 1\r\n" * units,
-        clipboard="restored",
+        clipboard="published",
     )
     observation = e.Observation(result=result, logical_count=count)
     assert observation.compatible(e.Job(request=request)) is valid

@@ -124,7 +124,7 @@ class Desk:
         self.clip.capture.side_effect = self.capture
         self.clip.put.side_effect = self.put
         self.clip.transaction.return_value = nullcontext()
-        self.clip.outcome = "restored"
+        self.clip.outcome = "published"
         self.clip.before = (1, 9)
         self.clip.generation.return_value = (1, 9)
         self.clip.text.side_effect = lambda: self.text
@@ -334,7 +334,7 @@ def test_copy() -> None:
     result = desk.run(ed.Copy(session_id="s", subflow="Main", positions=[3, 1]))
     assert result.count == 2 and desk.text == "# A\r\n# C"
     paste = ed.Paste(session_id="s", subflow="Other", placement="end", copy_ref="key")
-    desk.clip.outcome = "restored"
+    desk.clip.outcome = "published"
 
     for mark in [(1, 8), (2, 9)]:
         assert not desk.run(paste, ed.Receipt.observe(mark, desk.text, 2)).dispatched
@@ -377,32 +377,33 @@ def test_diagnostics() -> None:
     assert compare([hit], [shifted], 3, 1, 0) == ([shifted], [hit])
 
 
-def test_unsupported() -> None:
-    """Refuse any temporary mutation before preparing a partial snapshot."""
-    clip = Clipboard.__new__(Clipboard)
-    clip.cb = Mock()
-    clip.gui = Mock()
-    clip.handles = {}
-    clip.owner = Mock(return_value=1)
-    clip.cb.EnumClipboardFormats.return_value = 0
-    clip.cb.CountClipboardFormats.return_value = 1
-    prepare = Mock()
+@pytest.mark.parametrize(
+    "formats",
+    [(), ("Unicode",), ("DIB",), ("Ole Private Data",), ("Unknown",), ("Unicode", "DIB", "OLE")],
+)
+def test_initial_formats(formats: tuple[str, ...]) -> None:
+    """Ignore initial formats, even when their data cannot be read."""
+    clip = fake_clipboard()
+    clip.cb.CountClipboardFormats.return_value = len(formats)
+    clip.cb.EnumClipboardFormats.side_effect = [*formats, 0]
+    clip.cb.GetGlobalMemory.side_effect = AssertionError
 
-    with pytest.raises(Refused, match="BACKUP_FAILED"):
-        clip.copy(prepare, Mock())
+    with clip.transaction():
+        clip.cb.GetClipboardData.assert_not_called()
+        clip.put("# X")
 
-    prepare.assert_not_called()
-    clip.gui.DestroyWindow.assert_called_once()
-    clip.cb.EmptyClipboard.assert_not_called()
+    assert clip.outcome == "published"
+    clip.cb.EnumClipboardFormats.assert_not_called()
+    clip.cb.EmptyClipboard.assert_called_once()
+    clip.cb.GetClipboardData.assert_called_once_with(clip.cb.CF_UNICODETEXT)
 
 
 def fake_clipboard() -> Clipboard:
-    """Pump a fake owner while preserving a text-only initial image."""
+    """Expose a controlled generation and an independent owner window."""
     clip = Clipboard.__new__(Clipboard)
     clip.cb = Mock()
     clip.gui = Mock()
     clip.gui.CreateWindow.return_value = 8
-    clip.handles = {}
     clip.owner = Mock(return_value=8)
     clip.cb.GetClipboardSequenceNumber.return_value = 1
     clip.cb.GetClipboardData.return_value = "# X"
@@ -415,33 +416,33 @@ def fake_clipboard() -> Clipboard:
 def test_closed_generation() -> None:
     """Attribute the extra Windows generation created by closing a Unicode writer."""
     clip = fake_clipboard()
-    clip.cb.GetClipboardSequenceNumber.side_effect = [1, 1, 1, 2, 2, 2, 2, 3]
+    clip.cb.GetClipboardSequenceNumber.side_effect = [1, 1, 1, 2, 2, 2, 2]
 
     with clip.transaction():
         clip.put("# X")
         assert clip.before == (2, 8)
 
-    assert clip.outcome == "restored"
-    assert clip.cb.EmptyClipboard.call_count == 2
+    assert clip.outcome == "published"
+    clip.cb.EmptyClipboard.assert_called_once()
     clip.gui.DestroyWindow.assert_called_once_with(8)
 
 
 @pytest.mark.parametrize("error", [OSError, KeyboardInterrupt])
 def test_write_failure(error: type[BaseException]) -> None:
-    """Always release the lock, attempt restoration and join the owner."""
+    """Release the lock and join the owner without another write."""
     clip = fake_clipboard()
     clip.cb.SetClipboardText.side_effect = error
 
     with pytest.raises(Refused if error is OSError else error), clip.transaction():
         clip.put("# X")
 
-    assert clip.outcome == "restored"
-    assert clip.cb.EmptyClipboard.call_count == 2
+    assert clip.outcome == "failed"
+    clip.cb.EmptyClipboard.assert_called_once()
     clip.gui.DestroyWindow.assert_called_once()
 
 
 def test_clipboard_interference() -> None:
-    """Do not restore a backup over an external edit between steps."""
+    """Do not overwrite a concurrent generation between steps."""
     clip = fake_clipboard()
 
     with pytest.raises(Refused, match="CLIPBOARD_CHANGED"), clip.transaction():
@@ -460,7 +461,7 @@ def test_busy_and_timeout() -> None:
 
     with patch("power_automate_mcp.automation.clipboard._TIMEOUT_S", 0):
         with pytest.raises(Refused, match="CLIPBOARD_BUSY"), clip.transaction():
-            pytest.fail("Unexpected backup")
+            pytest.fail("Unexpected clipboard access")
 
         clip.cb.OpenClipboard.side_effect = None
         command = Mock()
@@ -471,21 +472,16 @@ def test_busy_and_timeout() -> None:
     clip.cb.EmptyClipboard.assert_not_called()
 
 
-def test_restore_failure() -> None:
-    """Keep a confirmed edit independent of a failed restore."""
-    desk = Desk([])
-    desk.clip.outcome = "failed"
-    report = desk.run(ed.Insert(session_id="s", subflow="Main", placement="end", robin="# X"))
-    assert report.status == "inserted" and report.changed and report.clipboard == "failed"
-    assert desk.events == [ord("V")]
-
+def test_transient_busy() -> None:
+    """Wait for a lock without retrying the write."""
     clip = fake_clipboard()
+    clip.cb.OpenClipboard.side_effect = [OSError, None, None, None]
 
     with clip.transaction():
         clip.put("# X")
-        clip.cb.EmptyClipboard.side_effect = OSError
 
-    assert clip.outcome == "failed"
+    clip.cb.EmptyClipboard.assert_called_once()
+    clip.cb.SetClipboardText.assert_called_once()
 
 
 def test_reference_scope() -> None:
@@ -2025,7 +2021,13 @@ class TransferDesk(NativeDesk):
 
     def get_owner(self) -> int:
         """Interrupt the publication check on transaction exit."""
-        if self.fault == "exit" and self.native.published and not self.external:
+        if (
+            self.fault == "exit"
+            and self.cut
+            and self.owner == 8
+            and self.published_reads == 1
+            and not self.external
+        ):
             self.write("external", 10)
 
         return self.owner
@@ -2043,7 +2045,7 @@ class TransferDesk(NativeDesk):
         if self.cut and self.owner == 8:
             self.published_reads += 1
 
-            if self.native.published:
+            if self.published_reads == 2:
                 if self.fault == "receipt":
                     self.write("external", 10)
 
@@ -2159,10 +2161,6 @@ class TransferDesk(NativeDesk):
                 elif self.fault == "generation":
                     self.native.cb.GetClipboardData.side_effect = self.change_generation
 
-                elif self.fault == "restore":
-                    self.native.cb.IsClipboardFormatAvailable.return_value = False
-                    self.native.cb.EmptyClipboard.side_effect = OSError
-
         raise RuntimeError("provider after acceptance")
 
 
@@ -2172,17 +2170,16 @@ class TransferDesk(NativeDesk):
         ("", "cut", "published", None),
         ("before", "CLIPBOARD_CHANGED", "external", "CLIPBOARD_CHANGED"),
         ("wrong", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
-        ("wrong_text", "EFFECT_UNKNOWN", "restored", "COPY_UNCONFIRMED"),
+        ("wrong_text", "EFFECT_UNKNOWN", "published", "COPY_UNCONFIRMED"),
         ("moved", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
         ("clone", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
         ("noop", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
         ("partial", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
         ("focus", "EFFECT_UNKNOWN", "external", "CLIPBOARD_CHANGED"),
-        ("format", "partial", "restored", "FORMAT_UNAVAILABLE"),
-        ("busy", "partial", "failed", "CLIPBOARD_BUSY"),
+        ("format", "partial", "unknown", "FORMAT_UNAVAILABLE"),
+        ("busy", "partial", "unknown", "CLIPBOARD_BUSY"),
         ("generation", "partial", "external", "CLIPBOARD_CHANGED"),
-        ("restore", "partial", "failed", "FORMAT_UNAVAILABLE"),
-        ("write_failure", "partial", "restored", "CLIPBOARD_WRITE_FAILED"),
+        ("write_failure", "partial", "failed", "CLIPBOARD_WRITE_FAILED"),
         ("receipt_failure", "partial", "unknown", "COPY_UNCONFIRMED"),
         *[
             (stage, "partial", "external", "CLIPBOARD_CHANGED")
@@ -2256,6 +2253,50 @@ def test_cut_block_survivors(fault: str) -> None:
     assert desk.down.count(ord("X")) == 1
     assert report.status == {"": "cut", "lost": "partial", "wrong": "EFFECT_UNKNOWN"}[fault]
     assert report.removed == (None if fault == "wrong" else 3)
+
+
+@pytest.mark.parametrize("change", ["initial", "paste", "renew", "none"])
+def test_paste_generation(change: str) -> None:
+    """Protect concurrent data and renew only the original receipt payload."""
+    desk = TransferDesk(["# A", "# B"])
+    desk.text = "# P"
+    receipt = ed.Receipt.observe((desk.generation, desk.owner), desk.text, 1)
+    request = ed.Paste(session_id="s", subflow="Main", placement="end", copy_ref="key")
+    prepare = desk.prepare
+    put = desk.native.put
+
+    def guard(key: int) -> Callable[[], None]:
+        if key == ord("V") and change == "paste":
+            desk.write("external", 10)
+
+        return prepare(key)
+
+    def renew(text: str) -> None:
+        if change == "renew" and desk.inserted >= 0:
+            desk.write("external", 10)
+
+        put(text)
+
+    if change == "initial":
+        desk.native.initial = (desk.generation, desk.owner)
+        desk.write("external", 10)
+
+    desk.ui.prepare_key.side_effect = guard
+
+    with patch.object(desk.native, "put", side_effect=renew):
+        observed = desk.transfer(e.Job(request=request, action_copy=receipt))
+
+    sent = change in ("renew", "none")
+    assert desk.down.count(ord("V")) == int(sent)
+    assert desk.rows == ["# A", "# B"] + (["# P"] if sent else [])
+    assert observed.result.status == ("pasted" if sent else "CLIPBOARD_CHANGED")
+
+    if change == "none":
+        assert desk.text == "# P"
+        assert observed.action_copy == ed.Receipt.observe((desk.generation, desk.owner), "# P", 1)
+
+    else:
+        assert desk.text == "external" and observed.action_copy is None
 
 
 @pytest.mark.parametrize("replace", [True, False])
