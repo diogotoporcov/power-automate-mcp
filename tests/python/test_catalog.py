@@ -2,6 +2,7 @@
 
 import json
 import zipfile
+from collections.abc import Iterator
 from importlib.resources import files
 from pathlib import Path
 from unittest.mock import Mock
@@ -321,14 +322,56 @@ def test_resource_case_collision() -> None:
         _entries(directory)
 
 
+@pytest.fixture
+def isolated_packs() -> Iterator[None]:
+    """Do not retain a closed ZIP or replace live package evidence."""
+    from power_automate_mcp import designer
+    from power_automate_mcp.automation import console
+
+    def clear() -> None:
+        resources.native_files.cache_clear()
+        designer.designer_labels.cache_clear()
+        designer.designers.cache_clear()
+        designer.anchor_ids.cache_clear()
+        console.console_packs.cache_clear()
+        console.state_index.cache_clear()
+        console.state_languages.cache_clear()
+        console.labels.cache_clear()
+
+    clear()
+
+    try:
+        yield
+
+    finally:
+        clear()
+
+
+@pytest.mark.usefixtures("isolated_packs")
 def test_zipped_resources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Read English anchors, counters and action labels from the same installed ZIP."""
     from power_automate_mcp import designer
+    from power_automate_mcp.automation import console, windows
+    from power_automate_mcp.automation.panels import Panels, Refused
+    from power_automate_mcp.environment import Evidence, Language, identify
 
     package = tmp_path / "resources.zip"
     root = Path(__file__).parents[2] / "src" / "power_automate_mcp"
 
     with zipfile.ZipFile(package, "w") as archive:
+        synthetic = {
+            "anchors": {"Variables": "ZZ_ROOT", "LanguageConstructs.Loops": "Loops"},
+            "workspace": {"goto": "ZZ_JUMP", "line": "ZZ_ROW ([0-9]+)"},
+            "counts": {"actions": ["ZZ_ONE", "ZZ_MANY"]},
+        }
+        archive.writestr("data/locales/zz-ZZ/designer.json", json.dumps(synthetic))
+        archive.writestr(
+            "data/locales/zz-ZZ/console.json",
+            json.dumps(
+                {"stopped": ["ZZ_IDLE", "Stopped"], "running": ["Editing"], "edit": ["ZZ_EDIT"]}
+            ),
+        )
+
         for source in (root / "data").rglob("*.json"):
             archive.write(source, source.relative_to(root).as_posix())
 
@@ -339,31 +382,95 @@ def test_zipped_resources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
 
         assert catalog.native_identities() == load_catalog().native_identities()
         assert catalog.search(Search(query="Replace text")).matches[0].id == "text.replace"
-        console = resources.english_labels("console")
-        assert isinstance(console, dict) and "Stopped" in console["stopped"]
 
-        labels = resources.english_labels("designer")
-        assert isinstance(labels, dict)
-        assert labels["loops"] == designer.ENGLISH_ANCHORS[designer.DesignerControl.LOOPS]
-        assert labels["subflow_count"] == designer.SUBFLOW_COUNT.pattern
-        assert labels["action_count"] == designer._ACTION_COUNT.pattern
+        assert "Stopped" in console.labels("stopped", "en-US")
+        assert console.state_index()["ZZ_IDLE"] == console.state_index()["Stopped"] == "stopped"
+        assert console.state_index()["Editing"] == "unknown"
+        assert console.state_languages()["ZZ_IDLE"] == "zz-ZZ"
+        assert "Stopped" not in console.state_languages()
+        assert "Editing" not in console.state_languages()
+        desk = Mock(language="zz-ZZ", language_conflict=False)
+        assert console.command_labels(desk, "edit") == ("ZZ_EDIT",)
+        desk.language_conflict = True
+        assert not console.command_labels(desk, "edit")
+        assert not console.labels("edit")
+        assert console.labels("edit", "zz-ZZ") == ("ZZ_EDIT",)
+        assert not console.labels("edit", "pt-BR")
+        assert console.console_packs.cache_info().misses == 1
+        packs = designer.designers()
+        english = packs["en-US"]
+        assert english.anchors[designer.DesignerControl.LOOPS] == "Loops"
+        assert english.dropdown and english.dropdown.fullmatch("Subflows (2)")
+        assert english.block_count and english.block_count.groups == 2
+        assert packs["pt-BR"].anchors["Variables"] == "Variáveis"
+        assert designer.subflow_count("Subfluxos (2)")
+        assert designer.subflow_count("Unknown (2)") is None
+        assert windows._read_counts(["1 ZZ_ONE"])[1].observed == "zz-ZZ"
+        assert windows._read_counts(["2 ZZ_MANY"])[0][1] == 2
+        assert windows._read_counts(["2 ZZ_ONE"])[0][1] is None
+        anchors = {"LanguageConstructs.Loops": "Loops"}
+        assert identify(Evidence(anchors=anchors), None, None).locale is None
+        anchors["Variables"] = "ZZ_ROOT"
+        evidence = Evidence(anchors=anchors)
+        assert identify(evidence, None, None).locale == "zz-ZZ"
+        changed = Evidence(anchors={"Variables": "Variables"})
+        conflict = Language().reconcile(changed, Language(), evidence)
+        assert conflict == Language(conflict=True)
+        assert conflict.reconcile(evidence, Language()).observed == "zz-ZZ"
+        first, second = object.__new__(Panels), object.__new__(Panels)
+        first.language = Language(observed="zz-ZZ")
+        second.language = Language(observed="pt-BR")
+        assert first._localized("goto") == "ZZ_JUMP"
+        assert second._localized("goto") == "Ir para linha"
+        assert first._line_pattern().fullmatch("ZZ_ROW 42")
+        assert first._line_pattern() is packs["zz-ZZ"].line
+
+        with pytest.raises(Refused, match="CONTROL_UNAVAILABLE"):
+            first._localized("ok")
+
+        assert designer.designer_labels("zz-ZZ").line is packs["zz-ZZ"].line
+        assert designer.designer_labels.cache_info().misses == 3
+        assert resources.native_files.cache_info().misses == 1
 
 
+@pytest.mark.usefixtures("isolated_packs")
 def test_native_pack_isolation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Do not read other surfaces or infer native evidence from another locale."""
+    from power_automate_mcp import designer
+    from power_automate_mcp.automation import console
+
     monkeypatch.setattr(resources, "files", lambda _: tmp_path)
     locale = tmp_path / "data" / "locales" / "en-US"
     locale.mkdir(parents=True)
     other = locale.parent / "pt-BR"
     other.mkdir()
-    (other / "designer.json").write_text("{}", encoding="utf-8")
+    path = other / "designer.json"
+    path.write_text("{}", encoding="utf-8")
     (locale / "console.json").write_text('{"a":{"b":1,"b":2}}', encoding="utf-8")
 
-    with pytest.raises(FileNotFoundError):
-        resources.english_labels("designer")
+    with pytest.raises(KeyError):
+        designer.designer_labels("en-US")
 
     with pytest.raises(ValueError, match="Duplicate JSON"):
-        resources.english_labels("console")
+        console.console_packs()
+
+    (locale / "console.json").write_text('{"edit":["Test","Test"]}', encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Invalid Console"):
+        console.console_packs()
+
+    for invalid in (
+        {},
+        {"workspace": {"edit": " "}},
+        {"counts": {"actions": ["A", "B"], "subflows": ["A", "C"]}},
+        {"workspace": {"line": "("}},
+        {"counts": {"actions": ["x"]}},
+        {"subflow_count": "no capture"},
+    ):
+        path.write_text(json.dumps(invalid), encoding="utf-8")
+
+        with pytest.raises(ValueError):
+            designer.designer_labels("pt-BR")
 
 
 def _stored_replace(root: Path) -> Path:

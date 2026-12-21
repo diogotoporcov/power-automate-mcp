@@ -6,10 +6,10 @@ from functools import partial
 from typing import Any, Final
 
 from .. import management as m
-from ..designer import SUBFLOW_COUNT
 from ..designer import WORKSPACE as LABEL
 from ..designer import Control as C
 from ..designer import SubflowControl as S
+from ..designer import subflow_count
 from ..explore import Job, Managed, Result
 from .clipboard import Clipboard
 from .navigation import NativeSurface, tab_name, tabs
@@ -112,11 +112,12 @@ class Functions(Trees):
             command = self.invoke(buttons[0])
 
         else:
+            self._observe_language()
             menu = self.context(node)
             commands = [
                 x
                 for x in self.find(menu, "ClassName", "MenuItem", direct=True)
-                if x.CurrentName == LABEL[r.scope]
+                if x.CurrentName == self._localized(r.scope)
             ]
             require(len(commands) == 1, "COMMAND_UNAVAILABLE")
             command = self.invoke(commands[0])
@@ -145,7 +146,7 @@ class Functions(Trees):
         surface = NativeSurface(self.uia, self.lib, self.root, self.hwnd, self.pid)
         self.dropdown = surface
         button = self.one(S.DROPDOWN_BUTTON, self.one(S.TAB_CONTROL))
-        counter = SUBFLOW_COUNT.fullmatch(button.CurrentName or "")
+        counter = subflow_count(button.CurrentName or "")
 
         if not counter:
             raise Refused("COUNT_UNKNOWN")
@@ -343,7 +344,7 @@ class Functions(Trees):
             pattern = self._pattern(scope, "ExpandCollapse")
             dispatch(pattern.Expand)
             choices = wait(lambda: self.find(scope, "ClassName", "ListBoxItem", direct=True))
-            option = [x for x in choices if x.CurrentName == LABEL[r.scope]]
+            option = [x for x in choices if x.CurrentName == self._localized(r.scope)]
             require(len(option) == 1 and option[0].CurrentIsEnabled, "SCOPE_UNAVAILABLE")
             selected = self._pattern(option[0], "SelectionItem")
             dispatch(selected.Select)
@@ -351,7 +352,7 @@ class Functions(Trees):
             dispatch(pattern.Collapse)
             actual = self._pattern(scope, "Selection").GetCurrentSelection()
             require(
-                actual.Length == 1 and actual.GetElement(0).CurrentName == LABEL[r.scope],
+                actual.Length == 1 and actual.GetElement(0).CurrentName == self._localized(r.scope),
                 "SCOPE_UNAVAILABLE",
             )
 
@@ -367,6 +368,11 @@ class Functions(Trees):
     def _form(self, r: m.Create | m.Edit | m.Delete, name: str, before: list[str]) -> None:
         if isinstance(r, m.Create):
             title = "add_subflow"
+            self._observe_language()
+            self._localized(title)
+            if r.scope:
+                self._localized(r.scope)
+
             action = self.invoke(self.one(C.NEW, self.one(S.TAB_CONTROL)))
 
         else:

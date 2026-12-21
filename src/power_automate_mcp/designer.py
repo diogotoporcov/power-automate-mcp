@@ -1,11 +1,17 @@
 """Define portable Designer identities separately from English presentation evidence."""
 
 import re
+from collections.abc import Mapping
+from dataclasses import dataclass
 from enum import StrEnum
+from functools import cache
+from types import MappingProxyType
 from typing import Final
 
+from pydantic import Field
+
 from .models import Contract
-from .resources import english_labels
+from .resources import ENGLISH_LOCALE, native_files, read_resource
 
 
 class DesignerControl(StrEnum):
@@ -129,39 +135,141 @@ class Control(StrEnum):
 
 
 class _Labels(Contract):
-    workspace: dict[str, str]
-    variables: str
-    loops: str
-    ui_automation: str
-    browser_automation: str
-    subflow_count: str
-    action_count: str
-    singular: str
-    blocks: dict[str, str]
-    actions: list[str]
+    anchors: dict[str, str] = Field(default_factory=dict)
+    workspace: dict[str, str] = Field(default_factory=dict)
+    counts: dict[str, list[str]] = Field(default_factory=dict)
+    subflow_count: str | None = None
+    action_count: str | None = None
+    singular: str | None = None
+    blocks: dict[str, str] = Field(default_factory=dict)
+    actions: list[str] = Field(default_factory=list)
 
 
-_labels = _Labels.model_validate(english_labels("designer"))
-WORKSPACE: Final = _labels.workspace
-ENGLISH_ANCHORS: Final = {
-    DesignerControl.VARIABLES: _labels.variables,
-    DesignerControl.LOOPS: _labels.loops,
-    DesignerControl.UI_AUTOMATION: _labels.ui_automation,
-    DesignerControl.BROWSER_AUTOMATION: _labels.browser_automation,
-}
-SUBFLOW_COUNT: Final = re.compile(_labels.subflow_count)
-BLOCKS: Final = _labels.blocks
-ACTION_LABELS: Final = frozenset(_labels.actions) | BLOCKS.keys() | set(BLOCKS.values())
-_ACTION_COUNT: Final = re.compile(_labels.action_count)
+@dataclass(frozen=True)
+class DesignerLabels:
+    """Immutable evidence from one Designer resource, without an active session."""
+
+    anchors: Mapping[str, str]
+    workspace: Mapping[str, str]
+    counts: Mapping[tuple[str, bool], str]
+    dropdown: re.Pattern[str] | None
+    line: re.Pattern[str] | None
+    block_count: re.Pattern[str] | None
+    singular: str | None
+    blocks: Mapping[str, str]
+    actions: frozenset[str]
+
+
+def _pattern(source: str | None, groups: int = 1) -> re.Pattern[str] | None:
+    if source is None:
+        return None
+
+    try:
+        pattern = re.compile(source)
+
+    except re.error as error:
+        raise ValueError("Invalid Designer pattern") from error
+
+    if pattern.groups != groups:
+        raise ValueError("Unexpected Designer capture groups")
+
+    return pattern
+
+
+@cache
+def designer_labels(language: str) -> DesignerLabels:
+    """Prepare one bundled pack. The language can only index discovered resources."""
+    labels = _Labels.model_validate(read_resource(native_files()["designer"][language]))
+    counts: dict[tuple[str, bool], str] = {}
+
+    if (
+        not any(
+            (
+                labels.anchors,
+                labels.workspace,
+                labels.counts,
+                labels.actions,
+                labels.blocks,
+                labels.subflow_count,
+                labels.action_count,
+            )
+        )
+        or bool(labels.action_count) != bool(labels.singular)
+        or any(not name.strip() for name in labels.actions)
+        or len(set(labels.actions)) != len(labels.actions)
+    ):
+        raise ValueError("Incomplete Designer resource")
+
+    for mapping in (labels.anchors, labels.workspace, labels.blocks):
+        if any(not key.strip() or not value.strip() for key, value in mapping.items()):
+            raise ValueError("Empty Designer label")
+
+    for key, forms in labels.counts.items():
+        if key not in {"selected", "actions", "subflows"} or len(forms) != 2:
+            raise ValueError("Invalid counter forms")
+
+        for singular, form in zip((True, False), forms, strict=True):
+            if not form.strip() or (form, singular) in counts:
+                raise ValueError("Ambiguous counter form")
+
+            counts[form, singular] = key
+
+    return DesignerLabels(
+        MappingProxyType(labels.anchors),
+        MappingProxyType(labels.workspace),
+        MappingProxyType(counts),
+        _pattern(labels.subflow_count),
+        _pattern(labels.workspace.get("line")),
+        _pattern(labels.action_count, 2),
+        labels.singular,
+        MappingProxyType(labels.blocks),
+        frozenset(labels.actions) | frozenset(labels.blocks) | frozenset(labels.blocks.values()),
+    )
+
+
+@cache
+def designers() -> Mapping[str, DesignerLabels]:
+    """Load native evidence independently of action aliases."""
+    return MappingProxyType({lang: designer_labels(lang) for lang in native_files()["designer"]})
+
+
+@cache
+def anchor_ids() -> tuple[str, ...]:
+    """Include a shared identifier once even when its display text differs."""
+    return tuple(dict.fromkeys(key for pack in designers().values() for key in pack.anchors))
+
+
+def subflow_count(text: str) -> re.Match[str] | None:
+    """Require all matching dropdown patterns to agree on the count."""
+    found = None
+
+    for pack in designers().values():
+        if pack.dropdown and (match := pack.dropdown.fullmatch(text)):
+            if not match[1] or not match[1].isdecimal() or len(match[1]) > 9:
+                return None
+
+            if found and found[1] != match[1]:
+                return None
+
+            found = match
+
+    return found
+
+
+# Canonical evidence for the existing structural reader and offline Robin checks.
+_canonical = designer_labels(ENGLISH_LOCALE)
+WORKSPACE: Final = _canonical.workspace
+BLOCKS: Final = _canonical.blocks
+ACTION_LABELS: Final = _canonical.actions
 
 
 def action_count(text: str) -> int | None:
-    """Accept only a complete localized counter with matching grammatical number."""
-    match = _ACTION_COUNT.fullmatch(text)
+    """Accept a canonical block count only with matching grammatical number."""
+    match = _canonical.block_count.fullmatch(text) if _canonical.block_count else None
 
     if not match:
         return None
 
     count = int(match[1])
 
-    return count if (match[2] == _labels.singular) == (count == 1) else None
+    return count if (match[2] == _canonical.singular) == (count == 1) else None

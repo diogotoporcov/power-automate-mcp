@@ -7,7 +7,7 @@ from time import monotonic, sleep
 from typing import Any, Final
 
 from ..console import Blocked, Group, Row, State
-from .console import Desktop, LibraryControl, Shell, labels
+from .console import Desktop, LibraryControl, Shell, labels, state_index, state_languages
 from .uia import NO_SCROLL_PERCENT
 
 _GROUPS: Final = {
@@ -16,7 +16,6 @@ _GROUPS: Final = {
     (True, "mine"): (LibraryControl.TEMPLATES, LibraryControl.CARDS),
     (True, "shared"): (LibraryControl.SHARED_TEMPLATES, LibraryControl.SHARED_CARDS),
 }
-_STATES: Final[tuple[State, ...]] = ("running", "editing", "stopped", "paused", "stopping")
 _FILTER_SETTLE_S: Final = 0.75
 _SCROLL_POLL_S: Final = 0.08
 _FILTER_POLL_S: Final = 0.12
@@ -76,19 +75,21 @@ def visible(node: Any) -> bool:
 
 def premium_required(d: Desktop, tab: Any, group: Group = "shared") -> bool:
     """Require the visible upgrade view and its corroborating action."""
-    view = d.find(tab, LibraryControl.PREMIUM_VIEW)
+    view = d.find(tab, LibraryControl.PREMIUM_VIEW.value)
 
     if not visible(view):
         return False
 
-    title = d.find(view, LibraryControl.ISOLATED if group == "mine" else LibraryControl.PREMIUM)
-    upgrade = d.find(view, LibraryControl.PREMIUM_BUTTON)
+    title = d.find(
+        view, LibraryControl.ISOLATED.value if group == "mine" else LibraryControl.PREMIUM.value
+    )
+    upgrade = d.find(view, LibraryControl.PREMIUM_BUTTON.value)
 
     return bool(
         visible(title)
         and visible(upgrade)
-        and title.CurrentName in labels("isolated" if group == "mine" else "premium")
-        and upgrade.CurrentName in labels("upgrade")
+        and title.CurrentControlType == d.lib.UIA_TextControlTypeId
+        and upgrade.CurrentControlType == d.lib.UIA_ButtonControlTypeId
     )
 
 
@@ -209,7 +210,14 @@ class Library:
                 names.append(text)
 
             elif aid == LibraryControl.STATUS:
-                state = next((s for s in _STATES if text in labels(s)), "unknown")
+                state = state_index().get(text, "unknown")
+                language = state_languages().get(text)
+
+                if language:
+                    if self.desk.language and self.desk.language != language:
+                        self.desk.language_conflict = True
+
+                    self.desk.language = language
 
             elif aid == LibraryControl.RUN_ID and text:
                 run = sha256(text.encode()).hexdigest()
@@ -292,8 +300,11 @@ class Library:
 
                     # The Store Templates tab reuses the flow search empty view.
                     if self.templates and not empty and visible(placeholder):
-                        message = d.find(placeholder, LibraryControl.NO_FLOWS)
-                        empty = visible(message) and message.CurrentName in labels(text_key)
+                        message = d.find(placeholder, LibraryControl.NO_FLOWS.value)
+                        empty = (
+                            visible(message)
+                            and message.CurrentControlType == d.lib.UIA_TextControlTypeId
+                        )
 
                     elif self.templates and not empty and self.group == "mine":
                         message = d.find(tab, LibraryControl.EMPTY_TEMPLATES)

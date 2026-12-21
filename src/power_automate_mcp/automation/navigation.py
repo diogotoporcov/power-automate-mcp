@@ -5,7 +5,7 @@ from importlib import import_module
 from time import monotonic, sleep
 from typing import Any, Final, cast
 
-from ..designer import SUBFLOW_COUNT, SubflowControl
+from ..designer import SubflowControl, subflow_count
 from ..subflows import (
     Dropdown,
     Entry,
@@ -512,7 +512,7 @@ class NativeSurface:
     def observe(self) -> Observation:
         """Try an existing popup first and check the independent total before claiming coverage."""
         button = _one(self.uia, self.lib, self.root(), SubflowControl.DROPDOWN_BUTTON)
-        match = SUBFLOW_COUNT.fullmatch(button.CurrentName or "") if button else None
+        match = subflow_count(button.CurrentName or "") if button else None
         count = int(match[1]) if match else None
         box = self._popup()
 

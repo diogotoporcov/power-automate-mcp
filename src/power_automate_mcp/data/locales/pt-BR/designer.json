@@ -1,0 +1,28 @@
+{
+  "anchors": {
+    "Variables": "Variáveis",
+    "LanguageConstructs.Loops": "Loops",
+    "UIAutomation": "Automação da interface do usuário",
+    "WebAutomation": "Automação do navegador"
+  },
+  "subflow_count": "Subfluxos\\s*\\(([0-9]+)\\)",
+  "counts": {
+    "selected": ["Ação selecionada", "Ações selecionadas"],
+    "actions": ["Ação", "Ações"],
+    "subflows": ["Subfluxo", "Subfluxos"]
+  },
+  "workspace": {
+    "edit": "Editar",
+    "goto": "Ir para linha",
+    "cancel": "Cancelar",
+    "add_subflow": "Adicionar um subfluxo",
+    "filters": "0 filtros aplicados",
+    "line": "Linha: (\\d+)",
+    "empty_elements": "Nenhum elemento de interface do usuário a ser exibido",
+    "find": "Encontrar no fluxo",
+    "ok": "OK",
+    "local": "Local",
+    "global": "Global",
+    "main": "Main"
+  }
+}

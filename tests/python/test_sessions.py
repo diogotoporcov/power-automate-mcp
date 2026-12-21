@@ -9,7 +9,7 @@ from mcp import types
 
 from power_automate_mcp.automation import windows as native_windows
 from power_automate_mcp.automation.worker import Worker
-from power_automate_mcp.environment import Environment, Evidence, identify
+from power_automate_mcp.environment import Environment, Evidence, Language, identify
 from power_automate_mcp.server import BIND, DISCOVER, session_call
 from power_automate_mcp.sessions import Bind, Discover, Identity, Navigation, Scan, Sessions, Window
 
@@ -145,8 +145,9 @@ def test_environment() -> None:
     evidence = Evidence(anchors={"Variables": "Variables", "LanguageConstructs.Loops": "Loops"})
     assert identify(evidence, None, None).locale_source == "detected"
     assert identify(evidence, "en-US", None).locale_source == "configured"
-    conflict = identify(evidence, "en-US", "pt-BR")
-    assert conflict.locale == "pt-BR"
+    assert "LOCALE_CONFLICT" in identify(evidence, "en-US", "pt-BR").diagnostics
+    conflict = identify(evidence, "en-US", "pt-PT")
+    assert conflict.locale == "pt-PT"
     assert {"LOCALE_CONFLICT", "UNSUPPORTED_LOCALE"} <= set(conflict.diagnostics)
 
     evidence.anchors["UIAutomation"] = "unexpected"
@@ -289,7 +290,11 @@ def test_passive_scan() -> None:
     tab.FindAll.return_value = Mock(Length=1, GetElement=lambda i: label)
     strip = Mock()
     strip.FindAll.return_value = Mock(Length=1, GetElement=lambda i: tab)
-    root.FindAll.side_effect = [Mock(Length=0), Mock(Length=1, GetElement=lambda i: strip)]
+    root.FindAll.side_effect = [
+        Mock(Length=0),
+        Mock(Length=1, GetElement=lambda i: strip),
+        Mock(Length=0),
+    ]
 
     with patch.object(native_windows, "import_module", side_effect=modules.__getitem__):
         (window,) = native_windows._inspect(uia, library).windows
@@ -634,6 +639,244 @@ def test_independent_bindings() -> None:
     asyncio.run(run())
 
 
+def test_language_lifetime() -> None:
+    """Keep observation separate from preference across scans and window replacement."""
+    from power_automate_mcp import explore as e
+
+    async def run() -> None:
+        a, b = _window(), _window(20, "Other")
+        left = Evidence(anchors={"Variables": "Variáveis", "LanguageConstructs.Loops": "Loops"})
+        right = Evidence(anchors={"Variables": "Variables", "LanguageConstructs.Loops": "Loops"})
+        fake = Fake(
+            a.model_copy(update={"evidence": left}), b.model_copy(update={"evidence": right})
+        )
+        manager = Sessions(fake, configured="en-US")
+        first, second = (await manager.discover(Discover())).candidates
+        fake.result = Scan(windows=[a, b])
+        x = await manager.bind(Bind(candidate_id=first.candidate_id, locale="pt-BR"))
+        y = await manager.bind(Bind(candidate_id=second.candidate_id))
+        assert x.session_id and x.designer and x.designer.environment.locale_source == "explicit"
+        assert y.session_id and y.designer and y.designer.environment.locale_source == "configured"
+        assert (await manager.revalidate(x.session_id)).status == "BOUND"
+        assert manager._bindings[x.session_id].language.observed == "pt-BR"
+        assert manager._bindings[y.session_id].language.observed == "en-US"
+        selection = e.Observation(
+            result=e.Result(status="selected", subflow="Global", selected=[1]), revision="v1"
+        )
+        fake.result = Scan(exploration=selection, language=Language(observed="en-US"))
+        query = e.Select(session_id=x.session_id, subflow="Global", mode="single", position=1)
+
+        with patch.object(fake, "scan", wraps=fake.scan) as scan:
+            await manager.explore(query)
+            command = scan.call_args.args[0]
+            assert command.language.observed == command.preference == "pt-BR"
+
+        assert manager._bindings[x.session_id].language.conflict
+        assert not manager._bindings[y.session_id].language.conflict
+        partial = Evidence(anchors={"Variables": "Variáveis"})
+        fake.result = Scan(windows=[b.model_copy(update={"evidence": partial})])
+        assert (await manager.revalidate(y.session_id)).status == "BOUND"
+        assert manager._bindings[y.session_id].language.conflict
+        fake.result = Scan(windows=[_window(flow="Replacement"), b])
+        assert (await manager.revalidate(x.session_id)).status == "TARGET_CHANGED"
+        assert x.session_id not in manager._bindings
+        await manager.close()
+        assert not manager._bindings
+
+    asyncio.run(run())
+
+
+def _observed(anchors: dict[str, str]) -> Window:
+    return _window().model_copy(update={"evidence": Evidence(anchors=anchors)})
+
+
+@pytest.mark.parametrize(
+    ("label", "locale", "other", "replacement"),
+    [("Variáveis", "pt-BR", "Variables", "en-US"), ("Variables", "en-US", "Variáveis", "pt-BR")],
+)
+@pytest.mark.parametrize("during_bind", [True, False])
+@pytest.mark.parametrize("complete", [True, False])
+def test_anchor_transition(
+    label: str, locale: str, other: str, replacement: str, during_bind: bool, complete: bool
+) -> None:
+    """Neither binding phase may borrow a shared anchor across a disagreement."""
+    shared = {"LanguageConstructs.Loops": "Loops"}
+
+    async def run() -> None:
+        fake = Fake(_observed({**shared, "Variables": label}))
+        service = Sessions(fake)
+        (candidate,) = (await service.discover(Discover())).candidates
+        assert candidate.environment.locale == locale
+        request = Bind(candidate_id=candidate.candidate_id)
+
+        initial = None if during_bind else await service.bind(request)
+        changed = {"Variables": other}
+
+        if complete:
+            changed.update(shared)
+
+        fake.result = Scan(windows=[_observed(changed)])
+
+        if initial is None:
+            bound = await service.bind(request)
+
+        else:
+            assert initial.session_id
+            bound = await service.revalidate(initial.session_id)
+
+        assert bound.designer and bound.session_id
+        token = bound.session_id
+        env = bound.designer.environment
+        assert env.locale is None and env.locale_source == "unknown"
+        assert "LOCALE_CONFLICT" in env.diagnostics
+        assert ("LanguageConstructs.Loops" in env.english_anchors) == complete
+
+        for missing in ({}, shared, {"Variables": other}):
+            fake.result = Scan(windows=[_observed(missing)])
+            checked = await service.revalidate(token)
+            assert checked.designer and checked.session_id == token
+            assert "LOCALE_CONFLICT" in checked.designer.environment.diagnostics
+            assert service._bindings[token].language == Language(conflict=True)
+
+        fake.result = Scan(windows=[_observed({**shared, "Variables": other})])
+        restored = await service.revalidate(token)
+        assert restored.designer and restored.designer.environment.locale == replacement
+        assert "LOCALE_CONFLICT" not in restored.designer.environment.diagnostics
+        assert service._bindings[token].language == Language(observed=replacement)
+        await service.close()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("label,locale", [("Variables", "en-US"), ("Variáveis", "pt-BR")])
+@pytest.mark.parametrize("split", [True, False])
+def test_preserved_language(label: str, locale: str, split: bool) -> None:
+    """Only the current scan contributes public anchor IDs."""
+
+    async def run() -> None:
+        prior = {"LanguageConstructs.Loops": "Loops"}
+        if not split:
+            prior["Variables"] = label
+
+        fake = Fake(_observed(prior))
+        service = Sessions(fake)
+        (candidate,) = (await service.discover(Discover())).candidates
+        assert candidate.environment.locale == (None if split else locale)
+        fake.result = Scan(windows=[_observed({"Variables": label} if split else {})])
+        bound = await service.bind(Bind(candidate_id=candidate.candidate_id))
+        assert bound.designer and bound.session_id
+        assert bound.designer.environment.locale == locale
+        assert "LanguageConstructs.Loops" not in bound.designer.environment.english_anchors
+
+        fake.result = Scan(windows=[_observed({"Variables": " "})])
+        checked = await service.revalidate(bound.session_id)
+        assert checked.designer
+        env = checked.designer.environment
+        assert env.locale == locale and env.locale_source == "detected"
+        assert not env.english_anchors and not env.conflicting_anchors
+        assert "UNKNOWN_LOCALE" not in env.diagnostics
+        assert service._bindings[bound.session_id].language == Language(observed=locale)
+        await service.close()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("explicit", [True, False])
+def test_preference_during_conflict(explicit: bool) -> None:
+    """Technical selection remains available while localized commands are refused."""
+    from power_automate_mcp import explore as e
+    from power_automate_mcp.automation.panels import Panels, Refused
+    from power_automate_mcp.view import DesignerStatusRequest
+
+    async def run() -> None:
+        fake = Fake(_observed({"Variables": "Variáveis", "LanguageConstructs.Loops": "Loops"}))
+        service = Sessions(fake, configured=None if explicit else "en-US")
+        (candidate,) = (await service.discover(Discover())).candidates
+        assert "LOCALE_CONFLICT" in candidate.environment.diagnostics or explicit
+        fake.result = Scan(windows=[_observed({"Variables": "Variables"})])
+        bound = await service.bind(
+            Bind(candidate_id=candidate.candidate_id, locale="en-US" if explicit else None)
+        )
+        assert bound.session_id and bound.designer
+        token = bound.session_id
+        env = bound.designer.environment
+        assert env.locale == "en-US" and env.locale_source == (
+            "explicit" if explicit else "configured"
+        )
+        assert "LOCALE_CONFLICT" in env.diagnostics
+
+        observation = e.Observation(
+            result=e.Result(status="selected", subflow="Global", selected=[1]), revision="v1"
+        )
+        fake.result = Scan(exploration=observation)
+        query = e.Select(session_id=token, subflow="Global", mode="single", position=1)
+
+        with patch.object(fake, "scan", wraps=fake.scan) as scan:
+            assert (await service.explore(query)).status == "selected"
+            command = Navigation.model_validate_json(scan.call_args.args[0].model_dump_json())
+            assert command.language == Language(conflict=True)
+            assert command.preference == "en-US"
+
+        desk = object.__new__(Panels)
+        desk.language = command.language
+        desk.preference = command.preference
+
+        with pytest.raises(Refused, match="POSITION_UNAVAILABLE"):
+            desk._localized("goto")
+
+        _, counters = native_windows._read_counts(["2 Ações"])
+        fake.result = Scan(windows=[_window().model_copy(update={"language": counters})])
+        assert (await service.status(DesignerStatusRequest(session_id=token))).status == "observed"
+        assert service._bindings[token].language == Language(observed="pt-BR")
+        fake.result = Scan(windows=[_window()])
+        restored = await service.revalidate(token)
+        assert restored.designer and "LOCALE_CONFLICT" in restored.designer.environment.diagnostics
+        await service.close()
+
+    asyncio.run(run())
+
+
+def test_contradictory_scan_and_counter_recovery() -> None:
+    """A mixed scan blocks translation until an independent observation resolves it."""
+    from power_automate_mcp.automation.panels import Panels
+
+    async def run() -> None:
+        fake = Fake(_window())
+        service = Sessions(fake)
+        (candidate,) = (await service.discover(Discover())).candidates
+        assert candidate.environment.locale is None
+
+        mixed = {"Variables": "Variáveis", "UIAutomation": "UI automation"}
+        fake.result = Scan(windows=[_observed(mixed)])
+        bound = await service.bind(Bind(candidate_id=candidate.candidate_id))
+        assert bound.session_id and bound.designer
+        assert "LOCALE_CONFLICT" in bound.designer.environment.diagnostics
+        assert service._bindings[bound.session_id].language == Language(conflict=True)
+
+        panels = object.__new__(Panels)
+        panels.language = Language(observed="en-US")
+        panels.lib = Mock()
+        panels.uia = Mock()
+        row = Mock(CurrentName="2 Ações", CurrentIsOffscreen=False)
+
+        with (
+            patch.object(Panels, "one"),
+            patch("power_automate_mcp.automation.panels.elements", return_value=[row]),
+        ):
+            for _ in range(2):
+                assert panels._action_total(Mock()) == 2
+                assert panels.language == Language(conflict=True)
+
+        fake.result = Scan(
+            windows=[_observed({"Variables": "Variáveis", "LanguageConstructs.Loops": "Loops"})]
+        )
+        checked = await service.revalidate(bound.session_id)
+        assert checked.designer and checked.designer.environment.locale == "pt-BR"
+        await service.close()
+
+    asyncio.run(run())
+
+
 def test_runtime_limits() -> None:
     """Bound structural references and avoid caching arbitrary property values."""
     from power_automate_mcp.automation.runtime import Runtime
@@ -713,3 +956,20 @@ def test_rejected_body_projections(code: str, positions: list[int], count: int) 
         await sessions.close()
 
     asyncio.run(run())
+
+
+def test_localized_anchors() -> None:
+    """Shared spellings alone cannot identify a language or contradict a verified pack."""
+    evidence = Evidence(anchors={"LanguageConstructs.Loops": "Loops"})
+    assert identify(evidence, None, None).locale is None
+
+    evidence.anchors["Variables"] = "Variáveis"
+    observed = identify(evidence, None, None)
+    assert observed.locale == "pt-BR" and observed.locale_source == "detected"
+    assert observed.english_anchors == ["LanguageConstructs.Loops"]
+    assert observed.conflicting_anchors == []
+    assert "LOCALE_CONFLICT" in identify(evidence, "en-US", None).diagnostics
+
+    evidence.anchors["UIAutomation"] = "UI automation"
+    mixed = identify(evidence, None, None)
+    assert mixed.locale is None and "LOCALE_CONFLICT" in mixed.diagnostics

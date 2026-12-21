@@ -542,6 +542,8 @@ def test_premium_evidence() -> None:
     view = _visible("Upgrade")
     title = _visible("Unlock sharing and collaboration")
     button = _visible("Go premium")
+    title.CurrentControlType = d.lib.UIA_TextControlTypeId
+    button.CurrentControlType = d.lib.UIA_ButtonControlTypeId
     d.find.side_effect = [view, title, button]
     assert premium_required(d, Mock())
 
@@ -1406,8 +1408,14 @@ def test_verified_session_reuse() -> None:
 
     async def scenario() -> None:
         worker = Mock()
+        initial = Evidence(anchors={"Variables": "Variáveis", "LanguageConstructs.Loops": "Loops"})
+        partial = Evidence(anchors={"Variables": "Variables"})
         worker.scan = AsyncMock(
-            side_effect=[Scan(windows=[WINDOW]), Scan(windows=[WINDOW]), Scan()]
+            side_effect=[
+                Scan(windows=[WINDOW.model_copy(update={"evidence": evidence})])
+                for evidence in (initial, partial)
+            ]
+            + [Scan()]
         )
         opened = Scan(
             console=Observation(
@@ -1428,7 +1436,9 @@ def test_verified_session_reuse() -> None:
 
         target = Target(console_id=token, name=FLOW.name)
         first = await service.console(Operation.EDIT, target)
+        assert first.session_id and service._bindings[first.session_id].language.observed == "pt-BR"
         second = await service.console(Operation.EDIT, target)
+        assert service._bindings[first.session_id].language.conflict
         missing = await service.console(Operation.EDIT, target)
         assert first.session_id and second.session_id == first.session_id
         assert missing.status == "BIND_FAILED" and not missing.session_id
@@ -1720,12 +1730,16 @@ def test_isolated_environment_premium(visible_title: bool) -> None:
     """An isolated environment can restrict My flows independently of sharing."""
     d = _desk()
     title = _visible("Secure your flows in isolated environments")
+    title.CurrentControlType = d.lib.UIA_TextControlTypeId
     title.CurrentIsOffscreen = not visible_title
     controls = {
         console.LibraryControl.PREMIUM_VIEW: _visible("Upgrade"),
         console.LibraryControl.ISOLATED: title,
         console.LibraryControl.PREMIUM_BUTTON: _visible("Go premium"),
     }
+    controls[
+        console.LibraryControl.PREMIUM_BUTTON
+    ].CurrentControlType = d.lib.UIA_ButtonControlTypeId
     d.find.side_effect = lambda parent, key: controls.get(key)
     assert premium_required(d, Mock(), "mine") == visible_title
     assert not premium_required(d, Mock(), "shared")
@@ -1877,6 +1891,7 @@ def test_template_search_empty_view(state: str) -> None:
     view = _visible("ViewModel")
     message = _visible("Unexpected" if state == "wrong" else "No results found")
     message.CurrentIsOffscreen = state == "hidden"
+    message.CurrentControlType = d.lib.UIA_TextControlTypeId if state != "wrong" else None
     d.find.side_effect = [None, view, message]
 
     result, _ = Library._collect(library)

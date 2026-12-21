@@ -1,11 +1,11 @@
 """Interpret passive Designer evidence without inferring authoring permissions."""
 
 import re
-from typing import Final, Literal
+from typing import Final, Literal, Self
 
 from pydantic import Field
 
-from .designer import ENGLISH_ANCHORS
+from .designer import designers
 from .models import Contract
 from .resources import ENGLISH_LOCALE
 
@@ -20,7 +20,7 @@ type Diagnostic = Literal[
     "UNKNOWN_BUILD",
 ]
 
-_MIN_ENGLISH_ANCHORS: Final = 2
+_MIN_ANCHORS: Final = 2
 
 
 class Evidence(Contract):
@@ -29,6 +29,59 @@ class Evidence(Contract):
     build: str | None = None
     mode: Mode = "unknown"
     anchors: dict[str, str] = Field(default_factory=dict)
+
+
+class Language(Contract):
+    """Observed language for one verified window, separate from any preference."""
+
+    observed: str | None = None
+    conflict: bool = False
+
+    def update(self, observed: str | None, *, conflict: bool = False) -> Self:
+        """Preserve absent evidence. Invalidate a disagreement until fresh evidence arrives."""
+        if conflict or (observed and self.observed and self.observed != observed):
+            return type(self)(conflict=True)
+
+        if observed:
+            return type(self)(observed=observed)
+
+        return self
+
+    def reconcile(
+        self, evidence: Evidence, counters: Self, discovery: Evidence | None = None
+    ) -> Self:
+        """Combine compatible anchors only after checking overlapping observations."""
+        current = _anchors(evidence)
+
+        if discovery:
+            prior = _anchors(discovery)
+
+            if any(current[key] != prior[key] for key in current.keys() & prior.keys()):
+                return type(self)(conflict=True)
+
+            current = prior | current
+
+        if not current:
+            return self.update(counters.observed, conflict=counters.conflict)
+
+        if self.observed:
+            pack = designers().get(self.observed)
+
+            if pack and any(current.get(key, text) != text for key, text in pack.anchors.items()):
+                return type(self)(conflict=True)
+
+        detected = identify(Evidence(anchors=current), None, None)
+
+        if counters.conflict or "LOCALE_CONFLICT" in detected.diagnostics:
+            return type(self)(conflict=True)
+
+        observation = counters.update(detected.locale)
+
+        return self.update(observation.observed, conflict=observation.conflict)
+
+
+def _anchors(evidence: Evidence) -> dict[str, str]:
+    return {key: value.strip() for key, value in evidence.anchors.items() if value.strip()}
 
 
 class Environment(Contract):
@@ -48,7 +101,13 @@ class Environment(Contract):
     )
 
 
-def identify(evidence: Evidence, configured: str | None, preference: str | None) -> Environment:
+def identify(
+    evidence: Evidence,
+    configured: str | None,
+    preference: str | None,
+    *,
+    resolved: Language | None = None,
+) -> Environment:
     """Prefer explicit and configured locales while retaining conflicting evidence."""
     version = None
     diagnostics: list[Diagnostic] = []
@@ -64,18 +123,17 @@ def identify(evidence: Evidence, configured: str | None, preference: str | None)
     elif evidence.mode != "classic_sequence":
         diagnostics.append("UNSUPPORTED_MODE")
 
-    matches = []
-    conflicts = []
+    observed = _anchors(evidence)
+    packs = designers()
+    matches = {
+        language: [key for key, text in pack.anchors.items() if observed.get(key) == text]
+        for language, pack in packs.items()
+    }
+    candidates = [lang for lang, keys in matches.items() if len(keys) >= _MIN_ANCHORS]
+    detected = candidates[0] if len(candidates) == 1 else None
+    if resolved is not None:
+        detected = None if resolved.conflict else resolved.observed
 
-    for key, expected in ENGLISH_ANCHORS.items():
-        label = evidence.anchors.get(key, "").strip()
-
-        if label == expected:
-            matches.append(key.value)
-        elif label:
-            conflicts.append(key.value)
-
-    detected = ENGLISH_LOCALE if len(matches) >= _MIN_ENGLISH_ANCHORS else None
     locale = preference or configured or detected
     source: Literal["explicit", "configured", "detected", "unknown"] = "unknown"
 
@@ -88,10 +146,29 @@ def identify(evidence: Evidence, configured: str | None, preference: str | None)
 
     if locale is None:
         diagnostics.append("UNKNOWN_LOCALE")
-    elif locale != ENGLISH_LOCALE:
+    elif locale not in packs:
         diagnostics.append("UNSUPPORTED_LOCALE")
 
-    if (conflicts and (matches or locale == ENGLISH_LOCALE)) or (detected and locale != detected):
+    expected = (
+        packs[locale].anchors if locale and locale in packs else packs[ENGLISH_LOCALE].anchors
+    )
+    conflicts = [key for key, text in expected.items() if key in observed and observed[key] != text]
+
+    compatible = any(
+        keys
+        and all(
+            key not in observed or observed[key] == text
+            for key, text in packs[lang].anchors.items()
+        )
+        for lang, keys in matches.items()
+    )
+
+    if (
+        (resolved and resolved.conflict)
+        or (locale in packs and conflicts)
+        or (any(matches.values()) and not compatible)
+        or (detected and locale != detected)
+    ):
         diagnostics.append("LOCALE_CONFLICT")
 
     return Environment(
@@ -100,7 +177,7 @@ def identify(evidence: Evidence, configured: str | None, preference: str | None)
         mode=evidence.mode,
         locale=locale,
         locale_source=source,
-        english_anchors=matches,
+        english_anchors=matches[ENGLISH_LOCALE],
         conflicting_anchors=conflicts,
         diagnostics=diagnostics,
     )

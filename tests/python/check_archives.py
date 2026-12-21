@@ -166,6 +166,8 @@ def main() -> None:
             "automation/windows.py",
             "automation/uia.py",
             "data/locales/en-US/designer.json",
+            "data/locales/pt-BR/designer.json",
+            "data/locales/pt-BR/console.json",
             "data/actions/clipboard/clear_clipboard_contents.json",
             "data/actions/clipboard/get_clipboard_text.json",
             "data/actions/clipboard/set_clipboard_text.json",

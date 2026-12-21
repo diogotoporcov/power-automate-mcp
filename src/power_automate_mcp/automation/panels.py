@@ -9,7 +9,8 @@ from typing import Any, Final
 
 from ..designer import WORKSPACE as LABEL
 from ..designer import Control as C
-from ..designer import DesignerControl
+from ..designer import DesignerControl, designers
+from ..environment import Language
 from ..explore import Errors, Group, Hit, Result, Search, Variable, Variables
 from .canvas import Canvas
 from .navigation import NativeSurface
@@ -76,6 +77,55 @@ class Panels(Canvas):
     """Share a live identity guard with canvas operations in this worker."""
 
     environment: str | None = None
+    preference: str | None = None
+    language: Language = Language()
+
+    def _action_total(self, root: Any) -> int | None:
+        """Keep the language of exact visible counters local to the current job."""
+        from .windows import _read_counts
+
+        bar = self.one(C.STATUS_BAR, root)
+        labels = [
+            x.CurrentName or ""
+            for x in elements(bar, self.lib.TreeScope_Descendants, self.uia.CreateTrueCondition())
+            if not x.CurrentIsOffscreen
+        ]
+        (_, count, _), observation = _read_counts(labels)
+        # Repeated reads in one compound command cannot clear a conflict.
+        if not self.language.conflict:
+            self.language = self.language.update(
+                observation.observed, conflict=observation.conflict
+            )
+
+        return count
+
+    def _observe_language(self) -> None:
+        """Read counters once if the binding has no evidence for a textual operation."""
+        if not self.language.observed and not self.language.conflict:
+            self._action_total(self.root())
+
+    def _localized(self, key: str) -> str:
+        """Resolve in memory without trusting a preference as evidence."""
+        language = self.language.observed
+
+        if self.language.conflict or not language or self.preference not in (None, language):
+            raise Refused("POSITION_UNAVAILABLE")
+
+        pack = designers().get(language)
+
+        if not pack or key not in pack.workspace:
+            raise Refused("CONTROL_UNAVAILABLE")
+
+        return pack.workspace[key]
+
+    def _line_pattern(self) -> re.Pattern[str]:
+        self._localized("line")
+        pattern = designers()[self.language.observed or ""].line
+
+        if pattern is None:
+            raise Refused("CONTROL_UNAVAILABLE")
+
+        return pattern
 
     def verify_environment(self) -> None:
         """Recheck the window context immediately before a draft effect."""
@@ -325,7 +375,8 @@ class Panels(Canvas):
             if usage
             else C.RESULTS_KEYWORD_TEXT_FIND_USAGE
         )
-        heading = LABEL["usage" if usage else "find"]
+        self._observe_language()
+        heading = LABEL["usage"] if usage else self._localized("find")
 
         if usage and self.usage_heading:
             title, keyword, heading = self.usage_heading
@@ -444,7 +495,7 @@ class Panels(Canvas):
                     require(order not in records, "RESULTS_CHANGED")
                     continue
 
-                match = re.fullmatch(LABEL["line"], texts[1][1])
+                match = self._line_pattern().fullmatch(texts[1][1])
                 hit = Hit(
                     order=order,
                     source="usage" if usage else "text",
@@ -532,10 +583,11 @@ class Panels(Canvas):
         return tab
 
     def _unfiltered(self) -> bool:
+        self._observe_language()
         query = self._pattern(self.one(C.VARIABLES_PANEL_SEARCH_VARIABLES_SEARCH_BOX), "Value")
         filters = self.one(C.VARIABLES_PANEL_FILTER_BUTTON)
 
-        return not query.CurrentValue and filters.CurrentHelpText == LABEL["filters"]
+        return not query.CurrentValue and filters.CurrentHelpText == self._localized("filters")
 
     def _variable_nodes(self, container: Any, count: int) -> list[Any]:
         nodes = self.by_id(C.VARIABLES_LIST_ITEM, container)

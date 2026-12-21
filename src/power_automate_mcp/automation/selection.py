@@ -14,7 +14,6 @@ from ..explore import Expand, Result, Select
 from .canvas import delimit
 from .panels import Panels, Refused, dispatch, require, wait
 from .reading import Row
-from .uia import elements
 
 _INPUT_SETTLE_S: Final = 0.04
 _MESSAGE_TIMEOUT_MS: Final = 400
@@ -33,14 +32,7 @@ class Selection(Panels):
 
     def total(self) -> int:
         """Read the logical count independently of the projected row collection."""
-        from .windows import _status_counts
-
-        bar = self.one(C.STATUS_BAR, self.front())
-        labels = [
-            x.CurrentName or ""
-            for x in elements(bar, self.lib.TreeScope_Descendants, self.uia.CreateTrueCondition())
-        ]
-        _, count, _ = _status_counts(labels)
+        count = self._action_total(self.front())
 
         if count is None:
             raise Refused("COUNT_UNKNOWN")
@@ -58,7 +50,8 @@ class Selection(Panels):
         require(
             dialog.CurrentProcessId == self.pid
             and dialog.CurrentAutomationId == C.DIALOG_WINDOW
-            and dialog.CurrentName == LABEL[title],
+            and dialog.CurrentName
+            == (self._localized(title) if title in ("goto", "add_subflow") else LABEL[title]),
             "UNEXPECTED_DIALOG",
         )
 
@@ -67,7 +60,7 @@ class Selection(Panels):
     def _dialog_button(self, handle: int, key: str) -> Any:
         dialog = self._owned()
         require(dialog and dialog.CurrentNativeWindowHandle == handle)
-        buttons = [x for x in self.by_id(C.BUTTON, dialog) if x.CurrentName == LABEL[key]]
+        buttons = [x for x in self.by_id(C.BUTTON, dialog) if x.CurrentName == self._localized(key)]
         require(len(buttons) == 1 and buttons[0].CurrentIsEnabled, "POSITION_UNAVAILABLE")
 
         return self._pattern(buttons[0], "Invoke").Invoke
@@ -105,7 +98,10 @@ class Selection(Panels):
         )
 
     def _go_to_line(self, n: int) -> None:
-        item = self.menu(LABEL["edit"], LABEL["goto"])
+        self._observe_language()
+        self._localized("ok")
+        self._localized("cancel")
+        item = self.menu(self._localized("edit"), self._localized("goto"))
         invoke = self._pattern(item, "Invoke").Invoke
         self._selected()
         self.front()

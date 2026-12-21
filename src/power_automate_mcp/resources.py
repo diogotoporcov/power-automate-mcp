@@ -1,8 +1,12 @@
 """Read packaged JSON without allowing duplicate keys or implicit language fallback."""
 
 import json
+import re
+from collections.abc import Mapping
+from functools import cache
 from importlib.resources import files
 from importlib.resources.abc import Traversable
+from types import MappingProxyType
 from typing import Final, Literal
 
 ENGLISH_LOCALE: Final = "en-US"
@@ -23,8 +27,25 @@ def read_resource(path: Traversable) -> object:
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
 
 
-def english_labels(surface: Literal["console", "designer"]) -> object:
-    """Read only the requested native label pack, independently of offline search."""
-    locale = files(__package__).joinpath("data", "locales", ENGLISH_LOCALE)
+type Surface = Literal["console", "designer"]
 
-    return read_resource(locale.joinpath(f"{surface}.json"))
+
+@cache
+def native_files() -> Mapping[Surface, Mapping[str, Traversable]]:
+    """Index bundled surface files independently of offline search packs."""
+    result: dict[Surface, dict[str, Traversable]] = {"console": {}, "designer": {}}
+
+    for directory in files(__package__).joinpath("data", "locales").iterdir():
+        if not directory.is_dir() or not re.fullmatch(r"[a-z]{2}(?:-[A-Z]{2})?", directory.name):
+            raise ValueError("Unexpected native locale directory")
+
+        for surface, paths in result.items():
+            path = directory.joinpath(f"{surface}.json")
+
+            if path.is_file():
+                if directory.name in paths:
+                    raise ValueError("Duplicate native locale")
+
+                paths[directory.name] = path
+
+    return MappingProxyType({key: MappingProxyType(paths) for key, paths in result.items()})

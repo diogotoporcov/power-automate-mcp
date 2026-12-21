@@ -1,18 +1,31 @@
 """Discover a local PAD Console and verify page transitions in the isolated MTA."""
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from enum import StrEnum
+from functools import cache
 from importlib import import_module
 from pathlib import Path
 from time import monotonic, sleep
+from types import MappingProxyType
 from typing import Any, Final
 
 from pydantic import TypeAdapter
 
-from ..console import Blocked, Context, Job, Observation, Operation, Page, Result, Row, Status
-from ..resources import english_labels
+from ..console import (
+    Blocked,
+    Context,
+    Job,
+    Observation,
+    Operation,
+    Page,
+    Result,
+    Row,
+    State,
+    Status,
+)
+from ..resources import native_files, read_resource
 from ..sessions import Scan, Window
 from .navigation import _pattern
 from .runtime import Runtime
@@ -31,9 +44,44 @@ _STARTUP_S: Final = 30.0
 _MESSAGE_TIMEOUT_MS: Final = 500
 _OPERATION_S: Final = 8.5
 _POLL_S: Final = 0.1
-_LABELS: Final[dict[str, list[str]]] = TypeAdapter(dict[str, list[str]]).validate_python(
-    english_labels("console"), strict=True
-)
+_STATES: Final[tuple[State, ...]] = ("running", "editing", "stopped", "paused", "stopping")
+
+
+@cache
+def console_packs() -> Mapping[str, Mapping[str, tuple[str, ...]]]:
+    """Freeze each surface separately and reject empty or repeated alternatives."""
+    adapter = TypeAdapter(dict[str, list[str]])
+    result: dict[str, Mapping[str, tuple[str, ...]]] = {}
+
+    for language, path in native_files()["console"].items():
+        data = adapter.validate_python(read_resource(path), strict=True)
+
+        if not data or any(
+            not key.strip()
+            or not values
+            or len(set(values)) != len(values)
+            or any(not value.strip() for value in values)
+            for key, values in data.items()
+        ):
+            raise ValueError("Invalid Console resource")
+
+        result[language] = MappingProxyType({key: tuple(values) for key, values in data.items()})
+
+    return MappingProxyType(result)
+
+
+@cache
+def state_index() -> Mapping[str, State]:
+    """Accept shared spellings only when every interpretation agrees."""
+    result: dict[str, State] = {}
+
+    for pack in console_packs().values():
+        for state in _STATES:
+            for text in pack.get(state, ()):
+                if result.setdefault(text, state) != state:
+                    result[text] = "unknown"
+
+    return MappingProxyType(result)
 
 
 class Shell(StrEnum):
@@ -94,9 +142,44 @@ _PAGES: Final[dict[Page, tuple[Shell, tuple[Shell, ...]]]] = {
 }
 
 
-def labels(key: str) -> list[str]:
-    """Keep English presentation strings out of technical identity checks."""
-    return _LABELS[key]
+@cache
+def state_languages() -> Mapping[str, str]:
+    """Only a state unique to a single pack can narrow command evidence."""
+    owners: dict[str, set[str]] = {}
+
+    for language, pack in console_packs().items():
+        for state in _STATES:
+            for text in pack.get(state, ()):
+                owners.setdefault(text, set()).add(language)
+
+    return MappingProxyType(
+        {
+            text: next(iter(languages))
+            for text, languages in owners.items()
+            if len(languages) == 1 and state_index()[text] != "unknown"
+        }
+    )
+
+
+@cache
+def labels(key: str, language: str | None = None) -> tuple[str, ...]:
+    """Require an unambiguous set of alternatives when the surface language is unknown."""
+    packs = console_packs()
+
+    if language is not None:
+        return packs.get(language, {}).get(key, ())
+
+    alternatives = {pack[key] for pack in packs.values() if key in pack}
+
+    return alternatives.pop() if len(alternatives) == 1 else ()
+
+
+def command_labels(desk: "Desktop", key: str) -> tuple[str, ...]:
+    """Limit commands to evidence within this verified Console request."""
+    if getattr(desk, "language_conflict", False) is True:
+        return ()
+
+    return labels(key, getattr(desk, "language", None))
 
 
 def entry_point() -> tuple[str, str] | None:
@@ -155,6 +238,8 @@ class Desktop:
         self.uia = uia
         self.lib = lib
         self.job = job
+        self.language: str | None = None
+        self.language_conflict = False
         self.gui = import_module("win32gui")
         self.api = import_module("win32api")
         self.con = import_module("win32con")

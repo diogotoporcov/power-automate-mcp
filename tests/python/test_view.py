@@ -69,7 +69,7 @@ def test_sidebar_expansion_is_distinct_from_selection(opened: str | None) -> Non
     )
     uia = Mock()
     uia.CreatePropertyCondition.side_effect = lambda _property, value: value
-    panel = Mock(CurrentName="Images")
+    panel = Mock(CurrentName="Synthetic panel text")
     keys = (
         "VariablesSidePanelItem",
         "ControlsRepoSidePanelItem",
@@ -82,20 +82,29 @@ def test_sidebar_expansion_is_distinct_from_selection(opened: str | None) -> Non
     for key in keys:
         selected = Mock(CurrentIsSelected=key == "ImagesRepoSidePanelItem")
         expanded = Mock(CurrentExpandCollapseState=int(key == opened))
-        item = Mock()
+        item = Mock(CurrentClassName="SidePanelItem", CurrentProcessId=7)
         item.GetCurrentPattern.side_effect = lambda pattern, s=selected, e=expanded: Mock(
             QueryInterface=Mock(return_value=s if pattern == "selection" else e)
         )
         items[key] = item
 
-    panel.FindFirst.side_effect = lambda _scope, condition: items.get(condition)
-    root = Mock()
-    root.FindFirst.side_effect = lambda _scope, condition: (
-        panel if condition == "RightSidePanel" else None
-    )
+    def single(node: Mock) -> Mock:
+        return Mock(Length=1, GetElement=lambda i: node)
+
+    panel.CurrentProcessId = 7
+    panel.FindAll.side_effect = lambda _scope, condition: single(items[condition])
+    view = Mock(CurrentProcessId=7)
+    view.FindAll.return_value = single(panel)
+    root = Mock(CurrentProcessId=7)
+    root.FindFirst.return_value = None
+    root.FindAll.return_value = single(view)
     result = _view_evidence(uia, library, root, panels_only=True)
 
     assert result.panels.sidebar == ("images" if opened else "closed")
+
+    panel.FindAll.side_effect = None
+    panel.FindAll.return_value = Mock(Length=2)
+    assert _view_evidence(uia, library, root, panels_only=True).panels.sidebar is None
 
 
 @pytest.mark.parametrize(
@@ -185,3 +194,42 @@ def test_check_subflow_before_dispatch_and_after_update(current: str) -> None:
 
     else:
         assert result.refused == ["panels.actions"] and result.changed is None
+
+
+@pytest.mark.parametrize("label", ["", "Status: Pronto", "Status: Ready", "???"])
+def test_status_identity(label: str) -> None:
+    """Only one visible marker of the expected type can establish an idle state."""
+    from power_automate_mcp.automation.windows import _execution_status
+
+    lib = Mock()
+    ready = Mock(
+        CurrentName=label,
+        CurrentClassName="TextBlock",
+        CurrentControlType=lib.UIA_TextControlTypeId,
+        CurrentIsOffscreen=False,
+        CurrentAutomationId="Flow_status_ready",
+    )
+    stopping = Mock(CurrentAutomationId="Flow_status_stopping", CurrentIsOffscreen=True)
+
+    assert _execution_status([ready, stopping], lib) == "ready"
+    assert _execution_status([ready, ready], lib) is None
+
+    stopping.CurrentIsOffscreen = False
+    assert _execution_status([ready, stopping], lib) is None
+    assert _execution_status([stopping], lib) is None
+
+    ready.CurrentAutomationId = "Flow_status_errors"
+    assert _execution_status([ready], lib) == "errors"
+
+    ready.CurrentControlType = lib.UIA_ButtonControlTypeId
+    assert _execution_status([ready], lib) is None
+
+
+def test_brazilian_status() -> None:
+    """Preserve grammatical agreement and distinguish totals from selections."""
+    assert _status_counts(["0 Ações selecionadas", "0 Ações", "1 Subfluxo"]) == (0, 0, 1)
+    assert _status_counts(["1 Ação selecionada", "1 Ação", "2 Subfluxos"]) == (1, 1, 2)
+    assert _status_counts(["28 Ações selecionadas", "28 Ações"]) == (28, 28, None)
+    assert _status_counts(["1 Ações", "2 Ação", "1 Subfluxos"]) == (None, None, None)
+    assert _status_counts(["1 Ação", "1 Action"]) == (None, None, None)
+    assert _status_counts(["1 Ação", "2 Ações"]) == (None, None, None)

@@ -139,49 +139,68 @@ class Trees(Selection):
         return self.one(key)
 
     def _actions(self, r: m.Panel, *, replay: bool = False) -> Any:
-        panel = self._open_panel(C.ACTION_PANEL)
+        self._open_panel(C.ACTION_PANEL)
         key = C.ALL if r.view == "all" else C.FAVORITES
-        tab = self._pattern(self.one(key, panel), "SelectionItem")
-        changed = not tab.CurrentIsSelected
+
+        def tab() -> Any:
+            return self.one(key, self.one(C.ACTION_PANEL))
+
+        def selected() -> bool:
+            return bool(self._pattern(tab(), "SelectionItem").CurrentIsSelected)
+
+        def search() -> Any:
+            return self._pattern(self.one(C.ACTION_SEARCH, self.one(C.ACTION_PANEL)), "Value")
+
+        def tree() -> Any:
+            trees = self.by_id(C.ACTION_TREE, tab())
+            require(len(trees) <= 1, "PANEL_UNAVAILABLE")
+
+            return trees[0] if trees else None
+
+        changed = not selected()
 
         if changed:
             require(not replay, "STALE_REFERENCE")
-            dispatch(tab.Select)
-            wait(lambda: self._pattern(self.one(key, panel), "SelectionItem").CurrentIsSelected)
+            dispatch(self._pattern(tab(), "SelectionItem").Select)
+            wait(selected)
 
-        edit = self._pattern(self.one(C.ACTION_SEARCH, panel), "Value")
+        edit = search()
 
         if edit.CurrentValue != r.query:
             require(not replay, "STALE_REFERENCE")
             dispatch(lambda: edit.SetValue(r.query))
             changed = True
 
-        trees = wait(lambda: self.by_id(C.ACTION_TREE, self.one(key, panel)), "PANEL_UNAVAILABLE")
-        require(len(trees) == 1, "PANEL_UNAVAILABLE")
-        tree = trees[0]
+        current = wait(tree, "PANEL_UNAVAILABLE")
 
         if changed:
             started = monotonic()
             previous = None
 
-            def stable() -> bool:
+            def stable() -> Any:
                 nonlocal previous
-                rows = self._children(tree)
-                current = [(x.CachedAutomationId, x.CachedName) for x in rows]
-                same = current == previous
-                previous = current
+                candidate = tree()
 
-                return (
-                    same
-                    and monotonic() - started >= _SEARCH_SETTLE_S
-                    and edit.CurrentValue == r.query
-                )
+                if not candidate:
+                    previous = None
+                    return None
 
-            wait(stable, "RESULTS_UNCONFIRMED")
+                rows = self._children(candidate)
+                snapshot = [(x.CachedAutomationId, x.CachedName) for x in rows]
+                same = snapshot == previous
+                previous = snapshot
 
-        require(edit.CurrentValue == r.query and tab.CurrentIsSelected, "RESULTS_CHANGED")
+                if same and monotonic() - started >= _SEARCH_SETTLE_S:
+                    return candidate
 
-        return tree
+                return None
+
+            current = wait(stable, "RESULTS_UNCONFIRMED")
+
+        require(search().CurrentValue == r.query and selected(), "RESULTS_CHANGED")
+        require(self.uia.CompareElements(current, tree()), "RESULTS_CHANGED")
+
+        return current
 
     def _children(self, parent: Any) -> list[Any]:
         containers = self.find(parent, "ClassName", "GroupItem", direct=True) or [parent]
@@ -343,16 +362,22 @@ class Trees(Selection):
 
         return rows
 
-    def _branch(self, tree: Any, panel: m.Panel | None, path: list[str]) -> Any:
+    def _branch(
+        self, tree: Any, panel: m.Panel | None, path: list[str], *, category_id: str | None = None
+    ) -> Any:
         for index, name in enumerate(path):
+            level = self._level(tree, path[:index], panel)
+            expected = category_id if panel and index == len(path) - 1 else None
             matches = [
-                node
-                for row, node in self._level(tree, path[:index], panel)
-                if row.name == name and row.kind in ("category", "group")
+                (row, node)
+                for row, node in level
+                if row.kind in ("category", "group")
+                and (row.automation_id == expected if expected else row.name == name)
             ]
             require(matches, "STALE_REFERENCE")
             require(len(matches) == 1, "AMBIGUOUS_TARGET")
-            candidate = matches[0]
+            entry, candidate = matches[0]
+            require(entry.name == name, "STALE_REFERENCE")
 
             if realized := self._pattern(candidate, "VirtualizedItem"):
                 dispatch(realized.Realize)
@@ -373,7 +398,16 @@ class Trees(Selection):
         trees = self.by_id(C.ELEMENT_TREE, panel)
 
         if not trees:
-            require(self.find(panel, "Name", LABEL["empty_elements"]), "PANEL_UNAVAILABLE")
+            self._observe_language()
+            messages = self.find(panel, "Name", self._localized("empty_elements"))
+            require(
+                len(messages) == 1
+                and messages[0].CurrentControlType == self.lib.UIA_TextControlTypeId
+                and not messages[0].CurrentIsOffscreen
+                and not self.by_id(C.ELEMENT_TREE, panel),
+                "PANEL_UNAVAILABLE",
+            )
+
             return None
 
         require(len(trees) == 1, "AMBIGUOUS_TARGET")
@@ -389,7 +423,9 @@ class Trees(Selection):
 
         if tree:
             path = [*parent.path, parent.name] if parent else []
-            root = self._branch(tree, panel, path)
+            root = self._branch(
+                tree, panel, path, category_id=parent.automation_id if parent else None
+            )
 
             if parent:
                 require(

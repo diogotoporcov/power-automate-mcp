@@ -1,7 +1,4 @@
 {
-  "isolated": ["Secure your flows in isolated environments"],
-  "premium": ["Unlock sharing and collaboration"],
-  "upgrade": ["Go premium"],
   "no_environments": ["No environments found"],
   "stopped": ["Not running", "Stopped"],
   "running": ["Running", "Currently running"],

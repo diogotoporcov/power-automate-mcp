@@ -18,8 +18,9 @@ from power_automate_mcp.automation.worker import Request, Response
 from power_automate_mcp.automation.workspace import Workspace
 from power_automate_mcp.designer import WORKSPACE as LABEL
 from power_automate_mcp.designer import Control as C
+from power_automate_mcp.environment import Language
 from power_automate_mcp.server import _success
-from power_automate_mcp.sessions import Identity, Navigation, Scan, Sessions
+from power_automate_mcp.sessions import Identity, Navigation, Scan, Session, Sessions
 
 ACTION = m.Entry(kind="action", name="Append", automation_id="Variables.Append", path=["Variables"])
 ELEMENT = m.Entry(kind="element", name="OK", path=["Local computer", "Window 'Test'"])
@@ -512,6 +513,7 @@ def test_paste_readback(external: bool) -> None:
 def test_verified_close(scope: m.CloseScope) -> None:
     """Check actual survivors for each visual operation, independently of dropdown order."""
     surface = Mock()
+    surface._localized.side_effect = LABEL.__getitem__
     names = ["Work", "Main", "Review"]
     nodes = [Mock() for _ in names]
     expected = m.remaining(names, "Main", scope)
@@ -615,7 +617,7 @@ def _exchange(surface: Workspace, request: m.Mutation) -> e.Managed:
     identity = _identity()
     scanner = Mock()
     sessions = Sessions(scanner)
-    sessions._bindings["s"] = (identity, None)
+    sessions._bindings["s"] = Session(identity, None)
 
     if isinstance(request, m.Paste):
         copy = e.Job(request=m.Copy(session_id="s", subflow="Work"))
@@ -929,3 +931,77 @@ def test_dispatch_referenced_leaf() -> None:
     surface.element_usages.assert_called_once_with(ELEMENT)
     surface.context.assert_not_called()
     assert (result.status, result.dispatched, result.changed) == ("DECISION_REQUIRED", False, False)
+
+
+def test_native_category_identity() -> None:
+    """A scoped ID can distinguish homonyms but cannot excuse stale display evidence."""
+    desk = Mock()
+    category = m.Entry(kind="category", name="X", automation_id="Text", path=[])
+    other = category.model_copy(update={"automation_id": "System"})
+    node = Mock()
+    desk._level.return_value = [(other, Mock()), (category, node)]
+    desk._pattern.return_value = None
+
+    assert Trees._branch(desk, Mock(), PANEL, ["X"], category_id="Text") is node
+    desk._expand_tree.assert_called_once_with(node)
+
+    with pytest.raises(Refused, match="STALE_REFERENCE"):
+        Trees._branch(desk, Mock(), PANEL, ["Y"], category_id="Text")
+
+    desk._level.return_value = [(category, node), (category, Mock())]
+
+    with pytest.raises(Refused, match="AMBIGUOUS_TARGET"):
+        Trees._branch(desk, Mock(), PANEL, ["X"], category_id="Text")
+
+
+def test_line_dialog_preference() -> None:
+    """A preference alone cannot authorize a localized navigation command."""
+    desk = object.__new__(Workspace)
+    desk.preference = "pt-BR"
+    desk.root = Mock()
+
+    with pytest.raises(Refused, match="POSITION_UNAVAILABLE"):
+        desk._localized("edit")
+
+    desk.language = Language(observed="pt-BR")
+    for _ in range(4):
+        desk._observe_language()
+        assert desk._localized("goto") == "Ir para linha"
+
+    with pytest.raises(Refused, match="CONTROL_UNAVAILABLE"):
+        desk._localized("delete_subflow")
+
+    desk.root.assert_not_called()
+
+    desk.preference = "en-US"
+
+    with pytest.raises(Refused, match="POSITION_UNAVAILABLE"):
+        desk._localized("goto")
+
+
+def test_search_reacquires_rebuilt_tree() -> None:
+    """Read the replacement tree and reject a later external query without replay."""
+    desk = Mock()
+    edit = Mock(CurrentValue="previous")
+    selected = Mock(CurrentIsSelected=True)
+    desk._pattern.side_effect = lambda node, key: edit if key == "Value" else selected
+    old, current = Mock(), Mock()
+    desk.by_id.side_effect = [[old], [current], [current], [current]]
+    desk._children.return_value = [Mock(CachedAutomationId="Text", CachedName="Synthetic")]
+    desk.uia.CompareElements.side_effect = lambda left, right: left is right
+
+    def accept(query: str) -> None:
+        edit.CurrentValue = query
+        raise RuntimeError
+
+    edit.SetValue.side_effect = accept
+
+    with patch("power_automate_mcp.automation.trees._SEARCH_SETTLE_S", 0):
+        assert Trees._actions(desk, PANEL) is current
+
+    edit.CurrentValue = "external"
+
+    with pytest.raises(Refused, match="STALE_REFERENCE"):
+        Trees._actions(desk, PANEL, replay=True)
+
+    edit.SetValue.assert_called_once_with(PANEL.query)

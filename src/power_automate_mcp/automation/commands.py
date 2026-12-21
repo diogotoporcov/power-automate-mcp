@@ -8,7 +8,7 @@ from typing import Any, Final
 from ..console import Blocked, Job, Operation, Row
 from ..sessions import Scan, Window
 from ..subflows import UnsafeView
-from .console import Desktop, LibraryControl, Shell, key_messages, labels
+from .console import Desktop, LibraryControl, Shell, command_labels, key_messages
 from .interaction import WindowInteraction
 from .library import Library, View, resolve, visible
 from .uia import POPUP_CLASS, child_windows
@@ -144,7 +144,7 @@ def _label(d: Desktop, parent: Any, kind: str, key: str) -> Any:
     nodes = [
         n
         for n in d.nodes(parent, kind)
-        if n.CurrentName in labels(key) and not n.CurrentIsOffscreen
+        if n.CurrentName in command_labels(d, key) and not n.CurrentIsOffscreen
     ]
 
     if len(nodes) != 1:
@@ -241,7 +241,7 @@ def _command(library: Library, row: Row, op: Operation, *, selected: Any = None)
         )
         return None
 
-    if not d.selected(node) or item.CurrentName not in labels(key):
+    if not d.selected(node) or item.CurrentName not in command_labels(d, key):
         raise Blocked("BLOCKED")
 
     d.root(popup=True)
@@ -411,7 +411,7 @@ def _submit(
             Operation.TEMPLATE: "save_as" if save_as else "new_template",
         }
 
-        if title not in labels(titles[op]):
+        if title not in command_labels(d, titles[op]):
             raise Blocked("NOT_MATERIALIZED")
 
         edits = [
@@ -506,9 +506,9 @@ def _acknowledge_save(d: Desktop, dialog: Any, owner: int, pid: int, handle: int
 
         if (
             visible(progress)
-            and progress.CurrentName in labels("saved")
+            and progress.CurrentName in command_labels(d, "saved")
             and visible(close)
-            and close.CurrentName in labels("close")
+            and close.CurrentName in command_labels(d, "close")
             and close.CurrentIsEnabled
         ):
             return close
@@ -788,10 +788,10 @@ _SAVE_AS_OPTION: Final = "Microsoft.Flow.RPA.Desktop.Common.UI.ViewModel.SaveAsT
 
 def _is_template(d: Desktop, option: Any) -> bool:
     if option.CurrentName != _SAVE_AS_OPTION:
-        return option.CurrentName in labels("template")
+        return option.CurrentName in command_labels(d, "template")
 
     texts = d.nodes(option, "Text")
-    return len(texts) == 1 and texts[0].CurrentName in labels("template")
+    return len(texts) == 1 and texts[0].CurrentName in command_labels(d, "template")
 
 
 def _template_selected(d: Desktop, dialog: Any) -> bool:
@@ -899,7 +899,7 @@ def _blank_template(d: Desktop, name: str) -> None:
     _new(d, Control.NEW_TEMPLATE)
     dialog = _dialog(d, d.context.hwnd, d.context.pid)
 
-    if d.required(dialog, Control.HEADING).CurrentName not in labels("new_template"):
+    if d.required(dialog, Control.HEADING).CurrentName not in command_labels(d, "new_template"):
         raise Blocked("TEMPLATE_UNAVAILABLE")
 
     _submit(d, dialog, name, Operation.TEMPLATE)
@@ -913,7 +913,7 @@ def _blank_template(d: Desktop, name: str) -> None:
     toolbar = d.required(root, Control.DRAFT)
     button = d.required(toolbar, Control.DRAFT_ACTION)
 
-    if button.CurrentName not in labels("save_draft"):
+    if button.CurrentName not in command_labels(d, "save_draft"):
         raise Blocked("EFFECT_UNKNOWN")
 
     d.root()
@@ -1091,9 +1091,9 @@ def _confirm_rename(d: Desktop, dialog: Any, name: str) -> None:
     selected = [n for n in d.nodes(root, "DataItem") if d.selected(n)]
 
     if (
-        heading.CurrentName not in labels("update_title")
+        heading.CurrentName not in command_labels(d, "update_title")
         or len(messages) != 1
-        or messages[0].CurrentName not in labels("draft_update")
+        or messages[0].CurrentName not in command_labels(d, "draft_update")
         or len(selected) != 1
         or selected[0].CurrentName != name
     ):
@@ -1258,7 +1258,7 @@ def _execution(library: Library, job: Job, row: Row) -> Scan:
             heading = d.find(dialog, Control.HEADING)
             title = heading.CurrentName if heading else dialog.CurrentName
 
-            if not stop and title in labels("inputs"):
+            if not stop and title in command_labels(d, "inputs"):
                 return d.result("input_required")
 
             raise Blocked("BLOCKED")

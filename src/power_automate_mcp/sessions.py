@@ -4,6 +4,7 @@ import asyncio
 import hmac
 import json
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from secrets import token_urlsafe
 from time import monotonic
 from typing import Annotated, Final, Literal, Protocol, Self
@@ -24,7 +25,7 @@ from .canvas import (
 )
 from .console import Blocked, Job, Operation, References, Result
 from .console import Observation as ConsoleObservation
-from .environment import Environment, Evidence, identify
+from .environment import Environment, Evidence, Language, identify
 from .models import Contract
 from .subflows import Dropdown, ListSubflows, Outcome, Problem, Selection, SelectSubflow, Subflow
 from .view import DesignerStatusRequest, UpdateView, ViewEvidence, ViewUpdateResult
@@ -106,6 +107,7 @@ class Window(Contract):
     blocked: bool
     foreground: bool
     evidence: Evidence
+    language: Language = Language()
     view: ViewEvidence = Field(default_factory=ViewEvidence)
 
 
@@ -117,6 +119,8 @@ class Navigation(Contract):
     canvas: CanvasRequest | None = None
     update: UpdateView | None = None
     exploration: explore.Job | None = None
+    preference: str | None = None
+    language: Language = Language()
     inspect: Literal["bind", "status"] | None = None
 
     @model_validator(mode="after")
@@ -244,6 +248,7 @@ class Scan(Contract):
     console: ConsoleObservation | None = None
     update: ViewUpdateResult | None = None
     exploration: explore.Observation | None = None
+    language: Language = Language()
 
     def matches_console(self, job: Job) -> bool:
         """Validate native and injected scans before projecting references or bindings."""
@@ -338,6 +343,15 @@ class Binding(Contract):
     )
 
 
+@dataclass(eq=False)
+class Session:
+    """Keep a language observation only for this exact window and binding."""
+
+    target: Identity
+    preference: str | None
+    language: Language = Language()
+
+
 class Sessions:
     """Serialize scans and commit state only on the caller's event loop."""
 
@@ -367,8 +381,8 @@ class Sessions:
         self._pending: set[asyncio.Task[Scan] | asyncio.Task[Result]] = set()
         self._timeout_s = timeout_s
         self._lock = asyncio.Lock()
-        self._choices: dict[str, Identity] = {}
-        self._bindings: dict[str, tuple[Identity, str | None]] = {}
+        self._choices: dict[str, Window] = {}
+        self._bindings: dict[str, Session] = {}
         self._pages: dict[str, tuple[str, str, Interval, CanvasPage]] = {}
         self._closed = False
 
@@ -381,7 +395,20 @@ class Sessions:
                     ) and session not in self._bindings:
                         return Scan(failure="INVALID_SESSION")
 
-                    return await self._scanner.scan(command)
+                    binding = self._bindings.get(session) if session else None
+
+                    if binding and command.exploration:
+                        command = command.model_copy(update={"language": binding.language})
+
+                    result = await self._scanner.scan(command)
+
+                    if binding and result.exploration and command.exploration:
+                        if result.exploration.compatible(command.exploration):
+                            binding.language = binding.language.update(
+                                result.language.observed, conflict=result.language.conflict
+                            )
+
+                    return result
 
                 return await self._scanner.scan()
 
@@ -430,7 +457,9 @@ class Sessions:
             if not task.done():
                 task.cancel()
 
-    def _describe(self, window: Window, locale: str | None) -> Designer:
+    def _describe(
+        self, window: Window, locale: str | None, language: Language | None = None
+    ) -> Designer:
         availability: Literal["ready", "blocked", "unknown_tab"] = "ready"
 
         if window.blocked:
@@ -444,7 +473,7 @@ class Sessions:
             active_tab=window.active_tab,
             foreground=window.foreground,
             availability=availability,
-            environment=identify(window.evidence, self._configured, locale),
+            environment=identify(window.evidence, self._configured, locale, resolved=language),
         )
 
     async def discover(self, request: Discover) -> Discovery:
@@ -460,7 +489,7 @@ class Sessions:
         self._bindings = {
             k: pair
             for k, pair in self._bindings.items()
-            if any(w.identity == pair[0] for w in result.windows)
+            if any(w.identity == pair.target for w in result.windows)
         }
         self._retain_references()
         self._choices.clear()
@@ -472,7 +501,7 @@ class Sessions:
                 continue
 
             token = token_urlsafe(_TOKEN_BYTES)
-            self._choices[token] = window.identity
+            self._choices[token] = window
             info = self._describe(window, None)
             candidates.append(Candidate(candidate_id=token, **info.model_dump()))
 
@@ -491,7 +520,7 @@ class Sessions:
         if target is None:
             return Binding(status="INVALID_CANDIDATE")
 
-        return await self._verify(target, request.locale, candidate=request.candidate_id)
+        return await self._verify(target.identity, request.locale, candidate=request.candidate_id)
 
     async def revalidate(self, session_id: str) -> Binding:
         """Never transfer an existing session to a replacement window."""
@@ -500,7 +529,7 @@ class Sessions:
         if not binding:
             return Binding(status="INVALID_SESSION")
 
-        return await self._verify(*binding, session=session_id)
+        return await self._verify(binding.target, binding.preference, session=session_id)
 
     async def status(self, request: DesignerStatusRequest) -> DesignerStatus:
         """Read only the currently bound window after fresh identity validation."""
@@ -510,14 +539,16 @@ class Sessions:
             return DesignerStatus(status="INVALID_SESSION")
 
         result = await self._scan(
-            Navigation(target=binding[0], name=None, inspect="status"), request.session_id
+            Navigation(target=binding.target, name=None, inspect="status"), request.session_id
         )
-        checked = self._bind_scan(result, *binding, session=request.session_id)
+        checked = self._bind_scan(
+            result, binding.target, binding.preference, session=request.session_id
+        )
 
         if checked.status != "BOUND":
             return DesignerStatus(status=checked.status)
 
-        window = next(w for w in result.windows if w.identity == binding[0])
+        window = next(w for w in result.windows if w.identity == binding.target)
         return DesignerStatus(
             status="observed",
             flow=window.identity.flow,
@@ -533,7 +564,7 @@ class Sessions:
         if not binding:
             return ViewUpdateResult(status="INVALID_SESSION")
 
-        command = Navigation(target=binding[0], name=None, update=request)
+        command = Navigation(target=binding.target, name=None, update=request)
         result = await self._scan(command, request.session_id)
 
         if result.failure:
@@ -595,18 +626,21 @@ class Sessions:
             return Binding(status="ACTIVE_TAB_UNKNOWN")
 
         token = session or token_urlsafe(_TOKEN_BYTES)
-        self._bindings[token] = (target, locale)
+        binding = self._bindings.get(token) or Session(target, locale)
+        discovery = self._choices[candidate].evidence if candidate else None
+        binding.language = binding.language.reconcile(window.evidence, window.language, discovery)
+        self._bindings[token] = binding
 
         return Binding(
             status="BOUND",
             session_id=token,
-            designer=self._describe(window, locale),
+            designer=self._describe(window, locale, binding.language),
             capabilities=["session_metadata"],
         )
 
     def _forget_target(self, target: Identity) -> None:
-        self._choices = {k: v for k, v in self._choices.items() if v != target}
-        self._bindings = {k: v for k, v in self._bindings.items() if v[0] != target}
+        self._choices = {k: v for k, v in self._choices.items() if v.identity != target}
+        self._bindings = {k: v for k, v in self._bindings.items() if v.target != target}
         self._retain_references()
 
     def _retain_references(self) -> None:
@@ -723,7 +757,7 @@ class Sessions:
                         self._bindings = {
                             token: pair
                             for token, pair in self._bindings.items()
-                            if pair[0].environment_name
+                            if pair.target.environment_name
                         }
 
                     else:
@@ -752,7 +786,11 @@ class Sessions:
                     return result.model_copy(update={"status": "BIND_FAILED"})
 
                 existing = next(
-                    (token for token, pair in self._bindings.items() if pair == (identity, None)),
+                    (
+                        token
+                        for token, pair in self._bindings.items()
+                        if pair.target == identity and pair.preference is None
+                    ),
                     None,
                 )
                 binding = self._bind_scan(fresh, identity, None, session=existing)
@@ -780,7 +818,7 @@ class Sessions:
             return SubflowResult(status="INVALID_SESSION")
 
         command = Navigation(
-            target=binding[0], name=request.name if isinstance(request, SelectSubflow) else None
+            target=binding.target, name=request.name if isinstance(request, SelectSubflow) else None
         )
         result = await self._scan(command, session)
 
@@ -865,7 +903,13 @@ class Sessions:
 
             try:
                 scan = await self._scan(
-                    Navigation(target=binding[0], name=None, exploration=job), session
+                    Navigation(
+                        target=binding.target,
+                        name=None,
+                        exploration=job,
+                        preference=binding.preference or self._configured,
+                    ),
+                    session,
                 )
 
             finally:
@@ -873,7 +917,9 @@ class Sessions:
                     request, editing.Copy | editing.Properties
                 ):
                     affected = {
-                        key for key, value in self._bindings.items() if value[0] == binding[0]
+                        key
+                        for key, value in self._bindings.items()
+                        if value.target == binding.target
                     }
                     self._pages = {
                         key: value for key, value in self._pages.items() if value[0] not in affected
@@ -922,7 +968,7 @@ class Sessions:
 
         page = Interval(start=start, end=min(requested.end, start + PAGE_SIZE - 1))
         command = Navigation(
-            target=binding[0],
+            target=binding.target,
             name=request.subflow,
             canvas=CanvasRequest(interval=page, previous=previous, deadline=deadline),
         )

@@ -1,6 +1,7 @@
 """Exercise private Designer routing, evidence lifetimes and clipboard isolation."""
 
 import asyncio
+import re
 from typing import Any
 from unittest.mock import Mock, patch
 
@@ -332,6 +333,7 @@ def test_virtual_grid() -> None:
     worker.lookup = None
     worker.offset = 0
     worker.limit = 25
+    worker._line_pattern.return_value = re.compile(r"Line: (\d+)")
     worker._heading.return_value = grid, 3
     grid.GetRuntimeId.return_value = [1]
     worker._texts.side_effect = lambda row: [
@@ -663,6 +665,7 @@ def test_page_cost_and_revalidation() -> None:
     grid.GetRuntimeId.return_value = [42]
     worker = Mock(hwnd=1, page="A", limit=25, offset=0, lookup=None)
     worker.uia.pages = {}
+    worker._line_pattern.return_value = re.compile(r"Line: (\d+)")
     worker._heading.return_value = grid, 26
     worker._pattern.return_value = grid
     worker.find.return_value = [Mock(order=i) for i in range(1, 27)]
@@ -753,6 +756,7 @@ def test_materialization_overlap(change: str, continuation: bool) -> None:
     grid = Mock(CurrentRowCount=offset + 3)
     grid.GetRuntimeId.return_value = [44]
     grid.GetItem.return_value = Mock(CurrentRow=offset + 2)
+    worker._line_pattern.return_value = re.compile(r"Line: (\d+)")
     worker._heading.return_value = grid, offset + 3
     worker._pattern.side_effect = lambda node, key: node
     worker._property.side_effect = lambda node, key: node.order
@@ -889,6 +893,7 @@ def test_large_overlap(move: str) -> None:
     worker.uia.pages = {}
     grid = Mock(CurrentRowCount=100)
     grid.GetRuntimeId.return_value = [3]
+    worker._line_pattern.return_value = re.compile(r"Line: (\d+)")
     worker._heading.return_value = grid, 100
     worker._pattern.side_effect = lambda node, key: node
     worker._property.side_effect = lambda node, key: node.order

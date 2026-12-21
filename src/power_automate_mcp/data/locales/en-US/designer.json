@@ -1,8 +1,10 @@
 {
-  "variables": "Variables",
-  "loops": "Loops",
-  "ui_automation": "UI automation",
-  "browser_automation": "Browser automation",
+  "anchors": {
+    "Variables": "Variables",
+    "LanguageConstructs.Loops": "Loops",
+    "UIAutomation": "UI automation",
+    "WebAutomation": "Browser automation"
+  },
   "subflow_count": "Subflows\\s*\\(([0-9]+)\\)",
   "action_count": "\\(([0-9]{1,9}) (Action|Actions)\\)",
   "singular": "Action",
@@ -64,7 +66,6 @@
     "usage": "Find usages of variable",
     "line": "Line: (\\d+)",
     "filters": "0 filters applied",
-    "ready": "Status: Ready",
     "errors": "Errors",
     "panel": "Errors list",
     "type_column": "Type",
@@ -75,5 +76,10 @@
     "warning": "Warning",
     "copy": "Copy",
     "copy_suffix": "_copy"
+  },
+  "counts": {
+    "selected": ["Selected action", "Selected actions"],
+    "actions": ["Action", "Actions"],
+    "subflows": ["Subflow", "Subflows"]
   }
 }

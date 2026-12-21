@@ -8,15 +8,15 @@ from time import monotonic, sleep
 from typing import Any, Final, Literal
 
 from ..console import Job
-from ..designer import ENGLISH_ANCHORS, DesignerControl
-from ..environment import Evidence
+from ..designer import Control, DesignerControl, anchor_ids, designers
+from ..environment import Evidence, Language
 from ..sessions import Identity, Navigation, Scan, Window
 from ..subflows import UnsafeView
 from ..view import Panels, UpdateView, ViewEvidence, ViewUpdateResult
 from .canvas import Canvas
 from .navigation import NativeSurface, tab_name, tabs
 from .runtime import Runtime
-from .uia import POPUP_CLASS, UiaError, child_windows
+from .uia import POPUP_CLASS, UiaError, child_windows, elements
 
 _EXECUTABLE: Final = "pad.designer.exe"
 _WINDOW_CLASS_PREFIX: Final = "HwndWrapper[PAD.Designer;"
@@ -28,39 +28,88 @@ _TITLE_SEPARATOR: Final = " | "
 _COINIT_MULTITHREADED: Final = 0
 
 
-def _status_counts(labels: list[str]) -> tuple[int | None, int | None, int | None]:
-    """Read exact English status labels and reject contradictory observations."""
+type Counts = tuple[int | None, int | None, int | None]
+
+
+def _status_counts(labels: list[str]) -> Counts:
+    return _read_counts(labels)[0]
+
+
+def _read_counts(labels: list[str]) -> tuple[Counts, Language]:
     groups: dict[str, set[int]] = {"selected": set(), "actions": set(), "subflows": set()}
+    candidates: set[str] | None = None
+
     for label in labels:
-        match = re.fullmatch(r"(\d+) (Selected actions?|Actions?|Subflows?)", label)
+        match = re.fullmatch(r"([0-9]{1,9}) (.+)", label)
 
         if not match:
             continue
 
         count = int(match[1])
-        unit = match[2]
-        singular = not unit.endswith("s")
+        units = {
+            language: key
+            for language, pack in designers().items()
+            if (key := pack.counts.get((match[2], count == 1)))
+        }
 
-        if singular != (count == 1):
+        if not units:
             continue
 
-        key = (
-            "selected"
-            if unit.startswith("Selected")
-            else "actions"
-            if unit.startswith("Action")
-            else "subflows"
-        )
-        groups[key].add(count)
+        if len(set(units.values())) != 1:
+            return (None, None, None), Language(conflict=True)
+
+        candidates = set(units) if candidates is None else candidates.intersection(units)
+        groups[next(iter(units.values()))].add(count)
+
+    if candidates == set():
+        return (None, None, None), Language(conflict=True)
 
     def single(key: str) -> int | None:
         values = groups[key]
         return next(iter(values)) if len(values) == 1 else None
 
-    return single("selected"), single("actions"), single("subflows")
+    language = next(iter(candidates)) if candidates and len(candidates) == 1 else None
+
+    return (single("selected"), single("actions"), single("subflows")), Language(observed=language)
 
 
-def _view_evidence(uia: Any, library: Any, root: Any, *, panels_only: bool = False) -> ViewEvidence:
+def _execution_status(nodes: list[Any], library: Any) -> str | None:
+    """Reject competing, unknown and incorrectly typed visible status markers."""
+    markers = [
+        node
+        for node in nodes
+        if (node.CurrentAutomationId or "").startswith("Flow_status_")
+        and not node.CurrentIsOffscreen
+    ]
+
+    if len(markers) != 1:
+        return None
+
+    marker = markers[0]
+
+    if (
+        marker.CurrentClassName != "TextBlock"
+        or marker.CurrentControlType != library.UIA_TextControlTypeId
+    ):
+        return None
+
+    if marker.CurrentAutomationId == Control.FLOW_STATUS_READY:
+        return "ready"
+
+    if marker.CurrentAutomationId == Control.FLOW_STATUS_ERRORS:
+        return "errors"
+
+    return None
+
+
+def _view_evidence(
+    uia: Any,
+    library: Any,
+    root: Any,
+    *,
+    panels_only: bool = False,
+    evidence: list[Language] | None = None,
+) -> ViewEvidence:
     """Read independent status controls without changing the Designer."""
     run_delay_ms = None
     execution_status = None
@@ -99,42 +148,53 @@ def _view_evidence(uia: Any, library: Any, root: Any, *, panels_only: bool = Fal
     except Exception:
         pass
 
+    def child(parent: Any, prop: int, value: str) -> Any:
+        condition = uia.CreatePropertyCondition(prop, value)
+        matches = elements(parent, library.TreeScope_Children, condition)
+
+        if len(matches) != 1 or matches[0].CurrentProcessId != root.CurrentProcessId:
+            raise ValueError("Missing or ambiguous Designer control")
+
+        return matches[0]
+
+    def view_child(key: Control) -> Any:
+        view = child(root, library.UIA_ClassNamePropertyId, "JobDesignerView")
+
+        return child(view, library.UIA_AutomationIdPropertyId, key.value)
+
     try:
-        panel = find("RightSidePanel")
-        states: list[tuple[str, str, str | None, int, bool]] = []
+        panel = view_child(Control.RIGHT_PANEL)
+        states: list[tuple[str | None, int, bool]] = []
         candidates = (
-            ("VariablesSidePanelItem", "Variables", "variables"),
-            ("ControlsRepoSidePanelItem", "UI elements", "ui_elements"),
-            ("ImagesRepoSidePanelItem", "Images", "images"),
-            ("CopilotSidePanelItem", "Copilot", None),
-            ("VersionsHistorySidePanelItem", "Version history", None),
+            ("VariablesSidePanelItem", "variables"),
+            ("ControlsRepoSidePanelItem", "ui_elements"),
+            ("ImagesRepoSidePanelItem", "images"),
+            ("CopilotSidePanelItem", None),
+            ("VersionsHistorySidePanelItem", None),
         )
 
-        for key, name, public in candidates:
-            condition = uia.CreatePropertyCondition(library.UIA_AutomationIdPropertyId, key)
-            item = panel.FindFirst(library.TreeScope_Children, condition) if panel else None
+        for key, public in candidates:
+            item = child(panel, library.UIA_AutomationIdPropertyId, key)
 
-            if not item:
-                raise ValueError("Incomplete sidebar controls")
+            if item.CurrentClassName != "SidePanelItem":
+                raise ValueError("Unexpected sidebar control")
 
             raw = item.GetCurrentPattern(library.UIA_SelectionItemPatternId)
             selected = raw.QueryInterface(library.IUIAutomationSelectionItemPattern)
             raw = item.GetCurrentPattern(library.UIA_ExpandCollapsePatternId)
             expanded = raw.QueryInterface(library.IUIAutomationExpandCollapsePattern)
-            states.append(
-                (key, name, public, expanded.CurrentExpandCollapseState, selected.CurrentIsSelected)
-            )
+            states.append((public, expanded.CurrentExpandCollapseState, selected.CurrentIsSelected))
 
-        opened = [state for state in states if state[3] == library.ExpandCollapseState_Expanded]
+        opened = [state for state in states if state[1] == library.ExpandCollapseState_Expanded]
 
-        if panel and all(state[3] == library.ExpandCollapseState_Collapsed for state in states):
+        if all(state[1] == library.ExpandCollapseState_Collapsed for state in states):
             if not find("SidePanelCollapseButton"):
                 sidebar = "closed"
 
-        elif len(opened) == 1 and panel:
-            _, name, public, _, selected = opened[0]
+        elif len(opened) == 1:
+            public, _, selected = opened[0]
 
-            if selected and panel.CurrentName == name:
+            if selected and sum(bool(state[2]) for state in states) == 1:
                 if public == "variables":
                     sidebar = "variables"
                 elif public == "ui_elements":
@@ -149,12 +209,18 @@ def _view_evidence(uia: Any, library: Any, root: Any, *, panels_only: bool = Fal
         return ViewEvidence(panels=Panels(actions=actions, sidebar=sidebar))
 
     try:
-        status_bar = find("StatusBar")
+        status_bar = view_child(Control.STATUS_BAR)
 
-        if status_bar:
+        if status_bar.CurrentControlType == library.UIA_StatusBarControlTypeId:
             items = status_bar.FindAll(library.TreeScope_Descendants, uia.CreateTrueCondition())
-            labels = [items.GetElement(i).CurrentName or "" for i in range(items.Length)]
-            selected_actions, total_actions, total_subflows = _status_counts(labels)
+            nodes = [items.GetElement(i) for i in range(items.Length)]
+            execution_status = _execution_status(nodes, library)
+            labels = [node.CurrentName or "" for node in nodes if not node.CurrentIsOffscreen]
+            counts, language = _read_counts(labels)
+            selected_actions, total_actions, total_subflows = counts
+
+            if evidence is not None:
+                evidence.append(language)
 
     except Exception:
         pass
@@ -170,16 +236,6 @@ def _view_evidence(uia: Any, library: Any, root: Any, *, panels_only: bool = Fal
 
                 if value >= 0 and value.is_integer():
                     run_delay_ms = int(value)
-
-        from ..designer import WORKSPACE, Control
-
-        ready = find(Control.FLOW_STATUS_READY.value)
-
-        if ready and not ready.CurrentIsOffscreen and ready.CurrentName == WORKSPACE["ready"]:
-            execution_status = "ready"
-
-        elif (errors := find(Control.FLOW_STATUS_ERRORS.value)) and not errors.CurrentIsOffscreen:
-            execution_status = "errors"
 
     except Exception:
         # Missing or inaccessible controls are unknown, not a failed session.
@@ -387,14 +443,21 @@ def _tab(uia: Any, lib: Any, root: Any) -> tuple[str | None, bool]:
 
 
 def _anchors(uia: Any, lib: Any, root: Any) -> dict[str, str]:
-    labels = {}
+    labels: dict[str, str] = {}
+    condition = uia.CreatePropertyCondition(
+        lib.UIA_AutomationIdPropertyId, Control.ACTION_TREE.value
+    )
+    trees = elements(root, lib.TreeScope_Descendants, condition)
 
-    for key in ENGLISH_ANCHORS:
-        condition = uia.CreatePropertyCondition(lib.UIA_AutomationIdPropertyId, key.value)
-        node = root.FindFirst(lib.TreeScope_Descendants, condition)
+    if len(trees) != 1 or trees[0].CurrentControlType != lib.UIA_TreeControlTypeId:
+        return labels
 
-        if node:
-            labels[key.value] = str(node.CurrentName)
+    for key in anchor_ids():
+        condition = uia.CreatePropertyCondition(lib.UIA_AutomationIdPropertyId, key)
+        nodes = elements(trees[0], lib.TreeScope_Descendants, condition)
+
+        if len(nodes) == 1 and nodes[0].CurrentControlType == lib.UIA_TreeItemControlTypeId:
+            labels[key] = str(nodes[0].CurrentName or "")
 
     return labels
 
@@ -625,6 +688,8 @@ def _inspect(
                     try:
                         workspace = Workspace(uia, library, active_root, hwnd, pid, "")
                         workspace.environment = identity.environment_name
+                        workspace.preference = request.preference
+                        workspace.language = request.language
                         explored = workspace.run_job(request.exploration)
                         if _environment_name(uia, library, guard()) != identity.environment_name:
                             return Scan(failure="TARGET_CHANGED")
@@ -632,7 +697,7 @@ def _inspect(
                     finally:
                         event.Close()
 
-                    return Scan(exploration=explored)
+                    return Scan(exploration=explored, language=workspace.language)
 
                 if request.update:
                     update = _update_view(uia, library, guard, hwnd, pid, request.update)
@@ -660,8 +725,9 @@ def _inspect(
                 if metadata and not blocked and not status_only
                 else {},
             )
+            languages: list[Language] = []
             view = (
-                _view_evidence(uia, library, root)
+                _view_evidence(uia, library, root, evidence=languages)
                 if status_only and not blocked
                 else ViewEvidence()
             )
@@ -687,6 +753,7 @@ def _inspect(
                     no_selection=empty,
                     foreground=gui.GetForegroundWindow() == hwnd,
                     evidence=evidence,
+                    language=languages[0] if languages else Language(),
                     view=view,
                 )
             )
