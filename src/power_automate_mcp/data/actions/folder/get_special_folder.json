@@ -1,0 +1,50 @@
+{
+  "id": "folder.get_special_folder",
+  "automation_id": "Folder.GetSpecialFolder",
+  "description": "Resolve a Windows special folder for the running account.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "parameters": {
+    "special_folder": {
+      "kind": "enum",
+      "native_name": "SpecialFolder",
+      "description": "Windows location to resolve for the current user.",
+      "options": {
+        "programs": "Programs",
+        "personal": "Personal",
+        "favorites": "Favorites",
+        "startup": "Startup",
+        "recent": "Recent",
+        "send_to": "SendTo",
+        "start_menu": "StartMenu",
+        "my_music": "MyMusic",
+        "desktop_directory": "DesktopDirectory",
+        "templates": "Templates",
+        "application_data": "ApplicationData",
+        "local_application_data": "LocalApplicationData",
+        "internet_cache": "InternetCache",
+        "cookies": "Cookies",
+        "history": "History",
+        "common_application_data": "CommonApplicationData",
+        "system": "System",
+        "program_files": "ProgramFiles",
+        "my_pictures": "MyPictures",
+        "common_program_files": "CommonProgramFiles"
+      }
+    }
+  },
+  "outputs": {
+    "special_folder_path": {
+      "native_name": "SpecialFolderPath",
+      "data_type": "folder",
+      "default_variable": "SpecialFolderPath"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Folder.GetSpecialFolder",
+      "when": {},
+      "parameter_order": ["special_folder"],
+      "outputs": ["special_folder_path"]
+    }
+  }
+}

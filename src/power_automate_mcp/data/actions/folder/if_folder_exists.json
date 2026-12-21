@@ -1,0 +1,40 @@
+{
+  "id": "if_folder.if_folder_exists",
+  "automation_id": "If.Folder.IfFolderExists",
+  "description": "Choose a branch by testing whether a directory exists.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "does_not_exist": "DoesNotExist",
+        "exists": "Exists"
+      }
+    },
+    "path": {
+      "kind": "folder",
+      "native_name": "Path",
+      "description": "Directory path for path."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "does_not_exist": {
+      "signature": "Folder.IfFolderExists.DoesNotExist",
+      "when": {
+        "variant": "does_not_exist"
+      },
+      "parameter_order": ["path"],
+      "outputs": []
+    },
+    "exists": {
+      "signature": "Folder.IfFolderExists.Exists",
+      "when": {
+        "variant": "exists"
+      },
+      "parameter_order": ["path"],
+      "outputs": []
+    }
+  }
+}

@@ -1,0 +1,658 @@
+[
+  [
+    {
+      "action": "if_file.if_file",
+      "parameters": {
+        "variant": "does_not_exist",
+        "file": "sample.txt"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (File.IfFile.DoesNotExist File: $'''sample.txt''') THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "if_file.if_file",
+      "parameters": {
+        "variant": "exists",
+        "file": "sample.txt"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (File.IfFile.Exists File: $'''sample.txt''') THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "wait_file.wait_for_file",
+      "parameters": {
+        "variant": "created",
+        "file": "sample.txt"
+      }
+    },
+    "WAIT (File.WaitForFile.Created File: $'''sample.txt''')"
+  ],
+  [
+    {
+      "action": "wait_file.wait_for_file",
+      "parameters": {
+        "variant": "deleted",
+        "file": "sample.txt"
+      }
+    },
+    "WAIT (File.WaitForFile.Deleted File: $'''sample.txt''')"
+  ],
+  [
+    {
+      "action": "file.copy",
+      "parameters": {
+        "files": {
+          "var": "FileList"
+        },
+        "destination": "sample",
+        "if_file_exists": "do_nothing"
+      },
+      "outputs": {
+        "copied_files": "CopiedFiles"
+      }
+    },
+    "File.Copy Files: FileList Destination: $'''sample''' IfFileExists: File.IfExists.DoNothing CopiedFiles=> CopiedFiles"
+  ],
+  [
+    {
+      "action": "file.move",
+      "parameters": {
+        "files": {
+          "var": "FileList"
+        },
+        "destination": "sample",
+        "if_file_exists": "do_nothing"
+      },
+      "outputs": {
+        "moved_files": "MovedFiles"
+      }
+    },
+    "File.Move Files: FileList Destination: $'''sample''' IfFileExists: File.IfExists.DoNothing MovedFiles=> MovedFiles"
+  ],
+  [
+    {
+      "action": "file.delete",
+      "parameters": {
+        "files": {
+          "var": "FileList"
+        }
+      }
+    },
+    "File.Delete Files: FileList"
+  ],
+  [
+    {
+      "action": "file.rename_files",
+      "parameters": {
+        "variant": "overwrite_with_sequential_suffix",
+        "sequence_separator": "space",
+        "start_numbering_at": 1,
+        "sequence_new_name": "example",
+        "sequence_position": "after_name",
+        "use_padding": false,
+        "files": {
+          "var": "Files"
+        },
+        "padding": 3,
+        "if_file_exists": "do_nothing",
+        "increment_by": 1
+      },
+      "outputs": {
+        "renamed_files": "RenamedFiles"
+      }
+    },
+    "File.RenameFiles.OverwriteWithSequentialSuffix SequenceSeparator: File.Separator.Space StartNumberingAt: 1 SequenceNewName: $'''example''' SequencePosition: File.AddTextPosition.AfterName UsePadding: False Files: Files Padding: 3 IfFileExists: File.IfExists.DoNothing IncrementBy: 1 RenamedFiles=> RenamedFiles"
+  ],
+  [
+    {
+      "action": "file.rename_files",
+      "parameters": {
+        "variant": "rename",
+        "files": {
+          "var": "FileList"
+        },
+        "new_name": "example",
+        "keep_extension": true,
+        "if_file_exists": "do_nothing"
+      },
+      "outputs": {
+        "renamed_files": "RenamedFiles"
+      }
+    },
+    "File.RenameFiles.Rename Files: FileList NewName: $'''example''' KeepExtension: True IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles"
+  ],
+  [
+    {
+      "action": "file.rename_files",
+      "parameters": {
+        "variant": "rename_add_custom_date_time",
+        "date_time_separator": "space",
+        "files": {
+          "var": "Files"
+        },
+        "custom_date_time": "2025-01-01",
+        "date_time_format": "example",
+        "date_time_position": "after_name",
+        "if_file_exists": "do_nothing"
+      },
+      "outputs": {
+        "renamed_files": "RenamedFiles"
+      }
+    },
+    "File.RenameFiles.RenameAddCustomDateTime DateTimeSeparator: File.Separator.Space Files: Files CustomDateTime: $'''2025-01-01''' DateTimeFormat: $'''example''' DateTimePosition: File.AddTextPosition.AfterName IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles"
+  ],
+  [
+    {
+      "action": "file.rename_files",
+      "parameters": {
+        "variant": "rename_add_date_or_time",
+        "date_time_separator": "space",
+        "date_time_to_add": "current",
+        "files": {
+          "var": "Files"
+        },
+        "date_time_format": "example",
+        "date_time_position": "after_name",
+        "if_file_exists": "do_nothing"
+      },
+      "outputs": {
+        "renamed_files": "RenamedFiles"
+      }
+    },
+    "File.RenameFiles.RenameAddDateOrTime DateTimeSeparator: File.Separator.Space DateTimeToAdd: File.DateTimeToAdd.Current Files: Files DateTimeFormat: $'''example''' DateTimePosition: File.AddTextPosition.AfterName IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles"
+  ],
+  [
+    {
+      "action": "file.rename_files",
+      "parameters": {
+        "variant": "rename_add_sequential_suffix",
+        "sequence_separator": "space",
+        "start_numbering_at": 1,
+        "sequence_position": "after_name",
+        "use_padding": false,
+        "files": {
+          "var": "Files"
+        },
+        "padding": 3,
+        "if_file_exists": "do_nothing",
+        "increment_by": 1
+      },
+      "outputs": {
+        "renamed_files": "RenamedFiles"
+      }
+    },
+    "File.RenameFiles.RenameAddSequentialSuffix SequenceSeparator: File.Separator.Space StartNumberingAt: 1 SequencePosition: File.AddTextPosition.AfterName UsePadding: False Files: Files Padding: 3 IfFileExists: File.IfExists.DoNothing IncrementBy: 1 RenamedFiles=> RenamedFiles"
+  ],
+  [
+    {
+      "action": "file.rename_files",
+      "parameters": {
+        "variant": "rename_add_text",
+        "text_position": "after_name",
+        "text_to_add": "example",
+        "files": {
+          "var": "Files"
+        },
+        "if_file_exists": "do_nothing"
+      },
+      "outputs": {
+        "renamed_files": "RenamedFiles"
+      }
+    },
+    "File.RenameFiles.RenameAddText TextPosition: File.AddTextPosition.AfterName TextToAdd: $'''example''' Files: Files IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles"
+  ],
+  [
+    {
+      "action": "file.rename_files",
+      "parameters": {
+        "variant": "rename_change_extension",
+        "files": {
+          "var": "Files"
+        },
+        "new_extension": "example",
+        "if_file_exists": "do_nothing"
+      },
+      "outputs": {
+        "renamed_files": "RenamedFiles"
+      }
+    },
+    "File.RenameFiles.RenameChangeExtension Files: Files NewExtension: $'''example''' IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles"
+  ],
+  [
+    {
+      "action": "file.rename_files",
+      "parameters": {
+        "variant": "rename_remove_text",
+        "text_to_remove": "example",
+        "files": {
+          "var": "Files"
+        },
+        "if_file_exists": "do_nothing"
+      },
+      "outputs": {
+        "renamed_files": "RenamedFiles"
+      }
+    },
+    "File.RenameFiles.RenameRemoveText TextToRemove: $'''example''' Files: Files IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles"
+  ],
+  [
+    {
+      "action": "file.rename_files",
+      "parameters": {
+        "variant": "rename_replace_text",
+        "replace_with": "example",
+        "text_to_replace": "example",
+        "files": {
+          "var": "Files"
+        },
+        "if_file_exists": "do_nothing"
+      },
+      "outputs": {
+        "renamed_files": "RenamedFiles"
+      }
+    },
+    "File.RenameFiles.RenameReplaceText ReplaceWith: $'''example''' TextToReplace: $'''example''' Files: Files IfFileExists: File.IfExists.DoNothing RenamedFiles=> RenamedFiles"
+  ],
+  [
+    {
+      "action": "file.read_text_from_file",
+      "parameters": {
+        "variant": "read_text",
+        "file": "sample.txt",
+        "encoding": "utf8"
+      },
+      "outputs": {
+        "content": "FileContents"
+      }
+    },
+    "File.ReadTextFromFile.ReadText File: $'''sample.txt''' Encoding: File.TextFileEncoding.UTF8 Content=> FileContents"
+  ],
+  [
+    {
+      "action": "file.read_text_from_file",
+      "parameters": {
+        "variant": "read_text_as_list",
+        "file": "sample.txt",
+        "encoding": "utf8"
+      },
+      "outputs": {
+        "contents": "FileContents"
+      }
+    },
+    "File.ReadTextFromFile.ReadTextAsList File: $'''sample.txt''' Encoding: File.TextFileEncoding.UTF8 Contents=> FileContents"
+  ],
+  [
+    {
+      "action": "file.write_text",
+      "parameters": {
+        "file": "sample.txt",
+        "append_new_line": true,
+        "if_file_exists": "overwrite",
+        "encoding": "unicode",
+        "text_to_write": "sample"
+      }
+    },
+    "File.WriteText File: $'''sample.txt''' AppendNewLine: True IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.Unicode TextToWrite: $'''sample'''"
+  ],
+  [
+    {
+      "action": "file.read_from_csv_file",
+      "parameters": {
+        "variant": "read_csv",
+        "csv_file": "sample.txt",
+        "encoding": "utf8",
+        "trim_fields": true,
+        "first_line_contains_column_names": false,
+        "columns_separator": "system_default"
+      },
+      "outputs": {
+        "csv_table": "CSVTable"
+      }
+    },
+    "File.ReadFromCSVFile.ReadCSV CSVFile: $'''sample.txt''' Encoding: File.CSVEncoding.UTF8 TrimFields: True FirstLineContainsColumnNames: False ColumnsSeparator: File.CSVColumnsSeparator.SystemDefault CSVTable=> CSVTable"
+  ],
+  [
+    {
+      "action": "file.read_from_csv_file",
+      "parameters": {
+        "variant": "read_csv_with_custom_separator",
+        "first_line_contains_column_names": false,
+        "encoding": "utf8",
+        "trim_fields": true,
+        "custom_columns_separator": "example",
+        "csv_file": "sample.txt"
+      },
+      "outputs": {
+        "csv_table": "CSVTable"
+      }
+    },
+    "File.ReadFromCSVFile.ReadCSVWithCustomSeparator FirstLineContainsColumnNames: False Encoding: File.CSVEncoding.UTF8 TrimFields: True CustomColumnsSeparator: $'''example''' CSVFile: $'''sample.txt''' CSVTable=> CSVTable"
+  ],
+  [
+    {
+      "action": "file.read_from_csv_file",
+      "parameters": {
+        "variant": "read_csv_with_fixed_column_widths",
+        "first_line_contains_column_names": false,
+        "encoding": "utf8",
+        "trim_fields": true,
+        "fixed_column_widths": "example",
+        "csv_file": "sample.txt"
+      },
+      "outputs": {
+        "csv_table": "CSVTable"
+      }
+    },
+    "File.ReadFromCSVFile.ReadCSVWithFixedColumnWidths FirstLineContainsColumnNames: False Encoding: File.CSVEncoding.UTF8 TrimFields: True FixedColumnWidths: $'''example''' CSVFile: $'''sample.txt''' CSVTable=> CSVTable"
+  ],
+  [
+    {
+      "action": "file.write_to_csv_file",
+      "parameters": {
+        "variant": "write_csv",
+        "variable_to_write": "sample",
+        "csv_file": "sample.txt",
+        "csv_file_encoding": "utf8",
+        "include_column_names": false,
+        "if_file_exists": "overwrite",
+        "columns_separator": "system_default"
+      }
+    },
+    "File.WriteToCSVFile.WriteCSV VariableToWrite: $'''sample''' CSVFile: $'''sample.txt''' CsvFileEncoding: File.CSVEncoding.UTF8 IncludeColumnNames: False IfFileExists: File.IfFileExists.Overwrite ColumnsSeparator: File.CSVColumnsSeparator.SystemDefault"
+  ],
+  [
+    {
+      "action": "file.write_to_csv_file",
+      "parameters": {
+        "variant": "write_csv_with_custom_separator",
+        "include_column_names": false,
+        "if_file_exists": "overwrite",
+        "variable_to_write": "sample",
+        "csv_file": "sample.txt",
+        "custom_columns_separator": "example",
+        "csv_file_encoding": "utf8"
+      }
+    },
+    "File.WriteToCSVFile.WriteCSVWithCustomSeparator IncludeColumnNames: False IfFileExists: File.IfFileExists.Overwrite VariableToWrite: $'''sample''' CSVFile: $'''sample.txt''' CustomColumnsSeparator: $'''example''' CsvFileEncoding: File.CSVEncoding.UTF8"
+  ],
+  [
+    {
+      "action": "file.get_path_part",
+      "parameters": {
+        "file": "sample.txt"
+      },
+      "outputs": {
+        "root_path": "RootPath",
+        "directory": "Directory",
+        "file_name": "FileName",
+        "file_name_without_extension": "FileNameNoExtension",
+        "extension": "FileExtension"
+      }
+    },
+    "File.GetPathPart File: $'''sample.txt''' RootPath=> RootPath Directory=> Directory FileName=> FileName FileNameWithoutExtension=> FileNameNoExtension Extension=> FileExtension"
+  ],
+  [
+    {
+      "action": "file.get_temp_path",
+      "parameters": {},
+      "outputs": {
+        "temp_file": "TempFile"
+      }
+    },
+    "File.GetTempPath TempFile=> TempFile"
+  ],
+  [
+    {
+      "action": "file.convert_to_base64",
+      "parameters": {
+        "file": "sample.txt"
+      },
+      "outputs": {
+        "base64_text": "Base64Text"
+      }
+    },
+    "File.ConvertToBase64 File: $'''sample.txt''' Base64Text=> Base64Text"
+  ],
+  [
+    {
+      "action": "file.convert_from_base64",
+      "parameters": {
+        "base64_text": "example",
+        "file": "sample.txt",
+        "if_file_exists": "do_nothing"
+      }
+    },
+    "File.ConvertFromBase64 Base64Text: $'''example''' File: $'''sample.txt''' IfFileExists: File.IfExists.DoNothing"
+  ],
+  [
+    {
+      "action": "file.convert_to_binary",
+      "parameters": {
+        "file": "sample.txt"
+      },
+      "outputs": {
+        "binary_data": "BinaryData"
+      }
+    },
+    "File.ConvertToBinary File: $'''sample.txt''' BinaryData=> BinaryData"
+  ],
+  [
+    {
+      "action": "file.convert_from_binary",
+      "parameters": {
+        "binary_data": {
+          "var": "BinaryData"
+        },
+        "file": "sample.txt",
+        "if_file_exists": "do_nothing"
+      }
+    },
+    "File.ConvertFromBinary BinaryData: BinaryData File: $'''sample.txt''' IfFileExists: File.IfExists.DoNothing"
+  ],
+  [
+    {
+      "action": "if_folder.if_folder_exists",
+      "parameters": {
+        "variant": "does_not_exist",
+        "path": "sample"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (Folder.IfFolderExists.DoesNotExist Path: $'''sample''') THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "if_folder.if_folder_exists",
+      "parameters": {
+        "variant": "exists",
+        "path": "sample"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (Folder.IfFolderExists.Exists Path: $'''sample''') THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "folder.get_files",
+      "parameters": {
+        "folder": "sample",
+        "file_filter": "*",
+        "include_subfolders": false,
+        "fail_on_access_denied": true,
+        "sort_by1": "no_sort",
+        "sort_descending1": false,
+        "sort_by2": "no_sort",
+        "sort_descending2": false,
+        "sort_by3": "no_sort",
+        "sort_descending3": false
+      },
+      "outputs": {
+        "files": "Files"
+      }
+    },
+    "Folder.GetFiles Folder: $'''sample''' FileFilter: $'''*''' IncludeSubfolders: False FailOnAccessDenied: True SortBy1: Folder.SortBy.NoSort SortDescending1: False SortBy2: Folder.SortBy.NoSort SortDescending2: False SortBy3: Folder.SortBy.NoSort SortDescending3: False Files=> Files"
+  ],
+  [
+    {
+      "action": "folder.get_subfolders",
+      "parameters": {
+        "folder": "sample",
+        "folder_filter": "*",
+        "include_subfolders": false,
+        "fail_on_access_denied": true,
+        "sort_by1": "no_sort",
+        "sort_descending1": false,
+        "sort_by2": "no_sort",
+        "sort_descending2": false,
+        "sort_by3": "no_sort",
+        "sort_descending3": false
+      },
+      "outputs": {
+        "subfolders": "Folders"
+      }
+    },
+    "Folder.GetSubfolders Folder: $'''sample''' FolderFilter: $'''*''' IncludeSubfolders: False FailOnAccessDenied: True SortBy1: Folder.SortBy.NoSort SortDescending1: False SortBy2: Folder.SortBy.NoSort SortDescending2: False SortBy3: Folder.SortBy.NoSort SortDescending3: False Subfolders=> Folders"
+  ],
+  [
+    {
+      "action": "folder.create",
+      "parameters": {
+        "folder_path": "sample",
+        "folder_name": "example"
+      },
+      "outputs": {
+        "folder": "NewFolder"
+      }
+    },
+    "Folder.Create FolderPath: $'''sample''' FolderName: $'''example''' Folder=> NewFolder"
+  ],
+  [
+    {
+      "action": "folder.delete",
+      "parameters": {
+        "folder": "sample"
+      }
+    },
+    "Folder.Delete Folder: $'''sample'''"
+  ],
+  [
+    {
+      "action": "folder.empty",
+      "parameters": {
+        "folder": "sample"
+      }
+    },
+    "Folder.Empty Folder: $'''sample'''"
+  ],
+  [
+    {
+      "action": "folder.copy",
+      "parameters": {
+        "folder": "sample",
+        "destination": "sample",
+        "if_folder_exists": "do_nothing"
+      },
+      "outputs": {
+        "copied_folder": "CopiedFolder"
+      }
+    },
+    "Folder.Copy Folder: $'''sample''' Destination: $'''sample''' IfFolderExists: Folder.IfExists.DoNothing CopiedFolder=> CopiedFolder"
+  ],
+  [
+    {
+      "action": "folder.move",
+      "parameters": {
+        "folder": "sample",
+        "destination": "sample"
+      },
+      "outputs": {
+        "moved_folder": "MovedFolder"
+      }
+    },
+    "Folder.Move Folder: $'''sample''' Destination: $'''sample''' MovedFolder=> MovedFolder"
+  ],
+  [
+    {
+      "action": "folder.rename",
+      "parameters": {
+        "folder": "sample",
+        "new_name": "example"
+      },
+      "outputs": {
+        "renamed_folder": "RenamedFolder"
+      }
+    },
+    "Folder.Rename Folder: $'''sample''' NewName: $'''example''' RenamedFolder=> RenamedFolder"
+  ],
+  [
+    {
+      "action": "folder.get_special_folder",
+      "parameters": {
+        "special_folder": "desktop_directory"
+      },
+      "outputs": {
+        "special_folder_path": "SpecialFolderPath"
+      }
+    },
+    "Folder.GetSpecialFolder SpecialFolder: Folder.SpecialFolder.DesktopDirectory SpecialFolderPath=> SpecialFolderPath"
+  ],
+  [
+    {
+      "action": "compression.zip_files",
+      "parameters": {
+        "archive_path": "sample.txt",
+        "sources": {
+          "var": "FileList"
+        },
+        "compression_level": "best_balance_of_speed_and_compression",
+        "archive_comment": "",
+        "password": "Synthetic"
+      },
+      "outputs": {
+        "zip_file": "ZipFile"
+      }
+    },
+    "Compression.ZipFiles ArchivePath: $'''sample.txt''' FilesOrFoldersToZip: FileList CompressionLevel: Compression.CompressionLevel.BestBalanceOfSpeedAndCompression ArchiveComment: $'''''' Password: $'''Synthetic''' ZipFile=> ZipFile"
+  ],
+  [
+    {
+      "action": "compression.unzip_files",
+      "parameters": {
+        "archive_path": "sample.txt",
+        "destination_folder": "sample",
+        "include_mask": "*",
+        "exclude_mask": "example",
+        "password": "Synthetic"
+      }
+    },
+    "Compression.UnzipFiles ArchivePath: $'''sample.txt''' DestinationFolder: $'''sample''' IncludeMask: $'''*''' ExcludeMask: $'''example''' Password: $'''Synthetic'''"
+  ]
+]

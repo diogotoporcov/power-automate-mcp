@@ -1,0 +1,52 @@
+{
+  "if_file.if_file": {
+    "name": "If file exists",
+    "keywords": ["File"]
+  },
+  "wait_file.wait_for_file": {
+    "name": "Wait for file",
+    "keywords": ["File"]
+  },
+  "file.copy": {
+    "name": "Copy file(s)"
+  },
+  "file.move": {
+    "name": "Move file(s)"
+  },
+  "file.delete": {
+    "name": "Delete file(s)"
+  },
+  "file.rename_files": {
+    "name": "Rename file(s)"
+  },
+  "file.read_text_from_file": {
+    "name": "Read text from file"
+  },
+  "file.write_text": {
+    "name": "Write text to file"
+  },
+  "file.read_from_csv_file": {
+    "name": "Read from CSV file"
+  },
+  "file.write_to_csv_file": {
+    "name": "Write to CSV file"
+  },
+  "file.get_path_part": {
+    "name": "Get file path part"
+  },
+  "file.get_temp_path": {
+    "name": "Get temporary file"
+  },
+  "file.convert_to_base64": {
+    "name": "Convert file to Base64"
+  },
+  "file.convert_from_base64": {
+    "name": "Convert Base64 to file"
+  },
+  "file.convert_to_binary": {
+    "name": "Convert file to binary data"
+  },
+  "file.convert_from_binary": {
+    "name": "Convert binary data to file"
+  }
+}

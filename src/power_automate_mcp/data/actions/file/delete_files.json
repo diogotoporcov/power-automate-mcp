@@ -1,0 +1,22 @@
+{
+  "id": "file.delete",
+  "automation_id": "File.Delete",
+  "description": "Remove the selected files.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "files": {
+      "kind": "file_collection",
+      "native_name": "Files",
+      "description": "Source path, file variable or collection of files."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "File.Delete",
+      "when": {},
+      "parameter_order": ["files"],
+      "outputs": []
+    }
+  }
+}

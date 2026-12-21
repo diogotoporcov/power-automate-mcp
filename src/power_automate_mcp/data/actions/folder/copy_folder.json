@@ -1,0 +1,42 @@
+{
+  "id": "folder.copy",
+  "automation_id": "Folder.Copy",
+  "description": "Copy a directory tree into a destination folder.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "parameters": {
+    "folder": {
+      "kind": "folder",
+      "native_name": "Folder",
+      "description": "Directory path or reference to the directory."
+    },
+    "destination": {
+      "kind": "folder",
+      "native_name": "Destination",
+      "description": "Directory path for destination."
+    },
+    "if_folder_exists": {
+      "kind": "enum",
+      "native_name": "IfFolderExists",
+      "description": "Choose how to handle an existing destination folder.",
+      "options": {
+        "do_nothing": "DoNothing",
+        "overwrite": "Overwrite"
+      }
+    }
+  },
+  "outputs": {
+    "copied_folder": {
+      "native_name": "CopiedFolder",
+      "data_type": "folder",
+      "default_variable": "CopiedFolder"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Folder.Copy",
+      "when": {},
+      "parameter_order": ["folder", "destination", "if_folder_exists"],
+      "outputs": ["copied_folder"]
+    }
+  }
+}

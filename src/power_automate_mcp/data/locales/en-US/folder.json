@@ -1,0 +1,33 @@
+{
+  "if_folder.if_folder_exists": {
+    "name": "If folder exists",
+    "keywords": ["Folder"]
+  },
+  "folder.get_files": {
+    "name": "Get files in folder"
+  },
+  "folder.get_subfolders": {
+    "name": "Get subfolders in folder"
+  },
+  "folder.create": {
+    "name": "Create folder"
+  },
+  "folder.delete": {
+    "name": "Delete folder"
+  },
+  "folder.empty": {
+    "name": "Empty folder"
+  },
+  "folder.copy": {
+    "name": "Copy folder"
+  },
+  "folder.move": {
+    "name": "Move folder"
+  },
+  "folder.rename": {
+    "name": "Rename folder"
+  },
+  "folder.get_special_folder": {
+    "name": "Get special folder"
+  }
+}

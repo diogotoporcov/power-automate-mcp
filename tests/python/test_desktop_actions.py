@@ -1,13 +1,21 @@
 """Compare the expanded catalog with synthetic cases in captured argument order."""
 
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
+from jsonschema import Draft202012Validator
 
+from power_automate_mcp import authoring, robin
 from power_automate_mcp.catalog import load_catalog
+from power_automate_mcp.models import Describe
 from power_automate_mcp.serialization import serialize
 
 CATALOG = load_catalog()
+SCHEMA = Draft202012Validator(authoring.Request.model_json_schema())
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "desktop_actions.json"
+CASES: list[tuple[dict[str, Any], str]] = json.loads(FIXTURES.read_bytes())
 SET = {"action": "set", "variable": "X", "value": 1}
 READ = {"action": "set", "variable": "Y", "value": {"var": "X"}}
 JUMP = {"action": "go_to", "label": "Continue"}
@@ -15,6 +23,36 @@ LABEL = {"action": "label", "name": "Continue"}
 STOP = {"action": "stop_flow"}
 BLOCK = {"action": "block", "name": "Guard", "body": [SET], "handler": {"go_to": "Continue"}}
 CLOSED = {"complete": True}
+
+
+def _example(action: str, variant: str = "default") -> dict[str, Any]:
+    return next(
+        node
+        for node, _ in CASES
+        if node["action"] == action and node["parameters"].get("variant", "default") == variant
+    )
+
+
+@pytest.mark.parametrize(("node", "native"), CASES)
+def test_native_order(node: dict[str, Any], native: str) -> None:
+    """Exercise each new signature and verify active fields, bindings and failure atomicity."""
+    request = {"actions": node, "separator": "lf"}
+    SCHEMA.validate(request)
+    result = serialize(CATALOG, request)
+    assert result.status == "complete" and result.robin == native
+    assert result.logical_count == robin.balanced(robin.actions(native))
+
+    args = node["parameters"]
+    selectors = {"variant": args["variant"]} if "variant" in args else {}
+    description = CATALOG.describe(Describe(action=node["action"], inputs=selectors))
+    assert description.status == "resolved"
+    assert set(args) <= description.parameters.keys()
+    assert set(node.get("outputs", {})) == description.outputs.keys()
+
+    bad = node | {"parameters": args | {"undeclared": "extra"}}
+    failed = serialize(CATALOG, {"actions": [SET, bad]})
+    assert failed.status == "invalid" and failed.robin is None
+    assert not failed.dependencies.used and not failed.dependencies.produced
 
 
 @pytest.mark.parametrize("end", [STOP, {"action": "exit_subflow"}])
@@ -86,6 +124,20 @@ def test_retry(mode: str) -> None:
 
     invalid = guard | {"retry": retry | {"minimum": 361}}
     assert serialize(CATALOG, {"actions": invalid}).status == "invalid"
+
+
+def test_event_timeout() -> None:
+    """Keep the wait modifier outside the native argument list."""
+    node = _example("wait_file.wait_for_file", "created")
+    dynamic = node | {"timeout_seconds": {"var": "Seconds"}}
+    result = serialize(CATALOG, {"actions": dynamic})
+    assert result.robin and result.robin.endswith(") FOR Seconds")
+    assert "Seconds" in result.dependencies.used
+
+    for value in [0, -1, True, 1.5, "5"]:
+        bad = {"actions": node | {"timeout_seconds": value}}
+        assert not SCHEMA.is_valid(bad)
+        assert serialize(CATALOG, bad).status == "invalid"
 
 
 def _region(*nodes: dict[str, Any]) -> dict[str, Any]:

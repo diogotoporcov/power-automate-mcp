@@ -1,0 +1,48 @@
+{
+  "id": "compression.unzip_files",
+  "automation_id": "Compression.UnzipFiles",
+  "description": "Extract matching entries from a ZIP archive.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/compression",
+  "parameters": {
+    "archive_path": {
+      "kind": "file",
+      "native_name": "ArchivePath",
+      "description": "Path of the ZIP archive."
+    },
+    "destination_folder": {
+      "kind": "folder",
+      "native_name": "DestinationFolder",
+      "description": "Directory that will receive the output file or extracted entries."
+    },
+    "include_mask": {
+      "kind": "text",
+      "native_name": "IncludeMask",
+      "description": "Pattern selecting archive entries for extraction."
+    },
+    "exclude_mask": {
+      "kind": "text",
+      "native_name": "ExcludeMask",
+      "description": "Pattern excluding archive entries from extraction."
+    },
+    "password": {
+      "kind": "text",
+      "native_name": "Password",
+      "description": "Password text or a reference to the password variable."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Compression.UnzipFiles",
+      "when": {},
+      "parameter_order": [
+        "archive_path",
+        "destination_folder",
+        "include_mask",
+        "exclude_mask",
+        "password"
+      ],
+      "outputs": []
+    }
+  }
+}

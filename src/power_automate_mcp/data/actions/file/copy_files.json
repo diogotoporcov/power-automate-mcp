@@ -1,0 +1,42 @@
+{
+  "id": "file.copy",
+  "automation_id": "File.Copy",
+  "description": "Copy files into a destination folder and bind the resulting collection.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "files": {
+      "kind": "file_collection",
+      "native_name": "Files",
+      "description": "Source path, file variable or collection of files."
+    },
+    "destination": {
+      "kind": "folder",
+      "native_name": "Destination",
+      "description": "Directory path for destination."
+    },
+    "if_file_exists": {
+      "kind": "enum",
+      "native_name": "IfFileExists",
+      "description": "Skip or overwrite a file with the same name.",
+      "options": {
+        "do_nothing": "DoNothing",
+        "overwrite": "Overwrite"
+      }
+    }
+  },
+  "outputs": {
+    "copied_files": {
+      "native_name": "CopiedFiles",
+      "data_type": "file_list",
+      "default_variable": "CopiedFiles"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "File.Copy",
+      "when": {},
+      "parameter_order": ["files", "destination", "if_file_exists"],
+      "outputs": ["copied_files"]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "compression.zip_files": {
+    "name": "Zip files"
+  },
+  "compression.unzip_files": {
+    "name": "Unzip files"
+  }
+}

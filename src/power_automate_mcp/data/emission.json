@@ -606,5 +606,307 @@
     "stop_user": {
       "references": ["process_user", "process_name"]
     }
+  },
+  "if_file.if_file": {
+    "does_not_exist": {
+      "references": ["file"]
+    },
+    "exists": {
+      "references": ["file"]
+    }
+  },
+  "wait_file.wait_for_file": {
+    "created": {
+      "references": ["file"]
+    },
+    "deleted": {
+      "references": ["file"]
+    }
+  },
+  "file.copy": {
+    "default": {
+      "references": ["files", "destination"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfExists"
+      }
+    }
+  },
+  "file.move": {
+    "default": {
+      "references": ["files", "destination"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfExists"
+      }
+    }
+  },
+  "file.delete": {
+    "default": {
+      "references": ["files"]
+    }
+  },
+  "file.rename_files": {
+    "overwrite_with_sequential_suffix": {
+      "references": ["start_numbering_at", "sequence_new_name", "files", "padding", "increment_by"],
+      "optional": ["sequence_new_name"],
+      "minimum": {
+        "padding": 0
+      },
+      "option_prefixes": {
+        "sequence_separator": "File.Separator",
+        "sequence_position": "File.AddTextPosition",
+        "if_file_exists": "File.IfExists"
+      }
+    },
+    "rename": {
+      "references": ["files", "new_name"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfExists"
+      }
+    },
+    "rename_add_custom_date_time": {
+      "references": ["files", "custom_date_time", "date_time_format"],
+      "option_prefixes": {
+        "date_time_separator": "File.Separator",
+        "date_time_position": "File.AddTextPosition",
+        "if_file_exists": "File.IfExists"
+      }
+    },
+    "rename_add_date_or_time": {
+      "references": ["files", "date_time_format"],
+      "option_prefixes": {
+        "date_time_separator": "File.Separator",
+        "date_time_to_add": "File.DateTimeToAdd",
+        "date_time_position": "File.AddTextPosition",
+        "if_file_exists": "File.IfExists"
+      }
+    },
+    "rename_add_sequential_suffix": {
+      "references": ["start_numbering_at", "files", "padding", "increment_by"],
+      "minimum": {
+        "padding": 0
+      },
+      "option_prefixes": {
+        "sequence_separator": "File.Separator",
+        "sequence_position": "File.AddTextPosition",
+        "if_file_exists": "File.IfExists"
+      }
+    },
+    "rename_add_text": {
+      "references": ["text_to_add", "files"],
+      "option_prefixes": {
+        "text_position": "File.AddTextPosition",
+        "if_file_exists": "File.IfExists"
+      }
+    },
+    "rename_change_extension": {
+      "references": ["files", "new_extension"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfExists"
+      }
+    },
+    "rename_remove_text": {
+      "references": ["text_to_remove", "files"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfExists"
+      }
+    },
+    "rename_replace_text": {
+      "references": ["replace_with", "text_to_replace", "files"],
+      "optional": ["replace_with"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfExists"
+      }
+    }
+  },
+  "file.read_text_from_file": {
+    "read_text": {
+      "references": ["file"],
+      "option_prefixes": {
+        "encoding": "File.TextFileEncoding"
+      }
+    },
+    "read_text_as_list": {
+      "references": ["file"],
+      "option_prefixes": {
+        "encoding": "File.TextFileEncoding"
+      }
+    }
+  },
+  "file.write_text": {
+    "default": {
+      "references": ["file", "text_to_write"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfFileExists",
+        "encoding": "File.FileEncoding"
+      }
+    }
+  },
+  "file.read_from_csv_file": {
+    "read_csv": {
+      "references": ["csv_file"],
+      "option_prefixes": {
+        "encoding": "File.CSVEncoding",
+        "columns_separator": "File.CSVColumnsSeparator"
+      }
+    },
+    "read_csv_with_custom_separator": {
+      "references": ["custom_columns_separator", "csv_file"],
+      "option_prefixes": {
+        "encoding": "File.CSVEncoding"
+      }
+    },
+    "read_csv_with_fixed_column_widths": {
+      "references": ["fixed_column_widths", "csv_file"],
+      "option_prefixes": {
+        "encoding": "File.CSVEncoding"
+      }
+    }
+  },
+  "file.write_to_csv_file": {
+    "write_csv": {
+      "references": ["variable_to_write", "csv_file"],
+      "option_prefixes": {
+        "csv_file_encoding": "File.CSVEncoding",
+        "if_file_exists": "File.IfFileExists",
+        "columns_separator": "File.CSVColumnsSeparator"
+      }
+    },
+    "write_csv_with_custom_separator": {
+      "references": ["variable_to_write", "csv_file", "custom_columns_separator"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfFileExists",
+        "csv_file_encoding": "File.CSVEncoding"
+      }
+    }
+  },
+  "file.get_path_part": {
+    "default": {
+      "references": ["file"],
+      "optional_outputs": [
+        "root_path",
+        "directory",
+        "file_name",
+        "file_name_without_extension",
+        "extension"
+      ]
+    }
+  },
+  "file.get_temp_path": {
+    "default": {}
+  },
+  "file.convert_to_base64": {
+    "default": {
+      "references": ["file"]
+    }
+  },
+  "file.convert_from_base64": {
+    "default": {
+      "references": ["base64_text", "file"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfExists"
+      }
+    }
+  },
+  "file.convert_to_binary": {
+    "default": {
+      "references": ["file"]
+    }
+  },
+  "file.convert_from_binary": {
+    "default": {
+      "references": ["binary_data", "file"],
+      "option_prefixes": {
+        "if_file_exists": "File.IfExists"
+      }
+    }
+  },
+  "if_folder.if_folder_exists": {
+    "does_not_exist": {
+      "references": ["path"]
+    },
+    "exists": {
+      "references": ["path"]
+    }
+  },
+  "folder.get_files": {
+    "default": {
+      "references": ["folder", "file_filter"],
+      "option_prefixes": {
+        "sort_by1": "Folder.SortBy",
+        "sort_by2": "Folder.SortBy",
+        "sort_by3": "Folder.SortBy"
+      }
+    }
+  },
+  "folder.get_subfolders": {
+    "default": {
+      "references": ["folder", "folder_filter"],
+      "option_prefixes": {
+        "sort_by1": "Folder.SortBy",
+        "sort_by2": "Folder.SortBy",
+        "sort_by3": "Folder.SortBy"
+      }
+    }
+  },
+  "folder.create": {
+    "default": {
+      "references": ["folder_path", "folder_name"]
+    }
+  },
+  "folder.delete": {
+    "default": {
+      "references": ["folder"]
+    }
+  },
+  "folder.empty": {
+    "default": {
+      "references": ["folder"]
+    }
+  },
+  "folder.copy": {
+    "default": {
+      "references": ["folder", "destination"],
+      "option_prefixes": {
+        "if_folder_exists": "Folder.IfExists"
+      }
+    }
+  },
+  "folder.move": {
+    "default": {
+      "references": ["folder", "destination"]
+    }
+  },
+  "folder.rename": {
+    "default": {
+      "references": ["folder", "new_name"]
+    }
+  },
+  "folder.get_special_folder": {
+    "default": {
+      "option_prefixes": {
+        "special_folder": "Folder.SpecialFolder"
+      }
+    }
+  },
+  "compression.zip_files": {
+    "default": {
+      "references": ["archive_path", "sources", "archive_comment", "password"],
+      "optional": ["archive_comment", "password"],
+      "option_prefixes": {
+        "compression_level": "Compression.CompressionLevel"
+      }
+    }
+  },
+  "compression.unzip_files": {
+    "default": {
+      "references": [
+        "archive_path",
+        "destination_folder",
+        "include_mask",
+        "exclude_mask",
+        "password"
+      ],
+      "optional": ["exclude_mask", "password"]
+    }
   }
 }

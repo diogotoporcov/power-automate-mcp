@@ -1,0 +1,40 @@
+{
+  "id": "if_file.if_file",
+  "automation_id": "If.File.IfFile",
+  "description": "Choose a branch by testing for a file at the supplied path.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "does_not_exist": "DoesNotExist",
+        "exists": "Exists"
+      }
+    },
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File path or a reference to a file."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "does_not_exist": {
+      "signature": "File.IfFile.DoesNotExist",
+      "when": {
+        "variant": "does_not_exist"
+      },
+      "parameter_order": ["file"],
+      "outputs": []
+    },
+    "exists": {
+      "signature": "File.IfFile.Exists",
+      "when": {
+        "variant": "exists"
+      },
+      "parameter_order": ["file"],
+      "outputs": []
+    }
+  }
+}

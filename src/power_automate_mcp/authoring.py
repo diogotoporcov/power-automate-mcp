@@ -181,9 +181,13 @@ class LoopControl(Contract):
 
 
 class Process(Contract):
-    """Guard a body with a catalog process predicate."""
+    """Guard a body with a native catalog predicate."""
 
-    action: Literal["if_system.if_process"]
+    action: Literal[
+        "if_system.if_process",
+        "if_file.if_file",
+        "if_folder.if_folder_exists",
+    ]
     parameters: dict[str, Value] = Field(max_length=64)
     then: "Body"
     otherwise: "Body" = Field(default_factory=list, alias="else")
@@ -280,10 +284,30 @@ class LastError(Contract):
     reset: bool = False
 
 
+class EventWait(Contract):
+    """Wait for a file event with an optional timeout in seconds."""
+
+    action: Literal["wait_file.wait_for_file"]
+    parameters: dict[str, Value] = Field(max_length=64)
+    timeout_seconds: Annotated[int, Field(gt=0, le=_INT_MAX)] | Variable | None = None
+
+
 class Conventional(Contract):
     """Bind canonical parameter and output IDs using a reviewed catalog variant."""
 
-    action: ActionId = Field(max_length=501)
+    action: ActionId = Field(
+        max_length=501,
+        json_schema_extra={
+            "not": {
+                "enum": [
+                    "if_system.if_process",
+                    "if_file.if_file",
+                    "if_folder.if_folder_exists",
+                    "wait_file.wait_for_file",
+                ]
+            }
+        },
+    )
     parameters: dict[str, Value] = Field(default_factory=dict, max_length=64)
     outputs: dict[str, Name] = Field(default_factory=dict, max_length=64)
 
@@ -293,6 +317,15 @@ def _action_tag(value: object) -> str:
 
     if isinstance(key, str) and key in ("next_loop", "exit_loop"):
         return "loop_control"
+
+    if key in (
+        "if_file.if_file",
+        "if_folder.if_folder_exists",
+    ):
+        return "node_if_system.if_process"
+
+    if key == "wait_file.wait_for_file":
+        return "event_wait"
 
     special = (
         "label",
@@ -335,6 +368,7 @@ type Node = Annotated[
     | Annotated[Return, Tag("node_exit_subflow")]
     | Annotated[Stop, Tag("node_stop_flow")]
     | Annotated[LastError, Tag("node_get_last_error")]
+    | Annotated[EventWait, Tag("event_wait")]
     | Annotated[Block, Tag("node_block")]
     | Annotated[Conventional, Tag("conventional")],
     Discriminator(_action_tag),

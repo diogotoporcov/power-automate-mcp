@@ -1,0 +1,28 @@
+{
+  "id": "file.convert_to_binary",
+  "automation_id": "File.ConvertToBinary",
+  "description": "Read file bytes into a binary variable.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File path or a reference to a file."
+    }
+  },
+  "outputs": {
+    "binary_data": {
+      "native_name": "BinaryData",
+      "data_type": "binary",
+      "default_variable": "BinaryData"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "File.ConvertToBinary",
+      "when": {},
+      "parameter_order": ["file"],
+      "outputs": ["binary_data"]
+    }
+  }
+}

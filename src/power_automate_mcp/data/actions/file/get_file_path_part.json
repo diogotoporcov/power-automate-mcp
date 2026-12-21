@@ -1,0 +1,48 @@
+{
+  "id": "file.get_path_part",
+  "automation_id": "File.GetPathPart",
+  "description": "Split a path into root, directory, filename, stem and extension.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File path or a reference to a file."
+    }
+  },
+  "outputs": {
+    "root_path": {
+      "native_name": "RootPath",
+      "data_type": "folder",
+      "default_variable": "RootPath"
+    },
+    "directory": {
+      "native_name": "Directory",
+      "data_type": "folder",
+      "default_variable": "Directory"
+    },
+    "file_name": {
+      "native_name": "FileName",
+      "data_type": "text",
+      "default_variable": "FileName"
+    },
+    "file_name_without_extension": {
+      "native_name": "FileNameWithoutExtension",
+      "data_type": "text",
+      "default_variable": "FileNameWithoutExtension"
+    },
+    "extension": {
+      "native_name": "Extension",
+      "data_type": "text",
+      "default_variable": "Extension"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "File.GetPathPart",
+      "when": {},
+      "parameter_order": ["file"],
+      "outputs": ["root_path", "directory", "file_name", "file_name_without_extension", "extension"]
+    }
+  }
+}

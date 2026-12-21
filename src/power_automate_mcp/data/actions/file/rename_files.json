@@ -1,0 +1,305 @@
+{
+  "id": "file.rename_files",
+  "automation_id": "File.RenameFiles",
+  "description": "Rename files by replacing or transforming parts of each name.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "overwrite_with_sequential_suffix": "OverwriteWithSequentialSuffix",
+        "rename": "Rename",
+        "rename_add_custom_date_time": "RenameAddCustomDateTime",
+        "rename_add_date_or_time": "RenameAddDateOrTime",
+        "rename_add_sequential_suffix": "RenameAddSequentialSuffix",
+        "rename_add_text": "RenameAddText",
+        "rename_change_extension": "RenameChangeExtension",
+        "rename_remove_text": "RenameRemoveText",
+        "rename_replace_text": "RenameReplaceText"
+      }
+    },
+    "sequence_separator": {
+      "kind": "enum",
+      "native_name": "SequenceSeparator",
+      "description": "Select the sequence separator.",
+      "options": {
+        "nothing": "Nothing",
+        "space": "Space",
+        "dash": "Dash",
+        "period": "Period",
+        "underscore": "Underscore"
+      }
+    },
+    "start_numbering_at": {
+      "kind": "integer",
+      "native_name": "StartNumberingAt",
+      "description": "First number in the sequence of renamed files."
+    },
+    "sequence_new_name": {
+      "kind": "text",
+      "native_name": "SequenceNewName",
+      "description": "Text or variable supplying the sequence new name."
+    },
+    "sequence_position": {
+      "kind": "enum",
+      "native_name": "SequencePosition",
+      "description": "Select the sequence position.",
+      "options": {
+        "after_name": "AfterName",
+        "before_name": "BeforeName"
+      }
+    },
+    "use_padding": {
+      "kind": "boolean",
+      "native_name": "UsePadding",
+      "description": "Pad the sequence number with leading zeros."
+    },
+    "files": {
+      "kind": "file_collection",
+      "native_name": "Files",
+      "description": "Source path, file variable or collection of files."
+    },
+    "padding": {
+      "kind": "integer",
+      "native_name": "Padding",
+      "description": "Minimum number of digits when padding is enabled."
+    },
+    "if_file_exists": {
+      "kind": "enum",
+      "native_name": "IfFileExists",
+      "description": "Skip or overwrite a file with the same name.",
+      "options": {
+        "do_nothing": "DoNothing",
+        "overwrite": "Overwrite"
+      }
+    },
+    "increment_by": {
+      "kind": "integer",
+      "native_name": "IncrementBy",
+      "description": "Difference between successive sequence numbers."
+    },
+    "new_name": {
+      "kind": "text",
+      "native_name": "NewName",
+      "description": "Text or variable supplying the new name."
+    },
+    "keep_extension": {
+      "kind": "boolean",
+      "native_name": "KeepExtension",
+      "description": "Retain the original filename extension."
+    },
+    "date_time_separator": {
+      "kind": "enum",
+      "native_name": "DateTimeSeparator",
+      "description": "Separator between the original name and the formatted date.",
+      "options": {
+        "nothing": "Nothing",
+        "space": "Space",
+        "dash": "Dash",
+        "period": "Period",
+        "underscore": "Underscore"
+      }
+    },
+    "custom_date_time": {
+      "kind": "date_value",
+      "native_name": "CustomDateTime",
+      "description": "Supply the custom date time."
+    },
+    "date_time_format": {
+      "kind": "text",
+      "native_name": "DateTimeFormat",
+      "description": "Return the date alone or include the time of day."
+    },
+    "date_time_position": {
+      "kind": "enum",
+      "native_name": "DateTimePosition",
+      "description": "Select the date time position.",
+      "options": {
+        "after_name": "AfterName",
+        "before_name": "BeforeName"
+      }
+    },
+    "date_time_to_add": {
+      "kind": "enum",
+      "native_name": "DateTimeToAdd",
+      "description": "Choose which timestamp to include in the filename.",
+      "options": {
+        "current": "Current",
+        "creation_time": "CreationTime",
+        "last_accessed": "LastAccessed",
+        "last_modified": "LastModified"
+      }
+    },
+    "text_position": {
+      "kind": "enum",
+      "native_name": "TextPosition",
+      "description": "Select the text position.",
+      "options": {
+        "after_name": "AfterName",
+        "before_name": "BeforeName"
+      }
+    },
+    "text_to_add": {
+      "kind": "text",
+      "native_name": "TextToAdd",
+      "description": "Text or variable supplying the text to add."
+    },
+    "new_extension": {
+      "kind": "text",
+      "native_name": "NewExtension",
+      "description": "Extension to use in place of the original suffix."
+    },
+    "text_to_remove": {
+      "kind": "text",
+      "native_name": "TextToRemove",
+      "description": "Text or variable supplying the text to remove."
+    },
+    "replace_with": {
+      "kind": "text",
+      "native_name": "ReplaceWith",
+      "description": "Replacement for the matching part of each name."
+    },
+    "text_to_replace": {
+      "kind": "text",
+      "native_name": "TextToReplace",
+      "description": "Substring of the original filename to replace."
+    }
+  },
+  "outputs": {
+    "renamed_files": {
+      "native_name": "RenamedFiles",
+      "data_type": "file_list",
+      "default_variable": "RenamedFiles"
+    }
+  },
+  "variants": {
+    "overwrite_with_sequential_suffix": {
+      "signature": "File.RenameFiles.OverwriteWithSequentialSuffix",
+      "when": {
+        "variant": "overwrite_with_sequential_suffix"
+      },
+      "parameter_order": [
+        "sequence_separator",
+        "start_numbering_at",
+        "sequence_new_name",
+        "sequence_position",
+        "use_padding",
+        "files",
+        "padding",
+        "if_file_exists",
+        "increment_by"
+      ],
+      "outputs": ["renamed_files"]
+    },
+    "rename": {
+      "signature": "File.RenameFiles.Rename",
+      "when": {
+        "variant": "rename"
+      },
+      "parameter_order": ["files", "new_name", "keep_extension", "if_file_exists"],
+      "outputs": ["renamed_files"]
+    },
+    "rename_add_custom_date_time": {
+      "signature": "File.RenameFiles.RenameAddCustomDateTime",
+      "when": {
+        "variant": "rename_add_custom_date_time"
+      },
+      "parameter_order": [
+        "date_time_separator",
+        "files",
+        "custom_date_time",
+        "date_time_format",
+        "date_time_position",
+        "if_file_exists"
+      ],
+      "outputs": ["renamed_files"]
+    },
+    "rename_add_date_or_time": {
+      "signature": "File.RenameFiles.RenameAddDateOrTime",
+      "when": {
+        "variant": "rename_add_date_or_time"
+      },
+      "parameter_order": [
+        "date_time_separator",
+        "date_time_to_add",
+        "files",
+        "date_time_format",
+        "date_time_position",
+        "if_file_exists"
+      ],
+      "outputs": ["renamed_files"]
+    },
+    "rename_add_sequential_suffix": {
+      "signature": "File.RenameFiles.RenameAddSequentialSuffix",
+      "when": {
+        "variant": "rename_add_sequential_suffix"
+      },
+      "parameter_order": [
+        "sequence_separator",
+        "start_numbering_at",
+        "sequence_position",
+        "use_padding",
+        "files",
+        "padding",
+        "if_file_exists",
+        "increment_by"
+      ],
+      "outputs": ["renamed_files"]
+    },
+    "rename_add_text": {
+      "signature": "File.RenameFiles.RenameAddText",
+      "when": {
+        "variant": "rename_add_text"
+      },
+      "parameter_order": ["text_position", "text_to_add", "files", "if_file_exists"],
+      "outputs": ["renamed_files"]
+    },
+    "rename_change_extension": {
+      "signature": "File.RenameFiles.RenameChangeExtension",
+      "when": {
+        "variant": "rename_change_extension"
+      },
+      "parameter_order": ["files", "new_extension", "if_file_exists"],
+      "outputs": ["renamed_files"]
+    },
+    "rename_remove_text": {
+      "signature": "File.RenameFiles.RenameRemoveText",
+      "when": {
+        "variant": "rename_remove_text"
+      },
+      "parameter_order": ["text_to_remove", "files", "if_file_exists"],
+      "outputs": ["renamed_files"]
+    },
+    "rename_replace_text": {
+      "signature": "File.RenameFiles.RenameReplaceText",
+      "when": {
+        "variant": "rename_replace_text"
+      },
+      "parameter_order": ["replace_with", "text_to_replace", "files", "if_file_exists"],
+      "outputs": ["renamed_files"]
+    }
+  },
+  "available_in": {
+    "sequence_separator": ["overwrite_with_sequential_suffix", "rename_add_sequential_suffix"],
+    "start_numbering_at": ["overwrite_with_sequential_suffix", "rename_add_sequential_suffix"],
+    "sequence_new_name": ["overwrite_with_sequential_suffix"],
+    "sequence_position": ["overwrite_with_sequential_suffix", "rename_add_sequential_suffix"],
+    "use_padding": ["overwrite_with_sequential_suffix", "rename_add_sequential_suffix"],
+    "padding": ["overwrite_with_sequential_suffix", "rename_add_sequential_suffix"],
+    "increment_by": ["overwrite_with_sequential_suffix", "rename_add_sequential_suffix"],
+    "new_name": ["rename"],
+    "keep_extension": ["rename"],
+    "date_time_separator": ["rename_add_custom_date_time", "rename_add_date_or_time"],
+    "custom_date_time": ["rename_add_custom_date_time"],
+    "date_time_format": ["rename_add_custom_date_time", "rename_add_date_or_time"],
+    "date_time_position": ["rename_add_custom_date_time", "rename_add_date_or_time"],
+    "date_time_to_add": ["rename_add_date_or_time"],
+    "text_position": ["rename_add_text"],
+    "text_to_add": ["rename_add_text"],
+    "new_extension": ["rename_change_extension"],
+    "text_to_remove": ["rename_remove_text"],
+    "replace_with": ["rename_replace_text"],
+    "text_to_replace": ["rename_replace_text"]
+  }
+}

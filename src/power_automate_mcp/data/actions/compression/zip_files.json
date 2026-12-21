@@ -1,0 +1,60 @@
+{
+  "id": "compression.zip_files",
+  "automation_id": "Compression.ZipFiles",
+  "description": "Compress a file, directory or collection into a ZIP archive.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/compression",
+  "parameters": {
+    "archive_path": {
+      "kind": "file",
+      "native_name": "ArchivePath",
+      "description": "Path of the ZIP archive."
+    },
+    "sources": {
+      "kind": "archive_sources",
+      "native_name": "FilesOrFoldersToZip",
+      "description": "File or directory path, or a reference to a source collection."
+    },
+    "compression_level": {
+      "kind": "enum",
+      "native_name": "CompressionLevel",
+      "description": "Choose the tradeoff between archive size and compression speed.",
+      "options": {
+        "none": "None",
+        "best_speed": "BestSpeed",
+        "best_balance_of_speed_and_compression": "BestBalanceOfSpeedAndCompression",
+        "best_compression": "BestCompression"
+      }
+    },
+    "archive_comment": {
+      "kind": "text",
+      "native_name": "ArchiveComment",
+      "description": "Comment stored with the ZIP archive."
+    },
+    "password": {
+      "kind": "text",
+      "native_name": "Password",
+      "description": "Password text or a reference to the password variable."
+    }
+  },
+  "outputs": {
+    "zip_file": {
+      "native_name": "ZipFile",
+      "data_type": "file",
+      "default_variable": "ZipFile"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Compression.ZipFiles",
+      "when": {},
+      "parameter_order": [
+        "archive_path",
+        "sources",
+        "compression_level",
+        "archive_comment",
+        "password"
+      ],
+      "outputs": ["zip_file"]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "wait_file.wait_for_file",
+  "automation_id": "Wait.File.WaitForFile",
+  "description": "Wait for a file to appear or disappear.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "created": "Created",
+        "deleted": "Deleted"
+      }
+    },
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File path or a reference to a file."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "created": {
+      "signature": "File.WaitForFile.Created",
+      "when": {
+        "variant": "created"
+      },
+      "parameter_order": ["file"],
+      "outputs": []
+    },
+    "deleted": {
+      "signature": "File.WaitForFile.Deleted",
+      "when": {
+        "variant": "deleted"
+      },
+      "parameter_order": ["file"],
+      "outputs": []
+    }
+  }
+}

@@ -22,7 +22,7 @@ _FIELDS = set(
     "actions context variables subflows complete separator action variable value metadata "
     "enabled logging name note text seconds subflow body condition left right operator then "
     "cases default ignore_case else_if else index from to step item values handler "
-    "parameters outputs var expr label reset message go_to retry minimum maximum "
+    "parameters outputs var expr label reset message go_to timeout_seconds retry minimum maximum "
     "wait count exponential".split()
 )
 
@@ -797,6 +797,17 @@ class Document:
 
         elif isinstance(node, a.Label | a.Goto | a.Return | a.Stop | a.LastError):
             self._line(depth, self._transfer(node, path, scope))
+
+        elif isinstance(node, a.EventWait):
+            event = a.Conventional(action=node.action, parameters=node.parameters)
+            statement = "WAIT (" + self._conventional(event, path, scope) + ")"
+
+            if node.timeout_seconds is not None:
+                statement += " FOR " + self._value(
+                    node.timeout_seconds, path + "/timeout_seconds", scope
+                )
+
+            self._line(depth, statement)
 
         elif isinstance(node, a.Conventional):
             self._line(depth, self._conventional(node, path, scope))

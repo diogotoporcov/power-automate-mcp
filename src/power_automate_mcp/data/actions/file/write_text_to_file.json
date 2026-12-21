@@ -1,0 +1,55 @@
+{
+  "id": "file.write_text",
+  "automation_id": "File.WriteText",
+  "description": "Write or append text using the selected encoding and newline policy.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File path or a reference to a file."
+    },
+    "append_new_line": {
+      "kind": "boolean",
+      "native_name": "AppendNewLine",
+      "description": "Add a line break after the supplied text."
+    },
+    "if_file_exists": {
+      "kind": "enum",
+      "native_name": "IfFileExists",
+      "description": "Append to or replace existing content.",
+      "options": {
+        "overwrite": "Overwrite",
+        "append": "Append"
+      }
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Select the encoding.",
+      "options": {
+        "default_encoding": "DefaultEncoding",
+        "utf8": "UTF8",
+        "unicode": "Unicode",
+        "big_endian_unicode": "BigEndianUnicode",
+        "utf8_no_bom": "UTF8NoBOM",
+        "unicode_no_bom": "UnicodeNoBOM",
+        "ansi": "ANSI"
+      }
+    },
+    "text_to_write": {
+      "kind": "value",
+      "native_name": "TextToWrite",
+      "description": "Content to write using the selected encoding and newline settings."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "File.WriteText",
+      "when": {},
+      "parameter_order": ["file", "append_new_line", "if_file_exists", "encoding", "text_to_write"],
+      "outputs": []
+    }
+  }
+}

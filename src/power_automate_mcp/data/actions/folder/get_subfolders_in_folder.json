@@ -1,0 +1,138 @@
+{
+  "id": "folder.get_subfolders",
+  "automation_id": "Folder.GetSubfolders",
+  "description": "Enumerate matching subdirectories with up to three sort keys.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "parameters": {
+    "folder": {
+      "kind": "folder",
+      "native_name": "Folder",
+      "description": "Directory path or reference to the directory."
+    },
+    "folder_filter": {
+      "kind": "text",
+      "native_name": "FolderFilter",
+      "description": "Wildcard pattern for matching folder names."
+    },
+    "include_subfolders": {
+      "kind": "boolean",
+      "native_name": "IncludeSubfolders",
+      "description": "Search recursively below the selected directory."
+    },
+    "fail_on_access_denied": {
+      "kind": "boolean",
+      "native_name": "FailOnAccessDenied",
+      "description": "Report an error when a directory cannot be accessed."
+    },
+    "sort_by1": {
+      "kind": "enum",
+      "native_name": "SortBy1",
+      "description": "Property used for ordering at priority 1.",
+      "options": {
+        "no_sort": "NoSort",
+        "full_name": "FullName",
+        "root_path": "RootPath",
+        "directory": "Directory",
+        "name": "Name",
+        "name_without_extension": "NameWithoutExtension",
+        "extension": "Extension",
+        "size": "Size",
+        "creation_time": "CreationTime",
+        "last_accessed": "LastAccessed",
+        "last_modified": "LastModified",
+        "is_hidden": "IsHidden",
+        "is_system": "IsSystem",
+        "is_read_only": "IsReadOnly",
+        "is_archive": "IsArchive",
+        "exists": "Exists"
+      }
+    },
+    "sort_descending1": {
+      "kind": "boolean",
+      "native_name": "SortDescending1",
+      "description": "Reverse the ordering at priority 1."
+    },
+    "sort_by2": {
+      "kind": "enum",
+      "native_name": "SortBy2",
+      "description": "Property used for ordering at priority 2.",
+      "options": {
+        "no_sort": "NoSort",
+        "full_name": "FullName",
+        "root_path": "RootPath",
+        "directory": "Directory",
+        "name": "Name",
+        "name_without_extension": "NameWithoutExtension",
+        "extension": "Extension",
+        "size": "Size",
+        "creation_time": "CreationTime",
+        "last_accessed": "LastAccessed",
+        "last_modified": "LastModified",
+        "is_hidden": "IsHidden",
+        "is_system": "IsSystem",
+        "is_read_only": "IsReadOnly",
+        "is_archive": "IsArchive",
+        "exists": "Exists"
+      }
+    },
+    "sort_descending2": {
+      "kind": "boolean",
+      "native_name": "SortDescending2",
+      "description": "Reverse the ordering at priority 2."
+    },
+    "sort_by3": {
+      "kind": "enum",
+      "native_name": "SortBy3",
+      "description": "Property used for ordering at priority 3.",
+      "options": {
+        "no_sort": "NoSort",
+        "full_name": "FullName",
+        "root_path": "RootPath",
+        "directory": "Directory",
+        "name": "Name",
+        "name_without_extension": "NameWithoutExtension",
+        "extension": "Extension",
+        "size": "Size",
+        "creation_time": "CreationTime",
+        "last_accessed": "LastAccessed",
+        "last_modified": "LastModified",
+        "is_hidden": "IsHidden",
+        "is_system": "IsSystem",
+        "is_read_only": "IsReadOnly",
+        "is_archive": "IsArchive",
+        "exists": "Exists"
+      }
+    },
+    "sort_descending3": {
+      "kind": "boolean",
+      "native_name": "SortDescending3",
+      "description": "Reverse the ordering at priority 3."
+    }
+  },
+  "outputs": {
+    "subfolders": {
+      "native_name": "Subfolders",
+      "data_type": "folder_list",
+      "default_variable": "Subfolders"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Folder.GetSubfolders",
+      "when": {},
+      "parameter_order": [
+        "folder",
+        "folder_filter",
+        "include_subfolders",
+        "fail_on_access_denied",
+        "sort_by1",
+        "sort_descending1",
+        "sort_by2",
+        "sort_descending2",
+        "sort_by3",
+        "sort_descending3"
+      ],
+      "outputs": ["subfolders"]
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "id": "file.write_to_csv_file",
+  "automation_id": "File.WriteToCSVFile",
+  "description": "Write rows to a delimited file with an optional header.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "write_csv": "WriteCSV",
+        "write_csv_with_custom_separator": "WriteCSVWithCustomSeparator"
+      }
+    },
+    "variable_to_write": {
+      "kind": "value",
+      "native_name": "VariableToWrite",
+      "description": "Value or table variable supplying the rows."
+    },
+    "csv_file": {
+      "kind": "file",
+      "native_name": "CSVFile",
+      "description": "File path for csvfile."
+    },
+    "csv_file_encoding": {
+      "kind": "enum",
+      "native_name": "CsvFileEncoding",
+      "description": "Select the csv file encoding.",
+      "options": {
+        "system_default": "SystemDefault",
+        "utf8": "UTF8",
+        "unicode": "Unicode",
+        "big_endian_unicode": "BigEndianUnicode",
+        "utf8_no_bom": "UTF8NoBOM",
+        "unicode_no_bom": "UnicodeNoBOM",
+        "ascii": "ASCII"
+      }
+    },
+    "include_column_names": {
+      "kind": "boolean",
+      "native_name": "IncludeColumnNames",
+      "description": "Write a header row with the column names."
+    },
+    "if_file_exists": {
+      "kind": "enum",
+      "native_name": "IfFileExists",
+      "description": "Append to or replace existing content.",
+      "options": {
+        "overwrite": "Overwrite",
+        "append": "Append"
+      }
+    },
+    "columns_separator": {
+      "kind": "enum",
+      "native_name": "ColumnsSeparator",
+      "description": "Delimiter used between adjacent fields.",
+      "options": {
+        "system_default": "SystemDefault",
+        "comma": "Comma",
+        "semicolon": "Semicolon",
+        "tab": "Tab"
+      }
+    },
+    "custom_columns_separator": {
+      "kind": "text",
+      "native_name": "CustomColumnsSeparator",
+      "description": "Literal separator between fields in a delimited row."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "write_csv": {
+      "signature": "File.WriteToCSVFile.WriteCSV",
+      "when": {
+        "variant": "write_csv"
+      },
+      "parameter_order": [
+        "variable_to_write",
+        "csv_file",
+        "csv_file_encoding",
+        "include_column_names",
+        "if_file_exists",
+        "columns_separator"
+      ],
+      "outputs": []
+    },
+    "write_csv_with_custom_separator": {
+      "signature": "File.WriteToCSVFile.WriteCSVWithCustomSeparator",
+      "when": {
+        "variant": "write_csv_with_custom_separator"
+      },
+      "parameter_order": [
+        "include_column_names",
+        "if_file_exists",
+        "variable_to_write",
+        "csv_file",
+        "custom_columns_separator",
+        "csv_file_encoding"
+      ],
+      "outputs": []
+    }
+  },
+  "available_in": {
+    "columns_separator": ["write_csv"],
+    "custom_columns_separator": ["write_csv_with_custom_separator"]
+  }
+}

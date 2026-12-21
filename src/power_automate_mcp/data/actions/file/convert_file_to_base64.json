@@ -1,0 +1,28 @@
+{
+  "id": "file.convert_to_base64",
+  "automation_id": "File.ConvertToBase64",
+  "description": "Read a file and encode its bytes as Base64.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File path or a reference to a file."
+    }
+  },
+  "outputs": {
+    "base64_text": {
+      "native_name": "Base64Text",
+      "data_type": "text",
+      "default_variable": "Base64Text"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "File.ConvertToBase64",
+      "when": {},
+      "parameter_order": ["file"],
+      "outputs": ["base64_text"]
+    }
+  }
+}

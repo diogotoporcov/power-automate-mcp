@@ -1,0 +1,63 @@
+{
+  "id": "file.read_text_from_file",
+  "automation_id": "File.ReadTextFromFile",
+  "description": "Read a file as one string or as separate lines.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "read_text": "ReadText",
+        "read_text_as_list": "ReadTextAsList"
+      }
+    },
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File path or a reference to a file."
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Select the encoding.",
+      "options": {
+        "default_encoding": "DefaultEncoding",
+        "utf8": "UTF8",
+        "unicode": "Unicode",
+        "big_endian_unicode": "BigEndianUnicode",
+        "ansi": "ANSI"
+      }
+    }
+  },
+  "outputs": {
+    "content": {
+      "native_name": "Content",
+      "data_type": "text",
+      "default_variable": "Content"
+    },
+    "contents": {
+      "native_name": "Contents",
+      "data_type": "list",
+      "default_variable": "FileContents"
+    }
+  },
+  "variants": {
+    "read_text": {
+      "signature": "File.ReadTextFromFile.ReadText",
+      "when": {
+        "variant": "read_text"
+      },
+      "parameter_order": ["file", "encoding"],
+      "outputs": ["content"]
+    },
+    "read_text_as_list": {
+      "signature": "File.ReadTextFromFile.ReadTextAsList",
+      "when": {
+        "variant": "read_text_as_list"
+      },
+      "parameter_order": ["file", "encoding"],
+      "outputs": ["contents"]
+    }
+  }
+}

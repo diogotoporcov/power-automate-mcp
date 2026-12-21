@@ -65,6 +65,7 @@ include = [
     "tests/fixtures/regex.json",
     "tests/fixtures/text_programs.json",
     "tests/fixtures/authoring.json",
+    "tests/fixtures/desktop_actions.json",
     "docs/decisions/0007-native-regex.md",
     "docs/decisions/0008-offline-robin-authoring.md",
     "docs/decisions/0009-designer-catalog-paths.md",
