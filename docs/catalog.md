@@ -98,3 +98,11 @@ Exact observation keys retain field-level differences even across incompatible s
 2. Confirm redistribution rights and attribution. Write original descriptions. Keep third-party prose, examples and translations private pending clearance.
 3. Explicitly add or edit only the reviewed definition in `src/power_automate_mcp/data/actions/` and its labels in the locale pack. Update the archive allowlist for a new file. Never copy an observation bundle into runtime data.
 4. Add regression tests for omitted, explicit and incompatible choices. Follow the [contribution checks](../CONTRIBUTING.md#check-your-change), including a clean installed process.
+
+## Desktop action variants
+
+The packaged records describe 216 module signatures. Exact technical identities and labels rank first. A category keyword or an exact namespace precedes incidental word matches. For example, searching for `Text` returns all 19 Text actions before the four matching clipboard and file actions. File and folder predicates, service checks and safe stop use the same catalog lookup as ordinary actions. In a program they require a branch body. A label, a jump or an automatic closing delimiter belongs to the language grammar.
+
+Use the canonical ID when calling `desktop_action_describe`. For example, `web.invoke_web_service` lives in the HTTP category. Set `inputs.variant` to `post_upload` to narrow the description to one signature. Read its parameter order and output bindings before constructing a request. The enum keys are the public choices. A native enum token can differ from its public spelling. A partial description does not certify that any particular runtime variable has the required type.
+
+The [worked examples](serialization.md#cross-category-programs) exercise real requests. The [signature fixtures](../tests/fixtures/desktop_actions.json) give one synthetic input and the corresponding Robin for each of the 140 added signatures. They are serialization tests. Some fragments require variables, local resources or permissions and can modify files or services if executed.

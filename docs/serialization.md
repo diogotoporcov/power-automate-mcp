@@ -232,6 +232,8 @@ Reverse text preserves the supplied literal. It emits one `REVERSE_SUPPLEMENTARY
 }
 ```
 
+For `web.invoke_web_service`, a GET with a nonempty literal or a variable reference in `request_body` emits `HTTP_GET_REQUEST_BODY_MAY_BE_IGNORED` at that parameter. Designer 2.74.215.26322 retained the body in Robin, but the loopback server received no body in five tests covering file, folder and authenticated destinations. The same warning applies preventively to the plain `request` variant. Omitting the body or supplying an empty string produces no warning. The serializer preserves the method and body. The warning never reproduces request data.
+
 Warnings follow action traversal and native argument order. A blocking error anywhere discards all accumulated warnings along with the partial fragment. The existing 4 MiB result budget includes both representations and their warnings.
 
 ## Replace text
@@ -639,3 +641,462 @@ Text.JoinText.JoinWithCustomDelimiter List: Processed CustomDelimiter: $'''|''' 
 Classic PAD 2.74.215.26322 preserved a composite fragment across draft reopening. Parse positions used UTF-16 units and regex split retained captured delimiters in the sample. Treat random output as a set of constraints. String conversions depend on culture. Successful serialization does not verify regex syntax, JSON validity, object shape, reference types, application paths or privileges. Review process and environment operations before execution. Bound waits independently.
 
 The expanded description response adds parameter and output families. Consumers with exhaustive enum handling should update before reading new records. The serializer accepts additional nodes and wider numeric inputs. Earlier IDs and warning behavior remain available.
+
+## Desktop data and control flow
+
+Use `parameters.variant` when the action defines a variant selector. Supply the active native inputs and output variable names for that variant. A parameter hidden by another variant is invalid even when its value is false. The [signature examples](../tests/fixtures/desktop_actions.json) show complete requests with their native argument order.
+
+- File and folder fields accept paths and variable references. Collection and archive sources also accept references to collections. Use references for binary data, XML documents and nodes, lists and DataTables. File lists, folder lists and XML node lists describe what an action produces. The serializer checks the reference shape and availability, while Designer checks the actual object. A type in a description expresses the expected value family.
+- For file, folder, service and safe stop predicates, provide `then` and optionally `else`. File and service waits accept an optional top-level positive `timeout_seconds` or a reference. A service installation test can depend on its display name. State tests use the technical name. Start, stop, pause and resume were checked through insertion and recopy only.
+- For `web.invoke_web_service`, combine a destination (response text, file or directory), an authentication mode and a request mode. Each combination selects one of 30 signatures. The ordinary request mode takes `method` from `get`, `head`, `delete`, `options`, `patch`, `connect` or `trace`. POST and PUT have dedicated text and upload modes. Include query parameters in the URL. Custom headers and a text request body are optional where active. Upload uses `attachments`, a DataTable reference with Name and Attachment columns. Bind response headers, status and the selected text or file output. For `web.download_from_web`, choose one of 12 GET or POST signatures by destination and authentication. Where a POST table is required, supply a reference. Keep credentials out of literal examples and logs.
+- A custom form takes `card_template_json` with distinct `field_id` and `submit_id`, an input `label`, initial `value` and button `title`. This generates one Adaptive Card 1.4 text field and one submit action. Bind `custom_form_data` and `button_pressed`. Arbitrary card JSON is unsupported. Handle cancellation explicitly before relying on dialog output.
+- For `variables.filter_list`, provide a source reference and one or more rules. Reuse the comparison, text or unary operators of a condition. Omit `value` for unary tests. Supply `join` as `and` or `or` after the first rule. The case flag defaults to false. Filtering creates a list and leaves the source available.
+- XML edits count as both a read and a write of the target. XPath validity, namespace resolution and matching nodes depend on the document. Clipboard actions run inside the flow. Copying a Robin fragment during editing uses a separate operation and captures the result immediately.
+- Date and time support includes signed offsets and date differences. The tested Designer announces future removal of Specific time zone. Only the `current` variant emits `SPECIFIC_TIME_ZONE_DEPRECATION`.
+
+### Local jumps and recovery
+
+Declare `label` with a unique `name`. A `go_to` uses `label` in the same or an enclosing body. Labels are local to the fragment. Missing, duplicate and inaccessible targets produce `UNKNOWN_LABEL`, `DUPLICATE_LABEL` and `INVALID_JUMP`. Labels merge incoming assignments with reachable fallthrough. An unconditional jump, `exit_subflow`, `stop_flow` or an unhandled custom error ends the current path. Syntax after transfers is still checked. Subflows can have runtime effects that the caller cannot infer.
+
+Use `get_last_error` with `variable` and optional `reset` to capture the error object. A block accepts `throw_error`, `end_block`, `next_action`, `repeat_action`, `repeat_block` or a `go_to` object as its handler. Optional `retry` takes a positive count and a nonnegative wait. Set `exponential` to true and supply ordered minimum and maximum intervals for exponential backoff. An error can precede any assignment in a protected block. Recovery paths therefore start with the incoming scope. With `next_action`, an assignment that can fail does not establish a definite value. Regions only group their children. Wrapping a jump, exit or loop transfer in a region leaves subsequent unreachable reads out of the dependencies while retaining structural checks. Repeat handlers and backward jumps can create unbounded runs. Check termination separately before running a fragment.
+
+## Cross-category programs
+
+These requests for `desktop_action_serialize` produce classic Robin offline. The adjacent fragments are regression tests. Running a fragment in Designer is a separate decision. Use a fresh sandbox with an empty `expanded` subdirectory. The HTTP examples expect a loopback fixture that returns a JSON object at `/200`, XML containing `/r/x` at `/xml` and accepts multipart uploads at `/201`. The port is illustrative. Run the first example before the archive and filter examples.
+
+### Write and check a file
+
+Create a directory, write UTF-8 text without a byte order mark and compare the value read back.
+
+```json
+{
+  "actions": [
+    {
+      "action": "folder.create",
+      "parameters": {
+        "folder_path": "C:\\Sandbox",
+        "folder_name": "set"
+      },
+      "outputs": {
+        "folder": "NewFolder"
+      }
+    },
+    {
+      "action": "file.write_text",
+      "parameters": {
+        "file": "C:\\Sandbox\\set\\one.txt",
+        "append_new_line": false,
+        "if_file_exists": "overwrite",
+        "encoding": "utf8_no_bom",
+        "text_to_write": "abc"
+      }
+    },
+    {
+      "action": "file.read_text_from_file",
+      "parameters": {
+        "variant": "read_text",
+        "file": "C:\\Sandbox\\set\\one.txt",
+        "encoding": "utf8"
+      },
+      "outputs": {
+        "content": "FileContents"
+      }
+    },
+    {
+      "action": "if",
+      "condition": {
+        "left": {
+          "var": "FileContents"
+        },
+        "operator": "=",
+        "right": "abc"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Matched",
+          "value": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+```text
+Folder.Create FolderPath: $'''C:\\Sandbox''' FolderName: $'''set''' Folder=> NewFolder
+File.WriteText File: $'''C:\\Sandbox\\set\\one.txt''' AppendNewLine: False IfFileExists: File.IfFileExists.Overwrite Encoding: File.FileEncoding.UTF8NoBOM TextToWrite: $'''abc'''
+File.ReadTextFromFile.ReadText File: $'''C:\\Sandbox\\set\\one.txt''' Encoding: File.TextFileEncoding.UTF8 Content=> FileContents
+IF FileContents = $'''abc''' THEN
+    SET Matched TO True
+END
+```
+
+### Round-trip a directory
+
+Supply a source path or a reference to the source collection. The comment, password and exclusion mask are optional. Verify the extracted files independently.
+
+```json
+{
+  "actions": [
+    {
+      "action": "compression.zip_files",
+      "parameters": {
+        "archive_path": "C:\\Sandbox\\bundle.zip",
+        "sources": "C:\\Sandbox\\set",
+        "compression_level": "best_speed",
+        "archive_comment": ""
+      },
+      "outputs": {
+        "zip_file": "ZipFile"
+      }
+    },
+    {
+      "action": "compression.unzip_files",
+      "parameters": {
+        "archive_path": "C:\\Sandbox\\bundle.zip",
+        "destination_folder": "C:\\Sandbox\\expanded",
+        "include_mask": "*",
+        "exclude_mask": "*.nothing"
+      }
+    }
+  ]
+}
+```
+
+```text
+Compression.ZipFiles ArchivePath: $'''C:\\Sandbox\\bundle.zip''' FilesOrFoldersToZip: $'''C:\\Sandbox\\set''' CompressionLevel: Compression.CompressionLevel.BestSpeed ArchiveComment: $'''''' ZipFile=> ZipFile
+Compression.UnzipFiles ArchivePath: $'''C:\\Sandbox\\bundle.zip''' DestinationFolder: $'''C:\\Sandbox\\expanded''' IncludeMask: $'''*''' ExcludeMask: $'''*.nothing'''
+```
+
+### Filter files before iteration
+
+Filter list binds a new list. A matching item can be passed to a file action by reference.
+
+```json
+{
+  "actions": [
+    {
+      "action": "folder.get_files",
+      "parameters": {
+        "folder": "C:\\Sandbox\\set",
+        "file_filter": "*.txt",
+        "include_subfolders": false,
+        "fail_on_access_denied": true,
+        "sort_by1": "name",
+        "sort_descending1": false,
+        "sort_by2": "no_sort",
+        "sort_descending2": false,
+        "sort_by3": "no_sort",
+        "sort_descending3": false
+      },
+      "outputs": {
+        "files": "Files"
+      }
+    },
+    {
+      "action": "variables.filter_list",
+      "parameters": {
+        "list_to_filter": {
+          "var": "Files"
+        },
+        "ignore_case": true,
+        "filter_parameters": [
+          {
+            "operator": "contains",
+            "value": "one.txt"
+          }
+        ]
+      },
+      "outputs": {
+        "filtered_list": "Subset"
+      }
+    },
+    {
+      "action": "for_each",
+      "item": "Entry",
+      "values": {
+        "var": "Subset"
+      },
+      "body": [
+        {
+          "action": "file.get_path_part",
+          "parameters": {
+            "file": {
+              "var": "Entry"
+            }
+          },
+          "outputs": {
+            "file_name": "Leaf"
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+```text
+Folder.GetFiles Folder: $'''C:\\Sandbox\\set''' FileFilter: $'''*.txt''' IncludeSubfolders: False FailOnAccessDenied: True SortBy1: Folder.SortBy.Name SortDescending1: False SortBy2: Folder.SortBy.NoSort SortDescending2: False SortBy3: Folder.SortBy.NoSort SortDescending3: False Files=> Files
+Variables.FilterList ListToFilter: Files FilterParameters: { ^['RULE', 'OPERATOR', 'VALUE'], [$'''''', $'''Contains''', $'''one.txt'''] } IgnoreCase: True FilteredList=> Subset
+LOOP FOREACH Entry IN Subset
+    File.GetPathPart File: Entry FileName=> Leaf
+END
+```
+
+### Parse a local response
+
+Use the request variant for GET and bind the text response before converting the JSON.
+
+```json
+{
+  "actions": [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "request",
+        "url": "http://127.0.0.1:8080/200?q=7",
+        "method": "get",
+        "accept": "application/json",
+        "content_type": "application/json",
+        "connection_timeout": 4,
+        "follow_redirection": true,
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "encode_request_body": false,
+        "user_agent": "Local",
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "trim_request_body": true,
+        "custom_headers": "X-Example: demo"
+      },
+      "outputs": {
+        "response_headers": "RAresponseheaders",
+        "response": "RAresponse",
+        "status_code": "RAstatuscode"
+      }
+    },
+    {
+      "action": "variables.convert_json_to_custom_object",
+      "parameters": {
+        "json": {
+          "var": "RAresponse"
+        }
+      },
+      "outputs": {
+        "custom_object": "Decoded"
+      }
+    }
+  ]
+}
+```
+
+```text
+Web.InvokeWebService.InvokeWebService Url: $'''http://127.0.0.1:8080/200?q=7''' Method: Web.Method.Get Accept: $'''application/json''' ContentType: $'''application/json''' ConnectionTimeout: 4 FollowRedirection: True ClearCookies: False FailOnErrorStatus: False EncodeRequestBody: False UserAgent: $'''Local''' Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False TrimRequestBody: True CustomHeaders: $'''X-Example: demo''' ResponseHeaders=> RAresponseheaders Response=> RAresponse StatusCode=> RAstatuscode
+Variables.ConvertJsonToCustomObject Json: RAresponse CustomObject=> Decoded
+```
+
+### Upload a file
+
+Prepare upload.csv in the sandbox with header Name;Attachment and one row containing a field name and an absolute path separated by a semicolon. Pass the resulting table by reference.
+
+```json
+{
+  "actions": [
+    {
+      "action": "file.read_from_csv_file",
+      "parameters": {
+        "variant": "read_csv_with_custom_separator",
+        "first_line_contains_column_names": true,
+        "encoding": "utf8",
+        "trim_fields": true,
+        "custom_columns_separator": ";",
+        "csv_file": "C:\\Sandbox\\upload.csv"
+      },
+      "outputs": {
+        "csv_table": "CSVTable"
+      }
+    },
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "post_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "Local",
+        "custom_headers": "X-Example: demo",
+        "connection_timeout": 4,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/201",
+        "encode_request_body": false,
+        "accept": "application/json",
+        "attachments": {
+          "var": "CSVTable"
+        },
+        "upload_type": "file_path"
+      },
+      "outputs": {
+        "status_code": "RUploadstatuscode",
+        "response": "RUploadresponse",
+        "response_headers": "RUploadresponseheaders"
+      }
+    }
+  ]
+}
+```
+
+```text
+File.ReadFromCSVFile.ReadCSVWithCustomSeparator FirstLineContainsColumnNames: True Encoding: File.CSVEncoding.UTF8 TrimFields: True CustomColumnsSeparator: $''';''' CSVFile: $'''C:\\Sandbox\\upload.csv''' CSVTable=> CSVTable
+Web.InvokeWebService.InvokeWebServicePostUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''Local''' CustomHeaders: $'''X-Example: demo''' ConnectionTimeout: 4 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/201''' EncodeRequestBody: False Accept: $'''application/json''' Attachments: CSVTable UploadType: Web.UploadType.FilePath StatusCode=> RUploadstatuscode Response=> RUploadresponse ResponseHeaders=> RUploadresponseheaders
+```
+
+### Edit an XML document
+
+Download a small local document. The attribute operation writes through the document reference. The XPath result has its own binding.
+
+```json
+{
+  "actions": [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_to_file",
+        "user_agent": "example",
+        "url": "http://127.0.0.1:8080/xml",
+        "connection_timeout": 4,
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "file_path": "C:\\Sandbox\\source.xml",
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile"
+      }
+    },
+    {
+      "action": "xml.read_from_file",
+      "parameters": {
+        "file": "C:\\Sandbox\\source.xml",
+        "encoding": "utf8"
+      },
+      "outputs": {
+        "xml_document": "XmlDocument"
+      }
+    },
+    {
+      "action": "xml.execute_x_path_query",
+      "parameters": {
+        "variant": "execute_x_path",
+        "xml_document": {
+          "var": "XmlDocument"
+        },
+        "xpath_query": "/r/x"
+      },
+      "outputs": {
+        "xpath_results": "XPathResults"
+      }
+    },
+    {
+      "action": "xml.set_element_attribute",
+      "parameters": {
+        "document": {
+          "var": "XmlDocument"
+        },
+        "attribute_name": "id",
+        "attribute_value": "ok",
+        "xpath_query": "/r/x"
+      }
+    },
+    {
+      "action": "xml.write_xml_to_file",
+      "parameters": {
+        "variant": "write_to_file",
+        "xml": {
+          "var": "XmlDocument"
+        },
+        "encoding": "utf8",
+        "file": "C:\\Sandbox\\changed.xml"
+      }
+    }
+  ]
+}
+```
+
+```text
+Web.DownloadFromWeb.DownloadToFile UserAgent: $'''example''' Url: $'''http://127.0.0.1:8080/xml''' ConnectionTimeout: 4 AcceptUntrustedCertificates: False ClearCookies: False FilePath: $'''C:\\Sandbox\\source.xml''' FollowRedirection: True Encoding: Web.Encoding.AutoDetect DownloadedFile=> DownloadedFile
+XML.ReadFromFile File: $'''C:\\Sandbox\\source.xml''' Encoding: XML.FileEncoding.UTF8 XmlDocument=> XmlDocument
+XML.ExecuteXPathQuery.ExecuteXPath XmlDocument: XmlDocument XPathQuery: $'''/r/x''' XPathResults=> XPathResults
+XML.SetElementAttribute Document: XmlDocument AttributeName: $'''id''' AttributeValue: $'''ok''' XPathQuery: $'''/r/x'''
+XML.WriteXmlToFile.WriteToFile Xml: XmlDocument Encoding: XML.FileEncoding.UTF8 File: $'''C:\\Sandbox\\changed.xml'''
+```
+
+### Recover from a missing file
+
+Start with not_here.txt absent. Read the error only on the recovery path. Both paths meet at Finish.
+
+```json
+{
+  "actions": [
+    {
+      "action": "block",
+      "name": "Catch",
+      "handler": {
+        "go_to": "Recovery"
+      },
+      "body": [
+        {
+          "action": "file.read_text_from_file",
+          "parameters": {
+            "variant": "read_text",
+            "file": "C:\\Sandbox\\not_here.txt",
+            "encoding": "utf8"
+          },
+          "outputs": {
+            "content": "FileContents"
+          }
+        }
+      ]
+    },
+    {
+      "action": "go_to",
+      "label": "Finish"
+    },
+    {
+      "action": "label",
+      "name": "Recovery"
+    },
+    {
+      "action": "get_last_error",
+      "variable": "Caught",
+      "reset": true
+    },
+    {
+      "action": "set",
+      "variable": "Handled",
+      "value": true
+    },
+    {
+      "action": "label",
+      "name": "Finish"
+    }
+  ]
+}
+```
+
+```text
+BLOCK Catch
+ON BLOCK ERROR
+    GOTO Recovery
+END
+    File.ReadTextFromFile.ReadText File: $'''C:\\Sandbox\\not_here.txt''' Encoding: File.TextFileEncoding.UTF8 Content=> FileContents
+END
+GOTO Finish
+LABEL Recovery
+ERROR => Caught Reset: True
+SET Handled TO True
+LABEL Finish
+```

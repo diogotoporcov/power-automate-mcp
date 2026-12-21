@@ -15,6 +15,8 @@ Consider a client looking for the native signature `Text.Replace.ReplaceTextWith
 
 ## Offline Robin authoring
 
+`composition.py` joins reachable variable scopes, tracks local label targets and renders retry instructions, filter operators and a fixed card template. Each pass collects incoming assignments at labels. Backward edges can make an earlier path reachable, so the serializer repeats a bounded pass when those inputs change. A label can merge paths in its own body or receive a jump from a child. Calls remain external dependencies. The analysis does not execute a program or predict what a subflow writes.
+
 `desktop_action_serialize` accepts one object or an ordered array in `actions`. The strict models in `authoring.py` distinguish text, references and arithmetic before any emission. `emission.py` checks opt-in policies against catalog records at load time. The query schemas stay independent of emission capabilities.
 
 `serialization.py` resolves selectors, tracks definite assignments and emits a whole document in memory. Named arguments and output bindings follow the selected variant. Structured bodies own their closing margins. The lexical checks in `robin.py` verify the same boundaries used by editing. The adapter returns equivalent JSON and text without consulting a session or either worker. See the [contract](serialization.md) and [design decision](decisions/0008-offline-robin-authoring.md).

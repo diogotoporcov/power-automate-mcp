@@ -25,7 +25,7 @@ Ask your assistant how to configure an action or which subflow is open in a Desi
 - **Edit draft actions.** [Insert Robin, copy, paste, delete, replace, duplicate or move actions](#edit-draft-actions) in an authorized Designer.
 - **Navigate subflows.** Find subflows even when their tabs are closed. Switch to an open tab or open an existing subflow by name.
 
-The offline catalog covers 19 Text actions, 17 Variables actions and eight System actions. Search for `Text` to list that category. See [structured authoring](docs/serialization.md#additional-actions) for selectors, in-place edits and control structures. Replace text supports literal and regular expression variants.
+The offline catalog covers 106 actions across Text, Variables, System, File, Folder, Compression, HTTP, Message boxes, Clipboard, Date time, Windows services, XML and Flow control. Try the [tested programs](docs/serialization.md#cross-category-programs) for files, archives, multipart requests and XML. See [structured authoring](docs/serialization.md#additional-actions) for selectors, in-place edits and control structures. Replace text supports literal and regular expression variants.
 
 ## Getting started
 
@@ -406,7 +406,7 @@ Found a missing action or a difference between the catalog and your Designer? We
 
 ## License
 
-This project is licensed under the [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). Third-party materials retain their own terms.
+This project is licensed under the [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). Third-party materials retain their own terms. Technical identifiers, enum choices and synthetic examples for the desktop action catalog were checked against Designer captures and adapted from PAD Robin Action Knowledge Base 3.5.1 by Joe Green (2026), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Disclaimer
 
