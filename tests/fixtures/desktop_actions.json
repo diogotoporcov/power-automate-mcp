@@ -1838,5 +1838,283 @@
       }
     },
     "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolderPutUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "display.show_message_dialog",
+      "parameters": {
+        "variant": "show_message",
+        "icon": "none",
+        "buttons": "ok",
+        "default_button": "button1",
+        "is_top_most": false,
+        "message": "example",
+        "title": "example"
+      },
+      "outputs": {
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.ShowMessageDialog.ShowMessage Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False Message: $'''example''' Title: $'''example''' ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.show_message_dialog",
+      "parameters": {
+        "variant": "show_message_with_timeout",
+        "message": "example",
+        "is_top_most": false,
+        "title": "example",
+        "timeout": 3,
+        "buttons": "ok",
+        "icon": "none",
+        "default_button": "button1"
+      },
+      "outputs": {
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.ShowMessageDialog.ShowMessageWithTimeout Message: $'''example''' IsTopMost: False Title: $'''example''' Timeout: 3 Buttons: Display.Buttons.OK Icon: Display.Icon.None DefaultButton: Display.DefaultButton.Button1 ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.input_dialog",
+      "parameters": {
+        "input_type": "single_line",
+        "is_top_most": false,
+        "default_value": "example",
+        "message": "example",
+        "title": "example"
+      },
+      "outputs": {
+        "user_input": "UserInput",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.InputDialog InputType: Display.InputType.SingleLine IsTopMost: False DefaultValue: $'''example''' Message: $'''example''' Title: $'''example''' UserInput=> UserInput ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.select_date_dialog",
+      "parameters": {
+        "variant": "select_date",
+        "date_dialog_format": "date_only",
+        "is_top_most": false,
+        "default_value": "2025-01-01",
+        "message": "example",
+        "title": "example"
+      },
+      "outputs": {
+        "selected_date": "SelectedDate",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.SelectDateDialog.SelectDate DateDialogFormat: Display.DateDialogFormat.DateOnly IsTopMost: False DefaultValue: $'''2025-01-01''' Message: $'''example''' Title: $'''example''' SelectedDate=> SelectedDate ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.select_date_dialog",
+      "parameters": {
+        "variant": "select_date_range",
+        "is_top_most": false,
+        "message": "example",
+        "title": "example",
+        "default_value_for_second_date": "2025-01-01",
+        "date_dialog_format": "date_only",
+        "default_value": "2025-01-01"
+      },
+      "outputs": {
+        "selected_date": "SelectedDate",
+        "second_selected_date": "SecondSelectedDate",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.SelectDateDialog.SelectDateRange IsTopMost: False Message: $'''example''' Title: $'''example''' DefaultValueForSecondDate: $'''2025-01-01''' DateDialogFormat: Display.DateDialogFormat.DateOnly DefaultValue: $'''2025-01-01''' SelectedDate=> SelectedDate SecondSelectedDate=> SecondSelectedDate ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.select_from_list_dialog",
+      "parameters": {
+        "variant": "select_from_list",
+        "list": {
+          "var": "Source"
+        },
+        "is_top_most": false,
+        "allow_empty": false,
+        "message": "example",
+        "title": "example"
+      },
+      "outputs": {
+        "selected_item": "SelectedItem",
+        "selected_index": "SelectedIndex",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.SelectFromListDialog.SelectFromList List: Source IsTopMost: False AllowEmpty: False Message: $'''example''' Title: $'''example''' SelectedItem=> SelectedItem SelectedIndex=> SelectedIndex ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.select_from_list_dialog",
+      "parameters": {
+        "variant": "select_from_list_or_insert_value",
+        "message": "example",
+        "list": {
+          "var": "Source"
+        },
+        "title": "example",
+        "is_top_most": false
+      },
+      "outputs": {
+        "selected_item": "SelectedItem",
+        "button_pressed": "ButtonPressed",
+        "selected_index": "SelectedIndex"
+      }
+    },
+    "Display.SelectFromListDialog.SelectFromListOrInsertValue Message: $'''example''' List: Source Title: $'''example''' IsTopMost: False SelectedItem=> SelectedItem ButtonPressed=> ButtonPressed SelectedIndex=> SelectedIndex"
+  ],
+  [
+    {
+      "action": "display.select_from_list_dialog",
+      "parameters": {
+        "variant": "select_items_from_list",
+        "message": "example",
+        "list": {
+          "var": "Source"
+        },
+        "title": "example",
+        "pre_select_items_with_plus": false,
+        "allow_empty": false,
+        "is_top_most": false
+      },
+      "outputs": {
+        "selected_items": "SelectedItems",
+        "selected_indexes": "SelectedIndexes",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.SelectFromListDialog.SelectItemsFromList Message: $'''example''' List: Source Title: $'''example''' PreSelectItemsWithPlus: False AllowEmpty: False IsTopMost: False SelectedItems=> SelectedItems SelectedIndexes=> SelectedIndexes ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.select_file_dialog",
+      "parameters": {
+        "variant": "select_file",
+        "is_top_most": false,
+        "check_if_file_exists": false,
+        "file_filter": "example",
+        "initial_directory": "sample",
+        "title": "example"
+      },
+      "outputs": {
+        "selected_file": "SelectedFile",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.SelectFileDialog.SelectFile IsTopMost: False CheckIfFileExists: False FileFilter: $'''example''' InitialDirectory: $'''sample''' Title: $'''example''' SelectedFile=> SelectedFile ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.select_file_dialog",
+      "parameters": {
+        "variant": "select_files",
+        "initial_directory": "sample",
+        "is_top_most": false,
+        "title": "example",
+        "check_if_file_exists": false,
+        "file_filter": "example"
+      },
+      "outputs": {
+        "selected_files": "SelectedFiles",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.SelectFileDialog.SelectFiles InitialDirectory: $'''sample''' IsTopMost: False Title: $'''example''' CheckIfFileExists: False FileFilter: $'''example''' SelectedFiles=> SelectedFiles ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.select_folder",
+      "parameters": {
+        "is_top_most": false,
+        "description": "example",
+        "initial_directory": "sample"
+      },
+      "outputs": {
+        "selected_folder": "SelectedFolder",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.SelectFolder IsTopMost: False Description: $'''example''' InitialDirectory: $'''sample''' SelectedFolder=> SelectedFolder ButtonPressed=> ButtonPressed"
+  ],
+  [
+    {
+      "action": "display.show_custom_dialog",
+      "parameters": {
+        "card_template_json": {
+          "field_id": "Answer",
+          "label": "R76 local",
+          "value": "Local choice",
+          "submit_id": "Accept",
+          "title": "Submit"
+        }
+      },
+      "outputs": {
+        "custom_form_data": "CustomFormData",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "@@statistics_Input_Text: '1'\n@@statistics_Action_Submit: '1'\nDisplay.ShowCustomDialog CardTemplateJson: '''{\n  \\\"type\\\": \\\"AdaptiveCard\\\",\n  \\\"version\\\": \\\"1.4\\\",\n  \\\"id\\\": \\\"AdaptiveCard\\\",\n  \\\"body\\\": [\n    {\n      \\\"type\\\": \\\"Input.Text\\\",\n      \\\"id\\\": \\\"Answer\\\",\n      \\\"value\\\": \\\"${Answer_Value}\\\",\n      \\\"label\\\": \\\"${Answer_Label}\\\"\n    }\n  ],\n  \\\"actions\\\": [\n    {\n      \\\"type\\\": \\\"Action.Submit\\\",\n      \\\"id\\\": \\\"Accept\\\",\n      \\\"title\\\": \\\"${Accept_Title}\\\"\n    }\n  ]\n}''' CustomFormData=> CustomFormData ButtonPressed=> ButtonPressed @Answer_Label: $'''R76 local''' @Answer_Value: $'''Local choice''' @Accept_Title: $'''Submit'''"
+  ],
+  [
+    {
+      "action": "clipboard.get_text",
+      "parameters": {},
+      "outputs": {
+        "text": "ClipboardText"
+      }
+    },
+    "Clipboard.GetText Text=> ClipboardText"
+  ],
+  [
+    {
+      "action": "clipboard.set_text",
+      "parameters": {
+        "text": "example"
+      }
+    },
+    "Clipboard.SetText Text: $'''example'''"
+  ],
+  [
+    {
+      "action": "clipboard.clear",
+      "parameters": {}
+    },
+    "Clipboard.Clear _"
+  ],
+  [
+    {
+      "action": "variables.filter_list",
+      "parameters": {
+        "list_to_filter": {
+          "var": "Items"
+        },
+        "ignore_case": true,
+        "filter_parameters": [
+          {
+            "operator": "contains",
+            "value": {
+              "var": "Needle"
+            }
+          },
+          {
+            "join": "and",
+            "operator": "is_not_empty"
+          }
+        ]
+      },
+      "outputs": {
+        "filtered_list": "FilteredList"
+      }
+    },
+    "Variables.FilterList ListToFilter: Items FilterParameters: { ^['RULE', 'OPERATOR', 'VALUE'], [$'''''', $'''Contains''', Needle], [$'''And''', $'''IsNotEmpty''', $''''''] } IgnoreCase: True FilteredList=> FilteredList"
   ]
 ]

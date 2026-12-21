@@ -1,0 +1,30 @@
+{
+  "display.show_message_dialog": {
+    "name": "Display message",
+    "keywords": ["Message boxes"]
+  },
+  "display.input_dialog": {
+    "name": "Display input dialog",
+    "keywords": ["Message boxes"]
+  },
+  "display.select_date_dialog": {
+    "name": "Display select date dialog",
+    "keywords": ["Message boxes"]
+  },
+  "display.select_from_list_dialog": {
+    "name": "Display select from list dialog",
+    "keywords": ["Message boxes"]
+  },
+  "display.select_file_dialog": {
+    "name": "Display select file dialog",
+    "keywords": ["Message boxes"]
+  },
+  "display.select_folder": {
+    "name": "Display select folder dialog",
+    "keywords": ["Message boxes"]
+  },
+  "display.show_custom_dialog": {
+    "name": "Display custom form",
+    "keywords": ["Message boxes"]
+  }
+}

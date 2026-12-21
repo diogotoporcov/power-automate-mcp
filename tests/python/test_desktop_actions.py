@@ -153,6 +153,70 @@ def test_retry(mode: str) -> None:
     assert serialize(CATALOG, {"actions": invalid}).status == "invalid"
 
 
+def test_filter_rules() -> None:
+    """Check every operator, reference and connector, including inactive operands."""
+    node = _example("variables.filter_list")
+    params = node["parameters"]
+    operators = {
+        "=": "Equal",
+        "<>": "NotEqual",
+        ">": "GreaterThan",
+        ">=": "GreaterThanOrEqual",
+        "<": "LessThan",
+        "<=": "LessThanOrEqual",
+    }
+    for op in (
+        "contains",
+        "not_contains",
+        "starts_with",
+        "not_starts_with",
+        "ends_with",
+        "not_ends_with",
+        "is_empty",
+        "is_not_empty",
+        "is_blank",
+        "is_not_blank",
+    ):
+        operators[op] = op.title().replace("_", "")
+
+    for op, token in operators.items():
+        rule: dict[str, Any] = {"operator": op}
+        if not op.startswith("is_"):
+            rule["value"] = {"var": "Needle"}
+
+        args = params | {"filter_parameters": [rule]}
+        result = serialize(CATALOG, {"actions": node | {"parameters": args}})
+        assert result.robin and "$'''" + token + "'''" in result.robin
+        assert ("Needle" in result.dependencies.used) == ("value" in rule)
+
+    for rules in [
+        [],
+        [{"operator": "is_empty", "value": 1}],
+        [{"operator": "="}],
+        [{"operator": "is_blank", "join": "or"}],
+        [{"operator": "is_empty"}] * 2,
+    ]:
+        bad = node | {"parameters": params | {"filter_parameters": rules}}
+        assert serialize(CATALOG, {"actions": bad}).status == "invalid"
+
+
+def test_card_template() -> None:
+    """Keep raw JSON out of the card and validate component names."""
+    node = _example("display.show_custom_dialog")
+    template = node["parameters"]["card_template_json"]
+    for value in [
+        "{}",
+        template | {"submit_id": template["field_id"]},
+        template | {"field_id": "X\nEND"},
+    ]:
+        bad = node | {"parameters": {"card_template_json": value}}
+        assert serialize(CATALOG, {"actions": bad}).status == "invalid"
+
+    card = template | {"value": {"var": "Seed"}}
+    result = serialize(CATALOG, {"actions": node | {"parameters": {"card_template_json": card}}})
+    assert result.dependencies.used == ["Seed"] and result.logical_count == 1
+
+
 def test_event_timeout() -> None:
     """Keep the wait modifier outside the native argument list."""
     node = _example("wait_file.wait_for_file", "created")

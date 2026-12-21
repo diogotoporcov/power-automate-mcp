@@ -49,5 +49,8 @@
   },
   "variables.truncate_number": {
     "name": "Truncate number"
+  },
+  "variables.filter_list": {
+    "name": "Filter list"
   }
 }

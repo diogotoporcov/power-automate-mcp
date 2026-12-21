@@ -1,0 +1,43 @@
+{
+  "id": "display.select_folder",
+  "automation_id": "Display.SelectFolder",
+  "description": "Select a directory from a dialog.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "parameters": {
+    "is_top_most": {
+      "kind": "boolean",
+      "native_name": "IsTopMost",
+      "description": "Keep the dialog above other windows."
+    },
+    "description": {
+      "kind": "text",
+      "native_name": "Description",
+      "description": "Text or variable supplying the description."
+    },
+    "initial_directory": {
+      "kind": "folder",
+      "native_name": "InitialDirectory",
+      "description": "Directory first shown in the selection dialog."
+    }
+  },
+  "outputs": {
+    "selected_folder": {
+      "native_name": "SelectedFolder",
+      "data_type": "folder",
+      "default_variable": "SelectedFolder"
+    },
+    "button_pressed": {
+      "native_name": "ButtonPressed",
+      "data_type": "text",
+      "default_variable": "ButtonPressed"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Display.SelectFolder",
+      "when": {},
+      "parameter_order": ["is_top_most", "description", "initial_directory"],
+      "outputs": ["selected_folder", "button_pressed"]
+    }
+  }
+}

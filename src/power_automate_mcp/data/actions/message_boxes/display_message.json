@@ -1,0 +1,107 @@
+{
+  "id": "display.show_message_dialog",
+  "automation_id": "Display.ShowMessageDialog",
+  "description": "Present a message and capture the chosen button.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "show_message": "ShowMessage",
+        "show_message_with_timeout": "ShowMessageWithTimeout"
+      }
+    },
+    "icon": {
+      "kind": "enum",
+      "native_name": "Icon",
+      "description": "Select the icon.",
+      "options": {
+        "none": "None",
+        "information": "Information",
+        "question": "Question",
+        "warning": "Warning",
+        "error_icon": "ErrorIcon"
+      }
+    },
+    "buttons": {
+      "kind": "enum",
+      "native_name": "Buttons",
+      "description": "Select the buttons.",
+      "options": {
+        "ok": "OK",
+        "ok_cancel": "OKCancel",
+        "yes_no": "YesNo",
+        "yes_no_cancel": "YesNoCancel",
+        "abort_retry_ignore": "AbortRetryIgnore",
+        "retry_cancel": "RetryCancel"
+      }
+    },
+    "default_button": {
+      "kind": "enum",
+      "native_name": "DefaultButton",
+      "description": "Button invoked when the user accepts the default choice.",
+      "options": {
+        "button1": "Button1",
+        "button2": "Button2",
+        "button3": "Button3"
+      }
+    },
+    "is_top_most": {
+      "kind": "boolean",
+      "native_name": "IsTopMost",
+      "description": "Keep the dialog above other windows."
+    },
+    "message": {
+      "kind": "text",
+      "native_name": "Message",
+      "description": "Text or variable supplying the message."
+    },
+    "title": {
+      "kind": "text",
+      "native_name": "Title",
+      "description": "Text or variable supplying the title."
+    },
+    "timeout": {
+      "kind": "integer",
+      "native_name": "Timeout",
+      "description": "Number of seconds before the dialog closes automatically."
+    }
+  },
+  "outputs": {
+    "button_pressed": {
+      "native_name": "ButtonPressed",
+      "data_type": "text",
+      "default_variable": "ButtonPressed"
+    }
+  },
+  "variants": {
+    "show_message": {
+      "signature": "Display.ShowMessageDialog.ShowMessage",
+      "when": {
+        "variant": "show_message"
+      },
+      "parameter_order": ["icon", "buttons", "default_button", "is_top_most", "message", "title"],
+      "outputs": ["button_pressed"]
+    },
+    "show_message_with_timeout": {
+      "signature": "Display.ShowMessageDialog.ShowMessageWithTimeout",
+      "when": {
+        "variant": "show_message_with_timeout"
+      },
+      "parameter_order": [
+        "message",
+        "is_top_most",
+        "title",
+        "timeout",
+        "buttons",
+        "icon",
+        "default_button"
+      ],
+      "outputs": ["button_pressed"]
+    }
+  },
+  "available_in": {
+    "timeout": ["show_message_with_timeout"]
+  }
+}

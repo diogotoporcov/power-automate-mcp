@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from . import authoring as a
 from . import robin
 from .catalog import Catalog
-from .composition import Invalid, Scope, Transfers, retry_line
+from .composition import Invalid, Scope, Transfers, card_template, filter_operator, retry_line
 from .emission import Emission
 from .models import ActionDefinition, ActionVariant
 
@@ -23,7 +23,7 @@ _FIELDS = set(
     "enabled logging name note text seconds subflow body condition left right operator then "
     "cases default ignore_case else_if else index from to step item values handler "
     "parameters outputs var expr label reset message go_to timeout_seconds retry minimum maximum "
-    "wait count exponential".split()
+    "wait count exponential join title field_id submit_id".split()
 )
 
 
@@ -652,6 +652,57 @@ class Document:
 
         self._line(depth, "END")
 
+    def _filter(self, node: a.Filter, path: str, scope: Scope) -> str:
+        fields = node.parameters
+        base = path + "/parameters"
+        source = self._value(fields.list_to_filter, base + "/list_to_filter", scope)
+        rows = ["^['RULE', 'OPERATOR', 'VALUE']"]
+
+        for index, rule in enumerate(fields.filter_parameters):
+            location = f"{base}/filter_parameters/{index}"
+            op = filter_operator(rule, index, location)
+            connector = rule.join.title() if rule.join else ""
+            operand = self._value(
+                rule.value if rule.value is not None else "", location + "/value", scope
+            )
+            rows.append(f"[$'''{connector}''', $'''{op}''', {operand}]")
+
+        table = "{ " + ", ".join(rows) + " }"
+        name = _identifier(node.outputs.filtered_list, path + "/outputs/filtered_list")
+        self._write(name, scope)
+
+        return (
+            f"Variables.FilterList ListToFilter: {source} FilterParameters: {table} "
+            f"IgnoreCase: {fields.ignore_case} FilteredList=> {name}"
+        )
+
+    def _card(self, node: a.CustomDialog, path: str, scope: Scope, depth: int) -> None:
+        card = node.parameters.card_template_json
+        base = path + "/parameters/card_template_json"
+        field = _identifier(card.field_id, base + "/field_id")
+        button = _identifier(card.submit_id, base + "/submit_id")
+
+        if field.casefold() == button.casefold():
+            raise Invalid("INVALID_IDENTIFIER", base + "/submit_id", "Use distinct component IDs.")
+
+        label = self._value(card.label, base + "/label", scope)
+        initial = self._value(card.value, base + "/value", scope)
+        title = self._value(card.title, base + "/title", scope)
+        obj = _identifier(node.outputs.custom_form_data, path + "/outputs/custom_form_data")
+        pressed = _identifier(node.outputs.button_pressed, path + "/outputs/button_pressed")
+        self._write(obj, scope)
+        self._write(pressed, scope)
+
+        template = card_template(card, self.separator)
+        self._line(depth, "@@statistics_Input_Text: '1'", attached=True)
+        self._line(depth, "@@statistics_Action_Submit: '1'", attached=True)
+        self._line(
+            depth,
+            f"Display.ShowCustomDialog CardTemplateJson: '''{template}''' "
+            f"CustomFormData=> {obj} ButtonPressed=> {pressed} "
+            f"@{field}_Label: {label} @{field}_Value: {initial} @{button}_Title: {title}",
+        )
+
     def _handler(self, node: a.Block, path: str, scope: Scope, depth: int) -> None:
         self._line(depth, "BLOCK " + _identifier(node.name, path + "/name"))
 
@@ -814,6 +865,23 @@ class Document:
 
         elif isinstance(node, a.Label | a.Goto | a.Return | a.Stop | a.LastError):
             self._line(depth, self._transfer(node, path, scope))
+
+        elif isinstance(node, a.Filter | a.CustomDialog):
+            reviewed = self.lookup(node.action)
+
+            if not reviewed:
+                raise Invalid("UNKNOWN_ACTION", path + "/action", "Enable the reviewed action.")
+
+            if "default" not in reviewed[1]:
+                raise Invalid(
+                    "UNSUPPORTED_VARIANT", path + "/action", "Enable the default variant."
+                )
+
+            if isinstance(node, a.Filter):
+                self._line(depth, self._filter(node, path, scope))
+
+            else:
+                self._card(node, path, scope, depth)
 
         elif isinstance(node, a.EventWait):
             event = a.Conventional(action=node.action, parameters=node.parameters)

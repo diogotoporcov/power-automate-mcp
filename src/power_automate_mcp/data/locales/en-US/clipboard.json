@@ -1,0 +1,11 @@
+{
+  "clipboard.get_text": {
+    "name": "Get clipboard text"
+  },
+  "clipboard.set_text": {
+    "name": "Set clipboard text"
+  },
+  "clipboard.clear": {
+    "name": "Clear clipboard contents"
+  }
+}

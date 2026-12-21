@@ -576,7 +576,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         assert invoke(SEARCH, {"query": "absent"}) == {"matches": [], "total": 0}
 
         page = invoke(SEARCH, {"query": "TEXT", "limit": 100})
-        assert page["total"] == len(page["matches"]) == 21
+        assert page["total"] == len(page["matches"]) == 23
         assert sum(m["id"].startswith("text.") for m in page["matches"]) == 19
 
         for match in page["matches"]:

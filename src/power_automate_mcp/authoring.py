@@ -292,6 +292,67 @@ class EventWait(Contract):
     timeout_seconds: Annotated[int, Field(gt=0, le=_INT_MAX)] | Variable | None = None
 
 
+class FilterRule(Contract):
+    """Compare each item and join subsequent tests with an explicit connective."""
+
+    operator: Comparison | Predicate | Unary
+    value: Value | None = None
+    join: Literal["and", "or"] | None = None
+
+
+class FilterFields(Contract):
+    """Filter a list using ordered conditions."""
+
+    list_to_filter: Variable
+    filter_parameters: Annotated[list[FilterRule], Field(min_length=1, max_length=MAX_ACTIONS)]
+    ignore_case: bool = False
+
+
+class FilterOutput(Contract):
+    """Bind a fresh list."""
+
+    filtered_list: Name
+
+
+class Filter(Contract):
+    """Apply a bounded rule table to the source collection."""
+
+    action: Literal["variables.filter_list"]
+    parameters: FilterFields
+    outputs: FilterOutput
+
+
+class Card(Contract):
+    """Describe one text field and its submit button."""
+
+    field_id: Name
+    label: Text | Variable
+    value: Text | Variable
+    submit_id: Name
+    title: Text | Variable
+
+
+class CardFields(Contract):
+    """Supply a structured card without accepting a raw template."""
+
+    card_template_json: Card
+
+
+class CardOutput(Contract):
+    """Bind the submitted object and button ID."""
+
+    custom_form_data: Name
+    button_pressed: Name
+
+
+class CustomDialog(Contract):
+    """Collect one text input using the reviewed Adaptive Card shape."""
+
+    action: Literal["display.show_custom_dialog"]
+    parameters: CardFields
+    outputs: CardOutput
+
+
 class Conventional(Contract):
     """Bind canonical parameter and output IDs using a reviewed catalog variant."""
 
@@ -304,6 +365,8 @@ class Conventional(Contract):
                     "if_file.if_file",
                     "if_folder.if_folder_exists",
                     "wait_file.wait_for_file",
+                    "variables.filter_list",
+                    "display.show_custom_dialog",
                 ]
             }
         },
@@ -333,6 +396,8 @@ def _action_tag(value: object) -> str:
         "exit_subflow",
         "stop_flow",
         "get_last_error",
+        "variables.filter_list",
+        "display.show_custom_dialog",
         "set",
         "comment",
         "wait",
@@ -369,6 +434,8 @@ type Node = Annotated[
     | Annotated[Stop, Tag("node_stop_flow")]
     | Annotated[LastError, Tag("node_get_last_error")]
     | Annotated[EventWait, Tag("event_wait")]
+    | Annotated[Filter, Tag("node_variables.filter_list")]
+    | Annotated[CustomDialog, Tag("node_display.show_custom_dialog")]
     | Annotated[Block, Tag("node_block")]
     | Annotated[Conventional, Tag("conventional")],
     Discriminator(_action_tag),

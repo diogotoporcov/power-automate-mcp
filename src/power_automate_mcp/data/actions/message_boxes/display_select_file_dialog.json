@@ -1,0 +1,88 @@
+{
+  "id": "display.select_file_dialog",
+  "automation_id": "Display.SelectFileDialog",
+  "description": "Select one file or a collection of files from a dialog.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "select_file": "SelectFile",
+        "select_files": "SelectFiles"
+      }
+    },
+    "is_top_most": {
+      "kind": "boolean",
+      "native_name": "IsTopMost",
+      "description": "Keep the dialog above other windows."
+    },
+    "check_if_file_exists": {
+      "kind": "boolean",
+      "native_name": "CheckIfFileExists",
+      "description": "Require the selected file to exist."
+    },
+    "file_filter": {
+      "kind": "text",
+      "native_name": "FileFilter",
+      "description": "Wildcard pattern for matching filenames."
+    },
+    "initial_directory": {
+      "kind": "folder",
+      "native_name": "InitialDirectory",
+      "description": "Directory first shown in the selection dialog."
+    },
+    "title": {
+      "kind": "text",
+      "native_name": "Title",
+      "description": "Text or variable supplying the title."
+    }
+  },
+  "outputs": {
+    "selected_file": {
+      "native_name": "SelectedFile",
+      "data_type": "file",
+      "default_variable": "SelectedFile"
+    },
+    "button_pressed": {
+      "native_name": "ButtonPressed",
+      "data_type": "text",
+      "default_variable": "ButtonPressed"
+    },
+    "selected_files": {
+      "native_name": "SelectedFiles",
+      "data_type": "file_list",
+      "default_variable": "SelectedFiles"
+    }
+  },
+  "variants": {
+    "select_file": {
+      "signature": "Display.SelectFileDialog.SelectFile",
+      "when": {
+        "variant": "select_file"
+      },
+      "parameter_order": [
+        "is_top_most",
+        "check_if_file_exists",
+        "file_filter",
+        "initial_directory",
+        "title"
+      ],
+      "outputs": ["selected_file", "button_pressed"]
+    },
+    "select_files": {
+      "signature": "Display.SelectFileDialog.SelectFiles",
+      "when": {
+        "variant": "select_files"
+      },
+      "parameter_order": [
+        "initial_directory",
+        "is_top_most",
+        "title",
+        "check_if_file_exists",
+        "file_filter"
+      ],
+      "outputs": ["selected_files", "button_pressed"]
+    }
+  }
+}

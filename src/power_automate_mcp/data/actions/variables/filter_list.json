@@ -1,0 +1,38 @@
+{
+  "id": "variables.filter_list",
+  "automation_id": "Variables.FilterList",
+  "description": "Select matching items into a new list without modifying the source.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables",
+  "parameters": {
+    "list_to_filter": {
+      "kind": "list",
+      "native_name": "ListToFilter",
+      "description": "Reference to the source list."
+    },
+    "filter_parameters": {
+      "kind": "filter_rules",
+      "native_name": "FilterParameters",
+      "description": "Ordered conditions with an AND or OR connector after the first row."
+    },
+    "ignore_case": {
+      "kind": "boolean",
+      "native_name": "IgnoreCase",
+      "description": "Compare text without case distinctions."
+    }
+  },
+  "outputs": {
+    "filtered_list": {
+      "native_name": "FilteredList",
+      "data_type": "list",
+      "default_variable": "FilteredList"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Variables.FilterList",
+      "when": {},
+      "parameter_order": ["list_to_filter", "filter_parameters", "ignore_case"],
+      "outputs": ["filtered_list"]
+    }
+  }
+}

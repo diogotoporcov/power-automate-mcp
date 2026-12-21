@@ -1,0 +1,111 @@
+{
+  "id": "display.select_from_list_dialog",
+  "automation_id": "Display.SelectFromListDialog",
+  "description": "Prompt for a choice, custom value or multiple list entries.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "select_from_list": "SelectFromList",
+        "select_from_list_or_insert_value": "SelectFromListOrInsertValue",
+        "select_items_from_list": "SelectItemsFromList"
+      }
+    },
+    "list": {
+      "kind": "list",
+      "native_name": "List",
+      "description": "Supply the list."
+    },
+    "is_top_most": {
+      "kind": "boolean",
+      "native_name": "IsTopMost",
+      "description": "Keep the dialog above other windows."
+    },
+    "allow_empty": {
+      "kind": "boolean",
+      "native_name": "AllowEmpty",
+      "description": "Allow confirmation without selecting a value."
+    },
+    "message": {
+      "kind": "text",
+      "native_name": "Message",
+      "description": "Text or variable supplying the message."
+    },
+    "title": {
+      "kind": "text",
+      "native_name": "Title",
+      "description": "Text or variable supplying the title."
+    },
+    "pre_select_items_with_plus": {
+      "kind": "boolean",
+      "native_name": "PreSelectItemsWithPlus",
+      "description": "Preselect entries marked with a leading plus sign."
+    }
+  },
+  "outputs": {
+    "selected_item": {
+      "native_name": "SelectedItem",
+      "data_type": "text",
+      "default_variable": "SelectedItem"
+    },
+    "selected_index": {
+      "native_name": "SelectedIndex",
+      "data_type": "integer",
+      "default_variable": "SelectedIndex"
+    },
+    "button_pressed": {
+      "native_name": "ButtonPressed",
+      "data_type": "text",
+      "default_variable": "ButtonPressed"
+    },
+    "selected_items": {
+      "native_name": "SelectedItems",
+      "data_type": "list",
+      "default_variable": "SelectedItems"
+    },
+    "selected_indexes": {
+      "native_name": "SelectedIndexes",
+      "data_type": "list",
+      "default_variable": "SelectedIndexes"
+    }
+  },
+  "variants": {
+    "select_from_list": {
+      "signature": "Display.SelectFromListDialog.SelectFromList",
+      "when": {
+        "variant": "select_from_list"
+      },
+      "parameter_order": ["list", "is_top_most", "allow_empty", "message", "title"],
+      "outputs": ["selected_item", "selected_index", "button_pressed"]
+    },
+    "select_from_list_or_insert_value": {
+      "signature": "Display.SelectFromListDialog.SelectFromListOrInsertValue",
+      "when": {
+        "variant": "select_from_list_or_insert_value"
+      },
+      "parameter_order": ["message", "list", "title", "is_top_most"],
+      "outputs": ["selected_item", "button_pressed", "selected_index"]
+    },
+    "select_items_from_list": {
+      "signature": "Display.SelectFromListDialog.SelectItemsFromList",
+      "when": {
+        "variant": "select_items_from_list"
+      },
+      "parameter_order": [
+        "message",
+        "list",
+        "title",
+        "pre_select_items_with_plus",
+        "allow_empty",
+        "is_top_most"
+      ],
+      "outputs": ["selected_items", "selected_indexes", "button_pressed"]
+    }
+  },
+  "available_in": {
+    "allow_empty": ["select_from_list", "select_items_from_list"],
+    "pre_select_items_with_plus": ["select_items_from_list"]
+  }
+}

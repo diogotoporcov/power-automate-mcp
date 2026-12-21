@@ -1,0 +1,16 @@
+{
+  "id": "clipboard.clear",
+  "automation_id": "Clipboard.Clear",
+  "description": "Clear the Windows clipboard when the flow runs.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/clipboard",
+  "parameters": {},
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Clipboard.Clear",
+      "when": {},
+      "parameter_order": [],
+      "outputs": []
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "id": "display.select_date_dialog",
+  "automation_id": "Display.SelectDateDialog",
+  "description": "Prompt for one date or the endpoints of a date range.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "select_date": "SelectDate",
+        "select_date_range": "SelectDateRange"
+      }
+    },
+    "date_dialog_format": {
+      "kind": "enum",
+      "native_name": "DateDialogFormat",
+      "description": "Select the date dialog format.",
+      "options": {
+        "date_only": "DateOnly",
+        "date_and_time": "DateAndTime"
+      }
+    },
+    "is_top_most": {
+      "kind": "boolean",
+      "native_name": "IsTopMost",
+      "description": "Keep the dialog above other windows."
+    },
+    "default_value": {
+      "kind": "date_value",
+      "native_name": "DefaultValue",
+      "description": "Supply the default value."
+    },
+    "message": {
+      "kind": "text",
+      "native_name": "Message",
+      "description": "Text or variable supplying the message."
+    },
+    "title": {
+      "kind": "text",
+      "native_name": "Title",
+      "description": "Text or variable supplying the title."
+    },
+    "default_value_for_second_date": {
+      "kind": "date_value",
+      "native_name": "DefaultValueForSecondDate",
+      "description": "Supply the default value for second date."
+    }
+  },
+  "outputs": {
+    "selected_date": {
+      "native_name": "SelectedDate",
+      "data_type": "datetime",
+      "default_variable": "SelectedDate"
+    },
+    "button_pressed": {
+      "native_name": "ButtonPressed",
+      "data_type": "text",
+      "default_variable": "ButtonPressed"
+    },
+    "second_selected_date": {
+      "native_name": "SecondSelectedDate",
+      "data_type": "datetime",
+      "default_variable": "SecondSelectedDate"
+    }
+  },
+  "variants": {
+    "select_date": {
+      "signature": "Display.SelectDateDialog.SelectDate",
+      "when": {
+        "variant": "select_date"
+      },
+      "parameter_order": ["date_dialog_format", "is_top_most", "default_value", "message", "title"],
+      "outputs": ["selected_date", "button_pressed"]
+    },
+    "select_date_range": {
+      "signature": "Display.SelectDateDialog.SelectDateRange",
+      "when": {
+        "variant": "select_date_range"
+      },
+      "parameter_order": [
+        "is_top_most",
+        "message",
+        "title",
+        "default_value_for_second_date",
+        "date_dialog_format",
+        "default_value"
+      ],
+      "outputs": ["selected_date", "second_selected_date", "button_pressed"]
+    }
+  },
+  "available_in": {
+    "default_value_for_second_date": ["select_date_range"]
+  }
+}

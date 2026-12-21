@@ -1,0 +1,22 @@
+{
+  "id": "clipboard.set_text",
+  "automation_id": "Clipboard.SetText",
+  "description": "Replace the Windows clipboard text when the flow runs.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/clipboard",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Text or variable supplying the text."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Clipboard.SetText",
+      "when": {},
+      "parameter_order": ["text"],
+      "outputs": []
+    }
+  }
+}

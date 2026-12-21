@@ -1653,5 +1653,102 @@
         "upload_type": "Web.UploadType"
       }
     }
+  },
+  "display.show_message_dialog": {
+    "show_message": {
+      "references": ["message", "title"],
+      "optional": ["title"],
+      "option_prefixes": {
+        "icon": "Display.Icon",
+        "buttons": "Display.Buttons",
+        "default_button": "Display.DefaultButton"
+      }
+    },
+    "show_message_with_timeout": {
+      "references": ["message", "title", "timeout"],
+      "optional": ["title"],
+      "minimum": {
+        "timeout": 0
+      },
+      "option_prefixes": {
+        "buttons": "Display.Buttons",
+        "icon": "Display.Icon",
+        "default_button": "Display.DefaultButton"
+      }
+    }
+  },
+  "display.input_dialog": {
+    "default": {
+      "references": ["default_value", "message", "title"],
+      "optional": ["default_value", "title"],
+      "option_prefixes": {
+        "input_type": "Display.InputType"
+      }
+    }
+  },
+  "display.select_date_dialog": {
+    "select_date": {
+      "references": ["default_value", "message", "title"],
+      "optional": ["default_value", "title"],
+      "option_prefixes": {
+        "date_dialog_format": "Display.DateDialogFormat"
+      }
+    },
+    "select_date_range": {
+      "references": ["message", "title", "default_value_for_second_date", "default_value"],
+      "optional": ["title", "default_value_for_second_date", "default_value"],
+      "option_prefixes": {
+        "date_dialog_format": "Display.DateDialogFormat"
+      }
+    }
+  },
+  "display.select_from_list_dialog": {
+    "select_from_list": {
+      "references": ["list", "message", "title"],
+      "optional": ["title"]
+    },
+    "select_from_list_or_insert_value": {
+      "references": ["message", "list", "title"],
+      "optional": ["title"]
+    },
+    "select_items_from_list": {
+      "references": ["message", "list", "title"],
+      "optional": ["title"]
+    }
+  },
+  "display.select_file_dialog": {
+    "select_file": {
+      "references": ["file_filter", "initial_directory", "title"],
+      "optional": ["initial_directory", "title"]
+    },
+    "select_files": {
+      "references": ["initial_directory", "title", "file_filter"],
+      "optional": ["initial_directory", "title"]
+    }
+  },
+  "display.select_folder": {
+    "default": {
+      "references": ["description", "initial_directory"],
+      "optional": ["description", "initial_directory"]
+    }
+  },
+  "display.show_custom_dialog": {
+    "default": {}
+  },
+  "clipboard.get_text": {
+    "default": {}
+  },
+  "clipboard.set_text": {
+    "default": {
+      "references": ["text"]
+    }
+  },
+  "clipboard.clear": {
+    "default": {}
+  },
+  "variables.filter_list": {
+    "default": {
+      "references": ["list_to_filter"]
+    }
   }
 }

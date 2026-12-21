@@ -1,0 +1,33 @@
+{
+  "id": "display.show_custom_dialog",
+  "automation_id": "Display.ShowCustomDialog",
+  "description": "Collect one labeled text input with a named submit action.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "parameters": {
+    "card_template_json": {
+      "kind": "custom_form",
+      "native_name": "CardTemplateJson",
+      "description": "One text field and one submit action, configured with the structured card model."
+    }
+  },
+  "outputs": {
+    "custom_form_data": {
+      "native_name": "CustomFormData",
+      "data_type": "custom_object",
+      "default_variable": "CustomFormData"
+    },
+    "button_pressed": {
+      "native_name": "ButtonPressed",
+      "data_type": "text",
+      "default_variable": "ButtonPressed"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Display.ShowCustomDialog",
+      "when": {},
+      "parameter_order": ["card_template_json"],
+      "outputs": ["custom_form_data", "button_pressed"]
+    }
+  }
+}

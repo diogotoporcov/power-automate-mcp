@@ -1,0 +1,58 @@
+{
+  "id": "display.input_dialog",
+  "automation_id": "Display.InputDialog",
+  "description": "Prompt for text and bind the response and button separately.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "parameters": {
+    "input_type": {
+      "kind": "enum",
+      "native_name": "InputType",
+      "description": "Select the input type.",
+      "options": {
+        "single_line": "SingleLine",
+        "password": "Password",
+        "multiline": "Multiline"
+      }
+    },
+    "is_top_most": {
+      "kind": "boolean",
+      "native_name": "IsTopMost",
+      "description": "Keep the dialog above other windows."
+    },
+    "default_value": {
+      "kind": "text",
+      "native_name": "DefaultValue",
+      "description": "Text or variable supplying the default value."
+    },
+    "message": {
+      "kind": "text",
+      "native_name": "Message",
+      "description": "Text or variable supplying the message."
+    },
+    "title": {
+      "kind": "text",
+      "native_name": "Title",
+      "description": "Text or variable supplying the title."
+    }
+  },
+  "outputs": {
+    "user_input": {
+      "native_name": "UserInput",
+      "data_type": "text",
+      "default_variable": "UserInput"
+    },
+    "button_pressed": {
+      "native_name": "ButtonPressed",
+      "data_type": "text",
+      "default_variable": "ButtonPressed"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Display.InputDialog",
+      "when": {},
+      "parameter_order": ["input_type", "is_top_most", "default_value", "message", "title"],
+      "outputs": ["user_input", "button_pressed"]
+    }
+  }
+}

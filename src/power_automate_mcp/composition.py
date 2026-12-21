@@ -1,5 +1,6 @@
 """Check local transfers and render structured operands for classic Robin."""
 
+import json
 from dataclasses import dataclass
 
 from . import authoring as a
@@ -98,3 +99,49 @@ def retry_line(retry: a.Retry, path: str) -> str:
         raise Invalid("INACTIVE_PARAMETER", path, "Intervals require exponential backoff.")
 
     return line
+
+
+_COMPARISONS = {
+    "=": "Equal",
+    "<>": "NotEqual",
+    ">": "GreaterThan",
+    ">=": "GreaterThanOrEqual",
+    "<": "LessThan",
+    "<=": "LessThanOrEqual",
+}
+
+
+def filter_operator(rule: a.FilterRule, index: int, path: str) -> str:
+    """Check rule arity and the placement of logical connectors."""
+    if (not index and "join" in rule.model_fields_set) or (index and not rule.join):
+        raise Invalid("INVALID_STRUCTURE", path + "/join", "Join each rule after the first.")
+
+    if rule.operator.startswith("is_"):
+        if "value" in rule.model_fields_set:
+            raise Invalid("INACTIVE_PARAMETER", path + "/value", "Omit the unary operand.")
+
+    elif rule.value is None:
+        raise Invalid("MISSING_FIELD", path + "/value", "Supply the comparison operand.")
+
+    return _COMPARISONS.get(rule.operator, rule.operator.title().replace("_", ""))
+
+
+def card_template(card: a.Card, separator: str) -> str:
+    """Keep literal values outside the Adaptive Card JSON template."""
+    field, button = card.field_id, card.submit_id
+    template = {
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "id": "AdaptiveCard",
+        "body": [
+            {
+                "type": "Input.Text",
+                "id": field,
+                "value": "${" + field + "_Value}",
+                "label": "${" + field + "_Label}",
+            }
+        ],
+        "actions": [{"type": "Action.Submit", "id": button, "title": "${" + button + "_Title}"}],
+    }
+
+    return json.dumps(template, indent=2).replace('"', r"\"").replace("\n", separator)
