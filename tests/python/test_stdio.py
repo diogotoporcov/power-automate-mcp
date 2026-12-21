@@ -198,6 +198,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         tools = send("tools/list", {})["result"]["tools"]
         assert tools == send("tools/list", {})["result"]["tools"]
+        assert '"emission"' not in json.dumps(tools)
         assert [t["name"] for t in tools] == [
             SEARCH,
             DESCRIBE,
@@ -315,6 +316,13 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         serializer = "desktop_action_serialize"
         single = {"action": "set", "variable": "Price", "value": 3}
+        for name, request in ((SEARCH, {"query": ACTION}), (DESCRIBE, {"action": ACTION})):
+            assert '"emission"' not in json.dumps(invoke(name, request))
+            invoke(name, request | {"emission": {}}, error=True)
+
+        injected = {"action": "clipboard.clear", "emission": {}}
+        assert invoke(serializer, {"actions": injected})["status"] == "invalid"
+
         request_schema = Draft202012Validator(tools[-1]["inputSchema"])
         request_schema.validate({"actions": single})
         assert invoke(serializer, {"actions": single})["robin"] == "SET Price TO 3"

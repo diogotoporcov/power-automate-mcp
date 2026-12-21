@@ -269,7 +269,7 @@ def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
     key, variant = matches[0]
     policy = policies.get(key)
 
-    if not policy:
+    if policy is None:
         raise Invalid("UNSUPPORTED_VARIANT", base, "Choose an emission-enabled variant.")
 
     for selector in variant.when:

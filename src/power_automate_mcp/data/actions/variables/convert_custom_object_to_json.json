@@ -22,7 +22,11 @@
       "signature": "Variables.ConvertCustomObjectToJson",
       "when": {},
       "parameter_order": ["custom_object"],
-      "outputs": ["json"]
+      "outputs": ["json"],
+      "emission": {
+        "references": ["custom_object"],
+        "optional_outputs": ["json"]
+      }
     }
   }
 }

@@ -32,7 +32,14 @@
       "signature": "Text.FromNumber",
       "when": {},
       "parameter_order": ["number", "decimal_places", "use_thousands_separator"],
-      "outputs": ["formatted_number"]
+      "outputs": ["formatted_number"],
+      "emission": {
+        "references": ["number", "decimal_places"],
+        "minimum": {
+          "decimal_places": 0
+        },
+        "optional_outputs": ["formatted_number"]
+      }
     }
   }
 }

@@ -22,7 +22,11 @@
       "signature": "Variables.RemoveDuplicateItemsFromList",
       "when": {},
       "parameter_order": ["list", "ignore_case"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["list"],
+        "modifies": ["list"]
+      }
     }
   }
 }

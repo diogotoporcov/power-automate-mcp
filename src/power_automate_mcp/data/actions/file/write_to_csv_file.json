@@ -82,7 +82,15 @@
         "if_file_exists",
         "columns_separator"
       ],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["variable_to_write", "csv_file"],
+        "option_prefixes": {
+          "csv_file_encoding": "File.CSVEncoding",
+          "if_file_exists": "File.IfFileExists",
+          "columns_separator": "File.CSVColumnsSeparator"
+        }
+      }
     },
     "write_csv_with_custom_separator": {
       "signature": "File.WriteToCSVFile.WriteCSVWithCustomSeparator",
@@ -97,7 +105,14 @@
         "custom_columns_separator",
         "csv_file_encoding"
       ],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["variable_to_write", "csv_file", "custom_columns_separator"],
+        "option_prefixes": {
+          "if_file_exists": "File.IfFileExists",
+          "csv_file_encoding": "File.CSVEncoding"
+        }
+      }
     }
   },
   "available_in": {

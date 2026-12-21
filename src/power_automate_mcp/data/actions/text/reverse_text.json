@@ -22,7 +22,16 @@
       "when": {},
       "signature": "Text.Reverse",
       "parameter_order": ["text"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "supplementary_unicode": {
+          "text": {
+            "code": "REVERSE_SUPPLEMENTARY_UNICODE",
+            "message": "The Reverse text action may hang during execution when processing certain Unicode characters. This behavior was observed in Power Automate Desktop 2.74.215.26322 and may vary across versions and environments."
+          }
+        },
+        "references": ["text"]
+      }
     }
   }
 }

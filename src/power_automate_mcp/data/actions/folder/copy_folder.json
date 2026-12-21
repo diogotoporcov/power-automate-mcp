@@ -36,7 +36,13 @@
       "signature": "Folder.Copy",
       "when": {},
       "parameter_order": ["folder", "destination", "if_folder_exists"],
-      "outputs": ["copied_folder"]
+      "outputs": ["copied_folder"],
+      "emission": {
+        "references": ["folder", "destination"],
+        "option_prefixes": {
+          "if_folder_exists": "Folder.IfExists"
+        }
+      }
     }
   }
 }

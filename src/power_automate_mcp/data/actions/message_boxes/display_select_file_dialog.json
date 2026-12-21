@@ -68,7 +68,11 @@
         "initial_directory",
         "title"
       ],
-      "outputs": ["selected_file", "button_pressed"]
+      "outputs": ["selected_file", "button_pressed"],
+      "emission": {
+        "references": ["file_filter", "initial_directory", "title"],
+        "optional": ["initial_directory", "title"]
+      }
     },
     "select_files": {
       "signature": "Display.SelectFileDialog.SelectFiles",
@@ -82,7 +86,11 @@
         "check_if_file_exists",
         "file_filter"
       ],
-      "outputs": ["selected_files", "button_pressed"]
+      "outputs": ["selected_files", "button_pressed"],
+      "emission": {
+        "references": ["initial_directory", "title", "file_filter"],
+        "optional": ["initial_directory", "title"]
+      }
     }
   }
 }

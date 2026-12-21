@@ -34,7 +34,13 @@
       "signature": "XML.ReadFromFile",
       "when": {},
       "parameter_order": ["file", "encoding"],
-      "outputs": ["xml_document"]
+      "outputs": ["xml_document"],
+      "emission": {
+        "references": ["file"],
+        "option_prefixes": {
+          "encoding": "XML.FileEncoding"
+        }
+      }
     }
   }
 }

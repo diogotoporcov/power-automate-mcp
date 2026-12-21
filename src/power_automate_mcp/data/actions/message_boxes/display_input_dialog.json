@@ -52,7 +52,14 @@
       "signature": "Display.InputDialog",
       "when": {},
       "parameter_order": ["input_type", "is_top_most", "default_value", "message", "title"],
-      "outputs": ["user_input", "button_pressed"]
+      "outputs": ["user_input", "button_pressed"],
+      "emission": {
+        "references": ["default_value", "message", "title"],
+        "optional": ["default_value", "title"],
+        "option_prefixes": {
+          "input_type": "Display.InputType"
+        }
+      }
     }
   }
 }

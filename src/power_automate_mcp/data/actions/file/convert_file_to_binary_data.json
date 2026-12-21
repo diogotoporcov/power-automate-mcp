@@ -22,7 +22,10 @@
       "signature": "File.ConvertToBinary",
       "when": {},
       "parameter_order": ["file"],
-      "outputs": ["binary_data"]
+      "outputs": ["binary_data"],
+      "emission": {
+        "references": ["file"]
+      }
     }
   }
 }

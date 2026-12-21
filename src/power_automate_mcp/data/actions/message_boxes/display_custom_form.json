@@ -27,7 +27,8 @@
       "signature": "Display.ShowCustomDialog",
       "when": {},
       "parameter_order": ["card_template_json"],
-      "outputs": ["custom_form_data", "button_pressed"]
+      "outputs": ["custom_form_data", "button_pressed"],
+      "emission": {}
     }
   }
 }

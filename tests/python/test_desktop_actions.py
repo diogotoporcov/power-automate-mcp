@@ -469,3 +469,27 @@ def test_category_search() -> None:
 
     for category, count in (("HTTP", 2), ("Message boxes", 7), ("Windows services", 6)):
         assert CATALOG.search(Search(query=category)).total == count
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        "file.get_temp_path",
+        "display.show_custom_dialog",
+        "clipboard.get_text",
+        "clipboard.clear",
+        "if_flow_control.if_safe_stop",
+    ],
+)
+def test_explicit_empty_policy(action: str) -> None:
+    """An explicitly empty policy enables the recorded signature, including special syntax."""
+    reviewed = CATALOG.authoring(action)
+    assert reviewed is not None
+    definition, policies = reviewed
+    assert policies["default"].model_dump(exclude_unset=True) == {}
+    assert "emission" not in definition.variants["default"].model_dump()
+
+    (case,) = [(node, text) for node, text in CASES if node["action"] == action]
+    node, expected = case
+    result = serialize(CATALOG, {"actions": node, "separator": "lf"})
+    assert result.status == "complete" and result.robin == expected

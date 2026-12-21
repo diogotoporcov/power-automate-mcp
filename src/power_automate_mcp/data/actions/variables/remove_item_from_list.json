@@ -42,7 +42,14 @@
         "variant": "index"
       },
       "parameter_order": ["item_index", "list"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["item_index", "list"],
+        "minimum": {
+          "item_index": 0
+        },
+        "modifies": ["list"]
+      }
     },
     "value": {
       "signature": "Variables.RemoveItemFromList.RemoveItemFromListByValue",
@@ -50,7 +57,11 @@
         "variant": "value"
       },
       "parameter_order": ["list", "item_match_all_occurrences", "item"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["list", "item"],
+        "modifies": ["list"]
+      }
     }
   },
   "available_in": {

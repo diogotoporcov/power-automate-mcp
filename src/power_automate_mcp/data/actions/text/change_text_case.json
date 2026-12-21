@@ -34,7 +34,19 @@
       "when": {},
       "signature": "Text.ChangeCase",
       "parameter_order": ["text", "mode"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["text"],
+        "optional": ["text"],
+        "enums": {
+          "mode": {
+            "upper": "Text.CaseOption.UpperCase",
+            "lower": "Text.CaseOption.LowerCase",
+            "title": "Text.CaseOption.TitleCase",
+            "sentence": "Text.CaseOption.SentenceCase"
+          }
+        }
+      }
     }
   }
 }

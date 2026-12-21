@@ -84,7 +84,14 @@
         "first_line_contains_column_names",
         "columns_separator"
       ],
-      "outputs": ["csv_table"]
+      "outputs": ["csv_table"],
+      "emission": {
+        "references": ["csv_file"],
+        "option_prefixes": {
+          "encoding": "File.CSVEncoding",
+          "columns_separator": "File.CSVColumnsSeparator"
+        }
+      }
     },
     "read_csv_with_custom_separator": {
       "signature": "File.ReadFromCSVFile.ReadCSVWithCustomSeparator",
@@ -98,7 +105,13 @@
         "custom_columns_separator",
         "csv_file"
       ],
-      "outputs": ["csv_table"]
+      "outputs": ["csv_table"],
+      "emission": {
+        "references": ["custom_columns_separator", "csv_file"],
+        "option_prefixes": {
+          "encoding": "File.CSVEncoding"
+        }
+      }
     },
     "read_csv_with_fixed_column_widths": {
       "signature": "File.ReadFromCSVFile.ReadCSVWithFixedColumnWidths",
@@ -112,7 +125,13 @@
         "fixed_column_widths",
         "csv_file"
       ],
-      "outputs": ["csv_table"]
+      "outputs": ["csv_table"],
+      "emission": {
+        "references": ["fixed_column_widths", "csv_file"],
+        "option_prefixes": {
+          "encoding": "File.CSVEncoding"
+        }
+      }
     }
   },
   "available_in": {

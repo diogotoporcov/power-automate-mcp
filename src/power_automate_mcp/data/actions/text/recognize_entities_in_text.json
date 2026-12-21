@@ -66,7 +66,47 @@
       "signature": "Text.RecognizeEntitiesInText",
       "when": {},
       "parameter_order": ["text", "mode", "language"],
-      "outputs": ["recognized_entities"]
+      "outputs": ["recognized_entities"],
+      "emission": {
+        "references": ["text"],
+        "enums": {
+          "mode": {
+            "date_time": "Text.RecognizerMode.DateTime",
+            "dimension": "Text.RecognizerMode.Dimension",
+            "temperature": "Text.RecognizerMode.Temperature",
+            "currency": "Text.RecognizerMode.Currency",
+            "number_range": "Text.RecognizerMode.NumberRange",
+            "number": "Text.RecognizerMode.Number",
+            "ordinal": "Text.RecognizerMode.Ordinal",
+            "percentage": "Text.RecognizerMode.Percentage",
+            "phone_number": "Text.RecognizerMode.PhoneNumber",
+            "email": "Text.RecognizerMode.Email",
+            "ip_address": "Text.RecognizerMode.IpAddress",
+            "mention": "Text.RecognizerMode.Mention",
+            "hashtag": "Text.RecognizerMode.Hashtag",
+            "url": "Text.RecognizerMode.Url",
+            "guid": "Text.RecognizerMode.Guid",
+            "quoted_text": "Text.RecognizerMode.QuotedText"
+          },
+          "language": {
+            "english": "Text.RecognizerLanguage.English",
+            "chinese": "Text.RecognizerLanguage.Chinese",
+            "spanish": "Text.RecognizerLanguage.Spanish",
+            "spanish_mexican": "Text.RecognizerLanguage.SpanishMexican",
+            "portuguese": "Text.RecognizerLanguage.Portuguese",
+            "french": "Text.RecognizerLanguage.French",
+            "german": "Text.RecognizerLanguage.German",
+            "italian": "Text.RecognizerLanguage.Italian",
+            "japanese": "Text.RecognizerLanguage.Japanese",
+            "dutch": "Text.RecognizerLanguage.Dutch",
+            "korean": "Text.RecognizerLanguage.Korean",
+            "swedish": "Text.RecognizerLanguage.Swedish",
+            "turkish": "Text.RecognizerLanguage.Turkish",
+            "hindi": "Text.RecognizerLanguage.Hindi"
+          }
+        },
+        "optional_outputs": ["recognized_entities"]
+      }
     }
   }
 }

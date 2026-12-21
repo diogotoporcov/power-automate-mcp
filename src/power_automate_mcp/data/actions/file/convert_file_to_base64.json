@@ -22,7 +22,10 @@
       "signature": "File.ConvertToBase64",
       "when": {},
       "parameter_order": ["file"],
-      "outputs": ["base64_text"]
+      "outputs": ["base64_text"],
+      "emission": {
+        "references": ["file"]
+      }
     }
   }
 }

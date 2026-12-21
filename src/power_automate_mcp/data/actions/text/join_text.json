@@ -54,7 +54,11 @@
         "variant": "none"
       },
       "parameter_order": ["list"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["list"],
+        "optional_outputs": ["result"]
+      }
     },
     "custom": {
       "signature": "Text.JoinText.JoinWithCustomDelimiter",
@@ -62,7 +66,11 @@
         "variant": "custom"
       },
       "parameter_order": ["list", "custom_delimiter"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["list", "custom_delimiter"],
+        "optional_outputs": ["result"]
+      }
     },
     "standard": {
       "signature": "Text.JoinText.JoinWithDelimiter",
@@ -70,7 +78,21 @@
         "variant": "standard"
       },
       "parameter_order": ["list", "standard_delimiter", "delimiter_times"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["list", "delimiter_times"],
+        "enums": {
+          "standard_delimiter": {
+            "space": "Text.StandardDelimiter.Space",
+            "tab": "Text.StandardDelimiter.Tab",
+            "new_line": "Text.StandardDelimiter.NewLine"
+          }
+        },
+        "minimum": {
+          "delimiter_times": 1
+        },
+        "optional_outputs": ["result"]
+      }
     }
   },
   "available_in": {

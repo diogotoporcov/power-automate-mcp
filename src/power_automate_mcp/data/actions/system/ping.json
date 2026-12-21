@@ -32,7 +32,14 @@
       "signature": "System.Ping",
       "when": {},
       "parameter_order": ["host_name", "timeout"],
-      "outputs": ["ping_result", "round_trip_time"]
+      "outputs": ["ping_result", "round_trip_time"],
+      "emission": {
+        "references": ["host_name", "timeout"],
+        "minimum": {
+          "timeout": 0
+        },
+        "optional_outputs": ["ping_result", "round_trip_time"]
+      }
     }
   }
 }

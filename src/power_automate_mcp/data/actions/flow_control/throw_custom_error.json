@@ -21,7 +21,10 @@
       "signature": "FlowControl.ThrowCustomError",
       "when": {},
       "parameter_order": ["custom_error_code", "custom_error_message"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["custom_error_code", "custom_error_message"]
+      }
     }
   }
 }

@@ -54,7 +54,19 @@
         "minimum_length",
         "maximum_length"
       ],
-      "outputs": ["random_text"]
+      "outputs": ["random_text"],
+      "emission": {
+        "references": ["minimum_length", "maximum_length"],
+        "minimum": {
+          "minimum_length": 0,
+          "maximum_length": 0
+        },
+        "optional_outputs": ["random_text"],
+        "interval": {
+          "lower": "minimum_length",
+          "upper": "maximum_length"
+        }
+      }
     }
   }
 }

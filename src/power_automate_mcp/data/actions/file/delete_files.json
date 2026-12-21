@@ -16,7 +16,10 @@
       "signature": "File.Delete",
       "when": {},
       "parameter_order": ["files"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["files"]
+      }
     }
   }
 }

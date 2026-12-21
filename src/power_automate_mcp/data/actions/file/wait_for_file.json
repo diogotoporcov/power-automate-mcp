@@ -26,7 +26,10 @@
         "variant": "created"
       },
       "parameter_order": ["file"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["file"]
+      }
     },
     "deleted": {
       "signature": "File.WaitForFile.Deleted",
@@ -34,7 +37,10 @@
         "variant": "deleted"
       },
       "parameter_order": ["file"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["file"]
+      }
     }
   }
 }

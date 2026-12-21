@@ -21,7 +21,11 @@
       "signature": "XML.RemoveElement",
       "when": {},
       "parameter_order": ["document", "xpath_query"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["document", "xpath_query"],
+        "modifies": ["document"]
+      }
     }
   }
 }

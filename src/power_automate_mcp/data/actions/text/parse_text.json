@@ -66,7 +66,14 @@
         "variant": "literal_all"
       },
       "parameter_order": ["starting_position", "text", "text_to_find", "ignore_case"],
-      "outputs": ["occurrence_positions"]
+      "outputs": ["occurrence_positions"],
+      "emission": {
+        "references": ["starting_position", "text", "text_to_find"],
+        "minimum": {
+          "starting_position": 0
+        },
+        "optional_outputs": ["occurrence_positions"]
+      }
     },
     "literal_first": {
       "signature": "Text.ParseText.ParseForFirstOccurrence",
@@ -74,7 +81,14 @@
         "variant": "literal_first"
       },
       "parameter_order": ["text", "text_to_find", "starting_position", "ignore_case"],
-      "outputs": ["occurrence_position"]
+      "outputs": ["occurrence_position"],
+      "emission": {
+        "references": ["text", "text_to_find", "starting_position"],
+        "minimum": {
+          "starting_position": 0
+        },
+        "optional_outputs": ["occurrence_position"]
+      }
     },
     "regex_all": {
       "signature": "Text.ParseText.RegexParse",
@@ -82,7 +96,14 @@
         "variant": "regex_all"
       },
       "parameter_order": ["starting_position", "text", "text_to_find", "ignore_case"],
-      "outputs": ["occurrence_positions", "matches"]
+      "outputs": ["occurrence_positions", "matches"],
+      "emission": {
+        "references": ["starting_position", "text", "text_to_find"],
+        "minimum": {
+          "starting_position": 0
+        },
+        "optional_outputs": ["occurrence_positions", "matches"]
+      }
     },
     "regex_first": {
       "signature": "Text.ParseText.RegexParseForFirstOccurrence",
@@ -90,7 +111,14 @@
         "variant": "regex_first"
       },
       "parameter_order": ["starting_position", "text", "text_to_find", "ignore_case"],
-      "outputs": ["occurrence_position", "match"]
+      "outputs": ["occurrence_position", "match"],
+      "emission": {
+        "references": ["starting_position", "text", "text_to_find"],
+        "minimum": {
+          "starting_position": 0
+        },
+        "optional_outputs": ["occurrence_position", "match"]
+      }
     }
   }
 }

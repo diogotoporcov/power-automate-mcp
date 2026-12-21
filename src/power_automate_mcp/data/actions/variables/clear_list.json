@@ -16,7 +16,11 @@
       "signature": "Variables.ClearList",
       "when": {},
       "parameter_order": ["list"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["list"],
+        "modifies": ["list"]
+      }
     }
   }
 }

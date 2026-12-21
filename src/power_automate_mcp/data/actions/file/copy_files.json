@@ -36,7 +36,13 @@
       "signature": "File.Copy",
       "when": {},
       "parameter_order": ["files", "destination", "if_file_exists"],
-      "outputs": ["copied_files"]
+      "outputs": ["copied_files"],
+      "emission": {
+        "references": ["files", "destination"],
+        "option_prefixes": {
+          "if_file_exists": "File.IfExists"
+        }
+      }
     }
   }
 }

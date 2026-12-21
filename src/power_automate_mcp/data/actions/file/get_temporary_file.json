@@ -16,7 +16,8 @@
       "signature": "File.GetTempPath",
       "when": {},
       "parameter_order": [],
-      "outputs": ["temp_file"]
+      "outputs": ["temp_file"],
+      "emission": {}
     }
   }
 }

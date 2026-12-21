@@ -42,7 +42,17 @@
         "exclude_mask",
         "password"
       ],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": [
+          "archive_path",
+          "destination_folder",
+          "include_mask",
+          "exclude_mask",
+          "password"
+        ],
+        "optional": ["exclude_mask", "password"]
+      }
     }
   }
 }

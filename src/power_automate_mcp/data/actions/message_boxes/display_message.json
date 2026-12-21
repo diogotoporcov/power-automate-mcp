@@ -82,7 +82,16 @@
         "variant": "show_message"
       },
       "parameter_order": ["icon", "buttons", "default_button", "is_top_most", "message", "title"],
-      "outputs": ["button_pressed"]
+      "outputs": ["button_pressed"],
+      "emission": {
+        "references": ["message", "title"],
+        "optional": ["title"],
+        "option_prefixes": {
+          "icon": "Display.Icon",
+          "buttons": "Display.Buttons",
+          "default_button": "Display.DefaultButton"
+        }
+      }
     },
     "show_message_with_timeout": {
       "signature": "Display.ShowMessageDialog.ShowMessageWithTimeout",
@@ -98,7 +107,19 @@
         "icon",
         "default_button"
       ],
-      "outputs": ["button_pressed"]
+      "outputs": ["button_pressed"],
+      "emission": {
+        "references": ["message", "title", "timeout"],
+        "optional": ["title"],
+        "minimum": {
+          "timeout": 0
+        },
+        "option_prefixes": {
+          "buttons": "Display.Buttons",
+          "icon": "Display.Icon",
+          "default_button": "Display.DefaultButton"
+        }
+      }
     }
   },
   "available_in": {

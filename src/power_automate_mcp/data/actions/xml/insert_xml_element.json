@@ -26,7 +26,11 @@
       "signature": "XML.InsertElement",
       "when": {},
       "parameter_order": ["document", "xpath_query", "element"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["document", "xpath_query", "element"],
+        "modifies": ["document"]
+      }
     }
   }
 }

@@ -33,7 +33,10 @@
         "variant": "start"
       },
       "parameter_order": ["process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_name"]
+      }
     },
     "stop": {
       "signature": "System.WaitForProcess.ProcessToStop",
@@ -41,7 +44,10 @@
         "variant": "stop"
       },
       "parameter_order": ["process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_name"]
+      }
     },
     "start_user": {
       "signature": "System.WaitForProcess.ProcessWithNameToStart",
@@ -49,7 +55,10 @@
         "variant": "start_user"
       },
       "parameter_order": ["process_user", "process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_user", "process_name"]
+      }
     },
     "stop_user": {
       "signature": "System.WaitForProcess.ProcessWithNameToStop",
@@ -57,7 +66,10 @@
         "variant": "stop_user"
       },
       "parameter_order": ["process_user", "process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_user", "process_name"]
+      }
     }
   },
   "available_in": {

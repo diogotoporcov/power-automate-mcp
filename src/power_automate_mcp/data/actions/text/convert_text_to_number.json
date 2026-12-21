@@ -22,7 +22,11 @@
       "signature": "Text.ToNumber",
       "when": {},
       "parameter_order": ["text"],
-      "outputs": ["number"]
+      "outputs": ["number"],
+      "emission": {
+        "references": ["text"],
+        "optional_outputs": ["number"]
+      }
     }
   }
 }

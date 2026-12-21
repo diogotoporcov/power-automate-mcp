@@ -253,7 +253,16 @@
         "encoding",
         "accept_untrusted_certificates"
       ],
-      "outputs": ["web_page_text"]
+      "outputs": ["web_page_text"],
+      "emission": {
+        "references": ["url", "connection_timeout", "user_agent"],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_to_file": {
       "signature": "Web.DownloadFromWeb.DownloadToFile",
@@ -270,7 +279,16 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["downloaded_file"]
+      "outputs": ["downloaded_file"],
+      "emission": {
+        "references": ["user_agent", "url", "connection_timeout", "file_path"],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_to_file_use_auth": {
       "signature": "Web.DownloadFromWeb.DownloadToFileUseAuth",
@@ -289,7 +307,23 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["downloaded_file"]
+      "outputs": ["downloaded_file"],
+      "emission": {
+        "references": [
+          "password",
+          "user_agent",
+          "username",
+          "url",
+          "connection_timeout",
+          "file_path"
+        ],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_to_file_use_post": {
       "signature": "Web.DownloadFromWeb.DownloadToFileUsePost",
@@ -307,7 +341,16 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["downloaded_file"]
+      "outputs": ["downloaded_file"],
+      "emission": {
+        "references": ["parameters", "user_agent", "url", "connection_timeout", "file_path"],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_to_file_use_post_and_auth": {
       "signature": "Web.DownloadFromWeb.DownloadToFileUsePostAndAuth",
@@ -327,7 +370,24 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["downloaded_file"]
+      "outputs": ["downloaded_file"],
+      "emission": {
+        "references": [
+          "password",
+          "parameters",
+          "user_agent",
+          "username",
+          "url",
+          "connection_timeout",
+          "file_path"
+        ],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_to_folder": {
       "signature": "Web.DownloadFromWeb.DownloadToFolder",
@@ -344,7 +404,16 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["downloaded_file"]
+      "outputs": ["downloaded_file"],
+      "emission": {
+        "references": ["user_agent", "url", "connection_timeout", "destination_folder"],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_to_folder_use_auth": {
       "signature": "Web.DownloadFromWeb.DownloadToFolderUseAuth",
@@ -363,7 +432,23 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["downloaded_file"]
+      "outputs": ["downloaded_file"],
+      "emission": {
+        "references": [
+          "password",
+          "user_agent",
+          "username",
+          "url",
+          "connection_timeout",
+          "destination_folder"
+        ],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_to_folder_use_post": {
       "signature": "Web.DownloadFromWeb.DownloadToFolderUsePost",
@@ -381,7 +466,22 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["downloaded_file"]
+      "outputs": ["downloaded_file"],
+      "emission": {
+        "references": [
+          "parameters",
+          "user_agent",
+          "url",
+          "connection_timeout",
+          "destination_folder"
+        ],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_to_folder_use_post_and_auth": {
       "signature": "Web.DownloadFromWeb.DownloadToFolderUsePostAndAuth",
@@ -401,7 +501,24 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["downloaded_file"]
+      "outputs": ["downloaded_file"],
+      "emission": {
+        "references": [
+          "password",
+          "parameters",
+          "user_agent",
+          "username",
+          "url",
+          "connection_timeout",
+          "destination_folder"
+        ],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_use_auth": {
       "signature": "Web.DownloadFromWeb.DownloadUseAuth",
@@ -419,7 +536,16 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["web_page_text"]
+      "outputs": ["web_page_text"],
+      "emission": {
+        "references": ["password", "user_agent", "username", "url", "connection_timeout"],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_use_post": {
       "signature": "Web.DownloadFromWeb.DownloadUsePost",
@@ -436,7 +562,16 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["web_page_text"]
+      "outputs": ["web_page_text"],
+      "emission": {
+        "references": ["parameters", "user_agent", "url", "connection_timeout"],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     },
     "download_use_post_and_auth": {
       "signature": "Web.DownloadFromWeb.DownloadUsePostAndAuth",
@@ -455,7 +590,23 @@
         "follow_redirection",
         "encoding"
       ],
-      "outputs": ["web_page_text"]
+      "outputs": ["web_page_text"],
+      "emission": {
+        "references": [
+          "password",
+          "parameters",
+          "user_agent",
+          "username",
+          "url",
+          "connection_timeout"
+        ],
+        "minimum": {
+          "connection_timeout": 0
+        },
+        "option_prefixes": {
+          "encoding": "Web.Encoding"
+        }
+      }
     }
   },
   "available_in": {

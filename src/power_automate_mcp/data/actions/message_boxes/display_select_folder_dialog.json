@@ -37,7 +37,11 @@
       "signature": "Display.SelectFolder",
       "when": {},
       "parameter_order": ["is_top_most", "description", "initial_directory"],
-      "outputs": ["selected_folder", "button_pressed"]
+      "outputs": ["selected_folder", "button_pressed"],
+      "emission": {
+        "references": ["description", "initial_directory"],
+        "optional": ["description", "initial_directory"]
+      }
     }
   }
 }

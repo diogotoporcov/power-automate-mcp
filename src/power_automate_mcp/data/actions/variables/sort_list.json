@@ -71,7 +71,11 @@
         "variant": "simple"
       },
       "parameter_order": ["list"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["list"],
+        "modifies": ["list"]
+      }
     },
     "property": {
       "signature": "Variables.SortList.SortListByProperty",
@@ -87,7 +91,26 @@
         "property3",
         "property2"
       ],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "enums": {
+          "sort_direction1": {
+            "ascending": "Variables.SortDirection.Ascending",
+            "descending": "Variables.SortDirection.Descending"
+          },
+          "sort_direction3": {
+            "ascending": "Variables.SortDirection.Ascending",
+            "descending": "Variables.SortDirection.Descending"
+          },
+          "sort_direction2": {
+            "ascending": "Variables.SortDirection.Ascending",
+            "descending": "Variables.SortDirection.Descending"
+          }
+        },
+        "references": ["property1", "list", "property3", "property2"],
+        "modifies": ["list"],
+        "optional": ["property3", "property2"]
+      }
     }
   },
   "available_in": {

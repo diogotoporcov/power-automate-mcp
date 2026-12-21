@@ -205,7 +205,17 @@
         "variant": "current"
       },
       "parameter_order": ["date_time_format", "offset"],
-      "outputs": ["current_date_time"]
+      "outputs": ["current_date_time"],
+      "emission": {
+        "references": ["offset"],
+        "option_prefixes": {
+          "date_time_format": "DateTime.DateTimeFormat"
+        },
+        "compatibility_warning": {
+          "code": "SPECIFIC_TIME_ZONE_DEPRECATION",
+          "message": "The tested Designer flags Specific time zone for future removal. Review the Windows time zone variant."
+        }
+      }
     },
     "custom_offset": {
       "signature": "DateTime.GetCurrentDateTime.CustomOffset",
@@ -213,7 +223,13 @@
         "variant": "custom_offset"
       },
       "parameter_order": ["custom_offset", "date_time_format"],
-      "outputs": ["current_date_time"]
+      "outputs": ["current_date_time"],
+      "emission": {
+        "references": ["custom_offset"],
+        "option_prefixes": {
+          "date_time_format": "DateTime.DateTimeFormat"
+        }
+      }
     },
     "custom_time_zone": {
       "signature": "DateTime.GetCurrentDateTime.CustomTimeZone",
@@ -221,7 +237,13 @@
         "variant": "custom_time_zone"
       },
       "parameter_order": ["custom_time_zone", "date_time_format"],
-      "outputs": ["current_date_time"]
+      "outputs": ["current_date_time"],
+      "emission": {
+        "references": ["custom_time_zone"],
+        "option_prefixes": {
+          "date_time_format": "DateTime.DateTimeFormat"
+        }
+      }
     },
     "local": {
       "signature": "DateTime.GetCurrentDateTime.Local",
@@ -229,7 +251,12 @@
         "variant": "local"
       },
       "parameter_order": ["date_time_format"],
-      "outputs": ["current_date_time"]
+      "outputs": ["current_date_time"],
+      "emission": {
+        "option_prefixes": {
+          "date_time_format": "DateTime.DateTimeFormat"
+        }
+      }
     },
     "windows": {
       "signature": "DateTime.GetCurrentDateTime.Windows",
@@ -237,7 +264,13 @@
         "variant": "windows"
       },
       "parameter_order": ["time_zone_location", "date_time_format"],
-      "outputs": ["current_date_time"]
+      "outputs": ["current_date_time"],
+      "emission": {
+        "option_prefixes": {
+          "time_zone_location": "DateTime.TimeZoneLocation",
+          "date_time_format": "DateTime.DateTimeFormat"
+        }
+      }
     }
   },
   "available_in": {

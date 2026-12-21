@@ -33,7 +33,10 @@
         "variant": "absent"
       },
       "parameter_order": ["process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_name"]
+      }
     },
     "running": {
       "signature": "System.IfProcess.ProcessIsRunning",
@@ -41,7 +44,10 @@
         "variant": "running"
       },
       "parameter_order": ["process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_name"]
+      }
     },
     "absent_user": {
       "signature": "System.IfProcess.ProcessWithNameIsNotRunning",
@@ -49,7 +55,10 @@
         "variant": "absent_user"
       },
       "parameter_order": ["process_user", "process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_user", "process_name"]
+      }
     },
     "running_user": {
       "signature": "System.IfProcess.ProcessWithNameIsRunning",
@@ -57,7 +66,10 @@
         "variant": "running_user"
       },
       "parameter_order": ["process_user", "process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_user", "process_name"]
+      }
     }
   },
   "available_in": {

@@ -48,7 +48,13 @@
         "variant": "write_to_file"
       },
       "parameter_order": ["xml", "encoding", "file"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["xml", "file"],
+        "option_prefixes": {
+          "encoding": "XML.FileEncoding"
+        }
+      }
     },
     "write_to_file_formatted": {
       "signature": "XML.WriteXmlToFile.WriteToFileFormatted",
@@ -56,7 +62,16 @@
         "variant": "write_to_file_formatted"
       },
       "parameter_order": ["file", "xml", "encoding", "indentation"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["file", "xml", "indentation"],
+        "minimum": {
+          "indentation": 0
+        },
+        "option_prefixes": {
+          "encoding": "XML.FileEncoding"
+        }
+      }
     }
   },
   "available_in": {

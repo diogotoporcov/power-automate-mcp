@@ -253,7 +253,22 @@ def _label_stem(name: str) -> str:
     return _component(re.sub("[^a-z0-9]+", "_", words).strip("_"))
 
 
-def _definitions(parent: Traversable, category: str) -> Iterator[tuple[str, str, ActionDefinition]]:
+def _read_action(path: Traversable) -> tuple[ActionDefinition, dict[str, Emission]]:
+    # Only the package reader may split out executable policies. Public and imported
+    # definitions still reject emission as an unknown field.
+    record = read_resource(path)
+    variants = record.get("variants") if isinstance(record, dict) else None
+    policies: dict[str, Emission] = {}
+
+    if isinstance(variants, dict):
+        for key, variant in variants.items():
+            if isinstance(variant, dict) and "emission" in variant:
+                policies[key] = Emission.model_validate(variant.pop("emission"))
+
+    return ActionDefinition.model_validate(record), policies
+
+
+def _definitions(parent: Traversable, category: str) -> Iterator[tuple[str, str, Traversable]]:
     entries = _entries(parent)
 
     if not entries:
@@ -265,9 +280,7 @@ def _definitions(parent: Traversable, category: str) -> Iterator[tuple[str, str,
             yield from _definitions(entry, category or child)
 
         elif category:
-            stem = _stem(entry)
-            record = read_resource(entry)
-            yield category, stem, ActionDefinition.model_validate(record)
+            yield category, _stem(entry), entry
 
         else:
             raise ValueError("Expected catalog category")
@@ -285,13 +298,17 @@ def _action_packs(locale: Traversable) -> Iterator[Traversable]:
 def _load_resources(data: Traversable) -> Catalog:
     actions = []
     locations: dict[str, tuple[str, str]] = {}
+    emission: dict[str, dict[str, Emission]] = {}
 
-    for category, stem, action in _definitions(data.joinpath("actions"), ""):
+    for category, stem, path in _definitions(data.joinpath("actions"), ""):
+        action, policies = _read_action(path)
+
         if action.id in locations:
             raise ValueError(f"Duplicate action {action.id}")
 
         locations[action.id] = category, stem
         actions.append(action)
+        emission[action.id] = policies
 
     packs: dict[str, dict[str, Labels]] = {}
     adapter = TypeAdapter(dict[str, Labels])
@@ -323,14 +340,6 @@ def _load_resources(data: Traversable) -> Catalog:
 
     if locations.keys() != packs.get(ENGLISH_LOCALE, {}).keys():
         raise ValueError("Missing English action labels")
-
-    policy = data.joinpath("emission.json")
-    emission = {}
-
-    if policy.is_file():
-        emission = TypeAdapter(dict[str, dict[str, Emission]]).validate_python(
-            read_resource(policy), strict=True
-        )
 
     return Catalog(actions, packs, emission)
 

@@ -22,7 +22,11 @@
       "signature": "Text.CreateHTMLContent",
       "when": {},
       "parameter_order": ["html_editor"],
-      "outputs": ["html_content"]
+      "outputs": ["html_content"],
+      "emission": {
+        "references": ["html_editor"],
+        "optional_outputs": ["html_content"]
+      }
     }
   }
 }

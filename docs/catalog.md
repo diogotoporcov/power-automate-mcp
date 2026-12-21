@@ -61,7 +61,7 @@ Reviewed IDs use `namespace.action`. Start with the exact AutomationId. Split AS
 
 Reject unsupported shapes, unsafe Windows components, canonical collisions and path mismatches at review or loading. Provider paths remain observations pending explicit mapping. Never derive a name from the visual tree or a translation. An explicitly empty reviewed `parameters` map confirms zero inputs. Omitting it is invalid.
 
-Store a reviewed definition at `data/actions/<category>/<optional subcategories>/<action>.json`. Follow the English Actions panel through every real subcategory. A directory may hold both files and child directories. Use one label pack per top-level category at `data/locales/<locale>/actions/<category>.json`, keyed by the full canonical ID. For example, `data/actions/system/if_process.json` describes `if_system.if_process` with AutomationId `If.System.IfProcess`. The English pack is `data/locales/en-US/actions/system.json`. The `console.json` and `designer.json` files next to `actions/` under `en-US/` belong to native adapters. Only English ships today. Keep all emission policies in `data/emission.json`.
+Store a reviewed definition at `data/actions/<category>/<optional subcategories>/<action>.json`. Follow the English Actions panel through every real subcategory. A directory may hold both files and child directories. Use one label pack per top-level category at `data/locales/<locale>/actions/<category>.json`, keyed by the full canonical ID. For example, `data/actions/system/if_process.json` describes `if_system.if_process` with AutomationId `If.System.IfProcess`. The English pack is `data/locales/en-US/actions/system.json`. The `console.json` and `designer.json` files next to `actions/` under `en-US/` belong to native adapters. Only English ships today.
 
 Use lowercase ASCII words from the English label. Keep adjacent letters and digits together, including acronyms. Expand an optional plural `(s)` to `s`, then replace each run of punctuation, whitespace or other non-ASCII-alphanumeric characters with one underscore and trim outer underscores. For example, Copy file(s) becomes `copy_files.json` and HTTP becomes `http/`. Components must start with a letter, use at most 250 characters before the file extension and avoid reserved Windows device names. Reject case-insensitive collisions. If two labels collapse to one name, review their native paths and record an explicit naming decision before adding either conflicting file. Never append an arbitrary counter.
 
@@ -98,6 +98,16 @@ Exact observation keys retain field-level differences even across incompatible s
 2. Confirm redistribution rights and attribution. Write original descriptions. Keep third-party prose, examples and translations private pending clearance.
 3. Explicitly add or edit only the reviewed definition in `src/power_automate_mcp/data/actions/` and its labels in the locale pack. Update the archive allowlist for a new file. Never copy an observation bundle into runtime data.
 4. Add regression tests for omitted, explicit and incompatible choices. Follow the [contribution checks](../CONTRIBUTING.md#check-your-change), including a clean installed process.
+
+## Add a conventional action
+
+1. Identify the native AutomationId and actual English panel category and subcategories. Derive the canonical ID from the technical identity and the path from the English labels.
+2. Create one reviewed JSON resource under `data/actions/`. Specify parameters, types, availability, defaults and output bindings.
+3. Define each selector, Robin signature, argument order and output order. A description may include variants that have never been emitted.
+4. Add [emission](serialization.md#enable-a-catalog-variant) inside each independently verified variant. Only the package reader accepts that property. Evidence imports remain descriptive.
+5. Add the canonical key and labels to the owning English category pack. Keep native language anchors separate.
+6. Add positive and negative cases, exact Robin fixtures and installed-tool checks. Track configuration, copy, execution and persistence separately.
+7. Update the inventory in `tests/python/check_archives.py`, the relevant guides and any explicit source inclusion list. Record reproducible version-specific observations separately.
 
 ## Desktop action variants
 

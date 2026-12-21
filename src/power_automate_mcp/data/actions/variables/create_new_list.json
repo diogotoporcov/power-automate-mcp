@@ -16,7 +16,10 @@
       "signature": "Variables.CreateNewList",
       "when": {},
       "parameter_order": [],
-      "outputs": ["list"]
+      "outputs": ["list"],
+      "emission": {
+        "optional_outputs": ["list"]
+      }
     }
   }
 }

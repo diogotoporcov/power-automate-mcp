@@ -53,7 +53,20 @@
         "variant": "multiple"
       },
       "parameter_order": ["minimum_value", "numbers_count", "maximum_value", "allow_duplicates"],
-      "outputs": ["random_numbers"]
+      "outputs": ["random_numbers"],
+      "emission": {
+        "references": ["minimum_value", "numbers_count", "maximum_value"],
+        "minimum": {
+          "numbers_count": 1
+        },
+        "optional_outputs": ["random_numbers"],
+        "interval": {
+          "lower": "minimum_value",
+          "upper": "maximum_value",
+          "count": "numbers_count",
+          "allow_duplicates": "allow_duplicates"
+        }
+      }
     },
     "single": {
       "signature": "Variables.GenerateRandomNumber.RandomNumber",
@@ -61,7 +74,15 @@
         "variant": "single"
       },
       "parameter_order": ["minimum_value", "maximum_value"],
-      "outputs": ["random_number"]
+      "outputs": ["random_number"],
+      "emission": {
+        "references": ["minimum_value", "maximum_value"],
+        "optional_outputs": ["random_number"],
+        "interval": {
+          "lower": "minimum_value",
+          "upper": "maximum_value"
+        }
+      }
     }
   },
   "available_in": {

@@ -16,7 +16,8 @@
       "signature": "FlowControl.IfSafeStop",
       "when": {},
       "parameter_order": ["should_stop"],
-      "outputs": []
+      "outputs": [],
+      "emission": {}
     }
   }
 }

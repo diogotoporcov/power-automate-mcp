@@ -132,7 +132,15 @@
         "sort_by3",
         "sort_descending3"
       ],
-      "outputs": ["files"]
+      "outputs": ["files"],
+      "emission": {
+        "references": ["folder", "file_filter"],
+        "option_prefixes": {
+          "sort_by1": "Folder.SortBy",
+          "sort_by2": "Folder.SortBy",
+          "sort_by3": "Folder.SortBy"
+        }
+      }
     }
   }
 }

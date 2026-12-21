@@ -16,7 +16,8 @@
       "signature": "Clipboard.GetText",
       "when": {},
       "parameter_order": [],
-      "outputs": ["text"]
+      "outputs": ["text"],
+      "emission": {}
     }
   }
 }

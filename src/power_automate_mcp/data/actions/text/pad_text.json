@@ -41,7 +41,21 @@
       "signature": "Text.Pad",
       "when": {},
       "parameter_order": ["text", "pad_position", "total_length", "padding_text"],
-      "outputs": ["padded_text"]
+      "outputs": ["padded_text"],
+      "emission": {
+        "references": ["text", "total_length", "padding_text"],
+        "optional": ["text"],
+        "enums": {
+          "pad_position": {
+            "left": "Text.PadPosition.Left",
+            "right": "Text.PadPosition.Right"
+          }
+        },
+        "minimum": {
+          "total_length": 0
+        },
+        "optional_outputs": ["padded_text"]
+      }
     }
   }
 }

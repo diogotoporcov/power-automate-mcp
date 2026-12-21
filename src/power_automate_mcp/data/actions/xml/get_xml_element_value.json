@@ -54,7 +54,10 @@
         "variant": "get_element_value"
       },
       "parameter_order": ["document", "xpath_query"],
-      "outputs": ["text_value"]
+      "outputs": ["text_value"],
+      "emission": {
+        "references": ["document", "xpath_query"]
+      }
     },
     "get_element_value_as_boolean": {
       "signature": "XML.GetXmlElementValue.GetElementValueAsBoolean",
@@ -62,7 +65,10 @@
         "variant": "get_element_value_as_boolean"
       },
       "parameter_order": ["xpath_query", "document"],
-      "outputs": ["boolean_value"]
+      "outputs": ["boolean_value"],
+      "emission": {
+        "references": ["xpath_query", "document"]
+      }
     },
     "get_element_value_as_date_time": {
       "signature": "XML.GetXmlElementValue.GetElementValueAsDateTime",
@@ -70,7 +76,10 @@
         "variant": "get_element_value_as_date_time"
       },
       "parameter_order": ["xpath_query", "document"],
-      "outputs": ["date_time_value"]
+      "outputs": ["date_time_value"],
+      "emission": {
+        "references": ["xpath_query", "document"]
+      }
     },
     "get_element_value_as_numeric": {
       "signature": "XML.GetXmlElementValue.GetElementValueAsNumeric",
@@ -78,7 +87,10 @@
         "variant": "get_element_value_as_numeric"
       },
       "parameter_order": ["xpath_query", "document"],
-      "outputs": ["numeric_value"]
+      "outputs": ["numeric_value"],
+      "emission": {
+        "references": ["xpath_query", "document"]
+      }
     }
   }
 }

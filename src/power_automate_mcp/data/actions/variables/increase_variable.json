@@ -21,7 +21,11 @@
       "signature": "Variables.IncreaseVariable",
       "when": {},
       "parameter_order": ["value", "increment_value"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["value", "increment_value"],
+        "modifies": ["value"]
+      }
     }
   }
 }

@@ -16,7 +16,10 @@
       "signature": "Clipboard.SetText",
       "when": {},
       "parameter_order": ["text"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["text"]
+      }
     }
   }
 }

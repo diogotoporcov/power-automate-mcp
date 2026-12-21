@@ -2,6 +2,8 @@
 
 **Status:** Proposed · **Recorded:** 2026-12-20
 
+[ADR 0011](0011-variant-emission.md) records the move from a separate policy index to variant-owned storage.
+
 ## Context
 
 Agents need to compose fragments for existing flows. A fragment can read a variable assigned outside the request. The catalog records descriptive choices, some of which lack a verified native spelling. A single action can produce multiple logical margins or physical lines.

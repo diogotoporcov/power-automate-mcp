@@ -29,7 +29,10 @@
         "variant": "is_installed"
       },
       "parameter_order": ["service"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["service"]
+      }
     },
     "is_not_installed": {
       "signature": "Services.IfService.IsNotInstalled",
@@ -37,7 +40,10 @@
         "variant": "is_not_installed"
       },
       "parameter_order": ["service"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["service"]
+      }
     },
     "is_paused": {
       "signature": "Services.IfService.IsPaused",
@@ -45,7 +51,10 @@
         "variant": "is_paused"
       },
       "parameter_order": ["service"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["service"]
+      }
     },
     "is_running": {
       "signature": "Services.IfService.IsRunning",
@@ -53,7 +62,10 @@
         "variant": "is_running"
       },
       "parameter_order": ["service"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["service"]
+      }
     },
     "is_stopped": {
       "signature": "Services.IfService.IsStopped",
@@ -61,7 +73,10 @@
         "variant": "is_stopped"
       },
       "parameter_order": ["service"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["service"]
+      }
     }
   }
 }

@@ -32,7 +32,10 @@
       "signature": "Variables.FilterList",
       "when": {},
       "parameter_order": ["list_to_filter", "filter_parameters", "ignore_case"],
-      "outputs": ["filtered_list"]
+      "outputs": ["filtered_list"],
+      "emission": {
+        "references": ["list_to_filter"]
+      }
     }
   }
 }

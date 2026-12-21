@@ -44,7 +44,15 @@
         "variant": "position_length"
       },
       "parameter_order": ["text", "character_position", "number_of_chars"],
-      "outputs": ["subtext"]
+      "outputs": ["subtext"],
+      "emission": {
+        "references": ["text", "character_position", "number_of_chars"],
+        "minimum": {
+          "character_position": 0,
+          "number_of_chars": 0
+        },
+        "optional_outputs": ["subtext"]
+      }
     },
     "position": {
       "signature": "Text.GetSubtext.GetSubtextFrom",
@@ -52,7 +60,14 @@
         "variant": "position"
       },
       "parameter_order": ["text", "character_position"],
-      "outputs": ["subtext"]
+      "outputs": ["subtext"],
+      "emission": {
+        "references": ["text", "character_position"],
+        "minimum": {
+          "character_position": 0
+        },
+        "optional_outputs": ["subtext"]
+      }
     },
     "length": {
       "signature": "Text.GetSubtext.GetSubtextFromStartTo",
@@ -60,7 +75,14 @@
         "variant": "length"
       },
       "parameter_order": ["text", "number_of_chars"],
-      "outputs": ["subtext"]
+      "outputs": ["subtext"],
+      "emission": {
+        "references": ["text", "number_of_chars"],
+        "minimum": {
+          "number_of_chars": 0
+        },
+        "optional_outputs": ["subtext"]
+      }
     },
     "whole": {
       "signature": "Text.GetSubtext.GetText",
@@ -68,7 +90,11 @@
         "variant": "whole"
       },
       "parameter_order": ["text"],
-      "outputs": ["subtext"]
+      "outputs": ["subtext"],
+      "emission": {
+        "references": ["text"],
+        "optional_outputs": ["subtext"]
+      }
     }
   },
   "available_in": {

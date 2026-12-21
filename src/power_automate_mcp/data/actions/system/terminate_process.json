@@ -38,7 +38,10 @@
         "variant": "id"
       },
       "parameter_order": ["process_id"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_id"]
+      }
     },
     "id_user": {
       "signature": "System.TerminateProcess.TerminateProcessByIdWithUserName",
@@ -46,7 +49,10 @@
         "variant": "id_user"
       },
       "parameter_order": ["process_user", "process_id"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_user", "process_id"]
+      }
     },
     "name": {
       "signature": "System.TerminateProcess.TerminateProcessByName",
@@ -54,7 +60,10 @@
         "variant": "name"
       },
       "parameter_order": ["process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_name"]
+      }
     },
     "name_user": {
       "signature": "System.TerminateProcess.TerminateProcessByNameWithUserName",
@@ -62,7 +71,10 @@
         "variant": "name_user"
       },
       "parameter_order": ["process_user", "process_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["process_user", "process_name"]
+      }
     }
   },
   "available_in": {

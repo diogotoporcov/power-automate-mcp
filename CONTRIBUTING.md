@@ -38,7 +38,7 @@ Read the [engineering guide](docs/engineering.md) before changing code. The [arc
 
 Keep the change focused. For a defect, describe the symptom, reproduce it with synthetic inputs and show which test now passes. For a new capability, give an example and name the scenarios you verified. Explain any change to a test expectation or lint rule.
 
-When changing catalog data, follow the [offline catalog guide](docs/catalog.md). Identify each source and its redistribution status. Distinguish what was observed in a form from what was serialized or executed. Write original English descriptions. Keep unreviewed evidence and generated reports outside commits and distribution archives.
+When changing catalog data, follow the [action checklist](docs/catalog.md#add-a-conventional-action). Keep verified emission rules with their variants. Add localized labels to the owning category under `data/locales/en-US/actions/`. Identify each source and its redistribution status. Distinguish what was observed in a form from what was serialized or executed. Write original English descriptions. Keep unreviewed evidence and generated reports outside commits and distribution archives.
 
 ### Logical grouping and vertical whitespace
 

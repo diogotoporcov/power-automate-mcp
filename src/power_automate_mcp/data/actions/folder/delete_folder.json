@@ -16,7 +16,10 @@
       "signature": "Folder.Delete",
       "when": {},
       "parameter_order": ["folder"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["folder"]
+      }
     }
   }
 }

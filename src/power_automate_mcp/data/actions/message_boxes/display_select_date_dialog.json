@@ -71,7 +71,14 @@
         "variant": "select_date"
       },
       "parameter_order": ["date_dialog_format", "is_top_most", "default_value", "message", "title"],
-      "outputs": ["selected_date", "button_pressed"]
+      "outputs": ["selected_date", "button_pressed"],
+      "emission": {
+        "references": ["default_value", "message", "title"],
+        "optional": ["default_value", "title"],
+        "option_prefixes": {
+          "date_dialog_format": "Display.DateDialogFormat"
+        }
+      }
     },
     "select_date_range": {
       "signature": "Display.SelectDateDialog.SelectDateRange",
@@ -86,7 +93,14 @@
         "date_dialog_format",
         "default_value"
       ],
-      "outputs": ["selected_date", "second_selected_date", "button_pressed"]
+      "outputs": ["selected_date", "second_selected_date", "button_pressed"],
+      "emission": {
+        "references": ["message", "title", "default_value_for_second_date", "default_value"],
+        "optional": ["title", "default_value_for_second_date", "default_value"],
+        "option_prefixes": {
+          "date_dialog_format": "Display.DateDialogFormat"
+        }
+      }
     }
   },
   "available_in": {

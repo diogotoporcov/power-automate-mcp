@@ -22,7 +22,11 @@
       "signature": "Text.EscapeForRegularExpression",
       "when": {},
       "parameter_order": ["text"],
-      "outputs": ["escaped_text"]
+      "outputs": ["escaped_text"],
+      "emission": {
+        "references": ["text"],
+        "optional_outputs": ["escaped_text"]
+      }
     }
   }
 }

@@ -27,7 +27,10 @@
         "variant": "paused"
       },
       "parameter_order": ["service"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["service"]
+      }
     },
     "started": {
       "signature": "Services.WaitForService.Started",
@@ -35,7 +38,10 @@
         "variant": "started"
       },
       "parameter_order": ["service"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["service"]
+      }
     },
     "stopped": {
       "signature": "Services.WaitForService.Stopped",
@@ -43,7 +49,10 @@
         "variant": "stopped"
       },
       "parameter_order": ["service"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["service"]
+      }
     }
   }
 }

@@ -44,7 +44,12 @@
       "signature": "Folder.GetSpecialFolder",
       "when": {},
       "parameter_order": ["special_folder"],
-      "outputs": ["special_folder_path"]
+      "outputs": ["special_folder_path"],
+      "emission": {
+        "option_prefixes": {
+          "special_folder": "Folder.SpecialFolder"
+        }
+      }
     }
   }
 }

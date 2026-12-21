@@ -33,7 +33,18 @@
       "when": {},
       "signature": "Text.Trim",
       "parameter_order": ["text", "mode"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["text"],
+        "optional": ["text"],
+        "enums": {
+          "mode": {
+            "start": "Text.TrimOption.FromStart",
+            "end": "Text.TrimOption.ToEnd",
+            "both": "Text.TrimOption.Both"
+          }
+        }
+      }
     }
   }
 }

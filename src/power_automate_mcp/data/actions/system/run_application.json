@@ -75,7 +75,20 @@
         "application_path",
         "command_line_arguments"
       ],
-      "outputs": ["process_id"]
+      "outputs": ["process_id"],
+      "emission": {
+        "enums": {
+          "window_style": {
+            "normal": "System.ProcessWindowStyle.Normal",
+            "hidden": "System.ProcessWindowStyle.Hidden",
+            "minimized": "System.ProcessWindowStyle.Minimized",
+            "maximized": "System.ProcessWindowStyle.Maximized"
+          }
+        },
+        "references": ["working_directory", "application_path", "command_line_arguments"],
+        "optional": ["working_directory", "command_line_arguments"],
+        "optional_outputs": ["process_id"]
+      }
     },
     "completion": {
       "signature": "System.RunApplication.RunApplicationAndWaitToComplete",
@@ -89,7 +102,28 @@
         "command_line_arguments",
         "timeout"
       ],
-      "outputs": ["process_id", "exit_code"]
+      "outputs": ["process_id", "exit_code"],
+      "emission": {
+        "enums": {
+          "window_style": {
+            "normal": "System.ProcessWindowStyle.Normal",
+            "hidden": "System.ProcessWindowStyle.Hidden",
+            "minimized": "System.ProcessWindowStyle.Minimized",
+            "maximized": "System.ProcessWindowStyle.Maximized"
+          }
+        },
+        "references": [
+          "working_directory",
+          "application_path",
+          "command_line_arguments",
+          "timeout"
+        ],
+        "optional": ["working_directory", "command_line_arguments"],
+        "minimum": {
+          "timeout": 0
+        },
+        "optional_outputs": ["process_id", "exit_code"]
+      }
     },
     "load": {
       "signature": "System.RunApplication.RunApplicationAndWaitToLoad",
@@ -103,7 +137,28 @@
         "command_line_arguments",
         "timeout"
       ],
-      "outputs": ["window_handle", "process_id"]
+      "outputs": ["window_handle", "process_id"],
+      "emission": {
+        "enums": {
+          "window_style": {
+            "normal": "System.ProcessWindowStyle.Normal",
+            "hidden": "System.ProcessWindowStyle.Hidden",
+            "minimized": "System.ProcessWindowStyle.Minimized",
+            "maximized": "System.ProcessWindowStyle.Maximized"
+          }
+        },
+        "references": [
+          "working_directory",
+          "application_path",
+          "command_line_arguments",
+          "timeout"
+        ],
+        "optional": ["working_directory", "command_line_arguments"],
+        "minimum": {
+          "timeout": 0
+        },
+        "optional_outputs": ["window_handle", "process_id"]
+      }
     }
   },
   "available_in": {

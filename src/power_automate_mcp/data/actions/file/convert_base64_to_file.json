@@ -30,7 +30,13 @@
       "signature": "File.ConvertFromBase64",
       "when": {},
       "parameter_order": ["base64_text", "file", "if_file_exists"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["base64_text", "file"],
+        "option_prefixes": {
+          "if_file_exists": "File.IfExists"
+        }
+      }
     }
   }
 }

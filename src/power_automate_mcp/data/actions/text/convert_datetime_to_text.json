@@ -53,7 +53,11 @@
         "variant": "custom"
       },
       "parameter_order": ["custom_format", "date_time"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["custom_format", "date_time"],
+        "optional_outputs": ["result"]
+      }
     },
     "standard": {
       "signature": "Text.ConvertDateTimeToText.FromDateTime",
@@ -61,7 +65,24 @@
         "variant": "standard"
       },
       "parameter_order": ["date_time", "standard_format"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["date_time"],
+        "enums": {
+          "standard_format": {
+            "short_date": "Text.WellKnownDateTimeFormat.ShortDate",
+            "long_date": "Text.WellKnownDateTimeFormat.LongDate",
+            "short_time": "Text.WellKnownDateTimeFormat.ShortTime",
+            "long_time": "Text.WellKnownDateTimeFormat.LongTime",
+            "full_date_time_short_time": "Text.WellKnownDateTimeFormat.FullDateTimeShortTime",
+            "full_date_time_long_time": "Text.WellKnownDateTimeFormat.FullDateTimeLongTime",
+            "general_date_time_short_time": "Text.WellKnownDateTimeFormat.GeneralDateTimeShortTime",
+            "general_date_time_long_time": "Text.WellKnownDateTimeFormat.GeneralDateTimeLongTime",
+            "sortable_date_time": "Text.WellKnownDateTimeFormat.SortableDateTime"
+          }
+        },
+        "optional_outputs": ["result"]
+      }
     }
   },
   "available_in": {

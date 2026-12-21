@@ -38,7 +38,13 @@
       "signature": "DateTime.Subtract",
       "when": {},
       "parameter_order": ["from_date", "subtract_date", "time_unit"],
-      "outputs": ["time_difference"]
+      "outputs": ["time_difference"],
+      "emission": {
+        "references": ["from_date", "subtract_date"],
+        "option_prefixes": {
+          "time_unit": "DateTime.DifferenceTimeUnit"
+        }
+      }
     }
   }
 }

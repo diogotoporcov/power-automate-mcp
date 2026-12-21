@@ -42,7 +42,10 @@
         "variant": "execute_x_path"
       },
       "parameter_order": ["xml_document", "xpath_query"],
-      "outputs": ["xpath_results"]
+      "outputs": ["xpath_results"],
+      "emission": {
+        "references": ["xml_document", "xpath_query"]
+      }
     },
     "execute_x_path_and_get_first_value_only": {
       "signature": "XML.ExecuteXPathQuery.ExecuteXPathAndGetFirstValueOnly",
@@ -50,7 +53,10 @@
         "variant": "execute_x_path_and_get_first_value_only"
       },
       "parameter_order": ["xpath_query", "xml_document"],
-      "outputs": ["xpath_result"]
+      "outputs": ["xpath_result"],
+      "emission": {
+        "references": ["xpath_query", "xml_document"]
+      }
     }
   }
 }

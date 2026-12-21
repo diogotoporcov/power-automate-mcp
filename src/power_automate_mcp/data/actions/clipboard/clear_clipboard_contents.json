@@ -10,7 +10,8 @@
       "signature": "Clipboard.Clear",
       "when": {},
       "parameter_order": [],
-      "outputs": []
+      "outputs": [],
+      "emission": {}
     }
   }
 }

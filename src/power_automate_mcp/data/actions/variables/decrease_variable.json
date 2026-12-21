@@ -21,7 +21,11 @@
       "signature": "Variables.DecreaseVariable",
       "when": {},
       "parameter_order": ["value", "decrement_value"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["value", "decrement_value"],
+        "modifies": ["value"]
+      }
     }
   }
 }

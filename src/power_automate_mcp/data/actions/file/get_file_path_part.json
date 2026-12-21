@@ -42,7 +42,23 @@
       "signature": "File.GetPathPart",
       "when": {},
       "parameter_order": ["file"],
-      "outputs": ["root_path", "directory", "file_name", "file_name_without_extension", "extension"]
+      "outputs": [
+        "root_path",
+        "directory",
+        "file_name",
+        "file_name_without_extension",
+        "extension"
+      ],
+      "emission": {
+        "references": ["file"],
+        "optional_outputs": [
+          "root_path",
+          "directory",
+          "file_name",
+          "file_name_without_extension",
+          "extension"
+        ]
+      }
     }
   }
 }

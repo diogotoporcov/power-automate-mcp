@@ -40,7 +40,13 @@
       "signature": "DateTime.Add",
       "when": {},
       "parameter_order": ["date_time", "time_to_add", "time_unit"],
-      "outputs": ["resulted_date"]
+      "outputs": ["resulted_date"],
+      "emission": {
+        "references": ["date_time", "time_to_add"],
+        "option_prefixes": {
+          "time_unit": "DateTime.TimeUnit"
+        }
+      }
     }
   }
 }

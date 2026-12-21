@@ -58,13 +58,29 @@
         "escape_sequences",
         "comparison_type"
       ],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["text", "find", "replacement"],
+        "defaults": {
+          "comparison_type": "culture_sensitive"
+        },
+        "enums": {
+          "comparison_type": {
+            "culture_sensitive": "Text.TextComparisonType.CultureSensitive",
+            "ordinal": "Text.TextComparisonType.Ordinal"
+          }
+        }
+      }
     },
     "regex": {
       "when": { "use_regex": true },
       "signature": "Text.Replace.ReplaceTextWithRegex",
       "parameter_order": ["text", "find", "ignore_case", "replacement", "escape_sequences"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["text", "find", "replacement"],
+        "order": ["text", "find", "replacement", "ignore_case", "escape_sequences"]
+      }
     }
   }
 }

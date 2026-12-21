@@ -16,7 +16,10 @@
       "signature": "Services.Stop",
       "when": {},
       "parameter_order": ["service_name"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["service_name"]
+      }
     }
   }
 }

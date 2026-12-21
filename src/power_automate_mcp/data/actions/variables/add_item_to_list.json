@@ -21,7 +21,11 @@
       "signature": "Variables.AddItemToList",
       "when": {},
       "parameter_order": ["item", "list"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["item", "list"],
+        "modifies": ["list"]
+      }
     }
   }
 }

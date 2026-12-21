@@ -27,7 +27,11 @@
       "signature": "Variables.MergeLists",
       "when": {},
       "parameter_order": ["first_list", "second_list"],
-      "outputs": ["output_list"]
+      "outputs": ["output_list"],
+      "emission": {
+        "references": ["first_list", "second_list"],
+        "optional_outputs": ["output_list"]
+      }
     }
   }
 }

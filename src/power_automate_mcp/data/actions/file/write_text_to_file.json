@@ -49,7 +49,14 @@
       "signature": "File.WriteText",
       "when": {},
       "parameter_order": ["file", "append_new_line", "if_file_exists", "encoding", "text_to_write"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["file", "text_to_write"],
+        "option_prefixes": {
+          "if_file_exists": "File.IfFileExists",
+          "encoding": "File.FileEncoding"
+        }
+      }
     }
   }
 }

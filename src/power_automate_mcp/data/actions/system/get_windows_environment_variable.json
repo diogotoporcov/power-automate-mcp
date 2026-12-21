@@ -41,7 +41,11 @@
         "variant": "inherited"
       },
       "parameter_order": ["name"],
-      "outputs": ["value"]
+      "outputs": ["value"],
+      "emission": {
+        "references": ["name"],
+        "optional_outputs": ["value"]
+      }
     },
     "scoped": {
       "signature": "System.GetEnvironmentVariable.GetEnvironmentVariableFromScope",
@@ -49,7 +53,17 @@
         "variant": "scoped"
       },
       "parameter_order": ["scope", "name"],
-      "outputs": ["value"]
+      "outputs": ["value"],
+      "emission": {
+        "enums": {
+          "scope": {
+            "user": "System.EnvironmentVariableType.User",
+            "system": "System.EnvironmentVariableType.System"
+          }
+        },
+        "references": ["name"],
+        "optional_outputs": ["value"]
+      }
     }
   },
   "available_in": {

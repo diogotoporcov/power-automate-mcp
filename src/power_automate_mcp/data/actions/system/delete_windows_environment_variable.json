@@ -25,7 +25,16 @@
       "signature": "System.DeleteEnvironmentVariable",
       "when": {},
       "parameter_order": ["name", "type"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["name"],
+        "enums": {
+          "type": {
+            "user": "System.EnvironmentVariableType.User",
+            "system": "System.EnvironmentVariableType.System"
+          }
+        }
+      }
     }
   }
 }

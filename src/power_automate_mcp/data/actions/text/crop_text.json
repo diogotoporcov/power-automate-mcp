@@ -59,7 +59,11 @@
       },
       "signature": "Text.CropText.CropTextBeforeFlag",
       "parameter_order": ["text", "end_flag", "ignore_case"],
-      "outputs": ["result", "found"]
+      "outputs": ["result", "found"],
+      "emission": {
+        "references": ["text", "end_flag"],
+        "optional_outputs": ["result", "found"]
+      }
     },
     "after": {
       "when": {
@@ -67,7 +71,11 @@
       },
       "signature": "Text.CropText.CropTextAfterFlag",
       "parameter_order": ["text", "start_flag", "ignore_case"],
-      "outputs": ["result", "found"]
+      "outputs": ["result", "found"],
+      "emission": {
+        "references": ["text", "start_flag"],
+        "optional_outputs": ["result", "found"]
+      }
     },
     "between": {
       "when": {
@@ -75,7 +83,11 @@
       },
       "signature": "Text.CropText.CropTextBetweenFlags",
       "parameter_order": ["text", "start_flag", "end_flag", "ignore_case"],
-      "outputs": ["result", "found"]
+      "outputs": ["result", "found"],
+      "emission": {
+        "references": ["text", "start_flag", "end_flag"],
+        "optional_outputs": ["result", "found"]
+      }
     }
   }
 }

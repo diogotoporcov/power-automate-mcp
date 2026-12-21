@@ -505,3 +505,12 @@ def test_default_presence() -> None:
 
     with pytest.raises(ValueError, match="schema"):
         compare(baseline, baseline)
+
+
+def test_evidence_cannot_enable_emission() -> None:
+    """A reviewed external record still carries only descriptive fields."""
+    data = _example()
+    data["actions"][1]["review"]["definition"]["variants"]["basic"]["emission"] = {}
+
+    with pytest.raises(ValueError, match="emission"):
+        _compile(data)

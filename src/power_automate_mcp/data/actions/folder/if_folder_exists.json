@@ -26,7 +26,10 @@
         "variant": "does_not_exist"
       },
       "parameter_order": ["path"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["path"]
+      }
     },
     "exists": {
       "signature": "Folder.IfFolderExists.Exists",
@@ -34,7 +37,10 @@
         "variant": "exists"
       },
       "parameter_order": ["path"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["path"]
+      }
     }
   }
 }

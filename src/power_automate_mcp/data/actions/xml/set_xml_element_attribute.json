@@ -31,7 +31,11 @@
       "signature": "XML.SetElementAttribute",
       "when": {},
       "parameter_order": ["document", "attribute_name", "attribute_value", "xpath_query"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["document", "attribute_name", "attribute_value", "xpath_query"],
+        "modifies": ["document"]
+      }
     }
   }
 }

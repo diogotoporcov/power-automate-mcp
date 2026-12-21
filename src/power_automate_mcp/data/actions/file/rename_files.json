@@ -190,7 +190,25 @@
         "if_file_exists",
         "increment_by"
       ],
-      "outputs": ["renamed_files"]
+      "outputs": ["renamed_files"],
+      "emission": {
+        "references": [
+          "start_numbering_at",
+          "sequence_new_name",
+          "files",
+          "padding",
+          "increment_by"
+        ],
+        "optional": ["sequence_new_name"],
+        "minimum": {
+          "padding": 0
+        },
+        "option_prefixes": {
+          "sequence_separator": "File.Separator",
+          "sequence_position": "File.AddTextPosition",
+          "if_file_exists": "File.IfExists"
+        }
+      }
     },
     "rename": {
       "signature": "File.RenameFiles.Rename",
@@ -198,7 +216,13 @@
         "variant": "rename"
       },
       "parameter_order": ["files", "new_name", "keep_extension", "if_file_exists"],
-      "outputs": ["renamed_files"]
+      "outputs": ["renamed_files"],
+      "emission": {
+        "references": ["files", "new_name"],
+        "option_prefixes": {
+          "if_file_exists": "File.IfExists"
+        }
+      }
     },
     "rename_add_custom_date_time": {
       "signature": "File.RenameFiles.RenameAddCustomDateTime",
@@ -213,7 +237,15 @@
         "date_time_position",
         "if_file_exists"
       ],
-      "outputs": ["renamed_files"]
+      "outputs": ["renamed_files"],
+      "emission": {
+        "references": ["files", "custom_date_time", "date_time_format"],
+        "option_prefixes": {
+          "date_time_separator": "File.Separator",
+          "date_time_position": "File.AddTextPosition",
+          "if_file_exists": "File.IfExists"
+        }
+      }
     },
     "rename_add_date_or_time": {
       "signature": "File.RenameFiles.RenameAddDateOrTime",
@@ -228,7 +260,16 @@
         "date_time_position",
         "if_file_exists"
       ],
-      "outputs": ["renamed_files"]
+      "outputs": ["renamed_files"],
+      "emission": {
+        "references": ["files", "date_time_format"],
+        "option_prefixes": {
+          "date_time_separator": "File.Separator",
+          "date_time_to_add": "File.DateTimeToAdd",
+          "date_time_position": "File.AddTextPosition",
+          "if_file_exists": "File.IfExists"
+        }
+      }
     },
     "rename_add_sequential_suffix": {
       "signature": "File.RenameFiles.RenameAddSequentialSuffix",
@@ -245,7 +286,18 @@
         "if_file_exists",
         "increment_by"
       ],
-      "outputs": ["renamed_files"]
+      "outputs": ["renamed_files"],
+      "emission": {
+        "references": ["start_numbering_at", "files", "padding", "increment_by"],
+        "minimum": {
+          "padding": 0
+        },
+        "option_prefixes": {
+          "sequence_separator": "File.Separator",
+          "sequence_position": "File.AddTextPosition",
+          "if_file_exists": "File.IfExists"
+        }
+      }
     },
     "rename_add_text": {
       "signature": "File.RenameFiles.RenameAddText",
@@ -253,7 +305,14 @@
         "variant": "rename_add_text"
       },
       "parameter_order": ["text_position", "text_to_add", "files", "if_file_exists"],
-      "outputs": ["renamed_files"]
+      "outputs": ["renamed_files"],
+      "emission": {
+        "references": ["text_to_add", "files"],
+        "option_prefixes": {
+          "text_position": "File.AddTextPosition",
+          "if_file_exists": "File.IfExists"
+        }
+      }
     },
     "rename_change_extension": {
       "signature": "File.RenameFiles.RenameChangeExtension",
@@ -261,7 +320,13 @@
         "variant": "rename_change_extension"
       },
       "parameter_order": ["files", "new_extension", "if_file_exists"],
-      "outputs": ["renamed_files"]
+      "outputs": ["renamed_files"],
+      "emission": {
+        "references": ["files", "new_extension"],
+        "option_prefixes": {
+          "if_file_exists": "File.IfExists"
+        }
+      }
     },
     "rename_remove_text": {
       "signature": "File.RenameFiles.RenameRemoveText",
@@ -269,7 +334,13 @@
         "variant": "rename_remove_text"
       },
       "parameter_order": ["text_to_remove", "files", "if_file_exists"],
-      "outputs": ["renamed_files"]
+      "outputs": ["renamed_files"],
+      "emission": {
+        "references": ["text_to_remove", "files"],
+        "option_prefixes": {
+          "if_file_exists": "File.IfExists"
+        }
+      }
     },
     "rename_replace_text": {
       "signature": "File.RenameFiles.RenameReplaceText",
@@ -277,7 +348,14 @@
         "variant": "rename_replace_text"
       },
       "parameter_order": ["replace_with", "text_to_replace", "files", "if_file_exists"],
-      "outputs": ["renamed_files"]
+      "outputs": ["renamed_files"],
+      "emission": {
+        "references": ["replace_with", "text_to_replace", "files"],
+        "optional": ["replace_with"],
+        "option_prefixes": {
+          "if_file_exists": "File.IfExists"
+        }
+      }
     }
   },
   "available_in": {

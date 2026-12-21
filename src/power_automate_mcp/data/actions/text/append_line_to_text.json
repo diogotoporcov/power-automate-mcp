@@ -27,7 +27,11 @@
       "when": {},
       "signature": "Text.AppendLine",
       "parameter_order": ["text", "line"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["text", "line"],
+        "optional": ["line"]
+      }
     }
   }
 }

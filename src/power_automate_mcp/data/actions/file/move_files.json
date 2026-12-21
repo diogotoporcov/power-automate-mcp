@@ -36,7 +36,13 @@
       "signature": "File.Move",
       "when": {},
       "parameter_order": ["files", "destination", "if_file_exists"],
-      "outputs": ["moved_files"]
+      "outputs": ["moved_files"],
+      "emission": {
+        "references": ["files", "destination"],
+        "option_prefixes": {
+          "if_file_exists": "File.IfExists"
+        }
+      }
     }
   }
 }

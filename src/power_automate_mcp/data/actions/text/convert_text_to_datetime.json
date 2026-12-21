@@ -37,7 +37,11 @@
         "variant": "standard"
       },
       "parameter_order": ["text"],
-      "outputs": ["date_time"]
+      "outputs": ["date_time"],
+      "emission": {
+        "references": ["text"],
+        "optional_outputs": ["date_time"]
+      }
     },
     "custom": {
       "signature": "Text.ConvertTextToDateTime.ToDateTimeCustomFormat",
@@ -45,7 +49,11 @@
         "variant": "custom"
       },
       "parameter_order": ["text", "custom_format"],
-      "outputs": ["date_time"]
+      "outputs": ["date_time"],
+      "emission": {
+        "references": ["text", "custom_format"],
+        "optional_outputs": ["date_time"]
+      }
     }
   },
   "available_in": {

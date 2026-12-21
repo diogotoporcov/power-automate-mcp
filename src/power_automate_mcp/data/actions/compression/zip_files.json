@@ -54,7 +54,14 @@
         "archive_comment",
         "password"
       ],
-      "outputs": ["zip_file"]
+      "outputs": ["zip_file"],
+      "emission": {
+        "references": ["archive_path", "sources", "archive_comment", "password"],
+        "optional": ["archive_comment", "password"],
+        "option_prefixes": {
+          "compression_level": "Compression.CompressionLevel"
+        }
+      }
     }
   }
 }

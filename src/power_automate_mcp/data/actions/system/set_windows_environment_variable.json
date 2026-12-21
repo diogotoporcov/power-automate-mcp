@@ -30,7 +30,16 @@
       "signature": "System.SetEnvironmentVariable",
       "when": {},
       "parameter_order": ["name", "value", "type"],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["name", "value"],
+        "enums": {
+          "type": {
+            "user": "System.EnvironmentVariableType.User",
+            "system": "System.EnvironmentVariableType.System"
+          }
+        }
+      }
     }
   }
 }

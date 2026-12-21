@@ -38,7 +38,11 @@
         "variant": "decimal"
       },
       "parameter_order": ["number"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["number"],
+        "optional_outputs": ["result"]
+      }
     },
     "integer": {
       "signature": "Variables.TruncateNumber.GetIntegerPart",
@@ -46,7 +50,11 @@
         "variant": "integer"
       },
       "parameter_order": ["number"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["number"],
+        "optional_outputs": ["result"]
+      }
     },
     "round": {
       "signature": "Variables.TruncateNumber.RoundNumber",
@@ -54,7 +62,14 @@
         "variant": "round"
       },
       "parameter_order": ["number", "decimal_places"],
-      "outputs": ["result"]
+      "outputs": ["result"],
+      "emission": {
+        "references": ["number", "decimal_places"],
+        "minimum": {
+          "decimal_places": 0
+        },
+        "optional_outputs": ["result"]
+      }
     }
   },
   "available_in": {

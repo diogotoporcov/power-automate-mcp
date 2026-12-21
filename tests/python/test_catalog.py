@@ -15,16 +15,20 @@ from power_automate_mcp.catalog import (
     Catalog,
     QueryError,
     _load_resources,
+    _read_action,
     load_catalog,
 )
 from power_automate_mcp.models import ActionDefinition, Describe, Labels, Search, canonical_id
 from power_automate_mcp.resources import unique_keys
+from power_automate_mcp.serialization import serialize
 from power_automate_mcp.server import DESCRIBE, SEARCH, call
 
 
 def _action() -> ActionDefinition:
     path = files("power_automate_mcp").joinpath("data", "actions", "text", "replace_text.json")
-    return ActionDefinition.model_validate_json(path.read_bytes())
+    definition, _ = _read_action(path)
+
+    return definition
 
 
 def test_locale_and_ownership() -> None:
@@ -360,3 +364,98 @@ def test_native_pack_isolation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
     with pytest.raises(ValueError, match="Duplicate JSON"):
         resources.english_labels("console")
+
+
+def _stored_replace(root: Path) -> Path:
+    records = root / "actions" / "text"
+    labels = root / "locales" / "en-US" / "actions"
+    records.mkdir(parents=True)
+    labels.mkdir(parents=True)
+
+    (labels / "text.json").write_text('{"text.replace":{"name":"Replace text"}}', encoding="utf-8")
+    path = records / "replace_text.json"
+    path.write_text(_action().model_dump_json(exclude_unset=True), encoding="utf-8")
+
+    return path
+
+
+def test_descriptive_variants(tmp_path: Path) -> None:
+    """Keep description independent of permission to emit a variant."""
+    path = _stored_replace(tmp_path)
+    catalog = _load_resources(tmp_path)
+    node = {
+        "action": "text.replace",
+        "parameters": {"use_regex": True, "text": "Hello", "find": "H", "replacement": "Y"},
+        "outputs": {"result": "Result"},
+    }
+
+    request = Describe(action="text.replace")
+    description = catalog.describe(request)
+    assert catalog.search(Search(query="Text.Replace.ReplaceTextWithRegex")).total == 1
+    assert serialize(catalog, {"actions": node}).diagnostics[0].code == "UNSUPPORTED_ACTION"
+
+    record = json.loads(path.read_bytes())
+    record["variants"]["regex"]["emission"] = {}
+    path.write_text(json.dumps(record), encoding="utf-8")
+    catalog = _load_resources(tmp_path)
+
+    assert catalog.describe(request) == description
+    assert serialize(catalog, {"actions": node}).status == "complete"
+    node["parameters"] = {"use_regex": False}
+    assert serialize(catalog, {"actions": node}).diagnostics[0].code == "UNSUPPORTED_VARIANT"
+
+    with pytest.raises(ValidationError, match="emission"):
+        ActionDefinition.model_validate(record)
+
+
+@pytest.mark.parametrize(
+    "policy",
+    [
+        None,
+        [],
+        {"unknown": True},
+        {"references": ["missing"]},
+        {"optional": ["comparison_type"]},
+        {"optional_outputs": ["missing"]},
+        {"modifies": ["text"], "references": ["text"]},
+        {"order": ["text"]},
+        {"enums": {"comparison_type": {"ordinal": "Text.TextComparisonType.Ordinal"}}},
+        {"minimum": {"text": 0}},
+        {"fixed": {"ignore_case": "false"}},
+        {"defaults": {"replacement": 42}},
+    ],
+)
+def test_invalid_stored_policy(tmp_path: Path, policy: object) -> None:
+    """Check policy shapes and references against their specific owning variant."""
+    path = _stored_replace(tmp_path)
+    record = json.loads(path.read_bytes())
+    record["variants"]["regex"]["emission"] = policy
+    path.write_text(json.dumps(record), encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        _load_resources(tmp_path)
+
+
+def test_duplicate_policy(tmp_path: Path) -> None:
+    """Reject competing emission declarations before projection."""
+    path = _stored_replace(tmp_path)
+    source = path.read_text(encoding="utf-8")
+    duplicate = source.replace('"regex":{', '"regex":{"emission":{},"emission":{},')
+    path.write_text(duplicate, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Duplicate JSON key"):
+        _load_resources(tmp_path)
+
+
+def test_single_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read each action once and leave native resources to their own adapters."""
+    from power_automate_mcp import catalog
+
+    reader = Mock(wraps=resources.read_resource)
+    monkeypatch.setattr(catalog, "read_resource", reader)
+    loaded = catalog.load_catalog()
+    paths = [entry.args[0] for entry in reader.call_args_list]
+
+    assert len(paths) == len(set(paths))
+    assert len(paths) == len(loaded.native_identities()) + 13
+    assert not {"console.json", "designer.json"}.intersection(path.name for path in paths)
