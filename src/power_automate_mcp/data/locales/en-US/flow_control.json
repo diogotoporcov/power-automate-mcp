@@ -1,0 +1,10 @@
+{
+  "if_flow_control.if_safe_stop": {
+    "name": "If safe stop requested",
+    "keywords": ["Flow control"]
+  },
+  "flow_control.throw_custom_error": {
+    "name": "Throw custom error",
+    "keywords": ["Flow control"]
+  }
+}

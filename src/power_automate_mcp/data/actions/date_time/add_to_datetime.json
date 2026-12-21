@@ -1,0 +1,46 @@
+{
+  "id": "date_time.add",
+  "automation_id": "DateTime.Add",
+  "description": "Shift a datetime by a signed number of selected units.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/datetime",
+  "parameters": {
+    "date_time": {
+      "kind": "date_value",
+      "native_name": "DateTime",
+      "description": "Date and time to shift."
+    },
+    "time_to_add": {
+      "kind": "integer",
+      "native_name": "TimeToAdd",
+      "description": "Signed number of units to add."
+    },
+    "time_unit": {
+      "kind": "enum",
+      "native_name": "TimeUnit",
+      "description": "Unit used for the signed interval.",
+      "options": {
+        "seconds": "Seconds",
+        "minutes": "Minutes",
+        "hours": "Hours",
+        "days": "Days",
+        "months": "Months",
+        "years": "Years"
+      }
+    }
+  },
+  "outputs": {
+    "resulted_date": {
+      "native_name": "ResultedDate",
+      "data_type": "datetime",
+      "default_variable": "ResultedDate"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "DateTime.Add",
+      "when": {},
+      "parameter_order": ["date_time", "time_to_add", "time_unit"],
+      "outputs": ["resulted_date"]
+    }
+  }
+}

@@ -2092,6 +2092,280 @@
   ],
   [
     {
+      "action": "date_time.add",
+      "parameters": {
+        "date_time": "2025-01-01",
+        "time_to_add": 0,
+        "time_unit": "days"
+      },
+      "outputs": {
+        "resulted_date": "ResultedDate"
+      }
+    },
+    "DateTime.Add DateTime: $'''2025-01-01''' TimeToAdd: 0 TimeUnit: DateTime.TimeUnit.Days ResultedDate=> ResultedDate"
+  ],
+  [
+    {
+      "action": "date_time.subtract",
+      "parameters": {
+        "from_date": "2025-01-01",
+        "subtract_date": "2025-01-01",
+        "time_unit": "days"
+      },
+      "outputs": {
+        "time_difference": "TimeDifference"
+      }
+    },
+    "DateTime.Subtract FromDate: $'''2025-01-01''' SubstractDate: $'''2025-01-01''' TimeUnit: DateTime.DifferenceTimeUnit.Days TimeDifference=> TimeDifference"
+  ],
+  [
+    {
+      "action": "date_time.get_current_date_time",
+      "parameters": {
+        "variant": "current",
+        "date_time_format": "date_and_time",
+        "offset": "example"
+      },
+      "outputs": {
+        "current_date_time": "CurrentDateTime"
+      }
+    },
+    "DateTime.GetCurrentDateTime.Current DateTimeFormat: DateTime.DateTimeFormat.DateAndTime Offset: $'''example''' CurrentDateTime=> CurrentDateTime"
+  ],
+  [
+    {
+      "action": "date_time.get_current_date_time",
+      "parameters": {
+        "variant": "custom_offset",
+        "custom_offset": 1.0,
+        "date_time_format": "date_and_time"
+      },
+      "outputs": {
+        "current_date_time": "CurrentDateTime"
+      }
+    },
+    "DateTime.GetCurrentDateTime.CustomOffset CustomOffset: 1.0 DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> CurrentDateTime"
+  ],
+  [
+    {
+      "action": "date_time.get_current_date_time",
+      "parameters": {
+        "variant": "custom_time_zone",
+        "custom_time_zone": "example",
+        "date_time_format": "date_and_time"
+      },
+      "outputs": {
+        "current_date_time": "CurrentDateTime"
+      }
+    },
+    "DateTime.GetCurrentDateTime.CustomTimeZone CustomTimeZone: $'''example''' DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> CurrentDateTime"
+  ],
+  [
+    {
+      "action": "date_time.get_current_date_time",
+      "parameters": {
+        "variant": "local",
+        "date_time_format": "date_and_time"
+      },
+      "outputs": {
+        "current_date_time": "CurrentDateTime"
+      }
+    },
+    "DateTime.GetCurrentDateTime.Local DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> CurrentDateTime"
+  ],
+  [
+    {
+      "action": "date_time.get_current_date_time",
+      "parameters": {
+        "variant": "windows",
+        "time_zone_location": "utc",
+        "date_time_format": "date_and_time"
+      },
+      "outputs": {
+        "current_date_time": "CurrentDateTime"
+      }
+    },
+    "DateTime.GetCurrentDateTime.Windows TimeZoneLocation: DateTime.TimeZoneLocation.UTC DateTimeFormat: DateTime.DateTimeFormat.DateAndTime CurrentDateTime=> CurrentDateTime"
+  ],
+  [
+    {
+      "action": "if_services.if_service",
+      "parameters": {
+        "variant": "is_installed",
+        "service": "SampleService"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (Services.IfService.IsInstalled Service: $'''SampleService''') THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "if_services.if_service",
+      "parameters": {
+        "variant": "is_not_installed",
+        "service": "SampleService"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (Services.IfService.IsNotInstalled Service: $'''SampleService''') THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "if_services.if_service",
+      "parameters": {
+        "variant": "is_paused",
+        "service": "SampleService"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (Services.IfService.IsPaused Service: $'''SampleService''') THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "if_services.if_service",
+      "parameters": {
+        "variant": "is_running",
+        "service": "SampleService"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (Services.IfService.IsRunning Service: $'''SampleService''') THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "if_services.if_service",
+      "parameters": {
+        "variant": "is_stopped",
+        "service": "SampleService"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (Services.IfService.IsStopped Service: $'''SampleService''') THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "wait_services.wait_for_service",
+      "parameters": {
+        "variant": "paused",
+        "service": "SampleService"
+      }
+    },
+    "WAIT (Services.WaitForService.Paused Service: $'''SampleService''')"
+  ],
+  [
+    {
+      "action": "wait_services.wait_for_service",
+      "parameters": {
+        "variant": "started",
+        "service": "SampleService"
+      }
+    },
+    "WAIT (Services.WaitForService.Started Service: $'''SampleService''')"
+  ],
+  [
+    {
+      "action": "wait_services.wait_for_service",
+      "parameters": {
+        "variant": "stopped",
+        "service": "SampleService"
+      }
+    },
+    "WAIT (Services.WaitForService.Stopped Service: $'''SampleService''')"
+  ],
+  [
+    {
+      "action": "services.start",
+      "parameters": {
+        "service_name": "SampleService"
+      }
+    },
+    "Services.Start ServiceName: $'''SampleService'''"
+  ],
+  [
+    {
+      "action": "services.stop",
+      "parameters": {
+        "service_name": "SampleService"
+      }
+    },
+    "Services.Stop ServiceName: $'''SampleService'''"
+  ],
+  [
+    {
+      "action": "services.pause",
+      "parameters": {
+        "service_name": "SampleService"
+      }
+    },
+    "Services.Pause ServiceName: $'''SampleService'''"
+  ],
+  [
+    {
+      "action": "services.resume",
+      "parameters": {
+        "service_name": "SampleService"
+      }
+    },
+    "Services.Resume ServiceName: $'''SampleService'''"
+  ],
+  [
+    {
+      "action": "if_flow_control.if_safe_stop",
+      "parameters": {
+        "should_stop": true
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Probe",
+          "value": 1
+        }
+      ]
+    },
+    "IF (FlowControl.IfSafeStop ShouldStop: True) THEN\n    SET Probe TO 1\nEND"
+  ],
+  [
+    {
+      "action": "flow_control.throw_custom_error",
+      "parameters": {
+        "custom_error_code": "CustomError",
+        "custom_error_message": "example"
+      }
+    },
+    "FlowControl.ThrowCustomError CustomErrorCode: $'''CustomError''' CustomErrorMessage: $'''example'''"
+  ],
+  [
+    {
       "action": "variables.filter_list",
       "parameters": {
         "list_to_filter": {

@@ -897,6 +897,9 @@ class Document:
         elif isinstance(node, a.Conventional):
             self._line(depth, self._conventional(node, path, scope))
 
+            if node.action == "flow_control.throw_custom_error":
+                scope.reachable = False
+
         else:
             nested = scope.copy()
 

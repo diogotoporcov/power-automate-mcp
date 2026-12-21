@@ -1,0 +1,44 @@
+{
+  "id": "date_time.subtract",
+  "automation_id": "DateTime.Subtract",
+  "description": "Compute the signed difference between two datetimes in the selected unit.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/datetime",
+  "parameters": {
+    "from_date": {
+      "kind": "date_value",
+      "native_name": "FromDate",
+      "description": "Datetime from which the second operand is subtracted."
+    },
+    "subtract_date": {
+      "kind": "date_value",
+      "native_name": "SubstractDate",
+      "description": "Datetime to subtract from the starting value."
+    },
+    "time_unit": {
+      "kind": "enum",
+      "native_name": "TimeUnit",
+      "description": "Unit used for the signed interval.",
+      "options": {
+        "seconds": "Seconds",
+        "minutes": "Minutes",
+        "hours": "Hours",
+        "days": "Days"
+      }
+    }
+  },
+  "outputs": {
+    "time_difference": {
+      "native_name": "TimeDifference",
+      "data_type": "number",
+      "default_variable": "TimeDifference"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "DateTime.Subtract",
+      "when": {},
+      "parameter_order": ["from_date", "subtract_date", "time_unit"],
+      "outputs": ["time_difference"]
+    }
+  }
+}

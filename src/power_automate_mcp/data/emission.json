@@ -1746,6 +1746,113 @@
   "clipboard.clear": {
     "default": {}
   },
+  "date_time.add": {
+    "default": {
+      "references": ["date_time", "time_to_add"],
+      "option_prefixes": {
+        "time_unit": "DateTime.TimeUnit"
+      }
+    }
+  },
+  "date_time.subtract": {
+    "default": {
+      "references": ["from_date", "subtract_date"],
+      "option_prefixes": {
+        "time_unit": "DateTime.DifferenceTimeUnit"
+      }
+    }
+  },
+  "date_time.get_current_date_time": {
+    "current": {
+      "references": ["offset"],
+      "option_prefixes": {
+        "date_time_format": "DateTime.DateTimeFormat"
+      },
+      "compatibility_warning": {
+        "code": "SPECIFIC_TIME_ZONE_DEPRECATION",
+        "message": "The tested Designer flags Specific time zone for future removal. Review the Windows time zone variant."
+      }
+    },
+    "custom_offset": {
+      "references": ["custom_offset"],
+      "option_prefixes": {
+        "date_time_format": "DateTime.DateTimeFormat"
+      }
+    },
+    "custom_time_zone": {
+      "references": ["custom_time_zone"],
+      "option_prefixes": {
+        "date_time_format": "DateTime.DateTimeFormat"
+      }
+    },
+    "local": {
+      "option_prefixes": {
+        "date_time_format": "DateTime.DateTimeFormat"
+      }
+    },
+    "windows": {
+      "option_prefixes": {
+        "time_zone_location": "DateTime.TimeZoneLocation",
+        "date_time_format": "DateTime.DateTimeFormat"
+      }
+    }
+  },
+  "if_services.if_service": {
+    "is_installed": {
+      "references": ["service"]
+    },
+    "is_not_installed": {
+      "references": ["service"]
+    },
+    "is_paused": {
+      "references": ["service"]
+    },
+    "is_running": {
+      "references": ["service"]
+    },
+    "is_stopped": {
+      "references": ["service"]
+    }
+  },
+  "wait_services.wait_for_service": {
+    "paused": {
+      "references": ["service"]
+    },
+    "started": {
+      "references": ["service"]
+    },
+    "stopped": {
+      "references": ["service"]
+    }
+  },
+  "services.start": {
+    "default": {
+      "references": ["service_name"]
+    }
+  },
+  "services.stop": {
+    "default": {
+      "references": ["service_name"]
+    }
+  },
+  "services.pause": {
+    "default": {
+      "references": ["service_name"]
+    }
+  },
+  "services.resume": {
+    "default": {
+      "references": ["service_name"]
+    }
+  },
+  "if_flow_control.if_safe_stop": {
+    "default": {}
+  },
+  "flow_control.throw_custom_error": {
+    "default": {
+      "references": ["custom_error_code", "custom_error_message"]
+    }
+  },
   "variables.filter_list": {
     "default": {
       "references": ["list_to_filter"]

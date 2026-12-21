@@ -1,0 +1,27 @@
+{
+  "id": "flow_control.throw_custom_error",
+  "automation_id": "FlowControl.ThrowCustomError",
+  "description": "Raise an error with a code and message.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/flowcontrol",
+  "parameters": {
+    "custom_error_code": {
+      "kind": "text",
+      "native_name": "CustomErrorCode",
+      "description": "Identifier for the error raised by this action."
+    },
+    "custom_error_message": {
+      "kind": "text",
+      "native_name": "CustomErrorMessage",
+      "description": "Details of the failure supplied to the error handler."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FlowControl.ThrowCustomError",
+      "when": {},
+      "parameter_order": ["custom_error_code", "custom_error_message"],
+      "outputs": []
+    }
+  }
+}

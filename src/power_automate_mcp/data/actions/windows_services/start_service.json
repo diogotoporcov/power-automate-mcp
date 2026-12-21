@@ -1,0 +1,22 @@
+{
+  "id": "services.start",
+  "automation_id": "Services.Start",
+  "description": "Request that Windows start the selected service.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services",
+  "parameters": {
+    "service_name": {
+      "kind": "text",
+      "native_name": "ServiceName",
+      "description": "Technical service name registered with Windows."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Services.Start",
+      "when": {},
+      "parameter_order": ["service_name"],
+      "outputs": []
+    }
+  }
+}

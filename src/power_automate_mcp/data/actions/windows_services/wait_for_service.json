@@ -1,0 +1,49 @@
+{
+  "id": "wait_services.wait_for_service",
+  "automation_id": "Wait.Services.WaitForService",
+  "description": "Wait for a service to reach a selected runtime state.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "paused": "Paused",
+        "started": "Started",
+        "stopped": "Stopped"
+      }
+    },
+    "service": {
+      "kind": "text",
+      "native_name": "Service",
+      "description": "Use a display name for installation tests and a technical service name for state checks."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "paused": {
+      "signature": "Services.WaitForService.Paused",
+      "when": {
+        "variant": "paused"
+      },
+      "parameter_order": ["service"],
+      "outputs": []
+    },
+    "started": {
+      "signature": "Services.WaitForService.Started",
+      "when": {
+        "variant": "started"
+      },
+      "parameter_order": ["service"],
+      "outputs": []
+    },
+    "stopped": {
+      "signature": "Services.WaitForService.Stopped",
+      "when": {
+        "variant": "stopped"
+      },
+      "parameter_order": ["service"],
+      "outputs": []
+    }
+  }
+}

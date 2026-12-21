@@ -1,0 +1,26 @@
+{
+  "if_services.if_service": {
+    "name": "If service",
+    "keywords": ["Windows services"]
+  },
+  "wait_services.wait_for_service": {
+    "name": "Wait for service",
+    "keywords": ["Windows services"]
+  },
+  "services.start": {
+    "name": "Start service",
+    "keywords": ["Windows services"]
+  },
+  "services.stop": {
+    "name": "Stop service",
+    "keywords": ["Windows services"]
+  },
+  "services.pause": {
+    "name": "Pause service",
+    "keywords": ["Windows services"]
+  },
+  "services.resume": {
+    "name": "Resume service",
+    "keywords": ["Windows services"]
+  }
+}

@@ -1,0 +1,249 @@
+{
+  "id": "date_time.get_current_date_time",
+  "automation_id": "DateTime.GetCurrentDateTime",
+  "description": "Read the clock using local time or the selected offset or time zone.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/datetime",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "current": "Current",
+        "custom_offset": "CustomOffset",
+        "custom_time_zone": "CustomTimeZone",
+        "local": "Local",
+        "windows": "Windows"
+      }
+    },
+    "date_time_format": {
+      "kind": "enum",
+      "native_name": "DateTimeFormat",
+      "description": "Return the date alone or include the time of day.",
+      "options": {
+        "date_and_time": "DateAndTime",
+        "date_only": "DateOnly"
+      }
+    },
+    "offset": {
+      "kind": "text",
+      "native_name": "Offset",
+      "description": "Text or variable supplying the offset."
+    },
+    "custom_offset": {
+      "kind": "number",
+      "native_name": "CustomOffset",
+      "description": "Supply the custom offset."
+    },
+    "custom_time_zone": {
+      "kind": "text",
+      "native_name": "CustomTimeZone",
+      "description": "Text or variable supplying the custom time zone."
+    },
+    "time_zone_location": {
+      "kind": "enum",
+      "native_name": "TimeZoneLocation",
+      "description": "Windows time zone for the returned date or time.",
+      "options": {
+        "dateline_standard_time": "DatelineStandardTime",
+        "utc11": "UTC11",
+        "aleutian_standard_time": "AleutianStandardTime",
+        "hawaiian_standard_time": "HawaiianStandardTime",
+        "marquesas_standard_time": "MarquesasStandardTime",
+        "alaskan_standard_time": "AlaskanStandardTime",
+        "utc09": "UTC09",
+        "pacific_standard_time_mexico": "PacificStandardTimeMexico",
+        "utc08": "UTC08",
+        "pacific_standard_time": "PacificStandardTime",
+        "us_mountain_standard_time": "USMountainStandardTime",
+        "mountain_standard_time_mexico": "MountainStandardTimeMexico",
+        "mountain_standard_time": "MountainStandardTime",
+        "yukon_standard_time": "YukonStandardTime",
+        "central_america_standard_time": "CentralAmericaStandardTime",
+        "central_standard_time": "CentralStandardTime",
+        "easter_island_standard_time": "EasterIslandStandardTime",
+        "central_standard_time_mexico": "CentralStandardTimeMexico",
+        "canada_central_standard_time": "CanadaCentralStandardTime",
+        "sa_pacific_standard_time": "SAPacificStandardTime",
+        "eastern_standard_time_mexico": "EasternStandardTimeMexico",
+        "eastern_standard_time": "EasternStandardTime",
+        "haiti_standard_time": "HaitiStandardTime",
+        "cuba_standard_time": "CubaStandardTime",
+        "us_eastern_standard_time": "USEasternStandardTime",
+        "turks_and_caicos_standard_time": "TurksAndCaicosStandardTime",
+        "paraguay_standard_time": "ParaguayStandardTime",
+        "atlantic_standard_time": "AtlanticStandardTime",
+        "venezuela_standard_time": "VenezuelaStandardTime",
+        "central_brazilian_standard_time": "CentralBrazilianStandardTime",
+        "sa_western_standard_time": "SAWesternStandardTime",
+        "pacific_sa_standard_time": "PacificSAStandardTime",
+        "newfoundland_standard_time": "NewfoundlandStandardTime",
+        "tocantins_standard_time": "TocantinsStandardTime",
+        "e_south_america_standard_time": "ESouthAmericaStandardTime",
+        "sa_eastern_standard_time": "SAEasternStandardTime",
+        "argentina_standard_time": "ArgentinaStandardTime",
+        "greenland_standard_time": "GreenlandStandardTime",
+        "montevideo_standard_time": "MontevideoStandardTime",
+        "magallanes_standard_time": "MagallanesStandardTime",
+        "saint_pierre_standard_time": "SaintPierreStandardTime",
+        "bahia_standard_time": "BahiaStandardTime",
+        "utc02": "UTC02",
+        "mid_atlantic_standard_time": "MidAtlanticStandardTime",
+        "azores_standard_time": "AzoresStandardTime",
+        "cape_verde_standard_time": "CapeVerdeStandardTime",
+        "utc": "UTC",
+        "gmt_standard_time": "GMTStandardTime",
+        "greenwich_standard_time": "GreenwichStandardTime",
+        "sao_tome_standard_time": "SaoTomeStandardTime",
+        "morocco_standard_time": "MoroccoStandardTime",
+        "w_europe_standard_time": "WEuropeStandardTime",
+        "central_europe_standard_time": "CentralEuropeStandardTime",
+        "romance_standard_time": "RomanceStandardTime",
+        "central_european_standard_time": "CentralEuropeanStandardTime",
+        "w_central_africa_standard_time": "WCentralAfricaStandardTime",
+        "gtb_standard_time": "GTBStandardTime",
+        "middle_east_standard_time": "MiddleEastStandardTime",
+        "egypt_standard_time": "EgyptStandardTime",
+        "e_europe_standard_time": "EEuropeStandardTime",
+        "syria_standard_time": "SyriaStandardTime",
+        "west_bank_standard_time": "WestBankStandardTime",
+        "south_africa_standard_time": "SouthAfricaStandardTime",
+        "fle_standard_time": "FLEStandardTime",
+        "israel_standard_time": "IsraelStandardTime",
+        "south_sudan_standard_time": "SouthSudanStandardTime",
+        "kaliningrad_standard_time": "KaliningradStandardTime",
+        "sudan_standard_time": "SudanStandardTime",
+        "libya_standard_time": "LibyaStandardTime",
+        "namibia_standard_time": "NamibiaStandardTime",
+        "jordan_standard_time": "JordanStandardTime",
+        "arabic_standard_time": "ArabicStandardTime",
+        "turkey_standard_time": "TurkeyStandardTime",
+        "arab_standard_time": "ArabStandardTime",
+        "belarus_standard_time": "BelarusStandardTime",
+        "russian_standard_time": "RussianStandardTime",
+        "e_africa_standard_time": "EAfricaStandardTime",
+        "volgograd_standard_time": "VolgogradStandardTime",
+        "iran_standard_time": "IranStandardTime",
+        "arabian_standard_time": "ArabianStandardTime",
+        "astrakhan_standard_time": "AstrakhanStandardTime",
+        "azerbaijan_standard_time": "AzerbaijanStandardTime",
+        "russia_time_zone3": "RussiaTimeZone3",
+        "mauritius_standard_time": "MauritiusStandardTime",
+        "saratov_standard_time": "SaratovStandardTime",
+        "georgian_standard_time": "GeorgianStandardTime",
+        "caucasus_standard_time": "CaucasusStandardTime",
+        "afghanistan_standard_time": "AfghanistanStandardTime",
+        "west_asia_standard_time": "WestAsiaStandardTime",
+        "ekaterinburg_standard_time": "EkaterinburgStandardTime",
+        "pakistan_standard_time": "PakistanStandardTime",
+        "qyzylorda_standard_time": "QyzylordaStandardTime",
+        "india_standard_time": "IndiaStandardTime",
+        "sri_lanka_standard_time": "SriLankaStandardTime",
+        "nepal_standard_time": "NepalStandardTime",
+        "bangladesh_standard_time": "BangladeshStandardTime",
+        "central_asia_standard_time": "CentralAsiaStandardTime",
+        "omsk_standard_time": "OmskStandardTime",
+        "myanmar_standard_time": "MyanmarStandardTime",
+        "se_asia_standard_time": "SEAsiaStandardTime",
+        "altai_standard_time": "AltaiStandardTime",
+        "w_mongolia_standard_time": "WMongoliaStandardTime",
+        "north_asia_standard_time": "NorthAsiaStandardTime",
+        "n_central_asia_standard_time": "NCentralAsiaStandardTime",
+        "tomsk_standard_time": "TomskStandardTime",
+        "china_standard_time": "ChinaStandardTime",
+        "north_asia_east_standard_time": "NorthAsiaEastStandardTime",
+        "singapore_standard_time": "SingaporeStandardTime",
+        "w_australia_standard_time": "WAustraliaStandardTime",
+        "taipei_standard_time": "TaipeiStandardTime",
+        "ulaanbaatar_standard_time": "UlaanbaatarStandardTime",
+        "aus_central_w_standard_time": "AusCentralWStandardTime",
+        "transbaikal_standard_time": "TransbaikalStandardTime",
+        "tokyo_standard_time": "TokyoStandardTime",
+        "north_korea_standard_time": "NorthKoreaStandardTime",
+        "korea_standard_time": "KoreaStandardTime",
+        "yakutsk_standard_time": "YakutskStandardTime",
+        "cen_australia_standard_time": "CenAustraliaStandardTime",
+        "aus_central_standard_time": "AUSCentralStandardTime",
+        "e_australia_standard_time": "EAustraliaStandardTime",
+        "aus_eastern_standard_time": "AUSEasternStandardTime",
+        "west_pacific_standard_time": "WestPacificStandardTime",
+        "tasmania_standard_time": "TasmaniaStandardTime",
+        "vladivostok_standard_time": "VladivostokStandardTime",
+        "lord_howe_standard_time": "LordHoweStandardTime",
+        "bougainville_standard_time": "BougainvilleStandardTime",
+        "russia_time_zone10": "RussiaTimeZone10",
+        "magadan_standard_time": "MagadanStandardTime",
+        "norfolk_standard_time": "NorfolkStandardTime",
+        "sakhalin_standard_time": "SakhalinStandardTime",
+        "central_pacific_standard_time": "CentralPacificStandardTime",
+        "russia_time_zone11": "RussiaTimeZone11",
+        "new_zealand_standard_time": "NewZealandStandardTime",
+        "utc12": "UTC12",
+        "fiji_standard_time": "FijiStandardTime",
+        "kamchatka_standard_time": "KamchatkaStandardTime",
+        "chatham_islands_standard_time": "ChathamIslandsStandardTime",
+        "utc13": "UTC13",
+        "tonga_standard_time": "TongaStandardTime",
+        "samoa_standard_time": "SamoaStandardTime",
+        "line_islands_standard_time": "LineIslandsStandardTime",
+        "alberta_standard_time": "AlbertaStandardTime",
+        "british_columbia_standard_time": "BritishColumbiaStandardTime",
+        "manitoba_standard_time": "ManitobaStandardTime"
+      }
+    }
+  },
+  "outputs": {
+    "current_date_time": {
+      "native_name": "CurrentDateTime",
+      "data_type": "datetime",
+      "default_variable": "CurrentDateTime"
+    }
+  },
+  "variants": {
+    "current": {
+      "signature": "DateTime.GetCurrentDateTime.Current",
+      "when": {
+        "variant": "current"
+      },
+      "parameter_order": ["date_time_format", "offset"],
+      "outputs": ["current_date_time"]
+    },
+    "custom_offset": {
+      "signature": "DateTime.GetCurrentDateTime.CustomOffset",
+      "when": {
+        "variant": "custom_offset"
+      },
+      "parameter_order": ["custom_offset", "date_time_format"],
+      "outputs": ["current_date_time"]
+    },
+    "custom_time_zone": {
+      "signature": "DateTime.GetCurrentDateTime.CustomTimeZone",
+      "when": {
+        "variant": "custom_time_zone"
+      },
+      "parameter_order": ["custom_time_zone", "date_time_format"],
+      "outputs": ["current_date_time"]
+    },
+    "local": {
+      "signature": "DateTime.GetCurrentDateTime.Local",
+      "when": {
+        "variant": "local"
+      },
+      "parameter_order": ["date_time_format"],
+      "outputs": ["current_date_time"]
+    },
+    "windows": {
+      "signature": "DateTime.GetCurrentDateTime.Windows",
+      "when": {
+        "variant": "windows"
+      },
+      "parameter_order": ["time_zone_location", "date_time_format"],
+      "outputs": ["current_date_time"]
+    }
+  },
+  "available_in": {
+    "offset": ["current"],
+    "custom_offset": ["custom_offset"],
+    "custom_time_zone": ["custom_time_zone"],
+    "time_zone_location": ["windows"]
+  }
+}

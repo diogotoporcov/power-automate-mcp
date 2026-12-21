@@ -1,0 +1,67 @@
+{
+  "id": "if_services.if_service",
+  "automation_id": "If.Services.IfService",
+  "description": "Branch on service installation or runtime state.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "is_installed": "IsInstalled",
+        "is_not_installed": "IsNotInstalled",
+        "is_paused": "IsPaused",
+        "is_running": "IsRunning",
+        "is_stopped": "IsStopped"
+      }
+    },
+    "service": {
+      "kind": "text",
+      "native_name": "Service",
+      "description": "Use a display name for installation tests and a technical service name for state checks."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "is_installed": {
+      "signature": "Services.IfService.IsInstalled",
+      "when": {
+        "variant": "is_installed"
+      },
+      "parameter_order": ["service"],
+      "outputs": []
+    },
+    "is_not_installed": {
+      "signature": "Services.IfService.IsNotInstalled",
+      "when": {
+        "variant": "is_not_installed"
+      },
+      "parameter_order": ["service"],
+      "outputs": []
+    },
+    "is_paused": {
+      "signature": "Services.IfService.IsPaused",
+      "when": {
+        "variant": "is_paused"
+      },
+      "parameter_order": ["service"],
+      "outputs": []
+    },
+    "is_running": {
+      "signature": "Services.IfService.IsRunning",
+      "when": {
+        "variant": "is_running"
+      },
+      "parameter_order": ["service"],
+      "outputs": []
+    },
+    "is_stopped": {
+      "signature": "Services.IfService.IsStopped",
+      "when": {
+        "variant": "is_stopped"
+      },
+      "parameter_order": ["service"],
+      "outputs": []
+    }
+  }
+}

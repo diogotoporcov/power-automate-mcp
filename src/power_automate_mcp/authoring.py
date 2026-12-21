@@ -187,6 +187,8 @@ class Process(Contract):
         "if_system.if_process",
         "if_file.if_file",
         "if_folder.if_folder_exists",
+        "if_services.if_service",
+        "if_flow_control.if_safe_stop",
     ]
     parameters: dict[str, Value] = Field(max_length=64)
     then: "Body"
@@ -285,9 +287,9 @@ class LastError(Contract):
 
 
 class EventWait(Contract):
-    """Wait for a file event with an optional timeout in seconds."""
+    """Wait for a file or service event with an optional timeout in seconds."""
 
-    action: Literal["wait_file.wait_for_file"]
+    action: Literal["wait_file.wait_for_file", "wait_services.wait_for_service"]
     parameters: dict[str, Value] = Field(max_length=64)
     timeout_seconds: Annotated[int, Field(gt=0, le=_INT_MAX)] | Variable | None = None
 
@@ -364,7 +366,10 @@ class Conventional(Contract):
                     "if_system.if_process",
                     "if_file.if_file",
                     "if_folder.if_folder_exists",
+                    "if_services.if_service",
+                    "if_flow_control.if_safe_stop",
                     "wait_file.wait_for_file",
+                    "wait_services.wait_for_service",
                     "variables.filter_list",
                     "display.show_custom_dialog",
                 ]
@@ -384,10 +389,12 @@ def _action_tag(value: object) -> str:
     if key in (
         "if_file.if_file",
         "if_folder.if_folder_exists",
+        "if_services.if_service",
+        "if_flow_control.if_safe_stop",
     ):
         return "node_if_system.if_process"
 
-    if key == "wait_file.wait_for_file":
+    if key in ("wait_file.wait_for_file", "wait_services.wait_for_service"):
         return "event_wait"
 
     special = (

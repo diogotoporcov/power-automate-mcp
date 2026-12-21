@@ -1,0 +1,22 @@
+{
+  "id": "if_flow_control.if_safe_stop",
+  "automation_id": "If.FlowControl.IfSafeStop",
+  "description": "Check for a safe stop request before running the branch.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/flowcontrol",
+  "parameters": {
+    "should_stop": {
+      "kind": "boolean",
+      "native_name": "ShouldStop",
+      "description": "Stop the flow when a safe stop has been requested."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FlowControl.IfSafeStop",
+      "when": {},
+      "parameter_order": ["should_stop"],
+      "outputs": []
+    }
+  }
+}

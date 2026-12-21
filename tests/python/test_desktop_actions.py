@@ -82,7 +82,9 @@ def test_upload() -> None:
         assert serialize(CATALOG, {"actions": invalid}).status == "invalid"
 
 
-@pytest.mark.parametrize("end", [STOP, {"action": "exit_subflow"}])
+@pytest.mark.parametrize(
+    "end", [STOP, {"action": "exit_subflow"}, _example("flow_control.throw_custom_error")]
+)
 def test_transfers(end: dict[str, Any]) -> None:
     """Keep checking syntax after termination without reporting dead reads."""
     branch = {
@@ -215,6 +217,21 @@ def test_card_template() -> None:
     card = template | {"value": {"var": "Seed"}}
     result = serialize(CATALOG, {"actions": node | {"parameters": {"card_template_json": card}}})
     assert result.dependencies.used == ["Seed"] and result.logical_count == 1
+
+
+def test_time_zone_warning() -> None:
+    """Warn only for the specific time zone mode observed in Designer."""
+    action = "date_time.get_current_date_time"
+    current = _example(action, "current")
+    windows = _example(action, "windows")
+    result = serialize(CATALOG, {"actions": [windows, current, windows]})
+    assert result.status == "complete"
+    (warning,) = result.warnings
+    assert warning.code == "SPECIFIC_TIME_ZONE_DEPRECATION"
+    assert warning.path == "/actions/1"
+
+    failed = serialize(CATALOG, {"actions": [current, JUMP]})
+    assert failed.robin is None and not failed.warnings
 
 
 def test_event_timeout() -> None:
@@ -378,6 +395,26 @@ def test_get_warning_exclusions() -> None:
         for parameters in alternatives:
             result = serialize(CATALOG, {"actions": node | {"parameters": parameters}})
             assert result.status == "complete" and not result.warnings
+
+
+def test_compatibility_warning_order() -> None:
+    """Respect the traversal order, nested pointers and atomic diagnostics."""
+    reverse = {"action": "text.reverse", "parameters": {"text": "😀"}, "outputs": {"result": "X"}}
+    clock = _example("date_time.get_current_date_time", "current")
+    get = _example("web.invoke_web_service", "request")
+    get = get | {"parameters": get["parameters"] | {"request_body": {"var": "X"}}}
+
+    program = [reverse, _guard(get, clock), get]
+    result = serialize(CATALOG, {"actions": program})
+    assert [(w.code, w.path) for w in result.warnings] == [
+        ("REVERSE_SUPPLEMENTARY_UNICODE", "/actions/0/parameters/text"),
+        (GET_WARNING, "/actions/1/body/0/parameters/request_body"),
+        ("SPECIFIC_TIME_ZONE_DEPRECATION", "/actions/1/body/1"),
+        (GET_WARNING, "/actions/2/parameters/request_body"),
+    ]
+
+    invalid = serialize(CATALOG, {"actions": [*program, JUMP]})
+    assert invalid.status == "invalid" and not invalid.warnings and invalid.robin is None
 
 
 def test_recovery_scope() -> None:
