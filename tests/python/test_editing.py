@@ -1,5 +1,6 @@
 """Exercise authoring with synthetic Designer evidence."""
 
+import weakref
 from collections.abc import Callable
 from contextlib import nullcontext
 from unittest.mock import Mock, patch
@@ -590,10 +591,10 @@ def test_reject_block_anchor(line: int) -> None:
 class NativeDesk(Desk):
     """Count individual provider calls below the real foreground check."""
 
-    def __init__(self) -> None:
+    def __init__(self, selected: int = 2) -> None:
         """Expose independent tab, selection and provider evidence."""
         super().__init__(["# A", "# B", "# C"])
-        self.selected = [2]
+        self.selected = [selected]
         self.down: list[int] = []
         self.up: list[int] = []
         self.identity = 20
@@ -1943,7 +1944,7 @@ class TransferDesk(NativeDesk):
     def __init__(self, rows: list[str], fault: str = "") -> None:
         """Keep identities independent of position and model the Windows clipboard."""
         self.ids = list(range(1, len(rows) + 1))
-        super().__init__()
+        super().__init__(selected=min(2, len(rows)))
         self.rows = rows
         self.fault = fault
         self.generation = 1
@@ -2297,6 +2298,185 @@ def test_paste_generation(change: str) -> None:
 
     else:
         assert desk.text == "external" and observed.action_copy is None
+
+
+@pytest.mark.parametrize("kind", ["delete", "move", "cut"])
+def test_same_text_new_source(kind: str) -> None:
+    """Changing identity between the neighborhood and source reads revokes permission."""
+    desk = TransferDesk(["# A", "# B", "# C"])
+    choose = desk.choose
+
+    def narrow(request: e.Select) -> list[int]:
+        if request.start == request.end == 2:
+            desk.ids[1] = 42
+
+        return choose(request)
+
+    desk.ui.choose.side_effect = lambda r, **kw: narrow(r)
+    options = {"direction": "up"} if kind == "move" else {}
+    models: dict[str, type[ed.Request]] = {"delete": ed.Delete, "move": ed.Move, "cut": ed.Cut}
+    request = models[kind].model_validate(
+        dict(session_id="s", subflow="Main", position=2, **options)
+    )
+    result = desk.transfer(e.Job(request=request))
+
+    assert result.result.status == "SOURCE_CHANGED"
+    assert desk.down.count(127) == desk.down.count(ord("X")) == desk.down.count(93) == 0
+    assert desk.rows == ["# A", "# B", "# C"]
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (1, 1),
+        (1, 5),
+        (5, 1),
+        (5, 5),
+        (10, 25),
+        (25, 10),
+        (27, 14),
+        (14, 27),
+        (25, 25),
+        (50, 50),
+        (100, 10),
+        (10, 100),
+    ],
+)
+def test_replace_full_range(old: int, new: int) -> None:
+    """Verify the complete permutation even when identical actions span the viewport."""
+    desk = TransferDesk(["# Same"] * old)
+    desk.ids = list(range(1000, 1000 + old))
+    rows = [f"SET Value TO {i}" for i in range(new)]
+    request = ed.Replace(session_id="s", subflow="Main", start=1, end=old, robin="\n".join(rows))
+    result = desk.transfer(e.Job(request=request))
+
+    assert result.result.status == "replaced"
+    assert desk.down.count(ord("V")) == desk.down.count(127) == 1
+    assert desk.rows == rows and desk.ids == list(range(100, 100 + new))
+
+
+@pytest.mark.parametrize("op", ["replace", "relocate"])
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "insert",
+        "delete",
+        "reorder",
+        "designer",
+        "tab",
+        "selection",
+        "focus",
+        "clipboard",
+        "identity",
+        "missing",
+        "content",
+        "duplicate",
+    ],
+)
+def test_compound_delete_guard(op: str, fault: str) -> None:
+    """A prepared key must not authorize deletion after an observable change."""
+    desk = TransferDesk(["# Same"] * 4 + ["# End"])
+
+    def prepare(key: int) -> Callable[[], None]:
+        if key != 127:
+            return desk.prepare(key)
+
+        index = desk.ids.index(2)
+
+        match fault:
+            case "insert":
+                desk.rows.insert(0, "# Same")
+                desk.ids.insert(0, 800)
+
+            case "delete":
+                desk.rows.pop()
+                desk.ids.pop()
+
+            case "reorder":
+                desk.ids[index : index + 2] = [3, 2]
+
+            case "designer":
+                desk.ui.verify_environment.side_effect = Refused("VIEW_CHANGED")
+
+            case "tab":
+                desk.ui.key = "different tab"
+
+            case "selection":
+                desk.selected = [1]
+
+            case "focus":
+                desk.ui.gui.GetForegroundWindow.return_value = 0
+
+            case "clipboard":
+                desk.write("external", 10)
+
+            case "identity":
+                desk.ids[index] = 900
+
+            case "missing":
+                desk.ui.selected_nodes.side_effect = Refused("SELECTION_UNCONFIRMED")
+
+            case "content":
+                desk.rows[index] = "# Changed"
+
+            case "duplicate":
+                desk.ids[index + 1] = 2
+
+        return desk.prepare(key)
+
+    desk.ui.prepare_key.side_effect = prepare
+    request = (
+        ed.Replace(session_id="s", subflow="Main", start=2, end=3, robin="# Same")
+        if op == "replace"
+        else ed.Relocate(session_id="s", subflow="Main", start=2, end=3, placement="end")
+    )
+    result = desk.transfer(e.Job(request=request))
+
+    assert result.result.status == "partial"
+    assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == 0
+
+
+@pytest.mark.parametrize("relocate", [False, True])
+@pytest.mark.parametrize("drift", [False, True])
+def test_virtual_source_lifetime(relocate: bool, drift: bool) -> None:
+    """A virtual peer can be recycled when anchoring Paste clears the source selection."""
+    desk = TransferDesk(["# A", "# B", "# B", "# D"])
+    select = desk.ui.selected.side_effect
+    send = desk.send
+    source: weakref.ReferenceType[Mock] | None = None
+
+    def selected() -> list[int]:
+        nonlocal source
+        positions: list[int] = select()
+
+        if positions == [1, 2, 3, 4] and desk.inserted < 0:
+            peer = Mock()
+            desk.ui.selection_peers = [peer]
+            source = weakref.ref(peer)
+
+        return positions
+
+    def dispatch(hwnd: int, message: int, key: int, *args: object) -> None:
+        if message == 1 and key == ord("V"):
+            assert source is not None
+
+            if drift or source() is None:
+                desk.ids[1] = 900
+
+        send(hwnd, message, key, *args)
+
+    desk.ui.selected.side_effect = selected
+    desk.ui.gui.SendMessageTimeout.side_effect = dispatch
+    request = (
+        ed.Relocate(session_id="s", subflow="Main", start=2, end=3, placement="end")
+        if relocate
+        else ed.Replace(session_id="s", subflow="Main", start=2, end=3, robin="# X")
+    )
+    result = desk.transfer(e.Job(request=request))
+
+    assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == int(not drift)
+    expected = "relocated" if relocate else "replaced"
+    assert result.result.status == ("partial" if drift else expected)
 
 
 @pytest.mark.parametrize("replace", [True, False])

@@ -137,6 +137,7 @@ class Editor:
         self.sent = False
         self.inserted = False
         self.intermediate: Insertion | None = None
+        self.selection_snapshots: list[list[object]] = []
         self.start = 0
         self.count = 0
         self.removed = 0
@@ -611,7 +612,7 @@ class Editor:
             n = first + len(rows)
             end = min(total, n + _BLOCK_WINDOW - 1)
             rows.extend(self.read(n, end, total))
-            identities.extend(self.ui.selection_ids[i] for i in range(n, end + 1))
+            identities.extend(self.retain_identities(n, end))
 
             try:
                 length = balanced(rows, first_block=True)
@@ -806,8 +807,14 @@ class Editor:
 
         if isinstance(r, ed.Replace | ed.Relocate):
             self.intermediate = Insertion(
-                left, tuple(expected), self.identities(left, left + len(expected) - 1)
+                left, tuple(expected), self.retain_identities(left, left + len(expected) - 1)
             )
+
+    def retain_identities(self, first: int, last: int) -> tuple[tuple[int, ...], ...]:
+        """Keep WPF peers alive when the next selection replaces the current snapshot."""
+        self.selection_snapshots.append(self.ui.selection_peers)
+
+        return self.identities(first, last)
 
     def identities(self, first: int, last: int) -> tuple[tuple[int, ...], ...]:
         """Capture provider identities by logical margin, independent of selection order."""
@@ -851,7 +858,7 @@ class Editor:
         if self.scope:
             self.scope.verify(source, self.ui.selection_ids)
 
-        original_ids = self.identities(first, last) if isinstance(r, ed.Cut | ed.Replace) else ()
+        original_ids = self.retain_identities(first, last)
         neighbors: dict[int, tuple[int, ...]] = {}
 
         if isinstance(r, ed.Cut):
@@ -890,8 +897,7 @@ class Editor:
                     selection, self.ui.selection_ids, shift=len(rows) if self.inserted else 0
                 )
 
-        if original_ids:
-            require(original_ids == self.identities(first, last), "SOURCE_CHANGED")
+        require(original_ids == self.identities(first, last), "SOURCE_CHANGED")
 
         if isinstance(r, ed.Cut):
             return self.cut(first, last, total, source, neighbors, final)
@@ -1124,7 +1130,7 @@ class Editor:
         right = min(total, max(last + 1, gap, destination.last if destination else 0))
         prior = self.read(left, right, total)
         source = prior[first - left : last - left + 1]
-        ids = self.identities(first, last)
+        ids = self.retain_identities(first, last)
 
         if scope:
             scope.verify(source, self.ui.selection_ids)
