@@ -478,10 +478,10 @@ def test_guide() -> None:
         if kind == "text":
             assert result.robin and result.robin.replace("\r\n", "\n") == expected
 
-        elif index == 0:
+        elif "status" in json.loads(expected):
             assert result.model_dump() == json.loads(expected)
 
-    assert count == 7
+    assert count == 9
 
 
 def test_closed_context() -> None:

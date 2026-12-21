@@ -25,7 +25,7 @@ Ask your assistant how to configure an action or which subflow is open in a Desi
 - **Edit draft actions.** [Insert Robin, copy, paste, delete, replace, duplicate or move actions](#edit-draft-actions) in an authorized Designer.
 - **Navigate subflows.** Find subflows even when their tabs are closed. Switch to an open tab or open an existing subflow by name.
 
-The development preview includes one reviewed synthetic action definition, **Replace text**, with literal and regular expression variants.
+The offline catalog covers six [Text actions](docs/serialization.md#text-actions). Search for `Text` to list them, then describe an action to inspect its parameters and outputs. Replace text supports literal and regular expression variants.
 
 ## Getting started
 
@@ -308,7 +308,7 @@ Pass the following arguments to individual calls. Replace the session and receip
 
 Use one-based logical margins. Insert and Paste accept `start` or `end` without an anchor, or `before` and `after` with a `position`. For example, `{"session_id":"S","subflow":"Main","placement":"after","position":2,"target":"block","robin":"# Outside"}` inserts after the matching closer. The default `line` at the same opening inserts inside. A block requires a supported opener. Ordinary actions, intermediate branches, closers and unresolved spans cannot identify a block.
 
-For structured authoring, call `desktop_action_serialize` first with `{"actions":{"action":"set","variable":"Customer","value":"João"}}`. Review its Robin and dependencies. Insert and Replace accept the resulting string or directly authored Robin. Serialization never applies an edit.
+For structured authoring, call `desktop_action_serialize` first with `{"actions":{"action":"set","variable":"Customer","value":"João"}}`. Review its Robin, dependencies and [compatibility warnings](docs/serialization.md#compatibility-warnings) before execution. A blocking issue in `diagnostics` prevents generation. A successful result can include nonblocking `warnings`. Insert and Replace accept the resulting string or directly authored Robin. Serialization never applies an edit.
 
 Choose one source with `position`, or an inclusive range with both `start` and `end`. A single current `selection_ref` from `desktop_action_select` can replace `position` as `ref`. Page references from `desktop_action_read` cannot authorize edits. Copy also accepts `"all":true` or distinct `positions` for ordinary actions. Supply complete structures. The Designer can accept code with authoring errors.
 

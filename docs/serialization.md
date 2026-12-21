@@ -159,6 +159,81 @@ Comments require nonblank text without `/#` or `#/`. Spaces before the closing d
 
 Only SET accepts metadata. Logging off emits `@@EnableLogging: 'False'`. Name and note follow as `@@CustomName` and `@@CustomNote`. Use nonblank values without backslashes. Names are single-line and allow escaped apostrophes. Omit apostrophes in notes. LF and CRLF in a note both emit the doubled escapes in `@@CustomNote: 'One\\r\\nTwo'` to match Designer Copy. Single escapes can display the same note but fail the exact content check after Paste. Set enabled to false for DISABLE alone. Omit logging for the ordinary behavior. Explicit logging on, null properties and directives combined with DISABLE are rejected.
 
+## Text actions
+
+Use canonical IDs and bind outputs explicitly. Every text field accepts a literal or a variable reference. Selectors and switches take literal values. A mode changes the signature for Crop and emits an enum argument for Trim and Change case. Description leaves unspecified choices open. Serialization applies the defaults below.
+
+| Action                          | Parameters                                                                   | Outputs                                        |
+| ------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------- |
+| `text.append_line`              | Required `text`, optional `line`                                             | `result`                                       |
+| `text.trim`                     | Optional `text`, `mode` of `start`, `end` or `both` (default)                | `result`                                       |
+| `text.reverse`                  | Required `text`                                                              | `result`                                       |
+| `text.change_case`              | Optional `text`, `mode` of `upper` (default), `lower`, `title` or `sentence` | `result`                                       |
+| `text.crop_text`                | Required `text`, flags according to `mode`, `ignore_case` (default false)    | Optional `result` (text) and `found` (Boolean) |
+| [`text.replace`](#replace-text) | `text`, `find`, `replacement` and matching options                           | `result`                                       |
+
+Omitting optional text leaves the argument out. An explicit empty string emits an empty literal. Append inserts CRLF even if the original text already ends in a newline. Case conversion follows the Desktop runtime. Reverse can separate combining marks. Review [compatibility warnings](#compatibility-warnings) before executing a generated fragment.
+
+Crop requires only `end_flag` in `before` (default), only `start_flag` in `after`, and both in `between`. Omit an output key to disable that binding. Test `found` to distinguish a missing delimiter from an empty match.
+
+```json
+{
+  "actions": {
+    "action": "text.crop_text",
+    "parameters": { "text": "ABC[123]XYZ", "mode": "between", "start_flag": "[", "end_flag": "]" },
+    "outputs": { "result": "Content", "found": "Found" }
+  }
+}
+```
+
+```text
+Text.CropText.CropTextBetweenFlags Text: $'''ABC[123]XYZ''' FromFlag: $'''[''' ToFlag: $''']''' IgnoreCase: False CroppedText=> Content IsFlagFound=> Found
+```
+
+## Compatibility warnings
+
+On success, `diagnostics` is empty. Each entry in `warnings` identifies a possible runtime issue with a stable code, a JSON Pointer to the input and a message. Review warnings before running the flow. They leave the Robin, counts, dependencies and MCP success status unchanged. Both the structured result and the equivalent text include the list, which is empty when there are no warnings. Clients with a strict response schema should refresh the output schema for `desktop_action_serialize`.
+
+Reverse text preserves the supplied literal. It emits one `REVERSE_SUPPLEMENTARY_UNICODE` warning per literal containing any code point above U+FFFF, including supplementary characters outside the emoji range. Execution stalled on one installation of Power Automate Desktop 2.74.215.26322. The scope of that behavior across versions and environments is unknown. The serializer does not evaluate variable references, even after a literal SET. Check the possible runtime values yourself.
+
+```json
+{
+  "actions": {
+    "action": "text.reverse",
+    "parameters": { "text": "A🙂B" },
+    "outputs": { "result": "Reversed" }
+  }
+}
+```
+
+```json
+{
+  "status": "complete",
+  "robin": "Text.Reverse Text: $'''A🙂B''' ReversedText=> Reversed",
+  "action_count": 1,
+  "logical_count": 1,
+  "line_count": 1,
+  "dependencies": {
+    "variables": [],
+    "subflows": [],
+    "used": [],
+    "produced": ["Reversed"],
+    "unresolved_variables": [],
+    "unresolved_subflows": []
+  },
+  "diagnostics": [],
+  "warnings": [
+    {
+      "code": "REVERSE_SUPPLEMENTARY_UNICODE",
+      "path": "/actions/parameters/text",
+      "message": "The Reverse text action may hang during execution when processing certain Unicode characters. This behavior was observed in Power Automate Desktop 2.74.215.26322 and may vary across versions and environments."
+    }
+  ]
+}
+```
+
+Warnings follow action traversal and native argument order. A blocking error anywhere discards all accumulated warnings along with the partial fragment. The existing 4 MiB result budget includes both representations and their warnings.
+
 ## Replace text
 
 ```json
@@ -243,6 +318,9 @@ These are local budgets for validation, editing compatibility and the duplicated
 1. Follow the [catalog review process](catalog.md). Add the action record and labels using the existing naming and redistribution rules. Preserve selectors, available_when, parameter_order and ordered output IDs in the action record.
 2. Add the canonical action ID and variant ID to `src/power_automate_mcp/data/emission.json`. An empty policy enables ordinary nonempty text and boolean literals with required arguments and explicit output names. Leave a variant absent to keep it descriptive.
 3. List allowed text references in `references`. Supply reviewed `enums` maps from option IDs to native qualified tokens. Use `defaults` to fill otherwise missing arguments, `fixed` to restrict supported values and `optional` for fields that can remain absent after defaults. Catalog defaults take precedence. Use `order` only for an independently verified permutation. No policy accepts raw source, expressions or executable templates.
-4. Test selector decisions, omissions, invalid combinations and exact strings. Check installation and archive inventories. Demonstrate Designer acceptance and execution separately before making claims about them.
+4. Record independent form samples before generating fixtures. Vary one control at a time, copy each result immediately and distinguish selector changes from enum tokens. Use `available_when` for exact equality conditions. For a field shared by a subset of variants, map its ID to the applicable variant IDs in the action's `available_in` record. Each `parameter_order` must contain exactly the active native arguments. Optional text also accepts an empty literal. List independently suppressible bindings in `optional_outputs`.
+5. Test exact strings, omissions, inactive fields, references and failed batches. Use the [program fixtures](../tests/fixtures/text_programs.json) as examples. Update archive inventories and exercise the installed tools offline. In a disposable classic flow, insert the generated Robin, copy it back, inspect forms and errors, run and check typed results. Save a draft, reopen with a new session and repeat the checks.
+
+Reject structurally invalid requests and restrict confirmed incompatible combinations. When Robin is valid and the evidence is specific to an installation, report a nonblocking compatibility warning. For a supplementary Unicode risk, map the text field to a static code and message under `supplementary_unicode` in the emission policy. Keep input values out of messages.
 
 The synthetic catalog in `tests/python/test_serialization.py` exercises this extension without modifying the emitter. A new syntax family or value kind requires additional reviewed code.
