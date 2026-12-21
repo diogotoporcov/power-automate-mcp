@@ -30,6 +30,7 @@ from .subflows import Dropdown, ListSubflows, Outcome, Problem, Selection, Selec
 from .view import DesignerStatusRequest, UpdateView, ViewEvidence, ViewUpdateResult
 
 _EXPLORATION_TIMEOUT_S: Final = 45.0
+_COMPOUND_TIMEOUT_S: Final = 240.0
 _SCAN_TIMEOUT_S: Final = 10.0
 _STARTUP_TIMEOUT_S: Final = 35.0
 _SHUTDOWN_TIMEOUT_S: Final = 1.5
@@ -396,11 +397,16 @@ class Sessions:
         task.add_done_callback(self._pending.discard)
 
         try:
-            timeout = (
-                _EXPLORATION_TIMEOUT_S
-                if command and command.exploration and self._timeout_s == _SCAN_TIMEOUT_S
-                else self._timeout_s
-            )
+            timeout = self._timeout_s
+
+            if command and command.exploration and timeout == _SCAN_TIMEOUT_S:
+                request = command.exploration.request
+                timeout = (
+                    _COMPOUND_TIMEOUT_S
+                    if isinstance(request, editing.Replace | editing.Relocate)
+                    else _EXPLORATION_TIMEOUT_S
+                )
+
             done, _ = await asyncio.wait({task}, timeout=timeout)
 
             if self._closed:

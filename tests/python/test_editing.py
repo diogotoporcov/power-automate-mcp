@@ -2300,6 +2300,23 @@ def test_paste_generation(change: str) -> None:
         assert desk.text == "external" and observed.action_copy is None
 
 
+@pytest.mark.parametrize("elapsed", [40.0, 200.0])
+def test_compound_dispatch_budget(elapsed: float) -> None:
+    """Allow a verified late Delete while keeping a finite deadline."""
+    desk = TransferDesk(["# A", "# B"])
+    request = ed.Replace(session_id="s", subflow="Main", position=2, robin="# C")
+
+    def clock() -> float:
+        return elapsed if desk.inserted >= 0 else 1.0
+
+    with patch("power_automate_mcp.automation.authoring.perf_counter", side_effect=clock):
+        result = desk.transfer(e.Job(request=request))
+
+    assert desk.down.count(ord("V")) == 1
+    assert desk.down.count(127) == int(elapsed == 40.0)
+    assert result.result.status == ("replaced" if elapsed == 40.0 else "partial")
+
+
 @pytest.mark.parametrize("kind", ["delete", "move", "cut"])
 def test_same_text_new_source(kind: str) -> None:
     """Changing identity between the neighborhood and source reads revokes permission."""

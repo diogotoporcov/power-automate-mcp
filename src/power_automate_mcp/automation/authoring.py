@@ -19,7 +19,8 @@ from .selection import exact
 
 _BLOCK_WINDOW: Final = 8
 _DISPATCH_BUDGET_S: Final = 34.0
-_COMPOUND_RESERVE_S: Final = 10.0
+_COMPOUND_DISPATCH_BUDGET_S: Final = 195.0
+_COMPOUND_RESERVE_S: Final = 45.0
 
 
 def compare(
@@ -128,7 +129,11 @@ class Editor:
         self.request = request
         self.clip = Clipboard(surface.pid)
         self.started = perf_counter()
-        self.deadline = self.started + _DISPATCH_BUDGET_S
+        self.deadline = self.started + (
+            _COMPOUND_DISPATCH_BUDGET_S
+            if isinstance(request, ed.Replace | ed.Relocate)
+            else _DISPATCH_BUDGET_S
+        )
         self.first_dispatch: float | None = None
         self.command_s = 0.0
         self.cleanup_s = 0.0
