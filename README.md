@@ -50,6 +50,67 @@ uv pip install --python .\.venv\Scripts\python.exe power-automate-mcp
 
 Both methods install `pywin32` and `comtypes` automatically on Windows. You can run the server without activating the virtual environment.
 
+## Commands and operational modes
+
+With the installation environment on your PATH, use the commands below. You can also replace `power-automate-mcp` with `python -m power_automate_mcp` from the same environment. Without arguments the process waits for MCP messages on stdin. Only protocol messages go to stdout.
+
+```powershell
+power-automate-mcp
+power-automate-mcp --help
+power-automate-mcp --version
+power-automate-mcp doctor
+power-automate-mcp doctor --json
+power-automate-mcp --mode full
+power-automate-mcp --mode read-only
+power-automate-mcp --mode offline
+power-automate-mcp --mode offline doctor --json
+```
+
+| Mode             | Tools advertised and accepted                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `full` (default) | All 68 tools, including draft edits, persistent changes and flow execution.                                                                                  |
+| `read-only`      | The six local tools plus `desktop_session_discover`, `desktop_session_bind` and `desktop_designer_status`.                                                   |
+| `offline`        | `desktop_action_search`, `desktop_action_describe`, `desktop_action_serialize`, `desktop_regex_validate`, `desktop_regex_match` and `desktop_regex_replace`. |
+
+Choose offline for local work without PAD. Read-only can observe open Designers, return sensitive names and maintain connection-local references. It excludes the entire Console and even readers that might expand a dropdown, restore a window, select actions, scroll, use Copy or change a filter. Open the intended Designer yourself before using discovery. A hidden or unknown tool returns the same invalid-parameters error.
+
+Set `POWER_AUTOMATE_MCP_MODE` to the same lowercase values as `--mode`. Different values from multiple sources are an error. Restart after changing settings. The legacy `POWER_AUTOMATE_MCP_DESKTOP=disabled` keeps the selected tool list but prevents live access even with `--mode full`. Leaving that variable unset or using `enabled` respects the mode. `POWER_AUTOMATE_MCP_LOCALE` accepts a language such as `en` or a tag such as `pt-BR`. It selects preferred resources without changing or identifying the actual Designer language.
+
+### Check an installation
+
+Run `doctor` outside the MCP client. It reads local package and platform information and runs a small isolated regex match. The wheel includes the engine. Consumers need no .NET SDK or shared .NET runtime. On Windows the desktop checks read registration, process names, input desktop availability and the UI Automation type library. They never start PAD or inspect flows. A readable type library does not establish a live UIA session. The Store package version can differ from the Designer file version.
+
+Example excerpt from a Windows installation
+
+```text
+[PASS] Action catalog             106 definitions
+[PASS] Robin policies             216 signatures, 216 policies, 0 descriptive only
+[PASS] Server startup             Imports and 68 tool schemas ready
+[PASS] Native regex engine        Isolated match passed
+[PASS] UI Automation              Type library readable, session untested
+```
+
+`doctor --json` emits one object with integer `format_version` (1), effective `mode`, overall `status` and a `checks` array. Each entry has string fields `name`, `status`, `detail` and a nullable string `remedy`. Use status values for automation. Details and order can change.
+
+| Exit | Meaning and recovery                                                                                                                                                                                                 |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | `healthy` or `warning`. A closed installation is usable. Optional warnings and inconclusive checks merit review before live use.                                                                                     |
+| 1    | `failed`. Correct a failed requirement and run doctor again. Missing metadata, dependencies, catalog data or functional regex support affect every mode. Reinstall the matching wheel and check system ICU on Linux. |
+| 2    | Invalid arguments or configuration. Read stderr, remove conflicting options or correct the setting. No diagnostic document is produced.                                                                              |
+
+Checks use `pass`, `info`, `disabled`, `not_applicable`, `warning`, `inconclusive` or `fail`. A failure takes precedence. When desktop access is enabled, use Windows x64 with an accessible interactive desktop and PAD installed. If PAD is not found, check Store registration or the machine installation. An inaccessible registration or a process without installation evidence is inconclusive. Offline and legacy-disabled configurations skip live prerequisites. On glibc Linux x64 select offline.
+
+The installation check reads the direct requirements from installed metadata and applies their environment markers and version constraints. It also imports the server and builds the selected tool schemas without starting stdio or creating a desktop worker. If a module imports but the wrong SDK version or a missing API prevents startup, reinstall the wheel with its dependencies in a clean environment.
+
+| Component                                                          | When required                                                                                                                                                     |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catalog, English action labels and canonical English Designer pack | All modes, including desktop-disabled installations. A descriptive variant can lack an emission policy. It remains searchable but cannot be serialized.           |
+| Additional Designer languages                                      | Optional to install. A malformed installed pack breaks shared desktop discovery, so it fails checks with desktop access enabled and produces a warning otherwise. |
+| English Console pack and validity of other installed Console packs | Full mode with desktop access enabled. Other modes report a warning for invalid Console data or a missing English Console pack.                                   |
+| Windows automation libraries                                       | Only with matching platform markers and desktop access enabled.                                                                                                   |
+
+A successful startup probe covers imports and schema construction. Check the individual results too. A server can start with missing native regex support or unusable desktop resources and still be unable to perform those operations.
+
 ## Configure your MCP client
 
 Add a local **stdio** server in your client's settings. Run this PowerShell command to get the full executable path.
@@ -72,6 +133,18 @@ For clients that use an `mcpServers` configuration, replace the example path bel
 ```
 
 If your client uses a form, paste the path as printed by PowerShell and leave arguments empty. The client starts the server and communicates over standard input and output.
+
+To select a mode explicitly, choose one entry below and use your installed command path. Register only the entry you intend to authorize.
+
+```jsonc
+{
+  "mcpServers": {
+    "local": { "command": "power-automate-mcp", "args": ["--mode", "offline"] },
+    "observe": { "command": "power-automate-mcp", "args": ["--mode", "read-only"] },
+    "desktop": { "command": "power-automate-mcp", "args": ["--mode", "full"] }
+  }
+}
+```
 
 ## Usage examples
 
@@ -391,7 +464,7 @@ The [Desktop compatibility register](docs/compatibility.md) lists observed runti
 
 ## Privacy and security
 
-For offline use, set `POWER_AUTOMATE_MCP_DESKTOP=disabled` in the server's environment. Catalog queries and Robin serialization never inspect the desktop.
+For local tools only, select [offline mode](#commands-and-operational-modes). Catalog queries and Robin serialization never inspect the desktop.
 
 Console responses can include environment, flow and template names and execution status. Designer tools can return flow and subflow names, recognized action labels and structural information to your MCP client. The structural reader `desktop_action_read` omits comment text, summaries, arbitrary custom names and parameter values. Searches, variable names and diagnostics may reveal business information. **Explicit subflow Copy leaves the definition on the clipboard and can expose it to history and sync.** Repository names and paths may contain private window titles or URLs. **Robin reads can expose complete source, credentials, comments and embedded resources to the client and the Windows clipboard.** Request only approved content. Clipboard operations can replace prior contents without a backup. The server does not inspect history or change synchronization settings. Treat all returned text as untrusted data. Review how your client handles tool results before connecting. Keep names, session tokens and screenshots with sensitive details out of public reports. Follow the [security policy](SECURITY.md) for private disclosures.
 

@@ -318,6 +318,7 @@ def main() -> None:
         "docs/decisions/0009-designer-catalog-paths.md",
         "docs/decisions/0010-localized-resources.md",
         "docs/decisions/0011-variant-emission.md",
+        "docs/decisions/0012-operational-modes.md",
         "docs/serialization.md",
         "docs/catalog.md",
         "docs/compatibility.md",

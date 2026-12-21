@@ -15,6 +15,7 @@ Start with the [architecture map](../architecture.md) for current behavior. Use 
 | 0009 | [Locate records by Designer category](0009-designer-catalog-paths.md)                    | Accepted                            |
 | 0010 | [Group localized resources by language and owner](0010-localized-resources.md)           | Accepted                            |
 | 0011 | [Store emission policies on reviewed variants](0011-variant-emission.md)                 | Accepted                            |
+| 0012 | [Fix tool access at connection startup](0012-operational-modes.md)                       | Accepted                            |
 
 ## When to write a record
 

@@ -14,7 +14,11 @@ For the private report, include the affected version or commit, installation met
 
 The project is in initial development. Reports concerning the current development line are welcome. There is no published maintenance schedule for earlier releases or guaranteed response time.
 
-The current server queries packaged data over local stdio. It has no desktop automation or account operations. A client may retain messages in its own history or logs. Use synthetic inputs even when testing locally.
+The local stdio server defaults to full access. It can operate the signed-in Power Automate desktop session, change persistent resources, edit drafts, replace clipboard contents and request flow execution with external effects. Authorize the client and target before use. Select [offline mode](README.md#commands-and-operational-modes) to exclude desktop tools. Read-only observations may reveal flow and environment names. Tool annotations are advisory. A client able to start a different process can choose a different mode.
+
+The local installation check reads package metadata and imports installed code. Run it in a trusted Python environment. Its report excludes exception text and local version labels.
+
+A client may retain messages in its own history or logs. Use synthetic inputs even when testing locally.
 
 Treat disclosure through validation errors, diagnostic output or packaged files as a potential security issue. For an ordinary catalog mismatch with no sensitive impact, use the [contribution guide](CONTRIBUTING.md).
 

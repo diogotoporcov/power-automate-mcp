@@ -6,12 +6,20 @@ The server answers two questions about its packaged catalog. Search identifies a
 
 Consider a client looking for the native signature `Text.Replace.ReplaceTextWithRegex`.
 
-1. **Startup.** The `power-automate-mcp` entry point calls `main()` in `__main__.py`. It loads the catalog once and starts the asynchronous stdio server.
+1. **Startup.** The `power-automate-mcp` entry point calls `main()` in `__main__.py`. It resolves immutable settings in `modes.py`. Help and version exit before the catalog or MCP imports. The local `doctor.py` command uses `automation/diagnostics.py` for Windows evidence and the existing isolated regex runtime for a functional check. Server startup loads the catalog once.
 2. **Loading.** `load_catalog()` reads installed package resources. The loader checks for duplicate JSON keys. Typed records check references, conditions, argument membership, duplicates and output references. The record supplies the native argument order, which tests verify against the example. The catalog builds lookup terms from separate language packs.
-3. **Discovery.** `server.serve()` advertises 68 tools using input and output schemas from their models.
+3. **Discovery.** `server.serve()` builds 68 tools using input and output schemas from their models. `policy.py` checks complete classification, adds behavioral annotations and filters the list. Dispatch checks exact membership in the frozen set of advertised names before validation. See [ADR 0012](decisions/0012-operational-modes.md).
 4. **Search.** The adapter validates a `Search` request. `Catalog.search()` recognizes the exact signature, returns `text.replace` and identifies its `regex` variant. Ranking and the result limit apply to distinct actions.
 5. **Description.** The client calls `desktop_action_describe` with `{"action":"text.replace","inputs":{"use_regex":true}}`. Search did not set any session state. The request supplies the selector explicitly.
 6. **Response.** The catalog reports the regex signature, its active fields, ordered arguments and output metadata. The adapter emits equivalent structured and JSON text results. Closing stdin ends the process.
+
+## Installation checks
+
+`doctor.py` uses the installed [Requires-Dist fields](https://packaging.python.org/en/latest/specifications/core-metadata/#requires-dist-multiple-use) and the direct `packaging` dependency to evaluate [markers and version constraints](https://packaging.python.org/en/latest/specifications/dependency-specifiers/). Distribution names map to their import modules, including the Windows modules supplied by pywin32. A missing parser must still yield a diagnostic document. Imports of the parser stay inside the probes.
+
+The startup probe imports the same server entry points as the CLI and calls `server.tool_list()` to validate model schemas and classifications. It opens no transport and creates no workers. The catalog loader owns definition and emission validation. Its inventory counts descriptive variants by subtracting validated policies from signatures, following [ADR 0011](decisions/0011-variant-emission.md).
+
+The catalog reads English action labels independently of the two native surfaces. The server also imports the canonical Designer data through the canvas and Robin modules in every mode. Additional Designer packs are loaded together during desktop discovery. Only full mode can reach Console commands. Each surface validates all its installed packs, so a malformed additional file can break that surface even when a different language is preferred. The [CLI regression tests](../tests/python/test_cli.py) compare fresh interpreters to avoid cached evidence.
 
 ## Offline Robin authoring
 
