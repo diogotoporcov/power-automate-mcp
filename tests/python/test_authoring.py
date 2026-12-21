@@ -1,15 +1,204 @@
 """Exercise catalog variants, loop ownership and branch scope."""
 
+from typing import Any
+
 import pytest
 from jsonschema import Draft202012Validator
 
-from power_automate_mcp import authoring
+from power_automate_mcp import authoring, robin
 from power_automate_mcp.catalog import load_catalog
 from power_automate_mcp.serialization import serialize
 
 CATALOG = load_catalog()
 SCHEMA = Draft202012Validator(authoring.Request.model_json_schema())
 SET = {"action": "set", "variable": "X", "value": -1.5}
+READ = SET | {"value": {"var": "X"}}
+EXIT = {"action": "exit_loop"}
+NEXT = {"action": "next_loop"}
+CASE = {"operator": "=", "value": 1, "body": [SET]}
+SWITCH = {"action": "switch", "value": 1, "cases": [CASE]}
+LOOP = {"action": "loop", "index": "I", "from": 3, "to": 1, "step": -1, "body": [NEXT]}
+
+
+def test_scope() -> None:
+    """Only export names available along all possible branches."""
+    raw = {"actions": [SWITCH, READ], "context": {"complete": True}}
+    assert serialize(CATALOG, raw).diagnostics[0].path == "/actions/1/value/var"
+
+    request = raw | {"actions": [SWITCH | {"default": [SET]}, READ]}
+    assert serialize(CATALOG, request).dependencies.produced == ["X"]
+
+
+def test_nested() -> None:
+    """Track the nearest loop across switch and region margins."""
+    branch = SWITCH | {"cases": [CASE | {"body": [EXIT]}], "default": [NEXT]}
+    region = {"action": "region", "name": "Check", "body": [branch]}
+    outer = LOOP | {"body": [LOOP | {"body": [region]}, NEXT]}
+    SCHEMA.validate({"actions": outer})
+    result = serialize(CATALOG, {"actions": outer})
+    assert result.robin and result.robin.count("NEXT LOOP") == 2
+    assert result.action_count == 7 and result.logical_count == 13
+
+
+@pytest.mark.parametrize(
+    "node",
+    [
+        EXIT,
+        NEXT,
+        SWITCH | {"cases": []},
+        LOOP | {"step": 0},
+        LOOP | {"step": True},
+        {"action": "case"},
+        {"action": "default"},
+        {
+            "action": "if",
+            "condition": {"left": "x", "operator": "is_empty", "right": ""},
+            "then": [SET],
+        },
+        {"action": "loop_condition", "condition": {"left": 1, "operator": "="}, "body": [EXIT]},
+    ],
+)
+def test_invalid(node: dict[str, Any]) -> None:
+    """Reject incompatible fields, targets and control transfers atomically."""
+    result = serialize(CATALOG, {"actions": [LOOP, node]})
+    assert result.status == "invalid" and result.robin is None
+    assert result.diagnostics[0].path.startswith("/actions/1")
+    assert result.action_count == 0
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "CASE = 1",
+        "DEFAULT",
+        "SWITCH X\nEND",
+        "SWITCH X\nDEFAULT\nEND",
+        "SWITCH X\nCASE = 1\nDEFAULT\nCASE = 2\nEND",
+    ],
+)
+def test_margins(text: str) -> None:
+    """Require ordered switch margins in the editing reader."""
+    with pytest.raises(ValueError):
+        robin.balanced(robin.actions(text))
+
+
+def test_byte_boundary() -> None:
+    """Accept the exact byte budget including separators."""
+    node = {"action": "comment", "text": "x" * 32765}
+    final = node | {"text": "x" * 32766}
+    raw = {"separator": "lf", "actions": [node] * 15 + [final]}
+    source = serialize(CATALOG, raw).robin
+    assert source and len(source.encode()) == authoring.MAX_BYTES
+
+    final["text"] += "x"
+    assert serialize(CATALOG, raw).diagnostics[0].code == "LIMIT_EXCEEDED"
+
+
+@pytest.mark.parametrize(
+    ("operator", "expected"),
+    [
+        ("is_empty", "IsEmpty(X)"),
+        ("is_not_empty", "IsNotEmpty(X)"),
+        ("is_blank", "IsBlank(X)"),
+        ("is_not_blank", "IsNotBlank(X)"),
+        ("contains", "Contains(X, $'''a''', True)"),
+        ("not_contains", "NotContains(X, $'''a''', True)"),
+        ("starts_with", "StartsWith(X, $'''a''', True)"),
+        ("not_starts_with", "NotStartsWith(X, $'''a''', True)"),
+        ("ends_with", "EndsWith(X, $'''a''', True)"),
+        ("not_ends_with", "NotEndsWith(X, $'''a''', True)"),
+    ],
+)
+def test_predicate(operator: str, expected: str) -> None:
+    """Use the same arity and encoding in branches and pre-test loops."""
+    condition: dict[str, Any] = {"left": {"var": "X"}, "operator": operator}
+
+    if not operator.startswith("is_"):
+        condition.update(right="a", ignore_case=True)
+
+    branch = {"action": "if", "condition": condition, "then": [EXIT]}
+    loop = {"action": "loop_condition", "condition": condition, "body": [branch]}
+    result = serialize(CATALOG, {"actions": loop, "separator": "lf"})
+    assert result.robin == (
+        f"LOOP WHILE {expected}\n    IF {expected} THEN\n        EXIT LOOP\n    END\nEND"
+    )
+
+    case: dict[str, Any] = {"operator": operator, "body": [SET]}
+
+    if "right" in condition:
+        case.update(value="a", ignore_case=True)
+
+    request = {"actions": SWITCH | {"cases": [case]}}
+    SCHEMA.validate(request)
+    source = serialize(CATALOG, request).robin
+    case_token = expected.replace("X, ", "").replace("(X)", "()")
+    assert source and f"CASE {case_token}\r\n" in source
+
+
+def test_case_operands() -> None:
+    """Check unary and text case arity and dependency discovery."""
+    unary = {"operator": "is_blank", "body": [SET]}
+    text = {"operator": "contains", "value": {"var": "Needle"}, "ignore_case": True, "body": [SET]}
+    node = SWITCH | {"cases": [unary, text]}
+    result = serialize(CATALOG, {"actions": node})
+    assert result.robin and "CASE IsBlank()" in result.robin
+    assert "CASE Contains(Needle, True)" in result.robin
+    assert result.dependencies.variables == ["Needle"]
+
+    for bad in (unary | {"value": 1}, unary | {"ignore_case": False}, text | {"value": None}):
+        failure = serialize(CATALOG, {"actions": SWITCH | {"cases": [bad]}})
+        assert failure.robin is None
+        assert failure.diagnostics[0].path.startswith("/actions/cases/0/")
+
+
+def test_dynamic_range() -> None:
+    """Resolve bounds before introducing the local loop counter."""
+    loop = LOOP | {"from": {"var": "I"}, "to": -2, "step": {"var": "Delta"}}
+    result = serialize(CATALOG, {"actions": loop})
+    assert result.robin == "LOOP I FROM I TO -2 STEP Delta\r\n    NEXT LOOP\r\nEND"
+    assert result.dependencies.unresolved_variables == ["I", "Delta"]
+
+
+@pytest.mark.parametrize("transfer", [NEXT, EXIT])
+@pytest.mark.parametrize("kind", ["if", "switch"])
+@pytest.mark.parametrize("closed", [True, False])
+def test_transfer_join(transfer: dict[str, str], kind: str, closed: bool) -> None:
+    """Only paths reaching the read must define X."""
+    branch: dict[str, Any] = {"action": kind, "then": [transfer], "else": [SET]}
+
+    if kind == "switch":
+        branch = SWITCH | {"cases": [CASE | {"body": [transfer]}], "default": [SET]}
+
+    else:
+        branch["condition"] = {"left": {"var": "I"}, "operator": "=", "right": 1}
+    loop = LOOP | {"body": [branch, READ | {"variable": "Y"}]}
+    result = serialize(CATALOG, {"actions": loop, "context": {"complete": closed}})
+    assert result.status == "complete"
+    assert result.dependencies.variables == result.dependencies.unresolved_variables == []
+
+
+def test_nested_transfer_paths() -> None:
+    """Propagate transfers across regions but consume them at inner loop boundaries."""
+    condition = {"left": {"var": "I"}, "operator": "=", "right": 1}
+    region = {"action": "region", "name": "Skip", "body": [NEXT]}
+    branch = {"action": "if", "condition": condition, "then": [region]}
+    decision = branch | {"else_if": [{"condition": condition, "then": [EXIT]}], "else": [SET]}
+
+    def check(node: object) -> authoring.Result:
+        loop = LOOP | {"body": [node, READ]}
+
+        return serialize(CATALOG, {"actions": loop, "context": {"complete": True}})
+
+    assert check(decision).status == "complete"
+    assert check(branch | {"else": [EXIT]}).status == "complete"
+    assert check(LOOP).status == "invalid"
+    assert check(branch).status == "invalid"
+    assert check(branch | {"then": [branch], "else": [SET]}).status == "invalid"
+    assert check(SWITCH).status == "invalid"
+    assert check(branch | {"then": [LOOP], "else": [SET]}).status == "invalid"
+
+    unreachable = LOOP | {"body": [NEXT, {"action": "comment", "text": ""}]}
+    assert serialize(CATALOG, {"actions": unreachable}).diagnostics[0].code == "INVALID_COMMENT"
 
 
 @pytest.mark.parametrize(

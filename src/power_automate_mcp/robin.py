@@ -178,10 +178,21 @@ def boundary(row: str) -> str:
     unit = next(u for u in _units(row) if not _DIRECTIVE.match(u))
     keyword = _DISABLED.sub("", unit, count=1).split(maxsplit=1)[0]
 
-    if keyword in {"**REGION", "**ENDREGION", "IF", "LOOP", "BLOCK", "ELSE", "END"}:
+    if keyword in {
+        "**REGION",
+        "**ENDREGION",
+        "IF",
+        "LOOP",
+        "BLOCK",
+        "ELSE",
+        "END",
+        "SWITCH",
+        "CASE",
+        "DEFAULT",
+    }:
         return keyword
 
-    if keyword in {"SWITCH", "CASE", "DEFAULT", "ON", "WHILE", "FOREACH", "ELSEIF"}:
+    if keyword in {"ON", "WHILE", "FOREACH", "ELSEIF"}:
         raise ValueError("Unsupported boundary")
 
     return ""
@@ -198,8 +209,17 @@ def balanced(rows: list[str], *, first_block: bool = False) -> int:
     for index, row in enumerate(rows, 1):
         kind = boundary(row)
 
-        if kind in {"**REGION", "IF", "LOOP", "BLOCK"}:
+        if stack and stack[-1] == "SWITCH" and kind != "CASE":
+            raise ValueError("Expected a first case")
+
+        if kind in {"**REGION", "IF", "LOOP", "BLOCK", "SWITCH"}:
             stack.append(kind)
+
+        elif kind in {"CASE", "DEFAULT"}:
+            if not stack or stack[-1] not in {"SWITCH", "CASE"}:
+                raise ValueError("Unmatched switch branch")
+
+            stack[-1] = kind
 
         elif kind == "ELSE":
             if not stack or stack[-1] != "IF":

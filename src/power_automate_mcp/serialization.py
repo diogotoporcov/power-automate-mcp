@@ -18,7 +18,8 @@ _RESERVED = {"true", "false", "null", "and", "or", "not"}
 _FIELDS = set(
     "actions context variables subflows complete separator action variable value metadata "
     "enabled logging name note text seconds subflow body condition left right operator then "
-    "else_if else index from to step item values handler parameters outputs var expr".split()
+    "cases default ignore_case else_if else index from to step item values handler "
+    "parameters outputs var expr".split()
 )
 
 
@@ -354,6 +355,26 @@ def resolve(catalog: Catalog, node: a.Conventional, path: str) -> Resolved:
     return Resolved(definition, variant, policy, values)
 
 
+@dataclass
+class Scope:
+    """Track definite names and whether execution can reach the next statement."""
+
+    names: set[str]
+    reachable: bool = True
+
+    def copy(self) -> "Scope":
+        """Start a nested path with independent assignments."""
+        return Scope(self.names.copy(), self.reachable)
+
+    def join(self, paths: list["Scope"]) -> None:
+        """Merge exhaustive alternatives, excluding paths that transferred control."""
+        continuing = [path.names for path in paths if path.reachable]
+        self.reachable = bool(continuing)
+
+        if continuing:
+            self.names.update(set.intersection(*continuing))
+
+
 class Document:
     """Accumulate a single request, tracking definite assignments by lexical path."""
 
@@ -363,6 +384,7 @@ class Document:
         self.request = request
         self.separator = "\n" if request.separator == "lf" else "\r\n"
         self.lines: list[str] = []
+        self.loops = 0
         self.nodes = 0
         self.positions = 0
         self.size_bytes = 0
@@ -401,8 +423,11 @@ class Document:
 
             missing.append(name)
 
-    def _read(self, name: str, path: str, scope: set[str]) -> str:
+    def _read(self, name: str, path: str, scope: Scope) -> str:
         _identifier(name, path)
+
+        if not scope.reachable:
+            return name
 
         if name not in self.dependencies.used:
             if len(self.dependencies.used) >= a.MAX_ACTIONS:
@@ -410,18 +435,21 @@ class Document:
 
             self.dependencies.used.append(name)
 
-        if name not in scope:
+        if name not in scope.names:
             self._external(name, path)
 
         return name
 
-    def _write(self, name: str, scope: set[str]) -> None:
-        scope.add(name)
+    def _write(self, name: str, scope: Scope) -> None:
+        if not scope.reachable:
+            return
+
+        scope.names.add(name)
 
         if name not in self.dependencies.produced:
             self.dependencies.produced.append(name)
 
-    def _expression(self, text: str, path: str, scope: set[str]) -> str:
+    def _expression(self, text: str, path: str, scope: Scope) -> str:
         if not re.fullmatch(r"[A-Za-z0-9_ +*/-]+", text):
             raise Invalid(
                 "UNSUPPORTED_EXPRESSION",
@@ -454,7 +482,7 @@ class Document:
 
         return " ".join(tokens)
 
-    def _value(self, value: a.Value, path: str, scope: set[str]) -> str:
+    def _value(self, value: a.Value, path: str, scope: Scope) -> str:
         if isinstance(value, str):
             return _literal(value, path)
 
@@ -469,7 +497,7 @@ class Document:
 
         return str(value)
 
-    def _conventional(self, node: a.Conventional, path: str, scope: set[str]) -> str:
+    def _conventional(self, node: a.Conventional, path: str, scope: Scope) -> str:
         result = resolve(self.catalog, node, path)
         variant = result.variant
         policy = result.policy
@@ -511,10 +539,83 @@ class Document:
             self._write(name, scope)
             tokens.append(f"{result.definition.outputs[key].native_name}=> {name}")
 
-        return " ".join(tokens)
+        statement = " ".join(tokens)
+
+        return statement
+
+    def _condition(
+        self, condition: a.Condition, path: str, scope: Scope, *, loop: bool = False
+    ) -> str:
+        left = self._value(condition.left, path + "/left", scope)
+        return self._test(condition, path, scope, left=left, loop=loop)
+
+    def _test(
+        self,
+        test: a.Condition | a.Case,
+        path: str,
+        scope: Scope,
+        *,
+        left: str | None = None,
+        loop: bool = False,
+    ) -> str:
+        op = test.operator
+        field = "value" if isinstance(test, a.Case) else "right"
+        value = test.value if isinstance(test, a.Case) else test.right
+        unary = op.startswith("is_")
+        relational = op in ("=", "<>", ">", "<", ">=", "<=")
+
+        if (unary or relational) and "ignore_case" in test.model_fields_set:
+            raise Invalid("INACTIVE_PARAMETER", path + "/ignore_case", "Use a text predicate.")
+
+        location = f"{path}/{field}"
+        function = op.title().replace("_", "")
+
+        if unary:
+            if field in test.model_fields_set:
+                raise Invalid("INACTIVE_PARAMETER", location, "Omit the second operand.")
+
+            return f"{function}({left or ''})"
+
+        if value is None:
+            raise Invalid("MISSING_FIELD", location, "Supply the second operand.")
+
+        right = self._value(value, location, scope)
+
+        if relational:
+            if left is None:
+                return f"{op} {right}"
+
+            return f"({left}) {op} ({right})" if loop else f"{left} {op} {right}"
+
+        prefix = f"{left}, " if left is not None else ""
+
+        return f"{function}({prefix}{right}, {test.ignore_case})"
+
+    def _switch(self, node: a.Switch, path: str, scope: Scope, depth: int, level: int) -> None:
+        value = self._value(node.value, path + "/value", scope)
+        self._line(depth, "SWITCH " + value)
+        branches = []
+
+        for i, case in enumerate(node.cases):
+            base = f"{path}/cases/{i}"
+            test = self._test(case, base, scope)
+            self._line(depth + 1, f"CASE {test}")
+
+            branch = scope.copy()
+            self._body(case.body, base + "/body", branch, depth + 2, level + 1)
+            branches.append(branch)
+
+        if node.default:
+            self._line(depth + 1, "DEFAULT")
+            branch = scope.copy()
+            self._body(node.default, path + "/default", branch, depth + 2, level + 1)
+            branches.append(branch)
+            scope.join(branches)
+
+        self._line(depth, "END")
 
     def _conditional(
-        self, node: a.Conditional, path: str, scope: set[str], depth: int, level: int
+        self, node: a.Conditional, path: str, scope: Scope, depth: int, level: int
     ) -> None:
         branches = []
 
@@ -522,9 +623,8 @@ class Document:
             arm_path = path if not index else f"{path}/else_if/{index - 1}"
             condition = arm.condition
             prefix = "ELSE IF" if index else "IF"
-            left = self._value(condition.left, arm_path + "/condition/left", scope)
-            right = self._value(condition.right, arm_path + "/condition/right", scope)
-            self._line(depth, f"{prefix} {left} {condition.operator} {right} THEN")
+            test = self._condition(condition, arm_path + "/condition", scope)
+            self._line(depth, f"{prefix} {test} THEN")
 
             branch = scope.copy()
             self._body(arm.then, arm_path + "/then", branch, depth + 1, level + 1)
@@ -535,15 +635,15 @@ class Document:
             branch = scope.copy()
             self._body(node.otherwise, path + "/else", branch, depth + 1, level + 1)
             branches.append(branch)
-            scope.update(set.intersection(*branches))
+            scope.join(branches)
 
         self._line(depth, "END")
 
-    def _body(self, nodes: a.Body, path: str, scope: set[str], depth: int, level: int) -> None:
+    def _body(self, nodes: a.Body, path: str, scope: Scope, depth: int, level: int) -> None:
         for i, node in enumerate(nodes):
             self._node(node, f"{path}/{i}", scope, depth, level)
 
-    def _node(self, node: a.Node, path: str, scope: set[str], depth: int, level: int) -> None:
+    def _node(self, node: a.Node, path: str, scope: Scope, depth: int, level: int) -> None:
         self.nodes += 1
 
         if self.nodes > a.MAX_ACTIONS or level > a.MAX_DEPTH:
@@ -591,7 +691,9 @@ class Document:
 
         elif isinstance(node, a.Call):
             name = _identifier(node.subflow, path + "/subflow")
-            self._external(name, path + "/subflow", subflow=True)
+            if scope.reachable:
+                self._external(name, path + "/subflow", subflow=True)
+
             self._line(depth, "CALL " + name)
 
         elif isinstance(node, a.Region):
@@ -607,19 +709,45 @@ class Document:
         elif isinstance(node, a.Conditional):
             self._conditional(node, path, scope, depth, level)
 
+        elif isinstance(node, a.Switch):
+            self._switch(node, path, scope, depth, level)
+
+        elif isinstance(node, a.LoopControl):
+            if not self.loops:
+                raise Invalid("INVALID_STRUCTURE", path + "/action", "Use inside a loop.")
+
+            scope.reachable = False
+            self._line(depth, "EXIT LOOP" if node.action == "exit_loop" else "NEXT LOOP")
+
         elif isinstance(node, a.Conventional):
             self._line(depth, self._conventional(node, path, scope))
 
         else:
             nested = scope.copy()
 
-            if isinstance(node, a.Loop):
-                if node.to < node.start:
-                    raise Invalid("INVALID_RANGE", path + "/to", "Use an ascending range.")
+            if isinstance(node, a.While):
+                test = self._condition(node.condition, path + "/condition", scope, loop=True)
+                self._line(depth, "LOOP WHILE " + test)
+
+            elif isinstance(node, a.Loop):
+                if node.step == 0:
+                    raise Invalid("INVALID_RANGE", path + "/step", "Use a nonzero step.")
+
+                if (
+                    isinstance(node.start, int)
+                    and isinstance(node.to, int)
+                    and isinstance(node.step, int)
+                    and (node.to - node.start) * node.step < 0
+                ):
+                    raise Invalid("INVALID_RANGE", path + "/to", "Check the step direction.")
 
                 index = _identifier(node.index, path + "/index")
+                start = self._value(node.start, path + "/from", scope)
+                end = self._value(node.to, path + "/to", scope)
+                step = self._value(node.step, path + "/step", scope)
+
                 self._write(index, nested)
-                self._line(depth, f"LOOP {index} FROM {node.start} TO {node.to} STEP {node.step}")
+                self._line(depth, f"LOOP {index} FROM {start} TO {end} STEP {step}")
 
             elif isinstance(node, a.Each):
                 item = _identifier(node.item, path + "/item")
@@ -628,7 +756,14 @@ class Document:
                     collection = self._read(node.values.var, path + "/values/var", scope)
 
                 else:
-                    collection = "[" + ", ".join(map(str, node.values)) + "]"
+                    collection = (
+                        "["
+                        + ", ".join(
+                            self._value(v, f"{path}/values/{i}", scope)
+                            for i, v in enumerate(node.values)
+                        )
+                        + "]"
+                    )
 
                 self._write(item, nested)
                 self._line(depth, f"LOOP FOREACH {item} IN {collection}")
@@ -639,13 +774,20 @@ class Document:
                 self._line(depth + 1, "THROW ERROR", attached=True)
                 self._line(depth, "END", attached=True)
 
+            is_loop = isinstance(node, a.Loop | a.Each | a.While)
+            self.loops += is_loop
             self._body(node.body, path + "/body", nested, depth + 1, level + 1)
+            self.loops -= is_loop
+
+            if not is_loop:
+                scope.reachable = nested.reachable
+
             self._line(depth, "END")
 
     def render(self) -> str:
         """Compose the full body before disclosing any source."""
         nodes = self.request.actions
-        scope: set[str] = set()
+        scope = Scope(set())
 
         if isinstance(nodes, list):
             self._body(nodes, "/actions", scope, 0, 1)

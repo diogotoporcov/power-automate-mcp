@@ -117,12 +117,20 @@ class Region(Contract):
     body: "Body"
 
 
+type Comparison = Literal["=", "<>", "<", ">", "<=", ">="]
+type Predicate = Literal[
+    "contains", "not_contains", "starts_with", "not_starts_with", "ends_with", "not_ends_with"
+]
+type Unary = Literal["is_empty", "is_not_empty", "is_blank", "is_not_blank"]
+
+
 class Condition(Contract):
-    """Compare two supported operands."""
+    """Test a value or compare two operands."""
 
     left: Value
-    operator: Literal["=", "<>", "<", ">", "<=", ">="]
-    right: Value
+    operator: Comparison | Predicate | Unary
+    right: Value | None = None
+    ignore_case: bool = False
 
 
 class Branch(Contract):
@@ -140,14 +148,46 @@ class Conditional(Branch):
     otherwise: "Body" = Field(default_factory=list, alias="else")
 
 
+class Case(Contract):
+    """Match one ordered alternative against the switch operand."""
+
+    operator: Comparison | Predicate | Unary
+    value: Value | None = None
+    ignore_case: bool = False
+    body: "Body"
+
+
+class Switch(Contract):
+    """Select a branch with an optional fallback."""
+
+    action: Literal["switch"]
+    value: Value
+    cases: list[Case] = Field(min_length=1, max_length=MAX_ACTIONS)
+    default: "Body" = Field(default_factory=list)
+
+
+class While(Contract):
+    """Test a condition before each iteration."""
+
+    action: Literal["loop_condition"]
+    condition: Condition
+    body: "Body"
+
+
+class LoopControl(Contract):
+    """Transfer control to the nearest enclosing loop."""
+
+    action: Literal["exit_loop", "next_loop"]
+
+
 class Loop(Contract):
-    """Count upward by a positive step."""
+    """Count in either direction with a nonzero step."""
 
     action: Literal["loop"]
     index: Name
-    start: Integer = Field(alias="from", ge=0)
-    to: Integer = Field(ge=0)
-    step: Integer = Field(gt=0)
+    start: Integer | Variable = Field(alias="from")
+    to: Integer | Variable
+    step: Integer | Variable
     body: "Body"
 
 
@@ -156,14 +196,12 @@ def _collection_tag(value: object) -> str:
 
 
 class Each(Contract):
-    """Iterate over an integer list or a named collection."""
+    """Iterate over a literal list or a named collection."""
 
     action: Literal["for_each"]
     item: Name
     values: Annotated[
-        Annotated[
-            list[Annotated[Integer, Field(ge=0)]], Field(min_length=1, max_length=500), Tag("items")
-        ]
+        Annotated[list[Integer | Text], Field(min_length=1, max_length=500), Tag("items")]
         | Annotated[Variable, Tag("reference")],
         Discriminator(_collection_tag),
     ]
@@ -189,7 +227,23 @@ class Conventional(Contract):
 
 def _action_tag(value: object) -> str:
     key = value.get("action") if isinstance(value, dict) else getattr(value, "action", None)
-    special = ("set", "comment", "wait", "run_subflow", "region", "if", "loop", "for_each", "block")
+
+    if isinstance(key, str) and key in ("next_loop", "exit_loop"):
+        return "loop_control"
+
+    special = (
+        "set",
+        "comment",
+        "wait",
+        "run_subflow",
+        "region",
+        "if",
+        "loop",
+        "for_each",
+        "block",
+        "switch",
+        "loop_condition",
+    )
 
     return "node_" + key if isinstance(key, str) and key in special else "conventional"
 
@@ -203,6 +257,9 @@ type Node = Annotated[
     | Annotated[Conditional, Tag("node_if")]
     | Annotated[Loop, Tag("node_loop")]
     | Annotated[Each, Tag("node_for_each")]
+    | Annotated[Switch, Tag("node_switch")]
+    | Annotated[While, Tag("node_loop_condition")]
+    | Annotated[LoopControl, Tag("loop_control")]
     | Annotated[Block, Tag("node_block")]
     | Annotated[Conventional, Tag("conventional")],
     Discriminator(_action_tag),
