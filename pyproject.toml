@@ -64,6 +64,7 @@ include = [
     "tests/dotnet/RegexEngine.Tests/packages.lock.json",
     "tests/fixtures/regex.json",
     "docs/decisions/0007-native-regex.md",
+    "tests/python/test_serialization.py",
     "docs/catalog.md",
     "docs/regex.md",
     "tests/python/test_regex.py",

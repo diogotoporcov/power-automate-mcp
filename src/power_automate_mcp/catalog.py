@@ -7,6 +7,7 @@ from importlib.resources.abc import Traversable
 
 from pydantic import TypeAdapter
 
+from .emission import Emission
 from .models import ActionDefinition, Describe, Description, Labels, Match, Search, SearchResult
 
 
@@ -31,7 +32,10 @@ class Catalog:
     """Index action records and search terms while retaining English display labels."""
 
     def __init__(
-        self, actions: list[ActionDefinition], locales: dict[str, dict[str, Labels]]
+        self,
+        actions: list[ActionDefinition],
+        locales: dict[str, dict[str, Labels]],
+        emission: dict[str, dict[str, Emission]] | None = None,
     ) -> None:
         """Take ownership of copies and reject ambiguous identities and broken label references."""
         self._actions: dict[str, ActionDefinition] = {}
@@ -44,6 +48,18 @@ class Catalog:
 
             self._actions[action.id] = action.model_copy(deep=True)
             self._terms[action.id] = {}
+
+        self._emission: dict[str, dict[str, Emission]] = {}
+
+        for owner, policies in (emission or {}).items():
+            definition = self._actions.get(owner)
+
+            if not definition or policies.keys() - definition.variants.keys():
+                raise ValueError("Unknown emission target")
+
+            self._emission[owner] = {
+                key: policy.checked(definition, key) for key, policy in policies.items()
+            }
 
         aliases: dict[str, str] = {}
 
@@ -133,6 +149,17 @@ class Catalog:
         return SearchResult(
             matches=[m for _, _, m in sorted(ranked)[: request.limit]], total=len(ranked)
         )
+
+    def authoring(self, key: str) -> tuple[ActionDefinition, dict[str, Emission]] | None:
+        """Return isolated definition and emission rules for an exact canonical ID."""
+        if key not in self._actions:
+            return None
+
+        policies = self._emission.get(key, {})
+
+        return self._actions[key].model_copy(deep=True), {
+            name: policy.model_copy(deep=True) for name, policy in policies.items()
+        }
 
     def describe(self, request: Describe) -> Description:
         """Resolve explicit choices only.
@@ -248,7 +275,15 @@ def _load_resources(data: Traversable) -> Catalog:
 
             pack.update(labels)
 
-    return Catalog(actions, packs)
+    policy = data.joinpath("emission.json")
+    emission = {}
+
+    if policy.is_file():
+        emission = TypeAdapter(dict[str, dict[str, Emission]]).validate_python(
+            json.loads(policy.read_text(encoding="utf-8"), object_pairs_hook=_unique), strict=True
+        )
+
+    return Catalog(actions, packs, emission)
 
 
 def load_catalog() -> Catalog:

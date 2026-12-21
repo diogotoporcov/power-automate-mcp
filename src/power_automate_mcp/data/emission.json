@@ -1,0 +1,16 @@
+{
+  "text.replace": {
+    "literal": {
+      "references": ["text"],
+      "defaults": { "comparison_type": "culture_sensitive" },
+      "fixed": { "ignore_case": false, "escape_sequences": false },
+      "enums": {
+        "comparison_type": { "culture_sensitive": "Text.TextComparisonType.CultureSensitive" }
+      }
+    },
+    "regex": {
+      "references": ["text"],
+      "order": ["text", "find", "replacement", "ignore_case", "escape_sequences"]
+    }
+  }
+}

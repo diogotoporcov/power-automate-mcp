@@ -8,11 +8,12 @@ from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
-from . import editing, explore, management, regex_tools
+from . import authoring, editing, explore, management, regex_tools
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
 from .models import Contract, Describe, Description, Search, SearchResult
+from .serialization import serialize
 from .sessions import (
     ActionResult,
     Bind,
@@ -28,6 +29,7 @@ from .view import DesignerStatusRequest, UpdateView, ViewUpdateResult
 
 _REPLY_BYTES: Final = 4 * 1024 * 1024
 SEARCH = "desktop_action_search"
+SERIALIZE = "desktop_action_serialize"
 DESCRIBE = "desktop_action_describe"
 DISCOVER = "desktop_session_discover"
 BIND = "desktop_session_bind"
@@ -238,6 +240,16 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
             )
         )
 
+    tools.append(
+        types.Tool(
+            name=SERIALIZE,
+            description="Serialize a structured action or batch to classic Robin offline. "
+            "Review dependencies before using the result with Designer editing tools.",
+            input_schema=authoring.Request.model_json_schema(),
+            output_schema=authoring.Result.model_json_schema(),
+        )
+    )
+
     async def list_tools(
         _: ServerRequestContext[dict[str, object]], params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
@@ -246,6 +258,21 @@ async def serve(catalog: Catalog, sessions: Sessions) -> None:
     async def call_tool(
         _: ServerRequestContext[dict[str, object]], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
+        if params.name == SERIALIZE:
+            reply = _success(serialize(catalog, params.arguments), include_nulls=True)
+
+            if len(reply.model_dump_json(by_alias=True).encode()) > _REPLY_BYTES:
+                issue = authoring.Diagnostic(
+                    code="LIMIT_EXCEEDED", path="/actions", message="Reduce the response size."
+                )
+
+                return _success(
+                    authoring.Result(status="invalid", robin=None, diagnostics=[issue]),
+                    include_nulls=True,
+                )
+
+            return reply
+
         if params.name in regex_tools.TOOLS:
             try:
                 query = regex_tools.TOOLS[params.name].model_validate(params.arguments)

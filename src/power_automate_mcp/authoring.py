@@ -1,0 +1,266 @@
+"""Public contracts for offline classic Robin fragments."""
+
+from typing import Annotated, Literal
+
+from pydantic import Discriminator, Field, Tag
+
+from .models import ActionId, Contract
+
+MAX_ACTIONS = 500
+MAX_DEPTH = 12
+MAX_BYTES = 512 * 1024
+
+type Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]*$", max_length=128)]
+type Text = Annotated[str, Field(max_length=32768)]
+type Integer = Annotated[int, Field(ge=-2147483648, le=2147483647)]
+
+
+class Variable(Contract):
+    """Read a variable by identifier."""
+
+    var: Name
+
+
+class Expression(Contract):
+    """Supply a bounded arithmetic expression."""
+
+    expr: str = Field(min_length=1, max_length=512)
+
+
+def _value_tag(value: object) -> str:
+    if isinstance(value, dict):
+        if "var" not in value and "expr" not in value:
+            return "unsupported"
+
+        return "reference" if "var" in value else "arithmetic"
+
+    if isinstance(value, Variable | Expression):
+        return "reference" if isinstance(value, Variable) else "arithmetic"
+
+    return type(value).__name__
+
+
+type Value = Annotated[
+    Annotated[Text, Tag("str")]
+    | Annotated[Integer, Tag("int")]
+    | Annotated[bool, Tag("bool")]
+    | Annotated[Variable, Tag("reference")]
+    | Annotated[Expression, Tag("arithmetic")],
+    Discriminator(_value_tag),
+]
+
+
+class Metadata(Contract):
+    """Apply occurrence properties only to supported assignments."""
+
+    enabled: bool = True
+    logging: bool | None = None
+    name: str | None = Field(None, max_length=128)
+    note: str | None = Field(None, max_length=1024)
+
+
+class Assignment(Contract):
+    """Assign a literal, variable or restricted arithmetic expression."""
+
+    action: Literal["set"]
+    variable: Name
+    value: Value
+    metadata: Metadata = Field(default_factory=Metadata)
+
+
+class Comment(Contract):
+    """Choose comment delimiters from the text."""
+
+    action: Literal["comment"]
+    text: Text
+
+
+class Wait(Contract):
+    """Wait a positive whole or fractional number of seconds."""
+
+    action: Literal["wait"]
+    seconds: (
+        Annotated[int, Field(gt=0, le=2147483647)]
+        | Annotated[float, Field(gt=0, le=2147483647, allow_inf_nan=False)]
+    )
+
+
+class Call(Contract):
+    """Call a subflow without arguments."""
+
+    action: Literal["run_subflow"]
+    subflow: Name
+
+
+class Region(Contract):
+    """Group actions without adding indentation."""
+
+    action: Literal["region"]
+    name: str = Field(min_length=1, max_length=128)
+    body: "Body"
+
+
+class Condition(Contract):
+    """Compare two supported operands."""
+
+    left: Value
+    operator: Literal["=", "<>", "<", ">", "<=", ">="]
+    right: Value
+
+
+class Branch(Contract):
+    """Guard a nonempty branch."""
+
+    condition: Condition
+    then: "Body"
+
+
+class Conditional(Branch):
+    """Emit a complete IF with ordered alternatives."""
+
+    action: Literal["if"]
+    else_if: list[Branch] = Field(default_factory=list, max_length=MAX_ACTIONS)
+    otherwise: "Body" = Field(default_factory=list, alias="else")
+
+
+class Loop(Contract):
+    """Count upward by a positive step."""
+
+    action: Literal["loop"]
+    index: Name
+    start: Integer = Field(alias="from", ge=0)
+    to: Integer = Field(ge=0)
+    step: Integer = Field(gt=0)
+    body: "Body"
+
+
+def _collection_tag(value: object) -> str:
+    return "items" if isinstance(value, list) else "reference"
+
+
+class Each(Contract):
+    """Iterate over an integer list or a named collection."""
+
+    action: Literal["for_each"]
+    item: Name
+    values: Annotated[
+        Annotated[
+            list[Annotated[Integer, Field(ge=0)]], Field(min_length=1, max_length=500), Tag("items")
+        ]
+        | Annotated[Variable, Tag("reference")],
+        Discriminator(_collection_tag),
+    ]
+    body: "Body"
+
+
+class Block(Contract):
+    """Rethrow an error within a complete block."""
+
+    action: Literal["block"]
+    name: Name
+    handler: Literal["throw_error"]
+    body: "Body"
+
+
+class Conventional(Contract):
+    """Bind canonical parameter and output IDs using a reviewed catalog variant."""
+
+    action: ActionId = Field(max_length=501)
+    parameters: dict[str, Value] = Field(default_factory=dict, max_length=64)
+    outputs: dict[str, Name] = Field(default_factory=dict, max_length=64)
+
+
+def _action_tag(value: object) -> str:
+    key = value.get("action") if isinstance(value, dict) else getattr(value, "action", None)
+    special = ("set", "comment", "wait", "run_subflow", "region", "if", "loop", "for_each", "block")
+
+    return "node_" + key if isinstance(key, str) and key in special else "conventional"
+
+
+type Node = Annotated[
+    Annotated[Assignment, Tag("node_set")]
+    | Annotated[Comment, Tag("node_comment")]
+    | Annotated[Wait, Tag("node_wait")]
+    | Annotated[Call, Tag("node_run_subflow")]
+    | Annotated[Region, Tag("node_region")]
+    | Annotated[Conditional, Tag("node_if")]
+    | Annotated[Loop, Tag("node_loop")]
+    | Annotated[Each, Tag("node_for_each")]
+    | Annotated[Block, Tag("node_block")]
+    | Annotated[Conventional, Tag("conventional")],
+    Discriminator(_action_tag),
+]
+type Body = Annotated[list[Node], Field(min_length=1, max_length=MAX_ACTIONS)]
+
+
+class Context(Contract):
+    """Treat undeclared dependencies as external unless complete is true."""
+
+    variables: list[Name] = Field(default_factory=list, max_length=500)
+    subflows: list[Name] = Field(default_factory=list, max_length=500)
+    complete: bool = False
+
+
+def _shape(value: object) -> str:
+    return "batch" if isinstance(value, list) else "single"
+
+
+class Request(Contract):
+    """Serialize one action or a batch offline without accessing the Designer."""
+
+    actions: Annotated[
+        Annotated[Body, Tag("batch")] | Annotated[Node, Tag("single")], Discriminator(_shape)
+    ] = Field(
+        description="One action object or an ordered, nonempty array of actions.",
+        examples=[{"action": "set", "variable": "Customer", "value": "João"}],
+    )
+    context: Context = Field(
+        default_factory=Context, description="Known names and optional closed-world checking."
+    )
+    separator: Literal["crlf", "lf"] = Field(
+        "crlf", description="Generated line separator, without a trailing newline."
+    )
+
+
+class Dependencies(Contract):
+    """List names in first-use order, preserving exact spelling."""
+
+    variables: list[str] = Field(default_factory=list)
+    subflows: list[str] = Field(default_factory=list)
+    used: list[str] = Field(default_factory=list)
+    produced: list[str] = Field(default_factory=list)
+    unresolved_variables: list[str] = Field(default_factory=list)
+    unresolved_subflows: list[str] = Field(default_factory=list)
+
+
+class Diagnostic(Contract):
+    """Report a safe failure at the nearest disclosable JSON Pointer."""
+
+    code: str
+    path: str
+    message: str
+
+
+class Result(Contract):
+    """Return a complete offline fragment or one blocking diagnostic."""
+
+    status: Literal["complete", "invalid"] = Field(description="Offline serialization outcome.")
+    robin: str | None = Field(description="Complete classic Robin fragment, null on failure.")
+    action_count: int = Field(
+        0, description="Number of JSON action nodes including nested bodies on success."
+    )
+    logical_count: int = Field(
+        0, description="Logical positions including generated block margins."
+    )
+    line_count: int = Field(
+        0, description="Physical lines including handlers, directives and literal breaks."
+    )
+    dependencies: Dependencies = Field(
+        default_factory=Dependencies, description="Reads, writes and external requirements."
+    )
+    diagnostics: list[Diagnostic] = Field(
+        default_factory=list, description="First blocking issue, empty on success."
+    )
+
+
+Request.model_rebuild()

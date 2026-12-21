@@ -1,0 +1,645 @@
+"""Resolve and compose bounded classic Robin documents without a Desktop session."""
+
+import re
+from dataclasses import dataclass
+from typing import NoReturn
+
+from pydantic import ValidationError
+
+from . import authoring as a
+from . import robin
+from .catalog import Catalog
+from .emission import Emission
+from .models import ActionDefinition, ActionVariant
+
+_CONTROL = re.compile(r"[\x00-\x09\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]|\r(?!\n)")
+_TERM = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,127}|0|[1-9][0-9]{0,9}")
+_RESERVED = {"true", "false", "null", "and", "or", "not"}
+_FIELDS = set(
+    "actions context variables subflows complete separator action variable value metadata "
+    "enabled logging name note text seconds subflow body condition left right operator then "
+    "else_if else index from to step item values handler parameters outputs var expr".split()
+)
+
+
+class Invalid(ValueError):
+    """Carry only static messages and trusted paths across the public boundary."""
+
+    def __init__(self, code: str, path: str, message: str) -> None:
+        """Build a redacted machine-readable failure."""
+        super().__init__(code)
+        self.issue = a.Diagnostic(code=code, path=path, message=message)
+
+
+def _limit(path: str) -> NoReturn:
+    raise Invalid("LIMIT_EXCEEDED", path, "Reduce the size, count or nesting of this fragment.")
+
+
+def _shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Invalid:
+    issue = error.errors(include_input=False, include_context=False, include_url=False)[0]
+    kind = issue["type"]
+    parts: list[str] = []
+    cursor = raw
+    allowed: set[str] | None = None
+
+    for key in issue["loc"]:
+        if isinstance(key, int):
+            parts.append(str(key))
+
+            if isinstance(cursor, list) and key < len(cursor):
+                cursor = cursor[key]
+
+            continue
+
+        if allowed is not None:
+            if key not in allowed:
+                break
+
+            allowed = None
+
+        elif key not in _FIELDS:
+            continue
+
+        if key in ("parameters", "outputs") and isinstance(cursor, dict):
+            owner = cursor.get("action")
+            pair = catalog.authoring(owner) if isinstance(owner, str) else None
+            allowed = set(getattr(pair[0], key)) if pair else set()
+
+        parts.append(key)
+        cursor = cursor.get(key) if isinstance(cursor, dict) else None
+
+    path = "".join("/" + part for part in parts)
+
+    if kind in ("too_long", "string_too_long", "recursion_loop"):
+        _limit(path)
+
+    if "metadata" in parts:
+        return Invalid("UNSUPPORTED_METADATA", path, "Check the supported SET properties.")
+
+    if kind == "string_pattern_mismatch" and path.endswith("/action"):
+        return Invalid("UNKNOWN_ACTION", path, "Use a supported construct or canonical catalog ID.")
+
+    if kind == "string_pattern_mismatch":
+        return Invalid(
+            "INVALID_IDENTIFIER",
+            path,
+            "Start with an ASCII letter and use letters, digits or underscores.",
+        )
+
+    if kind == "missing":
+        return Invalid("MISSING_FIELD", path, "Supply the required field.")
+
+    if kind == "extra_forbidden":
+        return Invalid("UNKNOWN_FIELD", path, "Remove undeclared fields from this object.")
+
+    if kind in ("too_short", "literal_error", "model_type", "list_type"):
+        return Invalid(
+            "INVALID_STRUCTURE", path, "Check the action shape, operator and nonempty bodies."
+        )
+
+    return Invalid("INVALID_VALUE", path, "Check the JSON type, supported syntax and bounds.")
+
+
+def _bound(raw: object) -> None:
+    # Stop oversized recursive inputs before model construction and error expansion.
+    pending = [(raw, 0)]
+    count = 0
+    size = 0
+
+    while pending:
+        value, level = pending.pop()
+        count += 1
+
+        if level > 4 * a.MAX_DEPTH or count > 20000:
+            _limit("")
+
+        if isinstance(value, dict):
+            if len(value) > 64:
+                _limit("")
+
+            pending.extend((v, level + 1) for v in value.values())
+
+        elif isinstance(value, list):
+            if len(value) > a.MAX_ACTIONS:
+                _limit("")
+
+            pending.extend((v, level + 1) for v in value)
+
+        elif isinstance(value, str):
+            size += len(value)
+
+        if size > 2 * a.MAX_BYTES:
+            _limit("")
+
+
+def _text(value: str, path: str) -> str:
+    if _CONTROL.search(value):
+        raise Invalid("INVALID_CHARACTER", path, "Use printable text, LF or CRLF.")
+
+    return value
+
+
+def _literal(value: str, path: str) -> str:
+    text = _text(value, path).replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')
+
+    return "$'''" + text.replace("%", "%%") + "'''"
+
+
+def _identifier(name: str, path: str) -> str:
+    if name.casefold() in _RESERVED:
+        raise Invalid(
+            "INVALID_IDENTIFIER", path, "Choose a name distinct from a literal or operator."
+        )
+
+    return name
+
+
+def _metadata(meta: a.Metadata, path: str) -> list[str]:
+    directives = []
+    fields = meta.model_fields_set
+
+    if not meta.enabled and fields - {"enabled"}:
+        raise Invalid("UNSUPPORTED_METADATA", path, "Use DISABLE separately from directives.")
+
+    if "logging" in fields:
+        if meta.logging is not False:
+            raise Invalid(
+                "UNSUPPORTED_METADATA", path + "/logging", "Only logging off is supported."
+            )
+
+        directives.append("@@EnableLogging: 'False'")
+
+    for field, token, value in (
+        ("name", "CustomName", meta.name),
+        ("note", "CustomNote", meta.note),
+    ):
+        if field not in fields:
+            continue
+
+        location = path + "/" + field
+
+        if not value or not value.strip() or "\\" in value or (field == "name" and "\n" in value):
+            raise Invalid(
+                "UNSUPPORTED_METADATA",
+                location,
+                "Use nonblank text without backslashes and keep names on one line.",
+            )
+
+        if field == "note" and "'" in value:
+            raise Invalid("UNSUPPORTED_METADATA", location, "Omit apostrophes in notes.")
+
+        escaped = (
+            _text(value, location).replace("'", "\\'").replace("\r\n", "\n").replace("\n", r"\r\n")
+        )
+        directives.append(f"@@{token}: '{escaped}'")
+
+    return directives
+
+
+@dataclass(frozen=True)
+class Resolved:
+    """Keep selected fields and order separate from rendering."""
+
+    definition: ActionDefinition
+    variant: ActionVariant
+    policy: Emission
+    inputs: dict[str, a.Value]
+
+
+def resolve(catalog: Catalog, node: a.Conventional, path: str) -> Resolved:
+    """Choose a unique enabled variant without changing query semantics."""
+    pair = catalog.authoring(node.action)
+
+    if not pair:
+        raise Invalid(
+            "UNKNOWN_ACTION", path + "/action", "Use a supported construct or canonical catalog ID."
+        )
+
+    definition, policies = pair
+    fields = definition.parameters
+    base = path + "/parameters"
+    values = node.parameters.copy()
+
+    if not policies:
+        raise Invalid("UNSUPPORTED_ACTION", path + "/action", "This entry is descriptive only.")
+
+    if values.keys() - fields.keys():
+        raise Invalid("UNKNOWN_PARAMETER", base, "Use only parameter IDs from the catalog.")
+
+    for key, field in fields.items():
+        if key not in values and field.default is not None:
+            values[key] = field.default
+
+        if key not in values:
+            continue
+
+        value = values[key]
+
+        if isinstance(value, a.Variable) and field.kind == "text" and field.native_name:
+            continue
+
+        if not isinstance(value, str | bool) or not field.accepts(value):
+            if field.kind == "enum" and isinstance(value, str):
+                raise Invalid(
+                    "INVALID_ENUM", base + "/" + key, "Choose one of: " + ", ".join(field.options)
+                )
+
+            raise Invalid(
+                "INVALID_TYPE", base + "/" + key, "Expected catalog type " + field.kind + "."
+            )
+
+    matches = [
+        (key, v)
+        for key, v in definition.variants.items()
+        if all(k not in values or values[k] == val for k, val in v.when.items())
+    ]
+
+    if not matches:
+        raise Invalid("NO_VARIANT", base, "Change conflicting selectors.")
+
+    if len(matches) > 1:
+        raise Invalid("AMBIGUOUS_VARIANT", base, "Supply selectors to choose one variant.")
+
+    key, variant = matches[0]
+    policy = policies.get(key)
+
+    if not policy:
+        raise Invalid("UNSUPPORTED_VARIANT", base, "Choose an emission-enabled variant.")
+
+    for selector in variant.when:
+        if selector not in values:
+            raise Invalid("MISSING_PARAMETER", base + "/" + selector, "Supply this selector.")
+
+    for key in node.parameters:
+        if not fields[key].available_when.items() <= variant.when.items() or (
+            not fields[key].native_name and key not in variant.when
+        ):
+            raise Invalid(
+                "INACTIVE_PARAMETER",
+                base + "/" + key,
+                "Remove this parameter or change the selector.",
+            )
+
+    for key in variant.parameter_order:
+        location = base + "/" + key
+
+        if key not in values and key in policy.defaults:
+            values[key] = policy.defaults[key]
+
+        if key not in values:
+            if key in policy.optional:
+                continue
+
+            raise Invalid("MISSING_PARAMETER", location, "Supply the required parameter.")
+
+        value = values[key]
+
+        if isinstance(value, a.Variable) and key not in policy.references:
+            raise Invalid("INVALID_REFERENCE", location, "Use a literal at this position.")
+
+        if value == "" or (key in policy.fixed and value != policy.fixed[key]):
+            raise Invalid(
+                "UNSUPPORTED_VALUE",
+                location,
+                "This value lacks a reviewed encoding for the selected variant.",
+            )
+
+        if key in policy.enums and value not in policy.enums[key]:
+            raise Invalid(
+                "UNSUPPORTED_ENUM", location, "Supported options: " + ", ".join(policy.enums[key])
+            )
+
+    if node.outputs.keys() - set(variant.outputs):
+        raise Invalid("UNKNOWN_OUTPUT", path + "/outputs", "Use only active output IDs.")
+
+    for key in variant.outputs:
+        if key not in node.outputs:
+            raise Invalid(
+                "MISSING_OUTPUT", path + "/outputs/" + key, "Bind the output to a variable name."
+            )
+
+    return Resolved(definition, variant, policy, values)
+
+
+class Document:
+    """Accumulate a single request, tracking definite assignments by lexical path."""
+
+    def __init__(self, catalog: Catalog, request: a.Request) -> None:
+        """Initialize per-call budgets and dependency sets."""
+        self.catalog = catalog
+        self.request = request
+        self.separator = "\n" if request.separator == "lf" else "\r\n"
+        self.lines: list[str] = []
+        self.nodes = 0
+        self.positions = 0
+        self.size_bytes = 0
+        self.dependencies = a.Dependencies()
+
+    def _line(self, depth: int, text: str, *, attached: bool = False) -> None:
+        line = "    " * depth + text
+        self.size_bytes += len(line.encode()) + (len(self.separator) if self.lines else 0)
+
+        if self.size_bytes > a.MAX_BYTES:
+            _limit("/actions")
+
+        if not attached:
+            self.positions += 1
+
+        self.lines.append(line)
+
+    def _external(self, name: str, path: str, *, subflow: bool = False) -> None:
+        deps = self.dependencies
+        context = self.request.context
+        required = deps.subflows if subflow else deps.variables
+        known = context.subflows if subflow else context.variables
+        missing = deps.unresolved_subflows if subflow else deps.unresolved_variables
+
+        if name not in required:
+            required.append(name)
+
+        if name not in known and name not in missing:
+            if context.complete:
+                raise Invalid(
+                    "UNRESOLVED_REFERENCE",
+                    path,
+                    "Declare the missing dependency or use a partial context.",
+                )
+
+            missing.append(name)
+
+    def _read(self, name: str, path: str, scope: set[str]) -> str:
+        _identifier(name, path)
+
+        if name not in self.dependencies.used:
+            if len(self.dependencies.used) >= a.MAX_ACTIONS:
+                _limit(path)
+
+            self.dependencies.used.append(name)
+
+        if name not in scope:
+            self._external(name, path)
+
+        return name
+
+    def _write(self, name: str, scope: set[str]) -> None:
+        scope.add(name)
+
+        if name not in self.dependencies.produced:
+            self.dependencies.produced.append(name)
+
+    def _expression(self, text: str, path: str, scope: set[str]) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9_ +*/-]+", text):
+            raise Invalid(
+                "UNSUPPORTED_EXPRESSION",
+                path,
+                "Use identifiers, integers and arithmetic operators.",
+            )
+
+        tokens = re.findall(r"[A-Za-z0-9_]+|[+*/-]", text)
+
+        if len(tokens) > 63:
+            _limit(path)
+
+        if len(tokens) % 2 == 0:
+            raise Invalid(
+                "UNSUPPORTED_EXPRESSION", path, "Expected alternating operands and operators."
+            )
+
+        for index, token in enumerate(tokens):
+            if index % 2:
+                if token not in {"+", "-", "*", "/"}:
+                    raise Invalid("UNSUPPORTED_EXPRESSION", path, "Expected +, -, * or /.")
+
+            elif not _TERM.fullmatch(token) or (token.isdigit() and int(token) > 2147483647):
+                raise Invalid(
+                    "UNSUPPORTED_EXPRESSION", path, "Use simple names or unsigned integers."
+                )
+
+            elif not token.isdigit():
+                self._read(token, path, scope)
+
+        return " ".join(tokens)
+
+    def _value(self, value: a.Value, path: str, scope: set[str]) -> str:
+        if isinstance(value, str):
+            return _literal(value, path)
+
+        if isinstance(value, a.Variable):
+            return self._read(value.var, path + "/var", scope)
+
+        if isinstance(value, a.Expression):
+            return self._expression(value.expr, path + "/expr", scope)
+
+        return str(value)
+
+    def _conventional(self, node: a.Conventional, path: str, scope: set[str]) -> str:
+        result = resolve(self.catalog, node, path)
+        variant = result.variant
+        policy = result.policy
+        tokens = [variant.signature]
+
+        for key in policy.order or variant.parameter_order:
+            if key not in result.inputs:
+                continue
+
+            value = result.inputs[key]
+            field = result.definition.parameters[key]
+
+            if key in policy.enums:
+                assert isinstance(value, str)
+                encoded = policy.enums[key][value]
+
+            else:
+                encoded = self._value(value, path + "/parameters/" + key, scope)
+
+            tokens.append(f"{field.native_name}: {encoded}")
+
+        for key in variant.outputs:
+            name = _identifier(node.outputs[key], path + "/outputs/" + key)
+            self._write(name, scope)
+            tokens.append(f"{result.definition.outputs[key].native_name}=> {name}")
+
+        return " ".join(tokens)
+
+    def _conditional(
+        self, node: a.Conditional, path: str, scope: set[str], depth: int, level: int
+    ) -> None:
+        branches = []
+
+        for index, arm in enumerate([node, *node.else_if]):
+            arm_path = path if not index else f"{path}/else_if/{index - 1}"
+            condition = arm.condition
+            prefix = "ELSE IF" if index else "IF"
+            left = self._value(condition.left, arm_path + "/condition/left", scope)
+            right = self._value(condition.right, arm_path + "/condition/right", scope)
+            self._line(depth, f"{prefix} {left} {condition.operator} {right} THEN")
+
+            branch = scope.copy()
+            self._body(arm.then, arm_path + "/then", branch, depth + 1, level + 1)
+            branches.append(branch)
+
+        if node.otherwise:
+            self._line(depth, "ELSE")
+            branch = scope.copy()
+            self._body(node.otherwise, path + "/else", branch, depth + 1, level + 1)
+            branches.append(branch)
+            scope.update(set.intersection(*branches))
+
+        self._line(depth, "END")
+
+    def _body(self, nodes: a.Body, path: str, scope: set[str], depth: int, level: int) -> None:
+        for i, node in enumerate(nodes):
+            self._node(node, f"{path}/{i}", scope, depth, level)
+
+    def _node(self, node: a.Node, path: str, scope: set[str], depth: int, level: int) -> None:
+        self.nodes += 1
+
+        if self.nodes > a.MAX_ACTIONS or level > a.MAX_DEPTH:
+            _limit(path)
+
+        if isinstance(node, a.Assignment):
+            name = _identifier(node.variable, path + "/variable")
+            value = self._value(node.value, path + "/value", scope)
+
+            for line in _metadata(node.metadata, path + "/metadata"):
+                self._line(depth, line, attached=True)
+
+            prefix = "" if node.metadata.enabled else "DISABLE "
+            self._line(depth, f"{prefix}SET {name} TO {value}")
+
+            if node.metadata.enabled:
+                self._write(name, scope)
+
+        elif isinstance(node, a.Comment):
+            text = _text(node.text, path + "/text")
+
+            if (
+                not text.strip()
+                or "#/" in text
+                or "/#" in text
+                or text.lstrip().startswith("[ControlRepository][PowerAutomateDesktop]")
+            ):
+                raise Invalid(
+                    "INVALID_COMMENT",
+                    path + "/text",
+                    "Use nonblank text without comment delimiters or repository headers.",
+                )
+
+            self._line(depth, f"/# {text} #/" if "\n" in text else "# " + text)
+
+        elif isinstance(node, a.Wait):
+            seconds = str(node.seconds)
+
+            if "e" in seconds:
+                raise Invalid(
+                    "UNSUPPORTED_VALUE", path + "/seconds", "Use seconds in fixed notation."
+                )
+
+            self._line(depth, "WAIT " + seconds.removesuffix(".0"))
+
+        elif isinstance(node, a.Call):
+            name = _identifier(node.subflow, path + "/subflow")
+            self._external(name, path + "/subflow", subflow=True)
+            self._line(depth, "CALL " + name)
+
+        elif isinstance(node, a.Region):
+            if not re.fullmatch(r"\w+(?: \w+)*", node.name):
+                raise Invalid(
+                    "INVALID_IDENTIFIER", path + "/name", "Use words separated by single spaces."
+                )
+
+            self._line(depth, "**REGION " + node.name)
+            self._body(node.body, path + "/body", scope, depth, level + 1)
+            self._line(depth, "**ENDREGION")
+
+        elif isinstance(node, a.Conditional):
+            self._conditional(node, path, scope, depth, level)
+
+        elif isinstance(node, a.Conventional):
+            self._line(depth, self._conventional(node, path, scope))
+
+        else:
+            nested = scope.copy()
+
+            if isinstance(node, a.Loop):
+                if node.to < node.start:
+                    raise Invalid("INVALID_RANGE", path + "/to", "Use an ascending range.")
+
+                index = _identifier(node.index, path + "/index")
+                self._write(index, nested)
+                self._line(depth, f"LOOP {index} FROM {node.start} TO {node.to} STEP {node.step}")
+
+            elif isinstance(node, a.Each):
+                item = _identifier(node.item, path + "/item")
+
+                if isinstance(node.values, a.Variable):
+                    collection = self._read(node.values.var, path + "/values/var", scope)
+
+                else:
+                    collection = "[" + ", ".join(map(str, node.values)) + "]"
+
+                self._write(item, nested)
+                self._line(depth, f"LOOP FOREACH {item} IN {collection}")
+
+            else:
+                self._line(depth, "BLOCK " + _identifier(node.name, path + "/name"))
+                self._line(depth, "ON BLOCK ERROR", attached=True)
+                self._line(depth + 1, "THROW ERROR", attached=True)
+                self._line(depth, "END", attached=True)
+
+            self._body(node.body, path + "/body", nested, depth + 1, level + 1)
+            self._line(depth, "END")
+
+    def render(self) -> str:
+        """Compose the full body before disclosing any source."""
+        nodes = self.request.actions
+        scope: set[str] = set()
+
+        if isinstance(nodes, list):
+            self._body(nodes, "/actions", scope, 0, 1)
+
+        else:
+            self._node(nodes, "/actions", scope, 0, 1)
+
+        return self.separator.join(self.lines)
+
+    def result(self, source: str) -> a.Result:
+        """Require complete lexical boundaries and count logical and physical lines."""
+        try:
+            count = robin.balanced(robin.actions(source))
+
+            if count != self.positions:
+                raise ValueError("Unexpected logical count")
+
+        except ValueError:
+            raise Invalid(
+                "INVALID_STRUCTURE", "/actions", "Cannot verify fragment boundaries."
+            ) from None
+
+        return a.Result(
+            status="complete",
+            robin=source,
+            action_count=self.nodes,
+            logical_count=count,
+            line_count=source.count("\n") + 1,
+            dependencies=self.dependencies,
+        )
+
+
+def serialize(catalog: Catalog, raw: object) -> a.Result:
+    """Validate one untrusted request and return an atomic structured outcome."""
+    try:
+        _bound(raw)
+
+        try:
+            request = a.Request.model_validate(raw)
+
+        except ValidationError as error:
+            raise _shape_error(error, catalog, raw) from None
+
+        document = Document(catalog, request)
+
+        return document.result(document.render())
+
+    except Invalid as error:
+        return a.Result(status="invalid", robin=None, diagnostics=[error.issue])

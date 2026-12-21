@@ -141,6 +141,10 @@ def main() -> None:
             "automation/functions.py",
             "automation/trees.py",
             "robin.py",
+            "authoring.py",
+            "emission.py",
+            "serialization.py",
+            "data/emission.json",
             "editing.py",
             "automation/authoring.py",
             "automation/properties.py",
@@ -202,6 +206,7 @@ def main() -> None:
     public = documents | {
         "LICENSE",
         "tests/python/test_builder.py",
+        "tests/python/test_serialization.py",
         "tests/python/test_console.py",
         "tests/fixtures/catalog/baseline.json",
         "tests/fixtures/catalog/partial.json",

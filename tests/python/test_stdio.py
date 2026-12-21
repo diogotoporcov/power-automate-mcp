@@ -232,12 +232,15 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_regex_validate",
             "desktop_regex_match",
             "desktop_regex_replace",
+            "desktop_action_serialize",
         ]
 
         validators = {}
 
         for tool in tools:
-            if tool["name"] in {SEARCH, DESCRIBE} or tool["name"].startswith("desktop_regex_"):
+            if tool["name"] in {SEARCH, DESCRIBE, "desktop_action_serialize"} or tool[
+                "name"
+            ].startswith("desktop_regex_"):
                 assert "offline" in tool["description"]
             elif tool["name"] in CONSOLE_TOOLS:
                 assert tool["description"]
@@ -279,6 +282,37 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
             return data
 
+        serializer = "desktop_action_serialize"
+        single = {"action": "set", "variable": "Price", "value": 3}
+        request_schema = Draft202012Validator(tools[-1]["inputSchema"])
+        request_schema.validate({"actions": single})
+        assert invoke(serializer, {"actions": single})["robin"] == "SET Price TO 3"
+
+        replace = {
+            "action": "text.replace",
+            "parameters": {
+                "text": {"var": "Price"},
+                "find": "3",
+                "replacement": "4",
+                "use_regex": True,
+            },
+            "outputs": {"result": "Result"},
+        }
+        batch = {"actions": [single, replace]}
+        request_schema.validate(batch)
+        serialized = invoke(serializer, batch)
+        assert serialized["status"] == "complete"
+        assert serialized["robin"].startswith(
+            "SET Price TO 3\r\nText.Replace.ReplaceTextWithRegex "
+        )
+        assert serialized["dependencies"]["variables"] == []
+
+        invalid = invoke(
+            serializer, {"actions": [single, {"action": "comment", "text": MARKER + "#/"}]}
+        )
+        assert invalid["robin"] is None
+        assert invalid["diagnostics"][0]["path"] == "/actions/1/text"
+        invoke(serializer, {"actions": single | {MARKER: MARKER}})
         invoke("desktop_regex_match", {"pattern": MARKER, "text": "", "limit": True}, error=True)
 
         for tool in tools:
