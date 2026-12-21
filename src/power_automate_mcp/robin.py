@@ -132,6 +132,14 @@ def actions(text: str) -> list[str]:
             rows[-1] += "\n" + unit
             continue
 
+        if block and re.fullmatch(
+            r"ON BLOCK ERROR REPEAT [0-9]+ TIMES WAIT [0-9]+"
+            r"(?: RetryType: RetryType\.Exponential MinInterval: [0-9]+ MaxInterval: [0-9]+)?",
+            body,
+        ):
+            rows[-1] += "\n" + unit
+            continue
+
         if block and body == "ON BLOCK ERROR":
             handler = True
             block = False

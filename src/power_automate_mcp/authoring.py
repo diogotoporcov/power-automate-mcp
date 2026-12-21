@@ -217,13 +217,67 @@ class Each(Contract):
     body: "Body"
 
 
+class Jump(Contract):
+    """Select a label in the current fragment as the recovery target."""
+
+    go_to: Name
+
+
+class Retry(Contract):
+    """Configure the retry limit and optional exponential backoff."""
+
+    count: Annotated[int, Field(gt=0, le=_INT_MAX)]
+    wait: Annotated[int, Field(ge=0, le=_INT_MAX)]
+    exponential: bool = False
+    minimum: Annotated[int, Field(ge=0, le=_INT_MAX)] | None = None
+    maximum: Annotated[int, Field(ge=0, le=_INT_MAX)] | None = None
+
+
 class Block(Contract):
-    """Rethrow an error within a complete block."""
+    """Handle errors in a complete block."""
 
     action: Literal["block"]
     name: Name
-    handler: Literal["throw_error"]
+    handler: (
+        Literal["throw_error", "next_action", "repeat_action", "repeat_block", "end_block"] | Jump
+    )
+    retry: Retry | None = None
     body: "Body"
+
+
+class Label(Contract):
+    """Declare a unique local destination."""
+
+    action: Literal["label"]
+    name: Name
+
+
+class Goto(Contract):
+    """Jump to a local label in this body or an enclosing body."""
+
+    action: Literal["go_to"]
+    label: Name
+
+
+class Return(Contract):
+    """Leave the current subflow."""
+
+    action: Literal["exit_subflow"]
+
+
+class Stop(Contract):
+    """Finish the flow, optionally reporting an error."""
+
+    action: Literal["stop_flow"]
+    message: Text | Variable | None = None
+
+
+class LastError(Contract):
+    """Bind the most recent flow error, optionally clearing it."""
+
+    action: Literal["get_last_error"]
+    variable: Name
+    reset: bool = False
 
 
 class Conventional(Contract):
@@ -241,6 +295,11 @@ def _action_tag(value: object) -> str:
         return "loop_control"
 
     special = (
+        "label",
+        "go_to",
+        "exit_subflow",
+        "stop_flow",
+        "get_last_error",
         "set",
         "comment",
         "wait",
@@ -271,6 +330,11 @@ type Node = Annotated[
     | Annotated[While, Tag("node_loop_condition")]
     | Annotated[LoopControl, Tag("loop_control")]
     | Annotated[Process, Tag("node_if_system.if_process")]
+    | Annotated[Label, Tag("node_label")]
+    | Annotated[Goto, Tag("node_go_to")]
+    | Annotated[Return, Tag("node_exit_subflow")]
+    | Annotated[Stop, Tag("node_stop_flow")]
+    | Annotated[LastError, Tag("node_get_last_error")]
     | Annotated[Block, Tag("node_block")]
     | Annotated[Conventional, Tag("conventional")],
     Discriminator(_action_tag),

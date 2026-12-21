@@ -157,6 +157,26 @@ def test_regex_then_catalog(tmp_path: Path) -> None:
         assert catalog["result"]["structuredContent"]
 
 
+def _region_program(transfer: str, depth: int) -> Message:
+    move: Message = {"action": transfer}
+    if transfer == "go_to":
+        move["label"] = "After"
+
+    for _ in range(depth):
+        move = {"action": "region", "name": "Group", "body": [move]}
+
+    body = [move, {"action": "set", "variable": "Y", "value": {"var": "Missing"}}]
+    if transfer == "go_to":
+        body.append({"action": "label", "name": "After"})
+
+    block = {"action": "block", "name": "Guard", "handler": "next_action", "body": body}
+
+    if transfer in ("exit_loop", "next_loop"):
+        return {"action": "loop", "index": "I", "from": 1, "to": 2, "step": 1, "body": [block]}
+
+    return block
+
+
 @pytest.mark.parametrize("mode", ["discover", "direct", "legacy"])
 def test_tools(tmp_path: Path, mode: str) -> None:
     """Check discovery, schemas, valid calls and private failures in each protocol mode."""
@@ -298,6 +318,28 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         request_schema = Draft202012Validator(tools[-1]["inputSchema"])
         request_schema.validate({"actions": single})
         assert invoke(serializer, {"actions": single})["robin"] == "SET Price TO 3"
+
+        for transfer in ("go_to", "stop_flow", "exit_subflow", "exit_loop", "next_loop"):
+            for complete in (True, False):
+                direct = None
+
+                for depth in range(3):
+                    program = _region_program(transfer, depth)
+                    region_request = {"actions": [program], "context": {"complete": complete}}
+                    result = invoke(serializer, region_request)
+                    assert result["status"] == "complete"
+                    assert "SET Y TO Missing" in result["robin"]
+                    assert result["robin"].count("**ENDREGION") == depth
+
+                    dependencies = result["dependencies"]
+                    assert not dependencies["used"] and not dependencies["unresolved_variables"]
+                    assert "Y" not in dependencies["produced"]
+
+                    if direct is None:
+                        direct = dependencies
+
+                    else:
+                        assert dependencies == direct
 
         increment = {
             "action": "variables.increase_variable",

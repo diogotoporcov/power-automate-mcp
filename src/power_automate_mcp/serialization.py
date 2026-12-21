@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from . import authoring as a
 from . import robin
 from .catalog import Catalog
+from .composition import Invalid, Scope, Transfers, retry_line
 from .emission import Emission
 from .models import ActionDefinition, ActionVariant
 
@@ -21,17 +22,9 @@ _FIELDS = set(
     "actions context variables subflows complete separator action variable value metadata "
     "enabled logging name note text seconds subflow body condition left right operator then "
     "cases default ignore_case else_if else index from to step item values handler "
-    "parameters outputs var expr".split()
+    "parameters outputs var expr label reset message go_to retry minimum maximum "
+    "wait count exponential".split()
 )
-
-
-class Invalid(ValueError):
-    """Carry only static messages and trusted paths across the public boundary."""
-
-    def __init__(self, code: str, path: str, message: str) -> None:
-        """Build a redacted machine-readable failure."""
-        super().__init__(code)
-        self.issue = a.Diagnostic(code=code, path=path, message=message)
 
 
 def _limit(path: str) -> NoReturn:
@@ -360,31 +353,13 @@ def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
     return Resolved(definition, variant, policy, values)
 
 
-@dataclass
-class Scope:
-    """Track definite names and whether execution can reach the next statement."""
-
-    names: set[str]
-    reachable: bool = True
-
-    def copy(self) -> "Scope":
-        """Start a nested path with independent assignments."""
-        return Scope(self.names.copy(), self.reachable)
-
-    def join(self, paths: list["Scope"]) -> None:
-        """Merge exhaustive alternatives, excluding paths that transferred control."""
-        continuing = [path.names for path in paths if path.reachable]
-        self.reachable = bool(continuing)
-
-        if continuing:
-            self.names.update(set.intersection(*continuing))
-
-
 class Document:
     """Accumulate a single request, tracking definite assignments by lexical path."""
 
-    def __init__(self, lookup: Lookup, request: a.Request) -> None:
+    def __init__(self, lookup: Lookup, request: a.Request, incoming: dict[str, set[str]]) -> None:
         """Initialize per-call budgets and dependency sets."""
+        self.transfers = Transfers(incoming)
+        self.continue_on_error = False
         self.lookup = lookup
         self.request = request
         self.separator = "\n" if request.separator == "lf" else "\r\n"
@@ -660,9 +635,74 @@ class Document:
 
         self._line(depth, "END")
 
+    def _handler(self, node: a.Block, path: str, scope: Scope, depth: int) -> None:
+        self._line(depth, "BLOCK " + _identifier(node.name, path + "/name"))
+
+        if node.retry:
+            self._line(depth, retry_line(node.retry, path + "/retry"), attached=True)
+
+        self._line(depth, "ON BLOCK ERROR", attached=True)
+
+        if isinstance(node.handler, a.Jump):
+            target = path + "/handler/go_to"
+            name = _identifier(node.handler.go_to, target)
+            self.transfers.jump(name, target, scope)
+            instruction = "GOTO " + name
+
+        else:
+            instruction = {
+                "throw_error": "THROW ERROR",
+                "repeat_block": "REPEAT BLOCK",
+                "next_action": "NEXT ACTION",
+                "repeat_action": "REPEAT ACTION",
+                "end_block": "",
+            }[node.handler]
+
+        self._line(depth + 1 if instruction else 0, instruction, attached=True)
+        self._line(depth, "END", attached=True)
+
+    def _transfer(
+        self, node: a.Label | a.Goto | a.Return | a.Stop | a.LastError, path: str, scope: Scope
+    ) -> str:
+        if isinstance(node, a.Label):
+            name = _identifier(node.name, path + "/name")
+            self.transfers.label(name, path, scope)
+            return "LABEL " + name
+
+        if isinstance(node, a.LastError):
+            name = _identifier(node.variable, path + "/variable")
+            self._write(name, scope)
+            return "ERROR => " + name + (" Reset: True" if node.reset else "")
+
+        if isinstance(node, a.Goto):
+            target = path + "/label"
+            name = _identifier(node.label, target)
+            self.transfers.jump(name, target, scope)
+            line = "GOTO " + name
+
+        elif isinstance(node, a.Stop):
+            line = "EXIT Code: 0"
+
+            if node.message is not None:
+                line += " ErrorMessage: " + self._value(node.message, path + "/message", scope)
+
+        else:
+            line = "EXIT FUNCTION"
+
+        scope.reachable = False
+        return line
+
     def _body(self, nodes: a.Body, path: str, scope: Scope, depth: int, level: int) -> None:
         for i, node in enumerate(nodes):
+            # A region shares the enclosing path. Only its child actions can fail.
+            recover = self.continue_on_error and not isinstance(
+                node, a.Region | a.Label | a.Goto | a.Return | a.Stop | a.LoopControl
+            )
+            before = scope.copy() if recover else None
             self._node(node, f"{path}/{i}", scope, depth, level)
+
+            if before is not None:
+                scope.join([before, scope])
 
     def _node(self, node: a.Node, path: str, scope: Scope, depth: int, level: int) -> None:
         self.nodes += 1
@@ -755,6 +795,9 @@ class Document:
             scope.reachable = False
             self._line(depth, "EXIT LOOP" if node.action == "exit_loop" else "NEXT LOOP")
 
+        elif isinstance(node, a.Label | a.Goto | a.Return | a.Stop | a.LastError):
+            self._line(depth, self._transfer(node, path, scope))
+
         elif isinstance(node, a.Conventional):
             self._line(depth, self._conventional(node, path, scope))
 
@@ -805,18 +848,26 @@ class Document:
                 self._line(depth, f"LOOP FOREACH {item} IN {collection}")
 
             else:
-                self._line(depth, "BLOCK " + _identifier(node.name, path + "/name"))
-                self._line(depth, "ON BLOCK ERROR", attached=True)
-                self._line(depth + 1, "THROW ERROR", attached=True)
-                self._line(depth, "END", attached=True)
+                self._handler(node, path, scope, depth)
+
+            outer_recovery = self.continue_on_error
+
+            if isinstance(node, a.Block):
+                self.continue_on_error = node.handler == "next_action"
 
             is_loop = isinstance(node, a.Loop | a.Each | a.While)
             self.loops += is_loop
             self._body(node.body, path + "/body", nested, depth + 1, level + 1)
             self.loops -= is_loop
 
-            if not is_loop:
-                scope.reachable = nested.reachable
+            self.continue_on_error = outer_recovery
+
+            if isinstance(node, a.Block):
+                if node.handler == "end_block":
+                    scope.join([scope, nested])
+
+                else:
+                    scope.reachable = nested.reachable
 
             self._line(depth, "END")
 
@@ -831,6 +882,7 @@ class Document:
         else:
             self._node(nodes, "/actions", scope, 0, 1)
 
+        self.transfers.check()
         return self.separator.join(self.lines)
 
     def result(self, source: str) -> a.Result:
@@ -868,9 +920,20 @@ def serialize(catalog: Catalog, raw: object) -> a.Result:
         except ValidationError as error:
             raise _shape_error(error, catalog, raw) from None
 
-        document = Document(cache(catalog.authoring), request)
+        incoming: dict[str, set[str]] = {}
 
-        return document.result(document.render())
+        # Reuse isolated definitions within this request, including subsequent passes.
+        lookup = cache(catalog.authoring)
+
+        # Backward jumps can introduce previously unreachable paths at earlier labels.
+        for _ in range(a.MAX_ACTIONS + 1):
+            document = Document(lookup, request, incoming)
+            source = document.render()
+
+            if not document.transfers.changed:
+                return document.result(source)
+
+        _limit("/actions")
 
     except Invalid as error:
         return a.Result(status="invalid", robin=None, diagnostics=[error.issue])
