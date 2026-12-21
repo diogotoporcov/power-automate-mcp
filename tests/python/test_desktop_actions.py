@@ -428,11 +428,13 @@ def test_compatibility_warning_order() -> None:
     get = _example("web.invoke_web_service", "request")
     get = get | {"parameters": get["parameters"] | {"request_body": {"var": "X"}}}
 
-    program = [reverse, _guard(get, clock), get]
+    duplicate = get | {"outputs": dict.fromkeys(get["outputs"], "X")}
+    program = [reverse, _guard(duplicate, clock), get]
     result = serialize(CATALOG, {"actions": program})
     assert [(w.code, w.path) for w in result.warnings] == [
         ("REVERSE_SUPPLEMENTARY_UNICODE", "/actions/0/parameters/text"),
         (GET_WARNING, "/actions/1/body/0/parameters/request_body"),
+        ("DUPLICATE_OUTPUT_VARIABLE", "/actions/1/body/0/outputs/response"),
         ("SPECIFIC_TIME_ZONE_DEPRECATION", "/actions/1/body/1"),
         (GET_WARNING, "/actions/2/parameters/request_body"),
     ]

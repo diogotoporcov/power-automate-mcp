@@ -481,7 +481,7 @@ def test_guide() -> None:
         elif "status" in json.loads(expected):
             assert result.model_dump() == json.loads(expected)
 
-    assert count == 18
+    assert count == 20
 
 
 def test_closed_context() -> None:

@@ -336,6 +336,7 @@ def main() -> None:
         "tests/python/test_text.py",
         "tests/python/test_authoring.py",
         "tests/python/test_desktop_actions.py",
+        "tests/python/test_output_variables.py",
         "tests/fixtures/text_programs.json",
         "tests/fixtures/authoring.json",
         "tests/fixtures/desktop_actions.json",

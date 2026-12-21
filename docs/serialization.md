@@ -196,6 +196,76 @@ Consult the [compatibility register](compatibility.md) for tested builds, eviden
 
 On success, `diagnostics` is empty. Each entry in `warnings` identifies a possible runtime issue with a stable code, a JSON Pointer to the input and a message. Review warnings before running the flow. They leave the Robin, counts, dependencies and MCP success status unchanged. Both the structured result and the equivalent text include the list, which is empty when there are no warnings. Clients with a strict response schema should refresh the output schema for `desktop_action_serialize`.
 
+When two or more active outputs of one action target the same variable, the serializer emits `DUPLICATE_OUTPUT_VARIABLE` with the following message.
+
+> Multiple outputs of the same action are assigned to the same variable. This may result in inconsistent behavior.
+
+Only bindings emitted for the selected variant are active. Omit an optional output to disable it. A name left in a disabled Designer field has no effect on this check. Required bindings still need a name. The `enabled` metadata on SET applies to that assignment alone.
+
+The check ignores case within the supported ASCII names. It reports each repeated variable once per action, at its second binding in Robin order. Reusing a variable in another action or reading it as input is valid. The serializer keeps the original names and order. Choose distinct names yourself if you need each result. Avoid relying on an assignment order at runtime.
+
+This request succeeds with one warning at `/actions/0/outputs/file_name_without_extension` and retains all three bindings.
+
+```json
+{
+  "actions": [
+    {
+      "action": "file.get_path_part",
+      "parameters": { "file": "C:\\Temp\\relatorio.csv" },
+      "outputs": {
+        "file_name": "Resultado",
+        "file_name_without_extension": "Resultado",
+        "extension": "Resultado"
+      }
+    }
+  ]
+}
+```
+
+```json
+{
+  "status": "complete",
+  "robin": "File.GetPathPart File: $'''C:\\\\Temp\\\\relatorio.csv''' FileName=> Resultado FileNameWithoutExtension=> Resultado Extension=> Resultado",
+  "action_count": 1,
+  "logical_count": 1,
+  "line_count": 1,
+  "dependencies": {
+    "variables": [],
+    "subflows": [],
+    "used": [],
+    "produced": [
+      "Resultado"
+    ],
+    "unresolved_variables": [],
+    "unresolved_subflows": []
+  },
+  "diagnostics": [],
+  "warnings": [
+    {
+      "code": "DUPLICATE_OUTPUT_VARIABLE",
+      "path": "/actions/0/outputs/file_name_without_extension",
+      "message": "Multiple outputs of the same action are assigned to the same variable. This may result in inconsistent behavior."
+    }
+  ]
+}
+```
+
+This request omits the optional stem and uses distinct names. It succeeds without a warning.
+
+```json
+{
+  "actions": {
+    "action": "file.get_path_part",
+    "parameters": { "file": "C:\\Temp\\relatorio.csv" },
+    "outputs": { "file_name": "Nome", "extension": "Extensao" }
+  }
+}
+```
+
+```text
+File.GetPathPart File: $'''C:\\Temp\\relatorio.csv''' FileName=> Nome Extension=> Extensao
+```
+
 Reverse text preserves the supplied literal. It emits one `REVERSE_SUPPLEMENTARY_UNICODE` warning per literal containing any code point above U+FFFF, including supplementary characters outside the emoji range. Execution stalled on one installation of Power Automate Desktop 2.74.215.26322. The scope of that behavior across versions and environments is unknown. The serializer does not evaluate variable references, even after a literal SET. Check the possible runtime values yourself.
 
 ```json

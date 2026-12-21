@@ -76,6 +76,7 @@ include = [
     "tests/python/test_text.py",
     "tests/python/test_authoring.py",
     "tests/python/test_desktop_actions.py",
+    "tests/python/test_output_variables.py",
     "docs/catalog.md",
     "docs/compatibility.md",
     "docs/regex.md",

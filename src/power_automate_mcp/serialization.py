@@ -429,6 +429,29 @@ class Document:
         if name not in self.dependencies.produced:
             self.dependencies.produced.append(name)
 
+    def _output(self, name: str, path: str, scope: Scope, counts: dict[str, int]) -> str:
+        """Track emitted bindings in one action independently of definite assignment."""
+        name = _identifier(name, path)
+        self._write(name, scope)
+
+        # Structured identifiers are ASCII. Preserve the spelling in Robin and dependencies.
+        key = name.lower()
+        counts[key] = counts.get(key, 0) + 1
+
+        if counts[key] == 2:
+            self.warnings.append(
+                a.CompatibilityWarning(
+                    code="DUPLICATE_OUTPUT_VARIABLE",
+                    path=path,
+                    message=(
+                        "Multiple outputs of the same action are assigned to the same variable. "
+                        "This may result in inconsistent behavior."
+                    ),
+                )
+            )
+
+        return name
+
     def _expression(self, text: str, path: str, scope: Scope) -> str:
         if not re.fullmatch(r"[A-Za-z0-9_ +*/-]+", text):
             raise Invalid(
@@ -538,12 +561,13 @@ class Document:
             assert isinstance(target, a.Variable)
             self._write(target.var, scope)
 
+        counts: dict[str, int] = {}
+
         for key in variant.outputs:
             if key not in node.outputs:
                 continue
 
-            name = _identifier(node.outputs[key], path + "/outputs/" + key)
-            self._write(name, scope)
+            name = self._output(node.outputs[key], path + "/outputs/" + key, scope, counts)
             tokens.append(f"{result.definition.outputs[key].native_name}=> {name}")
 
         if len(tokens) == 1:
@@ -688,10 +712,14 @@ class Document:
         label = self._value(card.label, base + "/label", scope)
         initial = self._value(card.value, base + "/value", scope)
         title = self._value(card.title, base + "/title", scope)
-        obj = _identifier(node.outputs.custom_form_data, path + "/outputs/custom_form_data")
-        pressed = _identifier(node.outputs.button_pressed, path + "/outputs/button_pressed")
-        self._write(obj, scope)
-        self._write(pressed, scope)
+
+        counts: dict[str, int] = {}
+        obj = self._output(
+            node.outputs.custom_form_data, path + "/outputs/custom_form_data", scope, counts
+        )
+        pressed = self._output(
+            node.outputs.button_pressed, path + "/outputs/button_pressed", scope, counts
+        )
 
         template = card_template(card, self.separator)
         self._line(depth, "@@statistics_Input_Text: '1'", attached=True)
