@@ -1,15 +1,17 @@
 {
   "text.replace": {
     "literal": {
-      "references": ["text"],
+      "references": ["text", "find", "replacement"],
       "defaults": { "comparison_type": "culture_sensitive" },
-      "fixed": { "ignore_case": false, "escape_sequences": false },
       "enums": {
-        "comparison_type": { "culture_sensitive": "Text.TextComparisonType.CultureSensitive" }
+        "comparison_type": {
+          "culture_sensitive": "Text.TextComparisonType.CultureSensitive",
+          "ordinal": "Text.TextComparisonType.Ordinal"
+        }
       }
     },
     "regex": {
-      "references": ["text"],
+      "references": ["text", "find", "replacement"],
       "order": ["text", "find", "replacement", "ignore_case", "escape_sequences"]
     }
   }

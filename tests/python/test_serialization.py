@@ -225,6 +225,61 @@ def test_replace() -> None:
     assert robin.signature(alternate) == robin.signature(result.robin)
 
 
+@pytest.mark.parametrize("ignore", [True, False])
+@pytest.mark.parametrize("escapes", [True, False])
+@pytest.mark.parametrize("comparison", ["ordinal", "culture_sensitive"])
+def test_literal_replace_switches(ignore: bool, escapes: bool, comparison: str) -> None:
+    """Keep comparison and escape processing independent of case folding."""
+    params = {
+        "text": "Aa.a",
+        "find": "a",
+        "replacement": r"\n\t",
+        "ignore_case": ignore,
+        "escape_sequences": escapes,
+        "comparison_type": comparison,
+    }
+    token = "Ordinal" if comparison == "ordinal" else "CultureSensitive"
+    result = _ok(REPLACE | {"parameters": params})
+
+    assert result.robin == (
+        "Text.Replace.ReplaceText Text: $'''Aa.a''' TextToFind: $'''a''' "
+        f"IgnoreCase: {ignore} ReplaceWith: $'''\\\\n\\\\t''' ActivateEscapeSequences: {escapes} "
+        f"ComparisonType: Text.TextComparisonType.{token} Result=> NewText"
+    )
+
+
+@pytest.mark.parametrize("regex", [False, True])
+def test_replace_variable_dependencies(regex: bool) -> None:
+    """Resolve all text arguments without assuming the contents of a variable."""
+    params = {
+        "text": {"var": "Input"},
+        "find": {"var": "Needle"},
+        "replacement": {"var": "Substitute"},
+        "use_regex": regex,
+    }
+    node = REPLACE | {"parameters": params}
+    names = ["Input", "Needle", "Substitute"]
+    partial = _ok(node, context={"variables": names[:1]})
+
+    assert partial.dependencies.variables == names
+    assert partial.dependencies.unresolved_variables == names[1:]
+    assert partial.robin and "Text: Input TextToFind: Needle " in partial.robin
+    assert "ReplaceWith: Substitute " in partial.robin
+
+    for i in range(len(names)):
+        context = {"variables": names[:i], "complete": True}
+        invalid = serialize(CATALOG, {"actions": node, "context": context})
+        assert invalid.robin is None
+        assert invalid.diagnostics[0].code == "UNRESOLVED_REFERENCE"
+
+    declared = _ok(node, context={"variables": names, "complete": True})
+    assert not declared.dependencies.unresolved_variables
+
+    empty = {"action": "set", "variable": "Substitute", "value": ""}
+    local = _ok([empty, node], context={"variables": names[:2], "complete": True})
+    assert local.dependencies.variables == names[:2]
+
+
 def _demo() -> ActionDefinition:
     return ActionDefinition.model_validate(
         {
@@ -266,6 +321,8 @@ def test_extension() -> None:
         return serialize(target, {"actions": {"action": "demo.convert", "parameters": params}})
 
     assert run(catalog, mode=False, input="ok").robin == "Demo.Convert.Basic Input: $'''ok'''"
+    assert run(catalog, mode=False, input="").diagnostics[0].code == "UNSUPPORTED_VALUE"
+    assert run(catalog, mode=False, input={"var": "X"}).diagnostics[0].code == "INVALID_REFERENCE"
     assert (
         run(catalog, mode=False, input="ok", trim=False).robin
         == "Demo.Convert.Basic Trim: False Input: $'''ok'''"
@@ -292,12 +349,11 @@ def test_extension() -> None:
             "INACTIVE_PARAMETER",
             "comparison_type",
         ),
-        ({"comparison_type": "ordinal"}, "UNSUPPORTED_ENUM", "comparison_type"),
         ({"comparison_type": "other"}, "INVALID_ENUM", "comparison_type"),
         ({"ignore_case": "False"}, "INVALID_TYPE", "ignore_case"),
-        ({"ignore_case": True}, "UNSUPPORTED_VALUE", "ignore_case"),
-        ({"escape_sequences": True}, "UNSUPPORTED_VALUE", "escape_sequences"),
-        ({"find": {"var": "Needle"}}, "INVALID_REFERENCE", "find"),
+        ({"text": ""}, "UNSUPPORTED_VALUE", "text"),
+        ({"find": ""}, "UNSUPPORTED_VALUE", "find"),
+        ({"use_regex": True, "replacement": ""}, "UNSUPPORTED_VALUE", "replacement"),
         ({"replacement": ""}, "UNSUPPORTED_VALUE", "replacement"),
         ({"text": None}, "INVALID_VALUE", "text"),
     ],
