@@ -8,7 +8,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from power_automate_mcp import authoring, robin
-from power_automate_mcp.catalog import load_catalog
+from power_automate_mcp.catalog import QueryError, load_catalog
 from power_automate_mcp.models import Describe
 from power_automate_mcp.serialization import serialize
 
@@ -53,6 +53,33 @@ def test_native_order(node: dict[str, Any], native: str) -> None:
     failed = serialize(CATALOG, {"actions": [SET, bad]})
     assert failed.status == "invalid" and failed.robin is None
     assert not failed.dependencies.used and not failed.dependencies.produced
+
+
+@pytest.mark.parametrize("action", ["web.invoke_web_service", "web.download_from_web"])
+def test_http_destinations(action: str) -> None:
+    """Do not allow saving into a folder using an in-memory response mode."""
+    node = _example(action, "request" if action.startswith("web.invoke") else "download")
+    args = node["parameters"] | {"destination_folder": "target"}
+    assert serialize(CATALOG, {"actions": node | {"parameters": args}}).status == "invalid"
+
+    with pytest.raises(QueryError, match="INACTIVE_INPUT"):
+        CATALOG.describe(
+            Describe(
+                action=action, inputs={"variant": args["variant"], "destination_folder": "target"}
+            )
+        )
+
+
+def test_upload() -> None:
+    """A file path cannot stand in for the attachment table."""
+    node = _example("web.invoke_web_service", "post_upload")
+    args = node["parameters"]
+    result = serialize(CATALOG, {"actions": node | {"parameters": args | {"attachments": "a.csv"}}})
+    assert result.diagnostics[0].path == "/actions/parameters/attachments"
+
+    for key, value in [("method", "post"), ("connection_timeout", True), ("encoding", "unknown")]:
+        invalid = node | {"parameters": args | {key: value}}
+        assert serialize(CATALOG, {"actions": invalid}).status == "invalid"
 
 
 @pytest.mark.parametrize("end", [STOP, {"action": "exit_subflow"}])
@@ -228,6 +255,67 @@ def test_nested_region_recovery(handler: str) -> None:
     assert invalid.robin is None and invalid.diagnostics[0].code == "INVALID_STRUCTURE"
 
 
+GET_WARNING = "HTTP_GET_REQUEST_BODY_MAY_BE_IGNORED"
+
+
+@pytest.mark.parametrize(
+    "variant",
+    [
+        "request",
+        "save_to_file",
+        "save_to_folder",
+        "use_auth",
+        "use_auth_save_to_file",
+        "use_auth_save_to_folder",
+    ],
+)
+@pytest.mark.parametrize(
+    "body", ["private sample", "Olá 世界", "first\r\nsecond", {"var": "Payload"}]
+)
+def test_get_body_warning(variant: str, body: str | dict[str, str]) -> None:
+    """Preserve the body and report only static compatibility information."""
+    node = _example("web.invoke_web_service", variant)
+    args = node["parameters"] | {"request_body": body, "url": "http://127.0.0.1/private"}
+    request = {"actions": node | {"parameters": args}}
+    result = serialize(CATALOG, request)
+    assert result.status == "complete" and result.robin
+    assert "Method: Web.Method.Get" in result.robin
+    encoded = "Payload" if isinstance(body, dict) else "$'''" + body + "'''"
+    assert "RequestBody: " + encoded in result.robin
+
+    (warning,) = result.warnings
+    assert warning.code == GET_WARNING
+    assert warning.path == "/actions/parameters/request_body"
+    assert warning.message == (
+        "The HTTP GET request body may be ignored during execution. "
+        "This behavior was observed in Power Automate Desktop 2.74.215.26322."
+    )
+
+
+def test_get_warning_exclusions() -> None:
+    """Only a configured GET with a potentially nonempty body needs the notice."""
+    for node, native in CASES:
+        if not node["action"].startswith("web."):
+            continue
+
+        args = node["parameters"]
+        if "method" not in args:
+            result = serialize(CATALOG, {"actions": node, "separator": "lf"})
+            assert result.robin == native and not result.warnings
+            continue
+
+        omitted = {k: v for k, v in args.items() if k != "request_body"}
+        alternatives = [omitted, args | {"request_body": ""}]
+        alternatives.extend(
+            args | {"method": method, "request_body": "sample"}
+            for method in ("connect", "head", "delete", "options", "trace", "patch")
+        )
+
+        for parameters in alternatives:
+            result = serialize(CATALOG, {"actions": node | {"parameters": parameters}})
+            assert result.status == "complete" and not result.warnings
+
+
 def test_recovery_scope() -> None:
     """A failed assignment cannot satisfy a later read under next-action recovery."""
     block = BLOCK | {"body": [SET, READ], "handler": "next_action"}
@@ -237,3 +325,12 @@ def test_recovery_scope() -> None:
     jump = {"action": "region", "name": "Nested", "body": [SET, JUMP]}
     resolved = serialize(CATALOG, {"actions": [jump, LABEL, READ], "context": CLOSED})
     assert resolved.status == "complete"
+
+
+def test_upload_reference() -> None:
+    """Uploading requires a table reference, including for one attachment."""
+    node = _example("web.invoke_web_service", "post_upload")
+    for value in ["file.txt", 1, True, ["file.txt"]]:
+        args = node["parameters"] | {"attachments": value}
+        result = serialize(CATALOG, {"actions": node | {"parameters": args}})
+        assert result.status == "invalid" and result.robin is None

@@ -908,5 +908,750 @@
       ],
       "optional": ["exclude_mask", "password"]
     }
+  },
+  "web.download_from_web": {
+    "download": {
+      "references": ["url", "connection_timeout", "user_agent"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_to_file": {
+      "references": ["user_agent", "url", "connection_timeout", "file_path"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_to_file_use_auth": {
+      "references": [
+        "password",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "file_path"
+      ],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_to_file_use_post": {
+      "references": ["parameters", "user_agent", "url", "connection_timeout", "file_path"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_to_file_use_post_and_auth": {
+      "references": [
+        "password",
+        "parameters",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "file_path"
+      ],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_to_folder": {
+      "references": ["user_agent", "url", "connection_timeout", "destination_folder"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_to_folder_use_auth": {
+      "references": [
+        "password",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "destination_folder"
+      ],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_to_folder_use_post": {
+      "references": ["parameters", "user_agent", "url", "connection_timeout", "destination_folder"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_to_folder_use_post_and_auth": {
+      "references": [
+        "password",
+        "parameters",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "destination_folder"
+      ],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_use_auth": {
+      "references": ["password", "user_agent", "username", "url", "connection_timeout"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_use_post": {
+      "references": ["parameters", "user_agent", "url", "connection_timeout"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "download_use_post_and_auth": {
+      "references": [
+        "password",
+        "parameters",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout"
+      ],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    }
+  },
+  "web.invoke_web_service": {
+    "request": {
+      "references": [
+        "url",
+        "accept",
+        "content_type",
+        "connection_timeout",
+        "user_agent",
+        "custom_headers",
+        "request_body"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "method": "Web.Method",
+        "encoding": "Web.Encoding"
+      }
+    },
+    "post": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "post_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "accept",
+        "attachments"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "put": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "put_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "accept",
+        "attachments"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "save_to_file": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "method": "Web.Method"
+      }
+    },
+    "save_to_file_post": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "save_to_file_post_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "accept",
+        "attachments",
+        "file_path"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "save_to_file_put": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "save_to_file_put_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "accept",
+        "attachments",
+        "file_path"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "save_to_folder": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "destination_folder",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "method": "Web.Method"
+      }
+    },
+    "save_to_folder_post": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "destination_folder",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "save_to_folder_post_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "destination_folder",
+        "accept",
+        "attachments"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "save_to_folder_put": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "destination_folder",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "save_to_folder_put_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "url",
+        "destination_folder",
+        "accept",
+        "attachments"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "use_auth": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "method": "Web.Method"
+      }
+    },
+    "use_auth_post": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "use_auth_post_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "accept",
+        "attachments"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "use_auth_put": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "use_auth_put_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "accept",
+        "attachments"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "use_auth_save_to_file": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "method": "Web.Method"
+      }
+    },
+    "use_auth_save_to_file_post": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "use_auth_save_to_file_post_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "accept",
+        "attachments",
+        "file_path"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "use_auth_save_to_file_put": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "use_auth_save_to_file_put_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "accept",
+        "attachments",
+        "file_path"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "use_auth_save_to_folder": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "destination_folder",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "method": "Web.Method"
+      }
+    },
+    "use_auth_save_to_folder_post": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "destination_folder",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "use_auth_save_to_folder_post_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "destination_folder",
+        "accept",
+        "attachments"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    },
+    "use_auth_save_to_folder_put": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "destination_folder",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "optional": ["custom_headers", "request_body"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding"
+      }
+    },
+    "use_auth_save_to_folder_put_upload": {
+      "references": [
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "username",
+        "password",
+        "url",
+        "destination_folder",
+        "accept",
+        "attachments"
+      ],
+      "optional": ["custom_headers"],
+      "minimum": {
+        "connection_timeout": 0
+      },
+      "option_prefixes": {
+        "encoding": "Web.Encoding",
+        "upload_type": "Web.UploadType"
+      }
+    }
   }
 }

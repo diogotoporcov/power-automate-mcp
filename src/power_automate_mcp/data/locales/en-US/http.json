@@ -1,0 +1,10 @@
+{
+  "web.download_from_web": {
+    "name": "Download from web",
+    "keywords": ["HTTP"]
+  },
+  "web.invoke_web_service": {
+    "name": "Invoke web service",
+    "keywords": ["HTTP"]
+  }
+}

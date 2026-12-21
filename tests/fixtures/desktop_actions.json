@@ -654,5 +654,1189 @@
       }
     },
     "Compression.UnzipFiles ArchivePath: $'''sample.txt''' DestinationFolder: $'''sample''' IncludeMask: $'''*''' ExcludeMask: $'''example''' Password: $'''Synthetic'''"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "clear_cookies": false,
+        "user_agent": "Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.8.1.21) Gecko/20100312 Firefox/3.6",
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false
+      },
+      "outputs": {
+        "web_page_text": "WebPageText"
+      }
+    },
+    "Web.DownloadFromWeb.Download Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 FollowRedirection: True ClearCookies: False UserAgent: $'''Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.8.1.21) Gecko/20100312 Firefox/3.6''' Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False WebPageText=> WebPageText"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_to_file",
+        "user_agent": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "file_path": "sample.txt",
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadToFile UserAgent: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 AcceptUntrustedCertificates: False ClearCookies: False FilePath: $'''sample.txt''' FollowRedirection: True Encoding: Web.Encoding.AutoDetect DownloadedFile=> DownloadedFile"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_to_file_use_auth",
+        "password": "Synthetic",
+        "user_agent": "example",
+        "username": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "file_path": "sample.txt",
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadToFileUseAuth Password: $'''Synthetic''' UserAgent: $'''example''' UserName: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 AcceptUntrustedCertificates: False ClearCookies: False FilePath: $'''sample.txt''' FollowRedirection: True Encoding: Web.Encoding.AutoDetect DownloadedFile=> DownloadedFile"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_to_file_use_post",
+        "parameters": {
+          "var": "RecognizedEntities"
+        },
+        "user_agent": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "file_path": "sample.txt",
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadToFileUsePost Parameters: RecognizedEntities UserAgent: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 AcceptUntrustedCertificates: False ClearCookies: False FilePath: $'''sample.txt''' FollowRedirection: True Encoding: Web.Encoding.AutoDetect DownloadedFile=> DownloadedFile"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_to_file_use_post_and_auth",
+        "password": "Synthetic",
+        "parameters": {
+          "var": "RecognizedEntities"
+        },
+        "user_agent": "example",
+        "username": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "file_path": "sample.txt",
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadToFileUsePostAndAuth Password: $'''Synthetic''' Parameters: RecognizedEntities UserAgent: $'''example''' UserName: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 AcceptUntrustedCertificates: False ClearCookies: False FilePath: $'''sample.txt''' FollowRedirection: True Encoding: Web.Encoding.AutoDetect DownloadedFile=> DownloadedFile"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_to_folder",
+        "user_agent": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "destination_folder": "sample",
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadToFolder UserAgent: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 DestinationFolder: $'''sample''' AcceptUntrustedCertificates: False ClearCookies: False FollowRedirection: True Encoding: Web.Encoding.AutoDetect DownloadedFile=> DownloadedFile"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_to_folder_use_auth",
+        "password": "Synthetic",
+        "user_agent": "example",
+        "username": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "destination_folder": "sample",
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadToFolderUseAuth Password: $'''Synthetic''' UserAgent: $'''example''' UserName: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 DestinationFolder: $'''sample''' AcceptUntrustedCertificates: False ClearCookies: False FollowRedirection: True Encoding: Web.Encoding.AutoDetect DownloadedFile=> DownloadedFile"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_to_folder_use_post",
+        "parameters": {
+          "var": "RecognizedEntities"
+        },
+        "user_agent": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "destination_folder": "sample",
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadToFolderUsePost Parameters: RecognizedEntities UserAgent: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 DestinationFolder: $'''sample''' AcceptUntrustedCertificates: False ClearCookies: False FollowRedirection: True Encoding: Web.Encoding.AutoDetect DownloadedFile=> DownloadedFile"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_to_folder_use_post_and_auth",
+        "password": "Synthetic",
+        "parameters": {
+          "var": "RecognizedEntities"
+        },
+        "user_agent": "example",
+        "username": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "destination_folder": "sample",
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadToFolderUsePostAndAuth Password: $'''Synthetic''' Parameters: RecognizedEntities UserAgent: $'''example''' UserName: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 DestinationFolder: $'''sample''' AcceptUntrustedCertificates: False ClearCookies: False FollowRedirection: True Encoding: Web.Encoding.AutoDetect DownloadedFile=> DownloadedFile"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_use_auth",
+        "password": "Synthetic",
+        "user_agent": "example",
+        "username": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "web_page_text": "WebPageText"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadUseAuth Password: $'''Synthetic''' UserAgent: $'''example''' UserName: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 AcceptUntrustedCertificates: False ClearCookies: False FollowRedirection: True Encoding: Web.Encoding.AutoDetect WebPageText=> WebPageText"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_use_post",
+        "parameters": {
+          "var": "RecognizedEntities"
+        },
+        "user_agent": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "web_page_text": "WebPageText"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadUsePost Parameters: RecognizedEntities UserAgent: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 AcceptUntrustedCertificates: False ClearCookies: False FollowRedirection: True Encoding: Web.Encoding.AutoDetect WebPageText=> WebPageText"
+  ],
+  [
+    {
+      "action": "web.download_from_web",
+      "parameters": {
+        "variant": "download_use_post_and_auth",
+        "password": "Synthetic",
+        "parameters": {
+          "var": "RecognizedEntities"
+        },
+        "user_agent": "example",
+        "username": "example",
+        "url": "http://127.0.0.1:8080/test",
+        "connection_timeout": 30,
+        "accept_untrusted_certificates": false,
+        "clear_cookies": false,
+        "follow_redirection": true,
+        "encoding": "auto_detect"
+      },
+      "outputs": {
+        "web_page_text": "WebPageText"
+      }
+    },
+    "Web.DownloadFromWeb.DownloadUsePostAndAuth Password: $'''Synthetic''' Parameters: RecognizedEntities UserAgent: $'''example''' UserName: $'''example''' Url: $'''http://127.0.0.1:8080/test''' ConnectionTimeout: 30 AcceptUntrustedCertificates: False ClearCookies: False FollowRedirection: True Encoding: Web.Encoding.AutoDetect WebPageText=> WebPageText"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "request",
+        "url": "http://127.0.0.1:8080/test",
+        "method": "get",
+        "accept": "application/xml",
+        "content_type": "application/xml",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "encode_request_body": true,
+        "user_agent": "Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.8.1.21) Gecko/20100312 Firefox/3.6",
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "trim_request_body": true
+      },
+      "outputs": {
+        "response_headers": "WebServiceResponseHeaders",
+        "response": "WebServiceResponse",
+        "status_code": "StatusCode"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebService Url: $'''http://127.0.0.1:8080/test''' Method: Web.Method.Get Accept: $'''application/xml''' ContentType: $'''application/xml''' ConnectionTimeout: 30 FollowRedirection: True ClearCookies: False FailOnErrorStatus: False EncodeRequestBody: True UserAgent: $'''Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.8.1.21) Gecko/20100312 Firefox/3.6''' Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False TrimRequestBody: True ResponseHeaders=> WebServiceResponseHeaders Response=> WebServiceResponse StatusCode=> StatusCode"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "post",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example"
+      },
+      "outputs": {
+        "status_code": "StatusCode",
+        "response": "WebServiceResponse",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServicePost ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' StatusCode=> StatusCode Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "post_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path"
+      },
+      "outputs": {
+        "status_code": "StatusCode",
+        "response": "WebServiceResponse",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServicePostUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath StatusCode=> StatusCode Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "put",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example"
+      },
+      "outputs": {
+        "status_code": "StatusCode",
+        "response": "WebServiceResponse",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServicePut ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' StatusCode=> StatusCode Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "put_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path"
+      },
+      "outputs": {
+        "status_code": "StatusCode",
+        "response": "WebServiceResponse",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServicePutUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath StatusCode=> StatusCode Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_file",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example",
+        "file_path": "sample.txt",
+        "method": "get"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFile ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' FilePath: $'''sample.txt''' Method: Web.Method.Get DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_file_post",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example",
+        "file_path": "sample.txt"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFilePost ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' FilePath: $'''sample.txt''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_file_post_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path",
+        "file_path": "sample.txt"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFilePostUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath FilePath: $'''sample.txt''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_file_put",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example",
+        "file_path": "sample.txt"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFilePut ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' FilePath: $'''sample.txt''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_file_put_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path",
+        "file_path": "sample.txt"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFilePutUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath FilePath: $'''sample.txt''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_folder",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example",
+        "method": "get"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFolder ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' Method: Web.Method.Get DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_folder_post",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFolderPost ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_folder_post_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFolderPostUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_folder_put",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFolderPut ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "save_to_folder_put_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceSaveToFolderPutUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example",
+        "method": "get"
+      },
+      "outputs": {
+        "status_code": "StatusCode",
+        "response": "WebServiceResponse",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuth ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' Method: Web.Method.Get StatusCode=> StatusCode Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_post",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example"
+      },
+      "outputs": {
+        "status_code": "StatusCode",
+        "response": "WebServiceResponse",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthPost ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' StatusCode=> StatusCode Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_post_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path"
+      },
+      "outputs": {
+        "status_code": "StatusCode",
+        "response": "WebServiceResponse",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthPostUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath StatusCode=> StatusCode Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_put",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example"
+      },
+      "outputs": {
+        "status_code": "StatusCode",
+        "response": "WebServiceResponse",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthPut ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' StatusCode=> StatusCode Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_put_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path"
+      },
+      "outputs": {
+        "status_code": "StatusCode",
+        "response": "WebServiceResponse",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthPutUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath StatusCode=> StatusCode Response=> WebServiceResponse ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_file",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example",
+        "file_path": "sample.txt",
+        "method": "get"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFile ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' FilePath: $'''sample.txt''' Method: Web.Method.Get DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_file_post",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example",
+        "file_path": "sample.txt"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFilePost ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' FilePath: $'''sample.txt''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_file_post_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path",
+        "file_path": "sample.txt"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFilePostUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath FilePath: $'''sample.txt''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_file_put",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example",
+        "file_path": "sample.txt"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFilePut ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' FilePath: $'''sample.txt''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_file_put_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path",
+        "file_path": "sample.txt"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFilePutUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath FilePath: $'''sample.txt''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_folder",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example",
+        "method": "get"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolder ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' Method: Web.Method.Get DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_folder_post",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolderPost ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_folder_post_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolderPostUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_folder_put",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "request_body": "example",
+        "accept": "example",
+        "content_type": "example"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolderPut ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True RequestBody: $'''example''' Accept: $'''example''' ContentType: $'''example''' DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
+  ],
+  [
+    {
+      "action": "web.invoke_web_service",
+      "parameters": {
+        "variant": "use_auth_save_to_folder_put_upload",
+        "clear_cookies": false,
+        "fail_on_error_status": false,
+        "user_agent": "example",
+        "custom_headers": "example",
+        "connection_timeout": 30,
+        "follow_redirection": true,
+        "username": "example",
+        "password": "Synthetic",
+        "trim_request_body": true,
+        "encoding": "auto_detect",
+        "accept_untrusted_certificates": false,
+        "url": "http://127.0.0.1:8080/test",
+        "destination_folder": "sample",
+        "encode_request_body": true,
+        "accept": "example",
+        "attachments": {
+          "var": "RecognizedEntities"
+        },
+        "upload_type": "file_path"
+      },
+      "outputs": {
+        "downloaded_file": "DownloadedFile",
+        "status_code": "StatusCode",
+        "response_headers": "WebServiceResponseHeaders"
+      }
+    },
+    "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolderPutUpload ClearCookies: False FailOnErrorStatus: False UserAgent: $'''example''' CustomHeaders: $'''example''' ConnectionTimeout: 30 FollowRedirection: True Username: $'''example''' Password: $'''Synthetic''' TrimRequestBody: True Encoding: Web.Encoding.AutoDetect AcceptUntrustedCertificates: False Url: $'''http://127.0.0.1:8080/test''' DestinationFolder: $'''sample''' EncodeRequestBody: True Accept: $'''example''' Attachments: RecognizedEntities UploadType: Web.UploadType.FilePath DownloadedFile=> DownloadedFile StatusCode=> StatusCode ResponseHeaders=> WebServiceResponseHeaders"
   ]
 ]

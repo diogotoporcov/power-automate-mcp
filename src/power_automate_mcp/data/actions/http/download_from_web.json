@@ -1,0 +1,499 @@
+{
+  "id": "web.download_from_web",
+  "automation_id": "Web.DownloadFromWeb",
+  "description": "Retrieve a page as text or save the response to disk.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "download": "Download",
+        "download_to_file": "DownloadToFile",
+        "download_to_file_use_auth": "DownloadToFileUseAuth",
+        "download_to_file_use_post": "DownloadToFileUsePost",
+        "download_to_file_use_post_and_auth": "DownloadToFileUsePostAndAuth",
+        "download_to_folder": "DownloadToFolder",
+        "download_to_folder_use_auth": "DownloadToFolderUseAuth",
+        "download_to_folder_use_post": "DownloadToFolderUsePost",
+        "download_to_folder_use_post_and_auth": "DownloadToFolderUsePostAndAuth",
+        "download_use_auth": "DownloadUseAuth",
+        "download_use_post": "DownloadUsePost",
+        "download_use_post_and_auth": "DownloadUsePostAndAuth"
+      }
+    },
+    "url": {
+      "kind": "text",
+      "native_name": "Url",
+      "description": "Request URL, including any query string."
+    },
+    "connection_timeout": {
+      "kind": "integer",
+      "native_name": "ConnectionTimeout",
+      "description": "Connection deadline in seconds."
+    },
+    "follow_redirection": {
+      "kind": "boolean",
+      "native_name": "FollowRedirection",
+      "description": "Follow redirects returned by the server."
+    },
+    "clear_cookies": {
+      "kind": "boolean",
+      "native_name": "ClearCookies",
+      "description": "Clear stored cookies before sending the request."
+    },
+    "user_agent": {
+      "kind": "text",
+      "native_name": "UserAgent",
+      "description": "Value of the User-Agent request header."
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Select the encoding.",
+      "options": {
+        "auto_detect": "AutoDetect",
+        "ibm037": "IBM037",
+        "ibm437": "IBM437",
+        "ibm500": "IBM500",
+        "asmo_708": "ASMO_708",
+        "dos_720": "DOS_720",
+        "ibm737": "ibm737",
+        "ibm775": "ibm775",
+        "ibm850": "ibm850",
+        "ibm852": "ibm852",
+        "ibm855": "IBM855",
+        "ibm857": "ibm857",
+        "ibm00858": "IBM00858",
+        "ibm860": "IBM860",
+        "ibm861": "ibm861",
+        "dos_862": "DOS_862",
+        "ibm863": "IBM863",
+        "ibm864": "IBM864",
+        "ibm865": "IBM865",
+        "cp866": "cp866",
+        "ibm869": "ibm869",
+        "ibm870": "IBM870",
+        "windows_874": "windows_874",
+        "cp875": "cp875",
+        "shift_jis": "shift_jis",
+        "gb2312": "gb2312",
+        "ks_c_5601_1987": "ks_c_5601_1987",
+        "big5": "big5",
+        "ibm1026": "IBM1026",
+        "ibm01047": "IBM01047",
+        "ibm01140": "IBM01140",
+        "ibm01141": "IBM01141",
+        "ibm01142": "IBM01142",
+        "ibm01143": "IBM01143",
+        "ibm01144": "IBM01144",
+        "ibm01145": "IBM01145",
+        "ibm01146": "IBM01146",
+        "ibm01147": "IBM01147",
+        "ibm01148": "IBM01148",
+        "ibm01149": "IBM01149",
+        "utf_16": "utf_16",
+        "utf_16_be": "utf_16BE",
+        "windows_1250": "windows_1250",
+        "windows_1251": "windows_1251",
+        "windows_1252": "Windows_1252",
+        "windows_1253": "windows_1253",
+        "windows_1254": "windows_1254",
+        "windows_1255": "windows_1255",
+        "windows_1256": "windows_1256",
+        "windows_1257": "windows_1257",
+        "windows_1258": "windows_1258",
+        "johab": "Johab",
+        "macintosh": "macintosh",
+        "x_mac_japanese": "x_mac_japanese",
+        "x_mac_chinesetrad": "x_mac_chinesetrad",
+        "x_mac_korean": "x_mac_korean",
+        "x_mac_arabic": "x_mac_arabic",
+        "x_mac_hebrew": "x_mac_hebrew",
+        "x_mac_greek": "x_mac_greek",
+        "x_mac_cyrillic": "x_mac_cyrillic",
+        "x_mac_chinesesimp": "x_mac_chinesesimp",
+        "x_mac_romanian": "x_mac_romanian",
+        "x_mac_ukrainian": "x_mac_ukrainian",
+        "x_mac_thai": "x_mac_thai",
+        "x_mac_ce": "x_mac_ce",
+        "x_mac_icelandic": "x_mac_icelandic",
+        "x_mac_turkish": "x_mac_turkish",
+        "x_mac_croatian": "x_mac_croatian",
+        "utf_32": "utf_32",
+        "utf_32_be": "utf_32BE",
+        "x_chinese_cns": "x_Chinese_CNS",
+        "x_cp20001": "x_cp20001",
+        "x_chinese_eten": "x_Chinese_Eten",
+        "x_cp20003": "x_cp20003",
+        "x_cp20004": "x_cp20004",
+        "x_cp20005": "x_cp20005",
+        "x_ia5": "x_IA5",
+        "x_ia5_german": "x_IA5_German",
+        "x_ia5_swedish": "x_IA5_Swedish",
+        "x_ia5_norwegian": "x_IA5_Norwegian",
+        "us_ascii": "us_ascii",
+        "x_cp20261": "x_cp20261",
+        "x_cp20269": "x_cp20269",
+        "ibm273": "IBM273",
+        "ibm277": "IBM277",
+        "ibm278": "IBM278",
+        "ibm280": "IBM280",
+        "ibm284": "IBM284",
+        "ibm285": "IBM285",
+        "ibm290": "IBM290",
+        "ibm297": "IBM297",
+        "ibm420": "IBM420",
+        "ibm423": "IBM423",
+        "ibm424": "IBM424",
+        "x_ebcdic_korean_extended": "x_EBCDIC_KoreanExtended",
+        "ibm_thai": "IBM_Thai",
+        "koi8_r": "koi8_r",
+        "ibm871": "IBM871",
+        "ibm880": "IBM880",
+        "ibm905": "IBM905",
+        "ibm00924": "IBM00924",
+        "euc_jp_20932": "EUC_JP_20932",
+        "x_cp20936": "x_cp20936",
+        "x_cp20949": "x_cp20949",
+        "cp1025": "cp1025",
+        "koi8_u": "koi8_u",
+        "iso_8859_1": "iso_8859_1",
+        "iso_8859_2": "iso_8859_2",
+        "iso_8859_3": "iso_8859_3",
+        "iso_8859_4": "iso_8859_4",
+        "iso_8859_5": "iso_8859_5",
+        "iso_8859_6": "iso_8859_6",
+        "iso_8859_7": "iso_8859_7",
+        "iso_8859_8": "iso_8859_8",
+        "iso_8859_9": "iso_8859_9",
+        "iso_8859_13": "iso_8859_13",
+        "iso_8859_15": "iso_8859_15",
+        "x_europa": "x_Europa",
+        "iso_8859_8_i": "iso_8859_8_i",
+        "iso_2022_jp_50220": "iso_2022_jp_50220",
+        "cs_iso2022_jp": "csISO2022JP",
+        "iso_2022_jp_50222": "iso_2022_jp_50222",
+        "iso_2022_kr": "iso_2022_kr",
+        "x_cp50227": "x_cp50227",
+        "euc_jp_51932": "euc_jp_51932",
+        "euc_cn": "EUC_CN",
+        "euc_kr": "euc_kr",
+        "hz_gb_2312": "hz_gb_2312",
+        "gb18030": "GB18030",
+        "x_iscii_de": "x_iscii_de",
+        "x_iscii_be": "x_iscii_be",
+        "x_iscii_ta": "x_iscii_ta",
+        "x_iscii_te": "x_iscii_te",
+        "x_iscii_as": "x_iscii_as",
+        "x_iscii_or": "x_iscii_or",
+        "x_iscii_ka": "x_iscii_ka",
+        "x_iscii_ma": "x_iscii_ma",
+        "x_iscii_gu": "x_iscii_gu",
+        "x_iscii_pa": "x_iscii_pa",
+        "utf_7": "utf_7",
+        "utf_8": "utf_8"
+      }
+    },
+    "accept_untrusted_certificates": {
+      "kind": "boolean",
+      "native_name": "AcceptUntrustedCertificates",
+      "description": "Allow an untrusted certificate for this request."
+    },
+    "file_path": {
+      "kind": "file",
+      "native_name": "FilePath",
+      "description": "Full destination path for the downloaded response."
+    },
+    "password": {
+      "kind": "text",
+      "native_name": "Password",
+      "description": "Password text or a reference to the password variable."
+    },
+    "username": {
+      "kind": "text",
+      "native_name": "UserName",
+      "description": "Account name for the authenticated request."
+    },
+    "parameters": {
+      "kind": "data_table",
+      "native_name": "Parameters",
+      "description": "DataTable reference holding the POST parameters."
+    },
+    "destination_folder": {
+      "kind": "folder",
+      "native_name": "DestinationFolder",
+      "description": "Directory that will receive the output file or extracted entries."
+    }
+  },
+  "outputs": {
+    "web_page_text": {
+      "native_name": "WebPageText",
+      "data_type": "text",
+      "default_variable": "WebPageText"
+    },
+    "downloaded_file": {
+      "native_name": "DownloadedFile",
+      "data_type": "file",
+      "default_variable": "DownloadedFile"
+    }
+  },
+  "variants": {
+    "download": {
+      "signature": "Web.DownloadFromWeb.Download",
+      "when": {
+        "variant": "download"
+      },
+      "parameter_order": [
+        "url",
+        "connection_timeout",
+        "follow_redirection",
+        "clear_cookies",
+        "user_agent",
+        "encoding",
+        "accept_untrusted_certificates"
+      ],
+      "outputs": ["web_page_text"]
+    },
+    "download_to_file": {
+      "signature": "Web.DownloadFromWeb.DownloadToFile",
+      "when": {
+        "variant": "download_to_file"
+      },
+      "parameter_order": [
+        "user_agent",
+        "url",
+        "connection_timeout",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "file_path",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["downloaded_file"]
+    },
+    "download_to_file_use_auth": {
+      "signature": "Web.DownloadFromWeb.DownloadToFileUseAuth",
+      "when": {
+        "variant": "download_to_file_use_auth"
+      },
+      "parameter_order": [
+        "password",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "file_path",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["downloaded_file"]
+    },
+    "download_to_file_use_post": {
+      "signature": "Web.DownloadFromWeb.DownloadToFileUsePost",
+      "when": {
+        "variant": "download_to_file_use_post"
+      },
+      "parameter_order": [
+        "parameters",
+        "user_agent",
+        "url",
+        "connection_timeout",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "file_path",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["downloaded_file"]
+    },
+    "download_to_file_use_post_and_auth": {
+      "signature": "Web.DownloadFromWeb.DownloadToFileUsePostAndAuth",
+      "when": {
+        "variant": "download_to_file_use_post_and_auth"
+      },
+      "parameter_order": [
+        "password",
+        "parameters",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "file_path",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["downloaded_file"]
+    },
+    "download_to_folder": {
+      "signature": "Web.DownloadFromWeb.DownloadToFolder",
+      "when": {
+        "variant": "download_to_folder"
+      },
+      "parameter_order": [
+        "user_agent",
+        "url",
+        "connection_timeout",
+        "destination_folder",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["downloaded_file"]
+    },
+    "download_to_folder_use_auth": {
+      "signature": "Web.DownloadFromWeb.DownloadToFolderUseAuth",
+      "when": {
+        "variant": "download_to_folder_use_auth"
+      },
+      "parameter_order": [
+        "password",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "destination_folder",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["downloaded_file"]
+    },
+    "download_to_folder_use_post": {
+      "signature": "Web.DownloadFromWeb.DownloadToFolderUsePost",
+      "when": {
+        "variant": "download_to_folder_use_post"
+      },
+      "parameter_order": [
+        "parameters",
+        "user_agent",
+        "url",
+        "connection_timeout",
+        "destination_folder",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["downloaded_file"]
+    },
+    "download_to_folder_use_post_and_auth": {
+      "signature": "Web.DownloadFromWeb.DownloadToFolderUsePostAndAuth",
+      "when": {
+        "variant": "download_to_folder_use_post_and_auth"
+      },
+      "parameter_order": [
+        "password",
+        "parameters",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "destination_folder",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["downloaded_file"]
+    },
+    "download_use_auth": {
+      "signature": "Web.DownloadFromWeb.DownloadUseAuth",
+      "when": {
+        "variant": "download_use_auth"
+      },
+      "parameter_order": [
+        "password",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["web_page_text"]
+    },
+    "download_use_post": {
+      "signature": "Web.DownloadFromWeb.DownloadUsePost",
+      "when": {
+        "variant": "download_use_post"
+      },
+      "parameter_order": [
+        "parameters",
+        "user_agent",
+        "url",
+        "connection_timeout",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["web_page_text"]
+    },
+    "download_use_post_and_auth": {
+      "signature": "Web.DownloadFromWeb.DownloadUsePostAndAuth",
+      "when": {
+        "variant": "download_use_post_and_auth"
+      },
+      "parameter_order": [
+        "password",
+        "parameters",
+        "user_agent",
+        "username",
+        "url",
+        "connection_timeout",
+        "accept_untrusted_certificates",
+        "clear_cookies",
+        "follow_redirection",
+        "encoding"
+      ],
+      "outputs": ["web_page_text"]
+    }
+  },
+  "available_in": {
+    "file_path": [
+      "download_to_file",
+      "download_to_file_use_auth",
+      "download_to_file_use_post",
+      "download_to_file_use_post_and_auth"
+    ],
+    "password": [
+      "download_to_file_use_auth",
+      "download_to_file_use_post_and_auth",
+      "download_to_folder_use_auth",
+      "download_to_folder_use_post_and_auth",
+      "download_use_auth",
+      "download_use_post_and_auth"
+    ],
+    "username": [
+      "download_to_file_use_auth",
+      "download_to_file_use_post_and_auth",
+      "download_to_folder_use_auth",
+      "download_to_folder_use_post_and_auth",
+      "download_use_auth",
+      "download_use_post_and_auth"
+    ],
+    "parameters": [
+      "download_to_file_use_post",
+      "download_to_file_use_post_and_auth",
+      "download_to_folder_use_post",
+      "download_to_folder_use_post_and_auth",
+      "download_use_post",
+      "download_use_post_and_auth"
+    ],
+    "destination_folder": [
+      "download_to_folder",
+      "download_to_folder_use_auth",
+      "download_to_folder_use_post",
+      "download_to_folder_use_post_and_auth"
+    ]
+  }
+}

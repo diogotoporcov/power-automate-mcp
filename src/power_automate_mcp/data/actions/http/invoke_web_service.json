@@ -1,0 +1,1211 @@
+{
+  "id": "web.invoke_web_service",
+  "automation_id": "Web.InvokeWebService",
+  "description": "Send an HTTP request and bind its status, headers and selected response destination.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "request": "InvokeWebService",
+        "post": "InvokeWebServicePost",
+        "post_upload": "InvokeWebServicePostUpload",
+        "put": "InvokeWebServicePut",
+        "put_upload": "InvokeWebServicePutUpload",
+        "save_to_file": "InvokeWebServiceSaveToFile",
+        "save_to_file_post": "InvokeWebServiceSaveToFilePost",
+        "save_to_file_post_upload": "InvokeWebServiceSaveToFilePostUpload",
+        "save_to_file_put": "InvokeWebServiceSaveToFilePut",
+        "save_to_file_put_upload": "InvokeWebServiceSaveToFilePutUpload",
+        "save_to_folder": "InvokeWebServiceSaveToFolder",
+        "save_to_folder_post": "InvokeWebServiceSaveToFolderPost",
+        "save_to_folder_post_upload": "InvokeWebServiceSaveToFolderPostUpload",
+        "save_to_folder_put": "InvokeWebServiceSaveToFolderPut",
+        "save_to_folder_put_upload": "InvokeWebServiceSaveToFolderPutUpload",
+        "use_auth": "InvokeWebServiceUseAuth",
+        "use_auth_post": "InvokeWebServiceUseAuthPost",
+        "use_auth_post_upload": "InvokeWebServiceUseAuthPostUpload",
+        "use_auth_put": "InvokeWebServiceUseAuthPut",
+        "use_auth_put_upload": "InvokeWebServiceUseAuthPutUpload",
+        "use_auth_save_to_file": "InvokeWebServiceUseAuthSaveToFile",
+        "use_auth_save_to_file_post": "InvokeWebServiceUseAuthSaveToFilePost",
+        "use_auth_save_to_file_post_upload": "InvokeWebServiceUseAuthSaveToFilePostUpload",
+        "use_auth_save_to_file_put": "InvokeWebServiceUseAuthSaveToFilePut",
+        "use_auth_save_to_file_put_upload": "InvokeWebServiceUseAuthSaveToFilePutUpload",
+        "use_auth_save_to_folder": "InvokeWebServiceUseAuthSaveToFolder",
+        "use_auth_save_to_folder_post": "InvokeWebServiceUseAuthSaveToFolderPost",
+        "use_auth_save_to_folder_post_upload": "InvokeWebServiceUseAuthSaveToFolderPostUpload",
+        "use_auth_save_to_folder_put": "InvokeWebServiceUseAuthSaveToFolderPut",
+        "use_auth_save_to_folder_put_upload": "InvokeWebServiceUseAuthSaveToFolderPutUpload"
+      }
+    },
+    "url": {
+      "kind": "text",
+      "native_name": "Url",
+      "description": "Request URL, including any query string."
+    },
+    "method": {
+      "kind": "enum",
+      "native_name": "Method",
+      "description": "HTTP verb for a request without a dedicated POST or PUT variant.",
+      "options": {
+        "get": "Get",
+        "connect": "Connect",
+        "head": "Head",
+        "delete": "Delete",
+        "options": "Options",
+        "trace": "Trace",
+        "patch": "Patch"
+      }
+    },
+    "accept": {
+      "kind": "text",
+      "native_name": "Accept",
+      "description": "Media types accepted in the response."
+    },
+    "content_type": {
+      "kind": "text",
+      "native_name": "ContentType",
+      "description": "Media type of the request payload."
+    },
+    "connection_timeout": {
+      "kind": "integer",
+      "native_name": "ConnectionTimeout",
+      "description": "Connection deadline in seconds."
+    },
+    "follow_redirection": {
+      "kind": "boolean",
+      "native_name": "FollowRedirection",
+      "description": "Follow redirects returned by the server."
+    },
+    "clear_cookies": {
+      "kind": "boolean",
+      "native_name": "ClearCookies",
+      "description": "Clear stored cookies before sending the request."
+    },
+    "fail_on_error_status": {
+      "kind": "boolean",
+      "native_name": "FailOnErrorStatus",
+      "description": "Raise an action error on an HTTP error response."
+    },
+    "encode_request_body": {
+      "kind": "boolean",
+      "native_name": "EncodeRequestBody",
+      "description": "Apply URL encoding to the request payload."
+    },
+    "user_agent": {
+      "kind": "text",
+      "native_name": "UserAgent",
+      "description": "Value of the User-Agent request header."
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Select the encoding.",
+      "options": {
+        "auto_detect": "AutoDetect",
+        "ibm037": "IBM037",
+        "ibm437": "IBM437",
+        "ibm500": "IBM500",
+        "asmo_708": "ASMO_708",
+        "dos_720": "DOS_720",
+        "ibm737": "ibm737",
+        "ibm775": "ibm775",
+        "ibm850": "ibm850",
+        "ibm852": "ibm852",
+        "ibm855": "IBM855",
+        "ibm857": "ibm857",
+        "ibm00858": "IBM00858",
+        "ibm860": "IBM860",
+        "ibm861": "ibm861",
+        "dos_862": "DOS_862",
+        "ibm863": "IBM863",
+        "ibm864": "IBM864",
+        "ibm865": "IBM865",
+        "cp866": "cp866",
+        "ibm869": "ibm869",
+        "ibm870": "IBM870",
+        "windows_874": "windows_874",
+        "cp875": "cp875",
+        "shift_jis": "shift_jis",
+        "gb2312": "gb2312",
+        "ks_c_5601_1987": "ks_c_5601_1987",
+        "big5": "big5",
+        "ibm1026": "IBM1026",
+        "ibm01047": "IBM01047",
+        "ibm01140": "IBM01140",
+        "ibm01141": "IBM01141",
+        "ibm01142": "IBM01142",
+        "ibm01143": "IBM01143",
+        "ibm01144": "IBM01144",
+        "ibm01145": "IBM01145",
+        "ibm01146": "IBM01146",
+        "ibm01147": "IBM01147",
+        "ibm01148": "IBM01148",
+        "ibm01149": "IBM01149",
+        "utf_16": "utf_16",
+        "utf_16_be": "utf_16BE",
+        "windows_1250": "windows_1250",
+        "windows_1251": "windows_1251",
+        "windows_1252": "Windows_1252",
+        "windows_1253": "windows_1253",
+        "windows_1254": "windows_1254",
+        "windows_1255": "windows_1255",
+        "windows_1256": "windows_1256",
+        "windows_1257": "windows_1257",
+        "windows_1258": "windows_1258",
+        "johab": "Johab",
+        "macintosh": "macintosh",
+        "x_mac_japanese": "x_mac_japanese",
+        "x_mac_chinesetrad": "x_mac_chinesetrad",
+        "x_mac_korean": "x_mac_korean",
+        "x_mac_arabic": "x_mac_arabic",
+        "x_mac_hebrew": "x_mac_hebrew",
+        "x_mac_greek": "x_mac_greek",
+        "x_mac_cyrillic": "x_mac_cyrillic",
+        "x_mac_chinesesimp": "x_mac_chinesesimp",
+        "x_mac_romanian": "x_mac_romanian",
+        "x_mac_ukrainian": "x_mac_ukrainian",
+        "x_mac_thai": "x_mac_thai",
+        "x_mac_ce": "x_mac_ce",
+        "x_mac_icelandic": "x_mac_icelandic",
+        "x_mac_turkish": "x_mac_turkish",
+        "x_mac_croatian": "x_mac_croatian",
+        "utf_32": "utf_32",
+        "utf_32_be": "utf_32BE",
+        "x_chinese_cns": "x_Chinese_CNS",
+        "x_cp20001": "x_cp20001",
+        "x_chinese_eten": "x_Chinese_Eten",
+        "x_cp20003": "x_cp20003",
+        "x_cp20004": "x_cp20004",
+        "x_cp20005": "x_cp20005",
+        "x_ia5": "x_IA5",
+        "x_ia5_german": "x_IA5_German",
+        "x_ia5_swedish": "x_IA5_Swedish",
+        "x_ia5_norwegian": "x_IA5_Norwegian",
+        "us_ascii": "us_ascii",
+        "x_cp20261": "x_cp20261",
+        "x_cp20269": "x_cp20269",
+        "ibm273": "IBM273",
+        "ibm277": "IBM277",
+        "ibm278": "IBM278",
+        "ibm280": "IBM280",
+        "ibm284": "IBM284",
+        "ibm285": "IBM285",
+        "ibm290": "IBM290",
+        "ibm297": "IBM297",
+        "ibm420": "IBM420",
+        "ibm423": "IBM423",
+        "ibm424": "IBM424",
+        "x_ebcdic_korean_extended": "x_EBCDIC_KoreanExtended",
+        "ibm_thai": "IBM_Thai",
+        "koi8_r": "koi8_r",
+        "ibm871": "IBM871",
+        "ibm880": "IBM880",
+        "ibm905": "IBM905",
+        "ibm00924": "IBM00924",
+        "euc_jp_20932": "EUC_JP_20932",
+        "x_cp20936": "x_cp20936",
+        "x_cp20949": "x_cp20949",
+        "cp1025": "cp1025",
+        "koi8_u": "koi8_u",
+        "iso_8859_1": "iso_8859_1",
+        "iso_8859_2": "iso_8859_2",
+        "iso_8859_3": "iso_8859_3",
+        "iso_8859_4": "iso_8859_4",
+        "iso_8859_5": "iso_8859_5",
+        "iso_8859_6": "iso_8859_6",
+        "iso_8859_7": "iso_8859_7",
+        "iso_8859_8": "iso_8859_8",
+        "iso_8859_9": "iso_8859_9",
+        "iso_8859_13": "iso_8859_13",
+        "iso_8859_15": "iso_8859_15",
+        "x_europa": "x_Europa",
+        "iso_8859_8_i": "iso_8859_8_i",
+        "iso_2022_jp_50220": "iso_2022_jp_50220",
+        "cs_iso2022_jp": "csISO2022JP",
+        "iso_2022_jp_50222": "iso_2022_jp_50222",
+        "iso_2022_kr": "iso_2022_kr",
+        "x_cp50227": "x_cp50227",
+        "euc_jp_51932": "euc_jp_51932",
+        "euc_cn": "EUC_CN",
+        "euc_kr": "euc_kr",
+        "hz_gb_2312": "hz_gb_2312",
+        "gb18030": "GB18030",
+        "x_iscii_de": "x_iscii_de",
+        "x_iscii_be": "x_iscii_be",
+        "x_iscii_ta": "x_iscii_ta",
+        "x_iscii_te": "x_iscii_te",
+        "x_iscii_as": "x_iscii_as",
+        "x_iscii_or": "x_iscii_or",
+        "x_iscii_ka": "x_iscii_ka",
+        "x_iscii_ma": "x_iscii_ma",
+        "x_iscii_gu": "x_iscii_gu",
+        "x_iscii_pa": "x_iscii_pa",
+        "utf_7": "utf_7",
+        "utf_8": "utf_8"
+      }
+    },
+    "accept_untrusted_certificates": {
+      "kind": "boolean",
+      "native_name": "AcceptUntrustedCertificates",
+      "description": "Allow an untrusted certificate for this request."
+    },
+    "trim_request_body": {
+      "kind": "boolean",
+      "native_name": "TrimRequestBody",
+      "description": "Remove surrounding whitespace from the request payload."
+    },
+    "custom_headers": {
+      "kind": "text",
+      "native_name": "CustomHeaders",
+      "description": "Additional HTTP header lines."
+    },
+    "request_body": {
+      "kind": "text",
+      "native_name": "RequestBody",
+      "description": "Text sent as the HTTP payload."
+    },
+    "attachments": {
+      "kind": "data_table",
+      "native_name": "Attachments",
+      "description": "DataTable reference with Name and Attachment columns."
+    },
+    "upload_type": {
+      "kind": "enum",
+      "native_name": "UploadType",
+      "description": "Interpret the Attachment column as file paths or binary values.",
+      "options": {
+        "file_path": "FilePath",
+        "binary": "Binary"
+      }
+    },
+    "file_path": {
+      "kind": "file",
+      "native_name": "FilePath",
+      "description": "Full destination path for the downloaded response."
+    },
+    "destination_folder": {
+      "kind": "folder",
+      "native_name": "DestinationFolder",
+      "description": "Directory that will receive the output file or extracted entries."
+    },
+    "username": {
+      "kind": "text",
+      "native_name": "Username",
+      "description": "Account name for the authenticated request."
+    },
+    "password": {
+      "kind": "text",
+      "native_name": "Password",
+      "description": "Password text or a reference to the password variable."
+    }
+  },
+  "outputs": {
+    "response_headers": {
+      "native_name": "ResponseHeaders",
+      "data_type": "list",
+      "default_variable": "WebServiceResponseHeaders"
+    },
+    "response": {
+      "native_name": "Response",
+      "data_type": "text",
+      "default_variable": "WebServiceResponse"
+    },
+    "status_code": {
+      "native_name": "StatusCode",
+      "data_type": "integer",
+      "default_variable": "StatusCode"
+    },
+    "downloaded_file": {
+      "native_name": "DownloadedFile",
+      "data_type": "file",
+      "default_variable": "DownloadedFile"
+    }
+  },
+  "variants": {
+    "request": {
+      "signature": "Web.InvokeWebService.InvokeWebService",
+      "when": {
+        "variant": "request"
+      },
+      "parameter_order": [
+        "url",
+        "method",
+        "accept",
+        "content_type",
+        "connection_timeout",
+        "follow_redirection",
+        "clear_cookies",
+        "fail_on_error_status",
+        "encode_request_body",
+        "user_agent",
+        "encoding",
+        "accept_untrusted_certificates",
+        "trim_request_body",
+        "custom_headers",
+        "request_body"
+      ],
+      "outputs": ["response_headers", "response", "status_code"]
+    },
+    "post": {
+      "signature": "Web.InvokeWebService.InvokeWebServicePost",
+      "when": {
+        "variant": "post"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "outputs": ["status_code", "response", "response_headers"]
+    },
+    "post_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServicePostUpload",
+      "when": {
+        "variant": "post_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type"
+      ],
+      "outputs": ["status_code", "response", "response_headers"]
+    },
+    "put": {
+      "signature": "Web.InvokeWebService.InvokeWebServicePut",
+      "when": {
+        "variant": "put"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "outputs": ["status_code", "response", "response_headers"]
+    },
+    "put_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServicePutUpload",
+      "when": {
+        "variant": "put_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type"
+      ],
+      "outputs": ["status_code", "response", "response_headers"]
+    },
+    "save_to_file": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFile",
+      "when": {
+        "variant": "save_to_file"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path",
+        "method"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "save_to_file_post": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFilePost",
+      "when": {
+        "variant": "save_to_file_post"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "save_to_file_post_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFilePostUpload",
+      "when": {
+        "variant": "save_to_file_post_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type",
+        "file_path"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "save_to_file_put": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFilePut",
+      "when": {
+        "variant": "save_to_file_put"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "save_to_file_put_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFilePutUpload",
+      "when": {
+        "variant": "save_to_file_put_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type",
+        "file_path"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "save_to_folder": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFolder",
+      "when": {
+        "variant": "save_to_folder"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type",
+        "method"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "save_to_folder_post": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFolderPost",
+      "when": {
+        "variant": "save_to_folder_post"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "save_to_folder_post_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFolderPostUpload",
+      "when": {
+        "variant": "save_to_folder_post_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "save_to_folder_put": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFolderPut",
+      "when": {
+        "variant": "save_to_folder_put"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "save_to_folder_put_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceSaveToFolderPutUpload",
+      "when": {
+        "variant": "save_to_folder_put_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuth",
+      "when": {
+        "variant": "use_auth"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type",
+        "method"
+      ],
+      "outputs": ["status_code", "response", "response_headers"]
+    },
+    "use_auth_post": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthPost",
+      "when": {
+        "variant": "use_auth_post"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "outputs": ["status_code", "response", "response_headers"]
+    },
+    "use_auth_post_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthPostUpload",
+      "when": {
+        "variant": "use_auth_post_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type"
+      ],
+      "outputs": ["status_code", "response", "response_headers"]
+    },
+    "use_auth_put": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthPut",
+      "when": {
+        "variant": "use_auth_put"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "outputs": ["status_code", "response", "response_headers"]
+    },
+    "use_auth_put_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthPutUpload",
+      "when": {
+        "variant": "use_auth_put_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type"
+      ],
+      "outputs": ["status_code", "response", "response_headers"]
+    },
+    "use_auth_save_to_file": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFile",
+      "when": {
+        "variant": "use_auth_save_to_file"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path",
+        "method"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth_save_to_file_post": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFilePost",
+      "when": {
+        "variant": "use_auth_save_to_file_post"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth_save_to_file_post_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFilePostUpload",
+      "when": {
+        "variant": "use_auth_save_to_file_post_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type",
+        "file_path"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth_save_to_file_put": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFilePut",
+      "when": {
+        "variant": "use_auth_save_to_file_put"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type",
+        "file_path"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth_save_to_file_put_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFilePutUpload",
+      "when": {
+        "variant": "use_auth_save_to_file_put_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type",
+        "file_path"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth_save_to_folder": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolder",
+      "when": {
+        "variant": "use_auth_save_to_folder"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type",
+        "method"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth_save_to_folder_post": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolderPost",
+      "when": {
+        "variant": "use_auth_save_to_folder_post"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth_save_to_folder_post_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolderPostUpload",
+      "when": {
+        "variant": "use_auth_save_to_folder_post_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth_save_to_folder_put": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolderPut",
+      "when": {
+        "variant": "use_auth_save_to_folder_put"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "request_body",
+        "accept",
+        "content_type"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    },
+    "use_auth_save_to_folder_put_upload": {
+      "signature": "Web.InvokeWebService.InvokeWebServiceUseAuthSaveToFolderPutUpload",
+      "when": {
+        "variant": "use_auth_save_to_folder_put_upload"
+      },
+      "parameter_order": [
+        "clear_cookies",
+        "fail_on_error_status",
+        "user_agent",
+        "custom_headers",
+        "connection_timeout",
+        "follow_redirection",
+        "username",
+        "password",
+        "trim_request_body",
+        "encoding",
+        "accept_untrusted_certificates",
+        "url",
+        "destination_folder",
+        "encode_request_body",
+        "accept",
+        "attachments",
+        "upload_type"
+      ],
+      "outputs": ["downloaded_file", "status_code", "response_headers"]
+    }
+  },
+  "available_in": {
+    "method": [
+      "request",
+      "save_to_file",
+      "save_to_folder",
+      "use_auth",
+      "use_auth_save_to_file",
+      "use_auth_save_to_folder"
+    ],
+    "content_type": [
+      "request",
+      "post",
+      "put",
+      "save_to_file",
+      "save_to_file_post",
+      "save_to_file_put",
+      "save_to_folder",
+      "save_to_folder_post",
+      "save_to_folder_put",
+      "use_auth",
+      "use_auth_post",
+      "use_auth_put",
+      "use_auth_save_to_file",
+      "use_auth_save_to_file_post",
+      "use_auth_save_to_file_put",
+      "use_auth_save_to_folder",
+      "use_auth_save_to_folder_post",
+      "use_auth_save_to_folder_put"
+    ],
+    "request_body": [
+      "request",
+      "post",
+      "put",
+      "save_to_file",
+      "save_to_file_post",
+      "save_to_file_put",
+      "save_to_folder",
+      "save_to_folder_post",
+      "save_to_folder_put",
+      "use_auth",
+      "use_auth_post",
+      "use_auth_put",
+      "use_auth_save_to_file",
+      "use_auth_save_to_file_post",
+      "use_auth_save_to_file_put",
+      "use_auth_save_to_folder",
+      "use_auth_save_to_folder_post",
+      "use_auth_save_to_folder_put"
+    ],
+    "attachments": [
+      "post_upload",
+      "put_upload",
+      "save_to_file_post_upload",
+      "save_to_file_put_upload",
+      "save_to_folder_post_upload",
+      "save_to_folder_put_upload",
+      "use_auth_post_upload",
+      "use_auth_put_upload",
+      "use_auth_save_to_file_post_upload",
+      "use_auth_save_to_file_put_upload",
+      "use_auth_save_to_folder_post_upload",
+      "use_auth_save_to_folder_put_upload"
+    ],
+    "upload_type": [
+      "post_upload",
+      "put_upload",
+      "save_to_file_post_upload",
+      "save_to_file_put_upload",
+      "save_to_folder_post_upload",
+      "save_to_folder_put_upload",
+      "use_auth_post_upload",
+      "use_auth_put_upload",
+      "use_auth_save_to_file_post_upload",
+      "use_auth_save_to_file_put_upload",
+      "use_auth_save_to_folder_post_upload",
+      "use_auth_save_to_folder_put_upload"
+    ],
+    "file_path": [
+      "save_to_file",
+      "save_to_file_post",
+      "save_to_file_post_upload",
+      "save_to_file_put",
+      "save_to_file_put_upload",
+      "use_auth_save_to_file",
+      "use_auth_save_to_file_post",
+      "use_auth_save_to_file_post_upload",
+      "use_auth_save_to_file_put",
+      "use_auth_save_to_file_put_upload"
+    ],
+    "destination_folder": [
+      "save_to_folder",
+      "save_to_folder_post",
+      "save_to_folder_post_upload",
+      "save_to_folder_put",
+      "save_to_folder_put_upload",
+      "use_auth_save_to_folder",
+      "use_auth_save_to_folder_post",
+      "use_auth_save_to_folder_post_upload",
+      "use_auth_save_to_folder_put",
+      "use_auth_save_to_folder_put_upload"
+    ],
+    "username": [
+      "use_auth",
+      "use_auth_post",
+      "use_auth_post_upload",
+      "use_auth_put",
+      "use_auth_put_upload",
+      "use_auth_save_to_file",
+      "use_auth_save_to_file_post",
+      "use_auth_save_to_file_post_upload",
+      "use_auth_save_to_file_put",
+      "use_auth_save_to_file_put_upload",
+      "use_auth_save_to_folder",
+      "use_auth_save_to_folder_post",
+      "use_auth_save_to_folder_post_upload",
+      "use_auth_save_to_folder_put",
+      "use_auth_save_to_folder_put_upload"
+    ],
+    "password": [
+      "use_auth",
+      "use_auth_post",
+      "use_auth_post_upload",
+      "use_auth_put",
+      "use_auth_put_upload",
+      "use_auth_save_to_file",
+      "use_auth_save_to_file_post",
+      "use_auth_save_to_file_post_upload",
+      "use_auth_save_to_file_put",
+      "use_auth_save_to_file_put_upload",
+      "use_auth_save_to_folder",
+      "use_auth_save_to_folder_post",
+      "use_auth_save_to_folder_post_upload",
+      "use_auth_save_to_folder_put",
+      "use_auth_save_to_folder_put_upload"
+    ]
+  }
+}

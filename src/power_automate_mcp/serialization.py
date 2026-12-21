@@ -496,6 +496,23 @@ class Document:
             field = result.definition.parameters[key]
             location = path + "/parameters/" + key
 
+            if (
+                node.action == "web.invoke_web_service"
+                and key == "request_body"
+                and result.inputs.get("method") == "get"
+                and value != ""
+            ):
+                self.warnings.append(
+                    a.CompatibilityWarning(
+                        code="HTTP_GET_REQUEST_BODY_MAY_BE_IGNORED",
+                        path=location,
+                        message=(
+                            "The HTTP GET request body may be ignored during execution. "
+                            "This behavior was observed in Power Automate Desktop 2.74.215.26322."
+                        ),
+                    )
+                )
+
             notice = policy.supplementary_unicode.get(key)
 
             if notice and isinstance(value, str) and any(ord(c) > 0xFFFF for c in value):

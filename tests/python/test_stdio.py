@@ -341,6 +341,28 @@ def test_tools(tmp_path: Path, mode: str) -> None:
                     else:
                         assert dependencies == direct
 
+        desktop = Path(__file__).parents[1] / "fixtures" / "desktop_actions.json"
+        gets = [
+            node
+            for node, _ in json.loads(desktop.read_bytes())
+            if node["action"] == "web.invoke_web_service" and "method" in node["parameters"]
+        ]
+        assert len(gets) == 6
+
+        payload = "synthetic GET body"
+        for node in gets:
+            node["parameters"]["request_body"] = payload
+
+        warned_gets = invoke(serializer, {"actions": gets})
+        assert warned_gets["status"] == "complete" and warned_gets["robin"].count(payload) == 6
+        assert [w["path"] for w in warned_gets["warnings"]] == [
+            f"/actions/{i}/parameters/request_body" for i in range(6)
+        ]
+        assert all(
+            w["code"] == "HTTP_GET_REQUEST_BODY_MAY_BE_IGNORED" and payload not in w["message"]
+            for w in warned_gets["warnings"]
+        )
+
         increment = {
             "action": "variables.increase_variable",
             "parameters": {"value": {"var": "Price"}, "increment_value": 1.25},
