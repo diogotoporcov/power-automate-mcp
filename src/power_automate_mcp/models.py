@@ -3,11 +3,12 @@
 import re
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 
 type Key = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
 type ActionId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")]
-type Values = dict[Key, bool | str]
+type Scalar = bool | str | int | FiniteFloat
+type Values = dict[Key, Scalar]
 
 
 def canonical_id(automation_id: str) -> str:
@@ -112,20 +113,40 @@ class ParameterDefinition(Contract):
     """Describe a configurable field, including selectors without native arguments."""
 
     description: str = Field(min_length=1, description="Purpose of the field.")
-    kind: Literal["boolean", "text", "enum"] = Field(description="Accepted value family.")
+    kind: Literal[
+        "boolean",
+        "text",
+        "enum",
+        "integer",
+        "number",
+        "list",
+        "datetime",
+        "custom_object",
+        "value",
+        "variable",
+    ] = Field(description="Accepted value family.")
     native_name: str | None = Field(
         default=None, description="Native argument, absent for selectors."
     )
-    default: bool | str | None = Field(default=None, description="Observed default if known.")
+    default: Scalar | None = Field(default=None, description="Observed default if known.")
     available_when: Values = Field(
         default_factory=dict, description="Required selector equalities."
     )
     options: dict[Key, str] = Field(default_factory=dict, description="Option IDs and meanings.")
 
-    def accepts(self, value: bool | str) -> bool:
+    def accepts(self, value: Scalar) -> bool:
         """Check an exact input type and any option membership."""
         if self.kind == "boolean":
             return isinstance(value, bool)
+
+        if self.kind == "value":
+            return True
+
+        if self.kind == "integer":
+            return type(value) is int
+
+        if self.kind == "number":
+            return type(value) in (int, float)
 
         return isinstance(value, str) and (self.kind == "text" or value in self.options)
 
@@ -146,7 +167,17 @@ class ParameterDefinition(Contract):
 class OutputDefinition(Contract):
     """Identify a native result binding."""
 
-    data_type: Literal["text", "boolean"] = Field(description="Produced value type.")
+    data_type: Literal[
+        "text",
+        "boolean",
+        "integer",
+        "number",
+        "datetime",
+        "list",
+        "custom_object",
+        "data_table",
+        "value",
+    ] = Field(description="Produced value type.")
     native_name: str = Field(description="Native output binding.")
     default_variable: str = Field(description="Suggested variable name.")
 

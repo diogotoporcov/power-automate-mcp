@@ -381,7 +381,7 @@ def test_parameters(changes: dict[str, object], code: str, field: str) -> None:
         SET | {"value": None},
         SET | {"value": []},
         SET | {"value": {}},
-        SET | {"value": 1.5},
+        SET | {"value": 1e-50},
         SET | {"value": {"var": "X", "expr": "1"}},
         SET | {"variable": "X\nEND"},
         SET | {"value": {"var": "true"}},

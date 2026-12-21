@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import Discriminator, Field, Tag
+from pydantic import AfterValidator, Discriminator, Field, Tag, WithJsonSchema
 
 from .models import ActionId, Contract
 
@@ -12,7 +12,17 @@ MAX_BYTES = 512 * 1024
 
 type Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]*$", max_length=128)]
 type Text = Annotated[str, Field(max_length=32768)]
-type Integer = Annotated[int, Field(ge=-2147483648, le=2147483647)]
+_INT_MIN = -(2**31)
+_INT_MAX = 2**31 - 1
+type Integer = Annotated[int, Field(ge=_INT_MIN, le=_INT_MAX)]
+
+
+def _check_integral_float(value: float) -> float:
+    # JSON Schema classifies 1 and 1.0 as the same mathematical integer.
+    if value.is_integer() and not _INT_MIN <= value <= _INT_MAX:
+        raise ValueError("Integral number outside the signed 32-bit range")
+
+    return value
 
 
 class Variable(Contract):
@@ -43,6 +53,13 @@ def _value_tag(value: object) -> str:
 type Value = Annotated[
     Annotated[Text, Tag("str")]
     | Annotated[Integer, Tag("int")]
+    | Annotated[
+        float,
+        Field(allow_inf_nan=False),
+        AfterValidator(_check_integral_float),
+        WithJsonSchema({"type": "number", "not": {"type": "integer"}}),
+        Tag("float"),
+    ]
     | Annotated[bool, Tag("bool")]
     | Annotated[Variable, Tag("reference")]
     | Annotated[Expression, Tag("arithmetic")],

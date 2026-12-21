@@ -238,10 +238,14 @@ def resolve(catalog: Catalog, node: a.Conventional, path: str) -> Resolved:
 
         value = values[key]
 
-        if isinstance(value, a.Variable) and field.kind == "text" and field.native_name:
+        if (
+            isinstance(value, a.Variable)
+            and field.kind not in ("enum", "boolean")
+            and field.native_name
+        ):
             continue
 
-        if not isinstance(value, str | bool) or not field.accepts(value):
+        if not isinstance(value, str | bool | int | float) or not field.accepts(value):
             if field.kind == "enum" and isinstance(value, str):
                 raise Invalid(
                     "INVALID_ENUM", base + "/" + key, "Choose one of: " + ", ".join(field.options)
@@ -298,6 +302,9 @@ def resolve(catalog: Catalog, node: a.Conventional, path: str) -> Resolved:
         if isinstance(value, a.Variable) and key not in policy.references:
             raise Invalid("INVALID_REFERENCE", location, "Use a literal at this position.")
 
+        if key in policy.minimum and isinstance(value, int | float) and value < policy.minimum[key]:
+            raise Invalid("INVALID_RANGE", location, "Value below the supported minimum.")
+
         if (value == "" and key not in policy.optional) or (
             key in policy.fixed and value != policy.fixed[key]
         ):
@@ -311,6 +318,29 @@ def resolve(catalog: Catalog, node: a.Conventional, path: str) -> Resolved:
             raise Invalid(
                 "UNSUPPORTED_ENUM", location, "Supported options: " + ", ".join(policy.enums[key])
             )
+
+    interval = policy.interval
+
+    if interval:
+        low = values.get(interval.lower)
+        high = values.get(interval.upper)
+
+        if isinstance(low, int) and isinstance(high, int):
+            if low > high:
+                raise Invalid(
+                    "INVALID_RANGE", base + "/" + interval.upper, "Maximum is below minimum."
+                )
+
+            if interval.count and interval.allow_duplicates:
+                count = values.get(interval.count)
+                distinct = values.get(interval.allow_duplicates) is False
+
+                if distinct and isinstance(count, int) and count > high - low + 1:
+                    raise Invalid(
+                        "INVALID_RANGE",
+                        base + "/" + interval.count,
+                        "Too many distinct values for this inclusive interval.",
+                    )
 
     if node.outputs.keys() - set(variant.outputs):
         raise Invalid("UNKNOWN_OUTPUT", path + "/outputs", "Use only active output IDs.")
@@ -434,6 +464,9 @@ class Document:
         if isinstance(value, a.Expression):
             return self._expression(value.expr, path + "/expr", scope)
 
+        if isinstance(value, float) and "e" in str(value):
+            raise Invalid("UNSUPPORTED_VALUE", path, "Use a number in fixed notation.")
+
         return str(value)
 
     def _conventional(self, node: a.Conventional, path: str, scope: set[str]) -> str:
@@ -464,6 +497,11 @@ class Document:
                 encoded = self._value(value, location, scope)
 
             tokens.append(f"{field.native_name}: {encoded}")
+
+        for key in policy.modifies:
+            target = result.inputs[key]
+            assert isinstance(target, a.Variable)
+            self._write(target.var, scope)
 
         for key in variant.outputs:
             if key not in node.outputs:
