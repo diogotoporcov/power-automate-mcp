@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 
 from power_automate_mcp import authoring, robin
 from power_automate_mcp.catalog import QueryError, load_catalog
-from power_automate_mcp.models import Describe
+from power_automate_mcp.models import Describe, Search
 from power_automate_mcp.serialization import serialize
 
 CATALOG = load_catalog()
@@ -53,6 +53,21 @@ def test_native_order(node: dict[str, Any], native: str) -> None:
     failed = serialize(CATALOG, {"actions": [SET, bad]})
     assert failed.status == "invalid" and failed.robin is None
     assert not failed.dependencies.used and not failed.dependencies.produced
+
+
+def test_inventory() -> None:
+    """Count distinct native signatures separately from structured delimiters."""
+    actions = CATALOG.native_identities()
+    assert len(actions) == 106
+    signatures = [
+        v.signature
+        for key in actions.values()
+        for v in CATALOG.describe(Describe(action=key)).variants.values()
+    ]
+    assert len(signatures) == len(set(signatures)) == 216
+    assert len(CASES) == 140
+    assert sum(sig.startswith("Web.") for sig in signatures) == 42
+    assert CATALOG.search(Search(query="Filter list")).matches[0].id == "variables.filter_list"
 
 
 @pytest.mark.parametrize("action", ["web.invoke_web_service", "web.download_from_web"])
@@ -444,3 +459,13 @@ def test_upload_reference() -> None:
         args = node["parameters"] | {"attachments": value}
         result = serialize(CATALOG, {"actions": node | {"parameters": args}})
         assert result.status == "invalid" and result.robin is None
+
+
+def test_category_search() -> None:
+    """Keep category results ahead of incidental token hits even on the default page."""
+    page = CATALOG.search(Search(query="Text"))
+    assert page.total == 23
+    assert all(hit.id.startswith("text.") for hit in page.matches[:19])
+
+    for category, count in (("HTTP", 2), ("Message boxes", 7), ("Windows services", 6)):
+        assert CATALOG.search(Search(query=category)).total == count

@@ -363,6 +363,15 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             for w in warned_gets["warnings"]
         )
 
+        fixtures = Path(__file__).parents[1] / "fixtures"
+
+        for filename in ("authoring.json", "desktop_actions.json"):
+            for node, expected in json.loads((fixtures / filename).read_bytes()):
+                request = {"actions": node, "separator": "lf"}
+                request_schema.validate(request)
+                result = invoke(serializer, request)
+                assert result["status"] == "complete" and result["robin"] == expected
+
         increment = {
             "action": "variables.increase_variable",
             "parameters": {"value": {"var": "Price"}, "increment_value": 1.25},
