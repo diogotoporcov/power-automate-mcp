@@ -100,3 +100,29 @@ def test_link_resolution() -> None:
     for destination in ("missing.md", "docs/guide.md#missing", "#missing"):
         with pytest.raises(AssertionError, match="missing"):
             _check_links({**documents, "README.md": f"[Broken]({destination})"}, files)
+
+
+@pytest.mark.parametrize(
+    ("record", "action", "warning"),
+    [
+        ("PAD-001", "text.reverse", "REVERSE_SUPPLEMENTARY_UNICODE"),
+        ("PAD-002", "web.invoke_web_service", "HTTP_GET_REQUEST_BODY_MAY_BE_IGNORED"),
+        ("PAD-003", "text.replace", None),
+        ("PAD-004", "date_time.get_current_date_time", "SPECIFIC_TIME_ZONE_DEPRECATION"),
+    ],
+)
+def test_compatibility_records(record: str, action: str, warning: str | None) -> None:
+    """Keep stable anchors and affected native identities in the compatibility register."""
+    from power_automate_mcp.catalog import load_catalog
+    from power_automate_mcp.models import Describe
+
+    guide = (ROOT / "docs" / "compatibility.md").read_text(encoding="utf-8")
+    section = guide.split(f"### {record}\n", 1)[1].split("\n##", 1)[0]
+    description = load_catalog().describe(Describe(action=action))
+
+    assert description.automation_id in section and action in section
+    assert any(variant.signature in section for variant in description.variants.values())
+
+    if warning:
+        row = next(line for line in guide.splitlines() if line.startswith(f"| [{record}]"))
+        assert warning in row

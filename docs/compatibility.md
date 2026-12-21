@@ -1,0 +1,72 @@
+# Power Automate Desktop compatibility
+
+Use this register when deciding whether to execute a generated classic Robin fragment. Offline serialization checks structure and produces text. Designer acceptance, form editing, draft persistence and execution each require separate evidence. A successful copy cannot establish what a server received or whether a flow finished.
+
+## Scope and evidence
+
+Include a behavior when a controlled example or explicit native diagnostic identifies a consequence for users. Record the action, build, mode, relevant inputs, expected outcome, observed outcome and how to check it. Keep raw captures private. Publish sanitized examples and distinguish a maintainer report from artifacts reviewed by the project. An untested path and a license restriction do not establish a technical defect.
+
+Use **observed** for a scoped result, **documented** for an explicit product or standards statement, and **resolved** for a later verified change. Describe the impact separately. A limitation may be a possible defect with an unknown cause. Call a combination incompatible only when the evidence demonstrates a conflict. Track adapter errors in the MCP issue history. Retain the original record when a later build corrects the behavior.
+
+## Version matrix
+
+These records concern classic Sequence flows with English UI on Windows. The build column identifies the observation. No later build has been verified for these entries. A missing validation date means the native run date was not established from the retained evidence.
+
+| Record              | PAD build      | Status                 | Impact                                                 | MCP response                           |
+| ------------------- | -------------- | ---------------------- | ------------------------------------------------------ | -------------------------------------- |
+| [PAD-001](#pad-001) | 2.74.215.26322 | Observed               | Reverse text execution stalled                         | `REVERSE_SUPPLEMENTARY_UNICODE`        |
+| [PAD-002](#pad-002) | 2.74.215.26322 | Observed               | A GET body did not reach the server                    | `HTTP_GET_REQUEST_BODY_MAY_BE_IGNORED` |
+| [PAD-003](#pad-003) | 2.74.215.26322 | Observed               | Saving an empty Replace with field prevented execution | Empty literal rejected                 |
+| [PAD-004](#pad-004) | 2.74.215.26322 | Documented by Designer | Specific time zone is marked for future removal        | `SPECIFIC_TIME_ZONE_DEPRECATION`       |
+
+### PAD-001
+
+**Reverse text with supplementary Unicode** · Text · `text.reverse` · AutomationId and signature `Text.Reverse`.
+
+The test used a literal containing a supplementary character between two ASCII letters. The serializer preserved the characters, and the insertion and copy records retained the literal. The expected result was reversed text and continued execution. Instead the native run stalled and the Designer remained in **Stopping**. A native status control reported that state even when the adapter reported ready. This incident does not establish the internal cause or predict the result for every supplementary character, environment or version.
+
+Use an offline check for this case. Confirm that a literal containing a code point above U+FFFF survives serialization and receives one nonblocking warning on the text parameter. Do not replay the hanging flow as a routine test. The warning covers a broader range than the single observed input. It does not infer a variable's future contents. The caller can skip execution or use a separately verified text operation appropriate to the required Unicode units. Native validation date unavailable.
+
+### PAD-002
+
+**GET request body omitted during execution** · HTTP · `web.invoke_web_service` · AutomationId `Web.InvokeWebService`.
+
+The form accepted a request body and Designer retained it in copied Robin. The test compared that configured value with the bytes seen by a local HTTP server. Of **42** HTTP signatures exercised, **37** matched the expected method and body. In the following five cases the server received GET with zero body bytes. The signature column follows the exact prefix `Web.InvokeWebService.`.
+
+| Case | Variant                   | Signature suffix                      |
+| ---- | ------------------------- | ------------------------------------- |
+| 18   | `save_to_file`            | `InvokeWebServiceSaveToFile`          |
+| 23   | `save_to_folder`          | `InvokeWebServiceSaveToFolder`        |
+| 28   | `use_auth`                | `InvokeWebServiceUseAuth`             |
+| 33   | `use_auth_save_to_file`   | `InvokeWebServiceUseAuthSaveToFile`   |
+| 38   | `use_auth_save_to_folder` | `InvokeWebServiceUseAuthSaveToFolder` |
+
+The maintainer also reported an independent Node.js capture of an HTTP/1.1 GET. All 246 bytes belonged to the request line, headers and separator. The custom header arrived. Neither Content-Length nor Transfer-Encoding appeared. The capture ended at the separator and the saved body was zero bytes. This is supplemental testimony. The original Node.js files were unavailable for review.
+
+[RFC 9110 §9.3.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.1) gives GET content no generally defined semantics. Some implementations can reject such requests. This interoperability risk does not establish a Microsoft defect. Use URL parameters for suitable nonsensitive values or POST or another method defined by the API. Avoid relying on a GET body.
+
+To recheck, use a synthetic body and a loopback receiver. Compare the form, copied argument, received method, headers and body bytes for the same call. Include a POST control. The six configurable variants receive a warning for GET with nonempty literal content or a reference. Coverage of `request` (`Web.InvokeWebService.InvokeWebService`) is preventive. The matrix did not specifically reproduce that variant with a GET body. The serializer preserves both method and body. This observation does not cover Download from web. Native validation date unavailable.
+
+### PAD-003
+
+**Empty replacement in the form** · Text · `text.replace` · AutomationId `Text.Replace` · signature `Text.Replace.ReplaceTextWithRegex`.
+
+The regex example removed the digits from `abc123` with `[0-9]+`. A pasted empty Robin literal and a reference to empty text both returned `abc`. Saving an empty **Replace with** field through the form changed the replacement to two backticks. The error grid reported a required value and execution was unavailable. Pasting and saving through the form were incompatible for this input. Persistence of the literal without opening the form was not established.
+
+For a controlled comparison, check the argument before and after form save, the error grid and the output separately. Use [SET and a variable reference](serialization.md#replace-text) for deletion. Structured authoring rejects an empty literal here, so there is no warning. The recorded form experiment ran on 2026-12-20. The reference workaround also survived draft reopening.
+
+### PAD-004
+
+**Specific time zone deprecation** · Date time · Get current date and time · `date_time.get_current_date_time` · AutomationId `DateTime.GetCurrentDateTime` · signature `DateTime.GetCurrentDateTime.Current`.
+
+Selecting Specific time zone in the tested Designer produced a diagnostic announcing future removal. The option remained selectable. The evidence establishes a deprecation notice, with no demonstrated incorrect clock result or confirmed removal date. Inspect the native diagnostic for the `current` variant and compare it with `windows`. Consider the Windows time zone option after checking the intended zone and offset behavior. Only `current` receives the compatibility warning. Native validation date unavailable.
+
+## Warning policy and revalidation
+
+[Compatibility warnings](serialization.md#compatibility-warnings) are nonblocking and static. Target the relevant parameter or action without disclosing values. Retain the generated Robin and let the consumer decide whether to run it. Reject structurally invalid requests independently. Keep compatibility checks independent of the installed build so offline callers get deterministic results.
+
+1. Record the exact new build, UI language, flow mode, relevant culture and test date. Keep prior rows and stable IDs.
+2. Select safe, authorized cases and controls. For a known hang, use offline checks and require a separately reviewed recovery plan before considering any native reproduction.
+3. Compare form settings, original and recopied Robin, diagnostics and any reopened draft separately. Check observable results independently, including receiver bytes where applicable.
+4. Append the build and evidence to the matrix. State the tested variants and conditions for a non-reproduction. Distinguish a verified fix from an untested path.
+5. Review warning coverage against the evidence and supported builds. Narrow a warning only with tests distinguishing affected inputs. Retire it only after the risk no longer applies to supported use or the operation has been removed. Preserve the historical entry and rationale. Installing a newer build alone changes no warning.

@@ -311,6 +311,7 @@ def main() -> None:
         "docs/decisions/0011-variant-emission.md",
         "docs/serialization.md",
         "docs/catalog.md",
+        "docs/compatibility.md",
         "docs/regex.md",
         "README.md",
         "CONTRIBUTING.md",

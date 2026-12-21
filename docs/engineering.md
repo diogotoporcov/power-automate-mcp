@@ -159,6 +159,8 @@ Comments should explain a constraint, an unexpected behavior or the reason for p
 
 ### Compatibility
 
+Use the [Desktop compatibility register](compatibility.md) for evidence requirements and warning review after a Desktop update.
+
 Review changes to tool names, argument types, required fields, defaults, diagnostics, result meaning, ordering, limits, installation requirements and side effects. A change can require migration even if the JSON Schema stays identical. Give callers a before-and-after example when their usage needs to change.
 
 Keep the public boundary explicit. The documented executable and MCP calls are user-facing. Internal Python modules can evolve with the implementation. See [Contributing](../CONTRIBUTING.md) for version and commit conventions.

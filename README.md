@@ -377,6 +377,8 @@ References expire after eviction, relevant changes or disconnect. After edits, l
 
 ## Compatibility
 
+The [Desktop compatibility register](docs/compatibility.md) lists observed runtime and form behavior, affected variants and practical alternatives.
+
 | Area               | Development preview                                                                                                                                                                                                     |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Package            | Windows x64 is the primary target. Linux x86-64 with glibc and [system ICU](docs/regex.md#installation) targets offline catalog and regex use, pending CI verification. No universal wheel, ARM64, musl or macOS build. |
