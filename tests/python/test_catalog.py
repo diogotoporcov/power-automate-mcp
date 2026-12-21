@@ -15,7 +15,7 @@ from power_automate_mcp.server import DESCRIBE, SEARCH, call
 
 
 def _action() -> ActionDefinition:
-    path = files("power_automate_mcp").joinpath("data", "actions", "text", "replace.json")
+    path = files("power_automate_mcp").joinpath("data", "actions", "text", "replace_text.json")
     return ActionDefinition.model_validate_json(path.read_bytes())
 
 
@@ -189,14 +189,17 @@ def test_identity() -> None:
 
 
 def test_nested_resources(tmp_path: Path) -> None:
-    """Require exact action paths and namespace ownership in localized search."""
+    """Require English filenames and category ownership in localized search."""
     actions = tmp_path / "actions" / "text"
     locale = tmp_path / "locales" / "pt-BR"
     actions.mkdir(parents=True)
     locale.mkdir(parents=True)
 
-    record = actions / "replace.json"
+    record = actions / "replace_text.json"
     record.write_text(_action().model_dump_json(exclude_unset=True), encoding="utf-8")
+    english = locale.parent / "en-US"
+    english.mkdir()
+    (english / "text.json").write_text('{"text.replace":{"name":"Replace text"}}', encoding="utf-8")
     labels = locale / "text.json"
     labels.write_text('{"text.replace":{"aliases":["synthetic"]}}', encoding="utf-8")
 
@@ -204,7 +207,7 @@ def test_nested_resources(tmp_path: Path) -> None:
 
     labels.rename(locale / "other.json")
 
-    with pytest.raises(ValueError, match="Locale namespace"):
+    with pytest.raises(ValueError, match="Locale category"):
         _load_resources(tmp_path)
 
     record.rename(actions / "other.json")
@@ -233,3 +236,58 @@ def test_parameterless_definition() -> None:
 
     with pytest.raises(ValidationError, match="parameter_order"):
         ActionDefinition.model_validate(record)
+
+
+def test_category_hierarchy(tmp_path: Path) -> None:
+    """Mix a direct definition and arbitrary subtrees without deriving public IDs."""
+    root = tmp_path / "actions" / "variables"
+    tables = root / "data_table"
+    nested = tables / "examples"
+    nested.mkdir(parents=True)
+    locale = tmp_path / "locales" / "en-US"
+    locale.mkdir(parents=True)
+    labels = {}
+
+    for directory, native, name, stem in [
+        (root, "Variables.Example", "Example", "example"),
+        (tables, "Variables.CreateNewDatatable", "Create new data table", "create_new_data_table"),
+        (nested, "If.Variables.Copy", "Copy file(s)", "copy_files"),
+    ]:
+        key = canonical_id(native)
+        record = _action().model_copy(update={"id": key, "automation_id": native})
+        path = directory / (stem + ".json")
+        path.write_text(record.model_dump_json(exclude_unset=True), encoding="utf-8")
+        labels[key] = {"name": name}
+
+    (locale / "variables.json").write_text(json.dumps(labels), encoding="utf-8")
+    catalog = _load_resources(tmp_path)
+    assert (
+        catalog.native_identities()["Variables.CreateNewDatatable"]
+        == "variables.create_new_data_table"
+    )
+    assert catalog.search(Search(query="Copy file(s)")).matches[0].id == "if_variables.copy"
+
+    (root / "duplicate.json").write_bytes(path.read_bytes())
+
+    with pytest.raises(ValueError, match="Duplicate action"):
+        _load_resources(tmp_path)
+
+
+@pytest.mark.parametrize("name", ["bad-name", "UpperCase", "aux", "com2", "a__b", "x" * 251])
+def test_portable_names(name: str) -> None:
+    """Refuse nonportable and noncanonical names independent of the host filesystem."""
+    from power_automate_mcp.catalog import _component
+
+    with pytest.raises(ValueError, match="Unsafe"):
+        _component(name)
+
+
+def test_resource_case_collision() -> None:
+    """Case-only aliases collide even on a case-sensitive backend."""
+    from power_automate_mcp.catalog import _entries
+
+    directory = Mock()
+    directory.iterdir.return_value = [Path("file.json"), Path("File.json")]
+
+    with pytest.raises(ValueError, match="Ambiguous"):
+        _entries(directory)

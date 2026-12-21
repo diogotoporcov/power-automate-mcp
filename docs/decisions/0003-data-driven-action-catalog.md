@@ -2,6 +2,8 @@
 
 **Status:** Accepted · **Recorded:** 2026-12-18
 
+[ADR 0009](0009-designer-catalog-paths.md) supersedes the grouping by namespace. The identity and modeling decisions still apply.
+
 ## Context
 
 A single Designer action can have several native signatures. Replace text changes its signature and its available arguments when regular expressions are enabled. A localized display name adds another identity with a different purpose.

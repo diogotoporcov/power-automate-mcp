@@ -16,5 +16,11 @@
   },
   "system.terminate_process": {
     "name": "Terminate process"
+  },
+  "if_system.if_process": {
+    "name": "If process"
+  },
+  "wait_system.wait_for_process": {
+    "name": "Wait for process"
   }
 }

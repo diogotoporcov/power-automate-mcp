@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Iterator
 from importlib.resources import files
 from importlib.resources.abc import Traversable
 
@@ -42,10 +43,16 @@ class Catalog:
         self._english: dict[str, Labels] = {}
         self._terms: dict[str, dict[str, int]] = {}
 
+        native_ids: set[str] = set()
+
         for action in actions:
             if action.id in self._actions:
                 raise ValueError(f"Duplicate action {action.id}")
 
+            if action.automation_id.casefold() in native_ids:
+                raise ValueError("Duplicate AutomationId")
+
+            native_ids.add(action.automation_id.casefold())
             self._actions[action.id] = action.model_copy(deep=True)
             self._terms[action.id] = {}
 
@@ -220,57 +227,101 @@ class Catalog:
         )
 
 
-def _children(parent: Traversable, *, directories: bool) -> list[Traversable]:
+def _entries(parent: Traversable) -> list[Traversable]:
     entries = sorted(parent.iterdir(), key=lambda entry: entry.name)
-    seen: set[str] = set()
 
-    for entry in entries:
-        folded = entry.name.casefold()
-
-        if folded in seen:
-            raise ValueError("Ambiguous resource path")
-
-        seen.add(folded)
-
-        if directories:
-            if not entry.is_dir() or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", entry.name):
-                raise ValueError("Expected catalog directory")
-
-        elif not entry.is_file() or not entry.name.endswith(".json"):
-            raise ValueError("Expected catalog JSON")
+    if len({entry.name.casefold() for entry in entries}) != len(entries):
+        raise ValueError("Ambiguous resource path")
 
     return entries
 
 
+def _component(name: str) -> str:
+    if (
+        len(name) > 250
+        or not re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", name)
+        or re.fullmatch(r"con|prn|aux|nul|(?:com|lpt)[1-9]", name)
+    ):
+        raise ValueError("Unsafe catalog component")
+
+    return name
+
+
+def _stem(entry: Traversable) -> str:
+    if not entry.is_file() or not entry.name.endswith(".json"):
+        raise ValueError("Expected catalog JSON")
+
+    return _component(entry.name.removesuffix(".json"))
+
+
+def _label_stem(name: str) -> str:
+    words = name.lower().replace("(s)", "s")
+    return _component(re.sub("[^a-z0-9]+", "_", words).strip("_"))
+
+
+def _definitions(parent: Traversable, category: str) -> Iterator[tuple[str, str, ActionDefinition]]:
+    entries = _entries(parent)
+
+    if not entries:
+        raise ValueError("Empty catalog directory")
+
+    for entry in entries:
+        if entry.is_dir():
+            child = _component(entry.name)
+            yield from _definitions(entry, category or child)
+
+        elif category:
+            stem = _stem(entry)
+            record = json.loads(entry.read_text(encoding="utf-8"), object_pairs_hook=_unique)
+            yield category, stem, ActionDefinition.model_validate(record)
+
+        else:
+            raise ValueError("Expected catalog category")
+
+
 def _load_resources(data: Traversable) -> Catalog:
     actions = []
+    locations: dict[str, tuple[str, str]] = {}
+
+    for category, stem, action in _definitions(data.joinpath("actions"), ""):
+        if action.id in locations:
+            raise ValueError(f"Duplicate action {action.id}")
+
+        locations[action.id] = category, stem
+        actions.append(action)
+
     packs: dict[str, dict[str, Labels]] = {}
     adapter = TypeAdapter(dict[str, Labels])
 
-    for namespace in _children(data.joinpath("actions"), directories=True):
-        for path in _children(namespace, directories=False):
-            action = ActionDefinition.model_validate(
-                json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique)
-            )
+    for locale in _entries(data.joinpath("locales")):
+        if not locale.is_dir() or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", locale.name):
+            raise ValueError("Expected locale directory")
 
-            if action.id.split(".") != [namespace.name, path.name.removesuffix(".json")]:
-                raise ValueError("Action path disagrees with canonical ID")
-
-            actions.append(action)
-
-    for locale in _children(data.joinpath("locales"), directories=True):
         pack: dict[str, Labels] = {}
         packs[locale.name] = pack
 
-        for path in _children(locale, directories=False):
+        for path in _entries(locale):
+            category = _stem(path)
             labels = adapter.validate_python(
                 json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique), strict=True
             )
 
-            if not labels or any(key.split(".")[0] + ".json" != path.name for key in labels):
-                raise ValueError("Locale namespace disagrees with canonical ID")
+            if not labels or pack.keys() & labels.keys():
+                raise ValueError("Empty or duplicate locale entries")
+
+            for key, label in labels.items():
+                if key not in locations or locations[key][0] != category:
+                    raise ValueError("Locale category disagrees with action location")
+
+                if locale.name == "en-US" and (
+                    not label.name or locations[key][1] != _label_stem(label.name)
+                ):
+                    raise ValueError("Action path disagrees with English name")
 
             pack.update(labels)
+
+    if locations.keys() != packs.get("en-US", {}).keys():
+        raise ValueError("Missing English action labels")
 
     policy = data.joinpath("emission.json")
     emission = {}

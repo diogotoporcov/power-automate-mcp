@@ -248,43 +248,45 @@ Paths below are relative to `src/power_automate_mcp/` unless marked as tests. Py
 
 The session and subflow models use portable Python dependencies. The composition root supplies the worker from the internal `automation/` package. Only the isolated worker initializes UI Automation. The MCP SDK uses pywin32 independently for Windows stdio. The generated UI Automation library supplies property, control, pattern, tree scope and scroll identifiers at runtime.
 
-| Location                         | Responsibility                                                   | Boundary to preserve                                                 |
-| -------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `__main__.py`                    | Compose the process                                              | Keep installation and startup separate from query rules              |
-| `console.py`                     | Define typed tools and connection-local library references       | Exclude native evidence from public results                          |
-| `automation/console.py`          | Discover, activate and navigate the Windows Console              | Check context and page after transitions                             |
-| `automation/environments.py`     | Read the environment panel and verify explicit switches          | Preserve the current account and guard pending work                  |
-| `automation/library.py`          | Read virtualized groups and resolve targets                      | Require exact unambiguous evidence                                   |
-| `automation/commands.py`         | Prepare, dispatch and reconcile effects                          | Never replay uncertain submissions                                   |
-| `data/console/en-US.json`        | Match Console and dialog labels                                  | Keep localization separate from technical IDs                        |
-| `tests/python/test_console.py`   | Simulate startup, selection, binding and command outcomes        | Never touch a real desktop                                           |
-| `sessions.py`, `subflows.py`     | Own bindings, reconcile observations and verify outcomes         | Keep native objects out of domain models                             |
-| `designer.py`, `environment.py`  | Map native IDs to English evidence and interpret observations    | Keep platform imports out of portable definitions                    |
-| `data/designer/en-US.json`       | English Designer labels and count pattern                        | Keep UI evidence separate from action search resources               |
-| `canvas.py`                      | Define structural observations and request bounds                | Keep occurrence evidence separate from action definitions            |
-| `automation/reading.py`          | Plan selective reads and verify the final viewport before replay | Keep native objects out of the read policy                           |
-| `automation/canvas.py`           | Scope WPF controls to the verified active tab                    | Return only numbered and filtered observations                       |
-| `automation/worker.py`           | Launch `power_automate_mcp.automation.windows` in isolation      | Exchange validated data over private pipes                           |
-| `automation/windows.py`          | Initialize COM and verify the Designer                           | Revalidate identity before interacting                               |
-| `automation/uia.py`              | Share UIA queries and provider error codes                       | Keep COM objects on the worker thread                                |
-| `automation/interaction.py`      | Bound native restoration and foreground requests                 | Revalidate the live window and respect Windows refusal               |
-| `automation/navigation.py`       | Read the subflow controls and dispatch verified navigation       | Preserve focus, popup ownership and hit testing safeguards           |
-| `server.py`                      | Register tools, validate requests and translate results          | Keep transport objects and SDK details out of the catalog            |
-| `models.py`                      | Typed requests, results and catalog definitions                  | Reject invalid structure and broken internal references              |
-| `catalog.py`                     | Load records, index terms, rank matches and resolve variants     | Query behavior stays testable without an MCP session                 |
-| `data/actions/text/replace.json` | Reviewed action records                                          | Preserve canonical IDs, native signatures and ordered argument lists |
-| `data/locales/en-US/text.json`   | Display labels, aliases, keywords and option names               | Translating a label must preserve the technical ID                   |
-| `tests/python/test_regex.py`     | Native ABI, worker lifecycle and regex regressions               | Replay the shared Desktop matrices                                   |
-| `tests/python/check_offline.py`  | Offline Linux wheel consumer                                     | Exercise the installed command without a toolchain or network        |
-| `tests/python/test_catalog.py`   | Catalog behavior and request rejection                           | Include ownership, alias, condition and invalid-record cases         |
-| `tests/python/test_stdio.py`     | Process-level client behavior                                    | Check tool discovery, calls, errors, schemas and EOF                 |
-| `tests/python/check_archives.py` | Distribution contents                                            | Review the wheel and source archive independently                    |
-| `tests/python/check_install.py`  | Clean wheel installation                                         | Run the protocol tests against the installed executable              |
-| `tests/python/test_docs.py`      | Public documentation links                                       | Check local targets and heading fragments offline                    |
+| Location                              | Responsibility                                                   | Boundary to preserve                                                 |
+| ------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `__main__.py`                         | Compose the process                                              | Keep installation and startup separate from query rules              |
+| `console.py`                          | Define typed tools and connection-local library references       | Exclude native evidence from public results                          |
+| `automation/console.py`               | Discover, activate and navigate the Windows Console              | Check context and page after transitions                             |
+| `automation/environments.py`          | Read the environment panel and verify explicit switches          | Preserve the current account and guard pending work                  |
+| `automation/library.py`               | Read virtualized groups and resolve targets                      | Require exact unambiguous evidence                                   |
+| `automation/commands.py`              | Prepare, dispatch and reconcile effects                          | Never replay uncertain submissions                                   |
+| `data/console/en-US.json`             | Match Console and dialog labels                                  | Keep localization separate from technical IDs                        |
+| `tests/python/test_console.py`        | Simulate startup, selection, binding and command outcomes        | Never touch a real desktop                                           |
+| `sessions.py`, `subflows.py`          | Own bindings, reconcile observations and verify outcomes         | Keep native objects out of domain models                             |
+| `designer.py`, `environment.py`       | Map native IDs to English evidence and interpret observations    | Keep platform imports out of portable definitions                    |
+| `data/designer/en-US.json`            | English Designer labels and count pattern                        | Keep UI evidence separate from action search resources               |
+| `canvas.py`                           | Define structural observations and request bounds                | Keep occurrence evidence separate from action definitions            |
+| `automation/reading.py`               | Plan selective reads and verify the final viewport before replay | Keep native objects out of the read policy                           |
+| `automation/canvas.py`                | Scope WPF controls to the verified active tab                    | Return only numbered and filtered observations                       |
+| `automation/worker.py`                | Launch `power_automate_mcp.automation.windows` in isolation      | Exchange validated data over private pipes                           |
+| `automation/windows.py`               | Initialize COM and verify the Designer                           | Revalidate identity before interacting                               |
+| `automation/uia.py`                   | Share UIA queries and provider error codes                       | Keep COM objects on the worker thread                                |
+| `automation/interaction.py`           | Bound native restoration and foreground requests                 | Revalidate the live window and respect Windows refusal               |
+| `automation/navigation.py`            | Read the subflow controls and dispatch verified navigation       | Preserve focus, popup ownership and hit testing safeguards           |
+| `server.py`                           | Register tools, validate requests and translate results          | Keep transport objects and SDK details out of the catalog            |
+| `models.py`                           | Typed requests, results and catalog definitions                  | Reject invalid structure and broken internal references              |
+| `catalog.py`                          | Load records, index terms, rank matches and resolve variants     | Query behavior stays testable without an MCP session                 |
+| `data/actions/text/replace_text.json` | Reviewed action records                                          | Preserve canonical IDs, native signatures and ordered argument lists |
+| `data/locales/en-US/text.json`        | Display labels, aliases, keywords and option names               | Translating a label must preserve the technical ID                   |
+| `tests/python/test_regex.py`          | Native ABI, worker lifecycle and regex regressions               | Replay the shared Desktop matrices                                   |
+| `tests/python/check_offline.py`       | Offline Linux wheel consumer                                     | Exercise the installed command without a toolchain or network        |
+| `tests/python/test_catalog.py`        | Catalog behavior and request rejection                           | Include ownership, alias, condition and invalid-record cases         |
+| `tests/python/test_stdio.py`          | Process-level client behavior                                    | Check tool discovery, calls, errors, schemas and EOF                 |
+| `tests/python/check_archives.py`      | Distribution contents                                            | Review the wheel and source archive independently                    |
+| `tests/python/check_install.py`       | Clean wheel installation                                         | Run the protocol tests against the installed executable              |
+| `tests/python/test_docs.py`           | Public documentation links                                       | Check local targets and heading fragments offline                    |
 
 The entry point connects the adapter and catalog. Both use shared contracts. A change to framing or SDK registration belongs in the adapter. A change to which variants remain possible belongs in catalog logic. Neither query requires a Windows import.
 
 ## One action, several identities
+
+[Designer categories](decisions/0009-designer-catalog-paths.md) organize the installed resources. Technical namespaces continue to identify actions independently of their location.
 
 | Identity              | Example                             | Interpretation                               |
 | --------------------- | ----------------------------------- | -------------------------------------------- |

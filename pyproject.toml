@@ -67,6 +67,7 @@ include = [
     "tests/fixtures/authoring.json",
     "docs/decisions/0007-native-regex.md",
     "docs/decisions/0008-offline-robin-authoring.md",
+    "docs/decisions/0009-designer-catalog-paths.md",
     "docs/serialization.md",
     "tests/python/test_serialization.py",
     "tests/python/test_text.py",
