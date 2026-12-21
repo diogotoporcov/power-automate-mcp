@@ -1845,6 +1845,97 @@
       "references": ["service_name"]
     }
   },
+  "xml.read_from_file": {
+    "default": {
+      "references": ["file"],
+      "option_prefixes": {
+        "encoding": "XML.FileEncoding"
+      }
+    }
+  },
+  "xml.write_xml_to_file": {
+    "write_to_file": {
+      "references": ["xml", "file"],
+      "option_prefixes": {
+        "encoding": "XML.FileEncoding"
+      }
+    },
+    "write_to_file_formatted": {
+      "references": ["file", "xml", "indentation"],
+      "minimum": {
+        "indentation": 0
+      },
+      "option_prefixes": {
+        "encoding": "XML.FileEncoding"
+      }
+    }
+  },
+  "xml.execute_x_path_query": {
+    "execute_x_path": {
+      "references": ["xml_document", "xpath_query"]
+    },
+    "execute_x_path_and_get_first_value_only": {
+      "references": ["xpath_query", "xml_document"]
+    }
+  },
+  "xml.get_xml_element_attribute": {
+    "get_element_attribute": {
+      "references": ["document", "attribute_name", "xpath_query"]
+    },
+    "get_element_attribute_as_boolean": {
+      "references": ["xpath_query", "attribute_name", "document"]
+    },
+    "get_element_attribute_as_date_time": {
+      "references": ["xpath_query", "attribute_name", "document"]
+    },
+    "get_element_attribute_as_numeric": {
+      "references": ["xpath_query", "attribute_name", "document"]
+    }
+  },
+  "xml.set_element_attribute": {
+    "default": {
+      "references": ["document", "attribute_name", "attribute_value", "xpath_query"],
+      "modifies": ["document"]
+    }
+  },
+  "xml.remove_element_attribute": {
+    "default": {
+      "references": ["document", "attribute_name", "xpath_query"],
+      "modifies": ["document"]
+    }
+  },
+  "xml.get_xml_element_value": {
+    "get_element_value": {
+      "references": ["document", "xpath_query"]
+    },
+    "get_element_value_as_boolean": {
+      "references": ["xpath_query", "document"]
+    },
+    "get_element_value_as_date_time": {
+      "references": ["xpath_query", "document"]
+    },
+    "get_element_value_as_numeric": {
+      "references": ["xpath_query", "document"]
+    }
+  },
+  "xml.set_element_value": {
+    "default": {
+      "references": ["document", "element_value", "xpath_query"],
+      "modifies": ["document"]
+    }
+  },
+  "xml.insert_element": {
+    "default": {
+      "references": ["document", "xpath_query", "element"],
+      "modifies": ["document"]
+    }
+  },
+  "xml.remove_element": {
+    "default": {
+      "references": ["document", "xpath_query"],
+      "modifies": ["document"]
+    }
+  },
   "if_flow_control.if_safe_stop": {
     "default": {}
   },

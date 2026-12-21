@@ -2340,6 +2340,279 @@
   ],
   [
     {
+      "action": "xml.read_from_file",
+      "parameters": {
+        "file": "sample.txt",
+        "encoding": "default_encoding"
+      },
+      "outputs": {
+        "xml_document": "XmlDocument"
+      }
+    },
+    "XML.ReadFromFile File: $'''sample.txt''' Encoding: XML.FileEncoding.DefaultEncoding XmlDocument=> XmlDocument"
+  ],
+  [
+    {
+      "action": "xml.write_xml_to_file",
+      "parameters": {
+        "variant": "write_to_file",
+        "xml": {
+          "var": "Source"
+        },
+        "encoding": "default_encoding",
+        "file": "sample.txt"
+      }
+    },
+    "XML.WriteXmlToFile.WriteToFile Xml: Source Encoding: XML.FileEncoding.DefaultEncoding File: $'''sample.txt'''"
+  ],
+  [
+    {
+      "action": "xml.write_xml_to_file",
+      "parameters": {
+        "variant": "write_to_file_formatted",
+        "file": "sample.txt",
+        "xml": {
+          "var": "Source"
+        },
+        "encoding": "default_encoding",
+        "indentation": 2
+      }
+    },
+    "XML.WriteXmlToFile.WriteToFileFormatted File: $'''sample.txt''' Xml: Source Encoding: XML.FileEncoding.DefaultEncoding Indentation: 2"
+  ],
+  [
+    {
+      "action": "xml.execute_x_path_query",
+      "parameters": {
+        "variant": "execute_x_path",
+        "xml_document": {
+          "var": "Source"
+        },
+        "xpath_query": "example"
+      },
+      "outputs": {
+        "xpath_results": "XPathResults"
+      }
+    },
+    "XML.ExecuteXPathQuery.ExecuteXPath XmlDocument: Source XPathQuery: $'''example''' XPathResults=> XPathResults"
+  ],
+  [
+    {
+      "action": "xml.execute_x_path_query",
+      "parameters": {
+        "variant": "execute_x_path_and_get_first_value_only",
+        "xpath_query": "example",
+        "xml_document": {
+          "var": "Source"
+        }
+      },
+      "outputs": {
+        "xpath_result": "XPathResult"
+      }
+    },
+    "XML.ExecuteXPathQuery.ExecuteXPathAndGetFirstValueOnly XPathQuery: $'''example''' XmlDocument: Source XPathResult=> XPathResult"
+  ],
+  [
+    {
+      "action": "xml.get_xml_element_attribute",
+      "parameters": {
+        "variant": "get_element_attribute",
+        "document": {
+          "var": "XmlDocument"
+        },
+        "attribute_name": "example",
+        "xpath_query": "example"
+      },
+      "outputs": {
+        "text_value": "XmlAttributeValue"
+      }
+    },
+    "XML.GetXmlElementAttribute.GetElementAttribute Document: XmlDocument AttributeName: $'''example''' XPathQuery: $'''example''' TextValue=> XmlAttributeValue"
+  ],
+  [
+    {
+      "action": "xml.get_xml_element_attribute",
+      "parameters": {
+        "variant": "get_element_attribute_as_boolean",
+        "xpath_query": "example",
+        "attribute_name": "example",
+        "document": {
+          "var": "XmlDocument"
+        }
+      },
+      "outputs": {
+        "boolean_value": "XmlAttributeValue"
+      }
+    },
+    "XML.GetXmlElementAttribute.GetElementAttributeAsBoolean XPathQuery: $'''example''' AttributeName: $'''example''' Document: XmlDocument BooleanValue=> XmlAttributeValue"
+  ],
+  [
+    {
+      "action": "xml.get_xml_element_attribute",
+      "parameters": {
+        "variant": "get_element_attribute_as_date_time",
+        "xpath_query": "example",
+        "attribute_name": "example",
+        "document": {
+          "var": "XmlDocument"
+        }
+      },
+      "outputs": {
+        "date_time_value": "XmlAttributeValue"
+      }
+    },
+    "XML.GetXmlElementAttribute.GetElementAttributeAsDateTime XPathQuery: $'''example''' AttributeName: $'''example''' Document: XmlDocument DateTimeValue=> XmlAttributeValue"
+  ],
+  [
+    {
+      "action": "xml.get_xml_element_attribute",
+      "parameters": {
+        "variant": "get_element_attribute_as_numeric",
+        "xpath_query": "example",
+        "attribute_name": "example",
+        "document": {
+          "var": "XmlDocument"
+        }
+      },
+      "outputs": {
+        "numeric_value": "XmlAttributeValue"
+      }
+    },
+    "XML.GetXmlElementAttribute.GetElementAttributeAsNumeric XPathQuery: $'''example''' AttributeName: $'''example''' Document: XmlDocument NumericValue=> XmlAttributeValue"
+  ],
+  [
+    {
+      "action": "xml.set_element_attribute",
+      "parameters": {
+        "document": {
+          "var": "XmlDocument"
+        },
+        "attribute_name": "example",
+        "attribute_value": "example",
+        "xpath_query": "example"
+      }
+    },
+    "XML.SetElementAttribute Document: XmlDocument AttributeName: $'''example''' AttributeValue: $'''example''' XPathQuery: $'''example'''"
+  ],
+  [
+    {
+      "action": "xml.remove_element_attribute",
+      "parameters": {
+        "document": {
+          "var": "XmlDocument"
+        },
+        "attribute_name": "example",
+        "xpath_query": "example"
+      }
+    },
+    "XML.RemoveElementAttribute Document: XmlDocument AttributeName: $'''example''' XPathQuery: $'''example'''"
+  ],
+  [
+    {
+      "action": "xml.get_xml_element_value",
+      "parameters": {
+        "variant": "get_element_value",
+        "document": {
+          "var": "XmlDocument"
+        },
+        "xpath_query": "example"
+      },
+      "outputs": {
+        "text_value": "XmlElementValue"
+      }
+    },
+    "XML.GetXmlElementValue.GetElementValue Document: XmlDocument XPathQuery: $'''example''' TextValue=> XmlElementValue"
+  ],
+  [
+    {
+      "action": "xml.get_xml_element_value",
+      "parameters": {
+        "variant": "get_element_value_as_boolean",
+        "xpath_query": "example",
+        "document": {
+          "var": "XmlDocument"
+        }
+      },
+      "outputs": {
+        "boolean_value": "XmlElementValue"
+      }
+    },
+    "XML.GetXmlElementValue.GetElementValueAsBoolean XPathQuery: $'''example''' Document: XmlDocument BooleanValue=> XmlElementValue"
+  ],
+  [
+    {
+      "action": "xml.get_xml_element_value",
+      "parameters": {
+        "variant": "get_element_value_as_date_time",
+        "xpath_query": "example",
+        "document": {
+          "var": "XmlDocument"
+        }
+      },
+      "outputs": {
+        "date_time_value": "XmlElementValue"
+      }
+    },
+    "XML.GetXmlElementValue.GetElementValueAsDateTime XPathQuery: $'''example''' Document: XmlDocument DateTimeValue=> XmlElementValue"
+  ],
+  [
+    {
+      "action": "xml.get_xml_element_value",
+      "parameters": {
+        "variant": "get_element_value_as_numeric",
+        "xpath_query": "example",
+        "document": {
+          "var": "XmlDocument"
+        }
+      },
+      "outputs": {
+        "numeric_value": "XmlElementValue"
+      }
+    },
+    "XML.GetXmlElementValue.GetElementValueAsNumeric XPathQuery: $'''example''' Document: XmlDocument NumericValue=> XmlElementValue"
+  ],
+  [
+    {
+      "action": "xml.set_element_value",
+      "parameters": {
+        "document": {
+          "var": "XmlDocument"
+        },
+        "element_value": "example",
+        "xpath_query": "example"
+      }
+    },
+    "XML.SetElementValue Document: XmlDocument ElementValue: $'''example''' XPathQuery: $'''example'''"
+  ],
+  [
+    {
+      "action": "xml.insert_element",
+      "parameters": {
+        "document": {
+          "var": "XmlDocument"
+        },
+        "xpath_query": "example",
+        "element": {
+          "var": "XmlDocument"
+        }
+      }
+    },
+    "XML.InsertElement Document: XmlDocument XPathQuery: $'''example''' Element: XmlDocument"
+  ],
+  [
+    {
+      "action": "xml.remove_element",
+      "parameters": {
+        "document": {
+          "var": "XmlDocument"
+        },
+        "xpath_query": "example"
+      }
+    },
+    "XML.RemoveElement Document: XmlDocument XPathQuery: $'''example'''"
+  ],
+  [
+    {
       "action": "if_flow_control.if_safe_stop",
       "parameters": {
         "should_stop": true

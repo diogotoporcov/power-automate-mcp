@@ -1,0 +1,32 @@
+{
+  "id": "xml.remove_element_attribute",
+  "automation_id": "XML.RemoveElementAttribute",
+  "description": "Remove an attribute from the selected element in place.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "parameters": {
+    "document": {
+      "kind": "xml_node",
+      "native_name": "Document",
+      "description": "Reference to the document or element being addressed."
+    },
+    "attribute_name": {
+      "kind": "text",
+      "native_name": "AttributeName",
+      "description": "Name of the attribute on the selected element."
+    },
+    "xpath_query": {
+      "kind": "text",
+      "native_name": "XPathQuery",
+      "description": "XPath expression evaluated against the supplied XML."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "XML.RemoveElementAttribute",
+      "when": {},
+      "parameter_order": ["document", "attribute_name", "xpath_query"],
+      "outputs": []
+    }
+  }
+}

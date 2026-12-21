@@ -1,0 +1,56 @@
+{
+  "id": "xml.execute_x_path_query",
+  "automation_id": "XML.ExecuteXPathQuery",
+  "description": "Evaluate an XPath query for one node or a collection.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "execute_x_path": "ExecuteXPath",
+        "execute_x_path_and_get_first_value_only": "ExecuteXPathAndGetFirstValueOnly"
+      }
+    },
+    "xml_document": {
+      "kind": "xml_document",
+      "native_name": "XmlDocument",
+      "description": "Reference to the document used as the XPath context."
+    },
+    "xpath_query": {
+      "kind": "text",
+      "native_name": "XPathQuery",
+      "description": "XPath expression evaluated against the supplied XML."
+    }
+  },
+  "outputs": {
+    "xpath_results": {
+      "native_name": "XPathResults",
+      "data_type": "xml_node_list",
+      "default_variable": "XPathResults"
+    },
+    "xpath_result": {
+      "native_name": "XPathResult",
+      "data_type": "xml_node",
+      "default_variable": "XPathResult"
+    }
+  },
+  "variants": {
+    "execute_x_path": {
+      "signature": "XML.ExecuteXPathQuery.ExecuteXPath",
+      "when": {
+        "variant": "execute_x_path"
+      },
+      "parameter_order": ["xml_document", "xpath_query"],
+      "outputs": ["xpath_results"]
+    },
+    "execute_x_path_and_get_first_value_only": {
+      "signature": "XML.ExecuteXPathQuery.ExecuteXPathAndGetFirstValueOnly",
+      "when": {
+        "variant": "execute_x_path_and_get_first_value_only"
+      },
+      "parameter_order": ["xpath_query", "xml_document"],
+      "outputs": ["xpath_result"]
+    }
+  }
+}

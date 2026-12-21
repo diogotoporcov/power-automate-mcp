@@ -1,0 +1,40 @@
+{
+  "id": "xml.read_from_file",
+  "automation_id": "XML.ReadFromFile",
+  "description": "Load an XML document from a file with the selected encoding.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "parameters": {
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File path or a reference to a file."
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Select the encoding.",
+      "options": {
+        "default_encoding": "DefaultEncoding",
+        "ascii": "ASCII",
+        "unicode": "Unicode",
+        "big_endian_unicode": "BigEndianUnicode",
+        "utf8": "UTF8"
+      }
+    }
+  },
+  "outputs": {
+    "xml_document": {
+      "native_name": "XmlDocument",
+      "data_type": "xml_document",
+      "default_variable": "XmlDocument"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "XML.ReadFromFile",
+      "when": {},
+      "parameter_order": ["file", "encoding"],
+      "outputs": ["xml_document"]
+    }
+  }
+}

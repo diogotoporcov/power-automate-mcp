@@ -1,0 +1,84 @@
+{
+  "id": "xml.get_xml_element_value",
+  "automation_id": "XML.GetXmlElementValue",
+  "description": "Read an element value and convert it to the selected output type.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "get_element_value": "GetElementValue",
+        "get_element_value_as_boolean": "GetElementValueAsBoolean",
+        "get_element_value_as_date_time": "GetElementValueAsDateTime",
+        "get_element_value_as_numeric": "GetElementValueAsNumeric"
+      }
+    },
+    "document": {
+      "kind": "xml_node",
+      "native_name": "Document",
+      "description": "Reference to the document or element being addressed."
+    },
+    "xpath_query": {
+      "kind": "text",
+      "native_name": "XPathQuery",
+      "description": "XPath expression evaluated against the supplied XML."
+    }
+  },
+  "outputs": {
+    "text_value": {
+      "native_name": "TextValue",
+      "data_type": "text",
+      "default_variable": "TextValue"
+    },
+    "boolean_value": {
+      "native_name": "BooleanValue",
+      "data_type": "boolean",
+      "default_variable": "XmlElementValue"
+    },
+    "date_time_value": {
+      "native_name": "DateTimeValue",
+      "data_type": "datetime",
+      "default_variable": "XmlElementValue"
+    },
+    "numeric_value": {
+      "native_name": "NumericValue",
+      "data_type": "number",
+      "default_variable": "XmlElementValue"
+    }
+  },
+  "variants": {
+    "get_element_value": {
+      "signature": "XML.GetXmlElementValue.GetElementValue",
+      "when": {
+        "variant": "get_element_value"
+      },
+      "parameter_order": ["document", "xpath_query"],
+      "outputs": ["text_value"]
+    },
+    "get_element_value_as_boolean": {
+      "signature": "XML.GetXmlElementValue.GetElementValueAsBoolean",
+      "when": {
+        "variant": "get_element_value_as_boolean"
+      },
+      "parameter_order": ["xpath_query", "document"],
+      "outputs": ["boolean_value"]
+    },
+    "get_element_value_as_date_time": {
+      "signature": "XML.GetXmlElementValue.GetElementValueAsDateTime",
+      "when": {
+        "variant": "get_element_value_as_date_time"
+      },
+      "parameter_order": ["xpath_query", "document"],
+      "outputs": ["date_time_value"]
+    },
+    "get_element_value_as_numeric": {
+      "signature": "XML.GetXmlElementValue.GetElementValueAsNumeric",
+      "when": {
+        "variant": "get_element_value_as_numeric"
+      },
+      "parameter_order": ["xpath_query", "document"],
+      "outputs": ["numeric_value"]
+    }
+  }
+}

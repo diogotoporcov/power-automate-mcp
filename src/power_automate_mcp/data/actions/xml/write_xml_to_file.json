@@ -1,0 +1,65 @@
+{
+  "id": "xml.write_xml_to_file",
+  "automation_id": "XML.WriteXmlToFile",
+  "description": "Save a document as XML with optional indentation.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "write_to_file": "WriteToFile",
+        "write_to_file_formatted": "WriteToFileFormatted"
+      }
+    },
+    "xml": {
+      "kind": "xml_document",
+      "native_name": "Xml",
+      "description": "Reference to the XML document to serialize."
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Select the encoding.",
+      "options": {
+        "default_encoding": "DefaultEncoding",
+        "ascii": "ASCII",
+        "unicode": "Unicode",
+        "big_endian_unicode": "BigEndianUnicode",
+        "utf8": "UTF8"
+      }
+    },
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File path or a reference to a file."
+    },
+    "indentation": {
+      "kind": "integer",
+      "native_name": "Indentation",
+      "description": "Number of spaces per nesting level in the formatted document."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "write_to_file": {
+      "signature": "XML.WriteXmlToFile.WriteToFile",
+      "when": {
+        "variant": "write_to_file"
+      },
+      "parameter_order": ["xml", "encoding", "file"],
+      "outputs": []
+    },
+    "write_to_file_formatted": {
+      "signature": "XML.WriteXmlToFile.WriteToFileFormatted",
+      "when": {
+        "variant": "write_to_file_formatted"
+      },
+      "parameter_order": ["file", "xml", "encoding", "indentation"],
+      "outputs": []
+    }
+  },
+  "available_in": {
+    "indentation": ["write_to_file_formatted"]
+  }
+}

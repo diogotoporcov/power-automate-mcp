@@ -1,0 +1,32 @@
+{
+  "id": "xml.set_element_value",
+  "automation_id": "XML.SetElementValue",
+  "description": "Change the selected XML element text in place.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "parameters": {
+    "document": {
+      "kind": "xml_node",
+      "native_name": "Document",
+      "description": "Reference to the document or element being addressed."
+    },
+    "element_value": {
+      "kind": "text",
+      "native_name": "ElementValue",
+      "description": "Text to assign to the selected element."
+    },
+    "xpath_query": {
+      "kind": "text",
+      "native_name": "XPathQuery",
+      "description": "XPath expression evaluated against the supplied XML."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "XML.SetElementValue",
+      "when": {},
+      "parameter_order": ["document", "element_value", "xpath_query"],
+      "outputs": []
+    }
+  }
+}

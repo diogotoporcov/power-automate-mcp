@@ -1,0 +1,32 @@
+{
+  "xml.read_from_file": {
+    "name": "Read XML from file"
+  },
+  "xml.write_xml_to_file": {
+    "name": "Write XML to file"
+  },
+  "xml.execute_x_path_query": {
+    "name": "Execute XPath expression"
+  },
+  "xml.get_xml_element_attribute": {
+    "name": "Get XML element attribute"
+  },
+  "xml.set_element_attribute": {
+    "name": "Set XML element attribute"
+  },
+  "xml.remove_element_attribute": {
+    "name": "Remove XML element attribute"
+  },
+  "xml.get_xml_element_value": {
+    "name": "Get XML element value"
+  },
+  "xml.set_element_value": {
+    "name": "Set XML element value"
+  },
+  "xml.insert_element": {
+    "name": "Insert XML element"
+  },
+  "xml.remove_element": {
+    "name": "Remove XML element"
+  }
+}

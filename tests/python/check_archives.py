@@ -262,6 +262,16 @@ def main() -> None:
             "data/actions/windows_services/start_service.json",
             "data/actions/windows_services/stop_service.json",
             "data/actions/windows_services/wait_for_service.json",
+            "data/actions/xml/execute_xpath_expression.json",
+            "data/actions/xml/get_xml_element_attribute.json",
+            "data/actions/xml/get_xml_element_value.json",
+            "data/actions/xml/insert_xml_element.json",
+            "data/actions/xml/read_xml_from_file.json",
+            "data/actions/xml/remove_xml_element.json",
+            "data/actions/xml/remove_xml_element_attribute.json",
+            "data/actions/xml/set_xml_element_attribute.json",
+            "data/actions/xml/set_xml_element_value.json",
+            "data/actions/xml/write_xml_to_file.json",
             "data/locales/en-US/clipboard.json",
             "data/locales/en-US/compression.json",
             "data/locales/en-US/date_time.json",
@@ -274,6 +284,7 @@ def main() -> None:
             "data/locales/en-US/text.json",
             "data/locales/en-US/variables.json",
             "data/locales/en-US/windows_services.json",
+            "data/locales/en-US/xml.json",
         )
     }
 

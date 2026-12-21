@@ -219,6 +219,15 @@ def test_card_template() -> None:
     assert result.dependencies.used == ["Seed"] and result.logical_count == 1
 
 
+def test_xml_mutation() -> None:
+    """A document mutation consumes and produces the same reference."""
+    node = _example("xml.set_element_attribute")
+    name = node["parameters"]["document"]["var"]
+    result = serialize(CATALOG, {"actions": node})
+    assert result.dependencies.used == result.dependencies.produced == [name]
+    assert serialize(CATALOG, {"actions": node, "context": CLOSED}).status == "invalid"
+
+
 def test_time_zone_warning() -> None:
     """Warn only for the specific time zone mode observed in Designer."""
     action = "date_time.get_current_date_time"
