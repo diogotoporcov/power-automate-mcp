@@ -1,0 +1,81 @@
+{
+  "id": "text.crop_text",
+  "automation_id": "Text.CropText",
+  "description": "Extract text relative to delimiters and report whether they were found. Both outputs are optional.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#crop-text",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Source string."
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose which part to keep.",
+      "default": "before",
+      "options": {
+        "before": "Stop at the end flag.",
+        "after": "Start after the start flag.",
+        "between": "Keep the interior of the pair."
+      }
+    },
+    "start_flag": {
+      "kind": "text",
+      "native_name": "FromFlag",
+      "description": "Opening delimiter for after and between."
+    },
+    "end_flag": {
+      "kind": "text",
+      "native_name": "ToFlag",
+      "description": "Closing delimiter for before and between."
+    },
+    "ignore_case": {
+      "kind": "boolean",
+      "native_name": "IgnoreCase",
+      "description": "Match delimiters regardless of letter case.",
+      "default": false
+    }
+  },
+  "available_in": {
+    "start_flag": ["after", "between"],
+    "end_flag": ["before", "between"]
+  },
+  "outputs": {
+    "result": {
+      "data_type": "text",
+      "native_name": "CroppedText",
+      "default_variable": "CroppedText"
+    },
+    "found": {
+      "data_type": "boolean",
+      "native_name": "IsFlagFound",
+      "default_variable": "IsFlagFound"
+    }
+  },
+  "variants": {
+    "before": {
+      "when": {
+        "mode": "before"
+      },
+      "signature": "Text.CropText.CropTextBeforeFlag",
+      "parameter_order": ["text", "end_flag", "ignore_case"],
+      "outputs": ["result", "found"]
+    },
+    "after": {
+      "when": {
+        "mode": "after"
+      },
+      "signature": "Text.CropText.CropTextAfterFlag",
+      "parameter_order": ["text", "start_flag", "ignore_case"],
+      "outputs": ["result", "found"]
+    },
+    "between": {
+      "when": {
+        "mode": "between"
+      },
+      "signature": "Text.CropText.CropTextBetweenFlags",
+      "parameter_order": ["text", "start_flag", "end_flag", "ignore_case"],
+      "outputs": ["result", "found"]
+    }
+  }
+}

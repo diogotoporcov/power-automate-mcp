@@ -317,6 +317,29 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "SET Price TO 3\r\nText.Replace.ReplaceTextWithRegex "
         )
         assert serialized["dependencies"]["variables"] == []
+        assert serialized["warnings"] == []
+
+        reverse = {
+            "action": "text.reverse",
+            "parameters": {"text": "A🙂B"},
+            "outputs": {"result": "Reversed"},
+        }
+        warned = invoke(serializer, {"actions": [reverse] * 500})
+        assert warned["status"] == "complete" and warned["diagnostics"] == []
+        assert warned["action_count"] == warned["logical_count"] == warned["line_count"] == 500
+        assert warned["dependencies"]["produced"] == ["Reversed"]
+        assert (
+            warned["robin"].splitlines()
+            == ["Text.Reverse Text: $'''A🙂B''' ReversedText=> Reversed"] * 500
+        )
+        assert [w["path"] for w in warned["warnings"]] == [
+            f"/actions/{index}/parameters/text" for index in range(500)
+        ]
+        assert all(w["code"] == "REVERSE_SUPPLEMENTARY_UNICODE" for w in warned["warnings"])
+
+        excessive = invoke(serializer, {"actions": [reverse] * 501})
+        assert excessive["diagnostics"][0]["code"] == "LIMIT_EXCEEDED"
+        assert excessive["robin"] is None and not excessive["warnings"]
 
         invalid = invoke(
             serializer, {"actions": [single, {"action": "comment", "text": MARKER + "#/"}]}
@@ -470,6 +493,17 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             assert match["id"] == ACTION and match.get("variant") == variant
 
         assert invoke(SEARCH, {"query": "absent"}) == {"matches": [], "total": 0}
+
+        page = invoke(SEARCH, {"query": "TEXT"})
+        assert page["total"] == 6
+
+        for match in page["matches"]:
+            described = invoke(DESCRIBE, {"action": match["id"]})
+            assert described["name"] == match["name"]
+
+        crop = invoke(DESCRIBE, {"action": "text.crop_text", "inputs": {"mode": "after"}})
+        assert "end_flag" not in crop["parameters"]
+        assert crop["outputs"]["found"]["data_type"] == "boolean"
 
         both = invoke(DESCRIBE, {"action": ACTION})
         assert set(both["variants"]) == {"literal", "regex"}

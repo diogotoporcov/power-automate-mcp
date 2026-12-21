@@ -191,10 +191,7 @@ class Catalog:
         if not variants:
             raise QueryError("NO_VARIANT: Remove conflicting selectors and describe again.")
 
-        fields = [
-            {k for k, p in action.parameters.items() if p.available_when.items() <= v.when.items()}
-            for v in variants.values()
-        ]
+        fields = [set(v.parameter_order).union(v.when) for v in variants.values()]
 
         if not any(inputs.keys() <= available for available in fields):
             raise QueryError("INACTIVE_INPUT: Remove inactive fields or change the selector.")

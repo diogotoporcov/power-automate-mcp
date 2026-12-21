@@ -1,0 +1,39 @@
+{
+  "id": "text.trim",
+  "automation_id": "Text.Trim",
+  "description": "Remove whitespace from either or both ends of text.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#trim-text",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Optional source string."
+    },
+    "mode": {
+      "kind": "enum",
+      "native_name": "TrimOption",
+      "description": "Select the text transformation.",
+      "default": "both",
+      "options": {
+        "start": "Remove leading whitespace.",
+        "end": "Remove trailing whitespace.",
+        "both": "Trim both ends."
+      }
+    }
+  },
+  "outputs": {
+    "result": {
+      "data_type": "text",
+      "native_name": "TrimmedText",
+      "default_variable": "TrimmedText"
+    }
+  },
+  "variants": {
+    "default": {
+      "when": {},
+      "signature": "Text.Trim",
+      "parameter_order": ["text", "mode"],
+      "outputs": ["result"]
+    }
+  }
+}

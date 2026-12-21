@@ -1,0 +1,40 @@
+{
+  "id": "text.change_case",
+  "automation_id": "Text.ChangeCase",
+  "description": "Change the capitalization of text.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#change-text-case",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Optional source string."
+    },
+    "mode": {
+      "kind": "enum",
+      "native_name": "NewCase",
+      "description": "Select the text transformation.",
+      "default": "upper",
+      "options": {
+        "upper": "Convert letters to uppercase.",
+        "lower": "Convert letters to lowercase.",
+        "title": "Apply title casing.",
+        "sentence": "Apply sentence casing."
+      }
+    }
+  },
+  "outputs": {
+    "result": {
+      "data_type": "text",
+      "native_name": "Result",
+      "default_variable": "TextWithNewCase"
+    }
+  },
+  "variants": {
+    "default": {
+      "when": {},
+      "signature": "Text.ChangeCase",
+      "parameter_order": ["text", "mode"],
+      "outputs": ["result"]
+    }
+  }
+}

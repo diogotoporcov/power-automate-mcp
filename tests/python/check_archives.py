@@ -166,7 +166,12 @@ def main() -> None:
             "automation/uia.py",
             "data/designer/en-US.json",
             "data/locales/en-US/text.json",
+            "data/actions/text/append_line.json",
+            "data/actions/text/change_case.json",
+            "data/actions/text/crop_text.json",
             "data/actions/text/replace.json",
+            "data/actions/text/reverse.json",
+            "data/actions/text/trim.json",
         )
     }
 
@@ -209,6 +214,8 @@ def main() -> None:
         "LICENSE",
         "tests/python/test_builder.py",
         "tests/python/test_serialization.py",
+        "tests/python/test_text.py",
+        "tests/fixtures/text_programs.json",
         "tests/python/test_console.py",
         "tests/fixtures/catalog/baseline.json",
         "tests/fixtures/catalog/partial.json",

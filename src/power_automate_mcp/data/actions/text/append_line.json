@@ -1,0 +1,33 @@
+{
+  "id": "text.append_line",
+  "automation_id": "Text.AppendLine",
+  "description": "Append a new line after the source text.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#append-line-to-text",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Source string."
+    },
+    "line": {
+      "kind": "text",
+      "native_name": "LineToAppend",
+      "description": "Optional new line. Empty text appends just the separator."
+    }
+  },
+  "outputs": {
+    "result": {
+      "data_type": "text",
+      "native_name": "Result",
+      "default_variable": "Result"
+    }
+  },
+  "variants": {
+    "default": {
+      "when": {},
+      "signature": "Text.AppendLine",
+      "parameter_order": ["text", "line"],
+      "outputs": ["result"]
+    }
+  }
+}

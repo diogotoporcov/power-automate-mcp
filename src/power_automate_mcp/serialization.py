@@ -274,9 +274,7 @@ def resolve(catalog: Catalog, node: a.Conventional, path: str) -> Resolved:
             raise Invalid("MISSING_PARAMETER", base + "/" + selector, "Supply this selector.")
 
     for key in node.parameters:
-        if not fields[key].available_when.items() <= variant.when.items() or (
-            not fields[key].native_name and key not in variant.when
-        ):
+        if key not in variant.parameter_order and key not in variant.when:
             raise Invalid(
                 "INACTIVE_PARAMETER",
                 base + "/" + key,

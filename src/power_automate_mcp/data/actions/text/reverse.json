@@ -1,0 +1,28 @@
+{
+  "id": "text.reverse",
+  "automation_id": "Text.Reverse",
+  "description": "Reverse the order of characters in text.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#reverse-text",
+  "parameters": {
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Source string."
+    }
+  },
+  "outputs": {
+    "result": {
+      "data_type": "text",
+      "native_name": "ReversedText",
+      "default_variable": "ReversedText"
+    }
+  },
+  "variants": {
+    "default": {
+      "when": {},
+      "signature": "Text.Reverse",
+      "parameter_order": ["text"],
+      "outputs": ["result"]
+    }
+  }
+}

@@ -160,7 +160,7 @@ class ActionVariant(Contract):
     outputs: list[Key] = Field(description="Output IDs in binding order.")
 
 
-class ActionDefinition(Contract):
+class ActionRecord(Contract):
     """Keep native identities and English technical documentation together."""
 
     id: ActionId = Field(description="Canonical namespace and action ID.")
@@ -174,6 +174,14 @@ class ActionDefinition(Contract):
     outputs: dict[Key, OutputDefinition] = Field(description="Output bindings by ID.")
     variants: dict[Key, ActionVariant] = Field(
         min_length=1, description="Signatures by variant ID."
+    )
+
+
+class ActionDefinition(ActionRecord):
+    """Validate the full catalog record before projecting a public description."""
+
+    available_in: dict[Key, list[Key]] = Field(
+        default_factory=dict, exclude_if=lambda fields: not fields
     )
 
     @model_validator(mode="after")
@@ -200,6 +208,19 @@ class ActionDefinition(Contract):
         for key in self.parameters:
             visit(key, set())
 
+        for key, choices in self.available_in.items():
+            field = self.parameters.get(key)
+
+            if (
+                not field
+                or not field.native_name
+                or field.available_when
+                or not choices
+                or len(set(choices)) != len(choices)
+                or set(choices) - self.variants.keys()
+            ):
+                raise ValueError(f"{self.id}.available_in.{key} invalid variant membership")
+
         signatures = set()
 
         for key, variant in self.variants.items():
@@ -215,7 +236,9 @@ class ActionDefinition(Contract):
             expected = {
                 k
                 for k, p in self.parameters.items()
-                if p.native_name and p.available_when.items() <= variant.when.items()
+                if p.native_name
+                and p.available_when.items() <= variant.when.items()
+                and (k not in self.available_in or key in self.available_in[k])
             }
 
             if set(variant.parameter_order) != expected or len(variant.parameter_order) != len(
@@ -232,7 +255,7 @@ class ActionDefinition(Contract):
         return self
 
 
-class Description(ActionDefinition):
+class Description(ActionRecord):
     """Show the remaining signatures and the union of their available fields."""
 
     name: str = Field(description="English action label.")

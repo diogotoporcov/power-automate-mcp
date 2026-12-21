@@ -2,7 +2,9 @@
   "text.replace": {
     "literal": {
       "references": ["text", "find", "replacement"],
-      "defaults": { "comparison_type": "culture_sensitive" },
+      "defaults": {
+        "comparison_type": "culture_sensitive"
+      },
       "enums": {
         "comparison_type": {
           "culture_sensitive": "Text.TextComparisonType.CultureSensitive",
@@ -13,6 +15,64 @@
     "regex": {
       "references": ["text", "find", "replacement"],
       "order": ["text", "find", "replacement", "ignore_case", "escape_sequences"]
+    }
+  },
+  "text.append_line": {
+    "default": {
+      "references": ["text", "line"],
+      "optional": ["line"]
+    }
+  },
+  "text.trim": {
+    "default": {
+      "references": ["text"],
+      "optional": ["text"],
+      "enums": {
+        "mode": {
+          "start": "Text.TrimOption.FromStart",
+          "end": "Text.TrimOption.ToEnd",
+          "both": "Text.TrimOption.Both"
+        }
+      }
+    }
+  },
+  "text.reverse": {
+    "default": {
+      "supplementary_unicode": {
+        "text": {
+          "code": "REVERSE_SUPPLEMENTARY_UNICODE",
+          "message": "The Reverse text action may hang during execution when processing certain Unicode characters. This behavior was observed in Power Automate Desktop 2.74.215.26322 and may vary across versions and environments."
+        }
+      },
+      "references": ["text"]
+    }
+  },
+  "text.change_case": {
+    "default": {
+      "references": ["text"],
+      "optional": ["text"],
+      "enums": {
+        "mode": {
+          "upper": "Text.CaseOption.UpperCase",
+          "lower": "Text.CaseOption.LowerCase",
+          "title": "Text.CaseOption.TitleCase",
+          "sentence": "Text.CaseOption.SentenceCase"
+        }
+      }
+    }
+  },
+  "text.crop_text": {
+    "before": {
+      "references": ["text", "end_flag"],
+      "optional_outputs": ["result", "found"]
+    },
+    "after": {
+      "references": ["text", "start_flag"],
+      "optional_outputs": ["result", "found"]
+    },
+    "between": {
+      "references": ["text", "start_flag", "end_flag"],
+      "optional_outputs": ["result", "found"]
     }
   }
 }

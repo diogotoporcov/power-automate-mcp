@@ -1,0 +1,255 @@
+[
+  [
+    {
+      "action": "set",
+      "variable": "Padded",
+      "value": "  AbC  "
+    },
+    {
+      "action": "text.trim",
+      "parameters": {
+        "text": {
+          "var": "Padded"
+        }
+      },
+      "outputs": {
+        "result": "Clean"
+      }
+    },
+    {
+      "action": "text.change_case",
+      "parameters": {
+        "text": {
+          "var": "Clean"
+        }
+      },
+      "outputs": {
+        "result": "Caps"
+      }
+    },
+    {
+      "action": "text.reverse",
+      "parameters": {
+        "text": {
+          "var": "Caps"
+        }
+      },
+      "outputs": {
+        "result": "Back"
+      }
+    }
+  ],
+  [
+    {
+      "action": "set",
+      "variable": "InputTwo",
+      "value": "ABC[123]XYZ"
+    },
+    {
+      "action": "text.crop_text",
+      "parameters": {
+        "mode": "between",
+        "start_flag": "[",
+        "end_flag": "]",
+        "text": {
+          "var": "InputTwo"
+        }
+      },
+      "outputs": {
+        "result": "Inside",
+        "found": "FoundTwo"
+      }
+    },
+    {
+      "action": "if",
+      "condition": {
+        "left": {
+          "var": "FoundTwo"
+        },
+        "operator": "=",
+        "right": true
+      },
+      "then": [
+        {
+          "action": "text.replace",
+          "parameters": {
+            "find": "2",
+            "replacement": "Q",
+            "text": {
+              "var": "Inside"
+            }
+          },
+          "outputs": {
+            "result": "Changed"
+          }
+        },
+        {
+          "action": "text.append_line",
+          "parameters": {
+            "line": "End",
+            "text": {
+              "var": "Changed"
+            }
+          },
+          "outputs": {
+            "result": "Joined"
+          }
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "action": "text.trim",
+      "parameters": {
+        "text": "  [ab]  "
+      },
+      "outputs": {
+        "result": "Stripped"
+      }
+    },
+    {
+      "action": "text.crop_text",
+      "parameters": {
+        "mode": "between",
+        "start_flag": "[",
+        "end_flag": "]",
+        "text": {
+          "var": "Stripped"
+        }
+      },
+      "outputs": {
+        "result": "Content",
+        "found": "FoundThree"
+      }
+    },
+    {
+      "action": "text.change_case",
+      "parameters": {
+        "text": {
+          "var": "Content"
+        }
+      },
+      "outputs": {
+        "result": "Upper"
+      }
+    },
+    {
+      "action": "text.reverse",
+      "parameters": {
+        "text": {
+          "var": "Upper"
+        }
+      },
+      "outputs": {
+        "result": "Swapped"
+      }
+    },
+    {
+      "action": "text.append_line",
+      "parameters": {
+        "line": {
+          "var": "Content"
+        },
+        "text": {
+          "var": "Swapped"
+        }
+      },
+      "outputs": {
+        "result": "AllFive"
+      }
+    }
+  ],
+  [
+    {
+      "action": "region",
+      "name": "Section",
+      "body": [
+        {
+          "action": "comment",
+          "text": "One pass"
+        },
+        {
+          "action": "text.crop_text",
+          "parameters": {
+            "mode": "between",
+            "start_flag": "[",
+            "end_flag": "]",
+            "text": "[ abc ]"
+          },
+          "outputs": {
+            "result": "Piece",
+            "found": "FoundFour"
+          }
+        },
+        {
+          "action": "if",
+          "condition": {
+            "left": {
+              "var": "FoundFour"
+            },
+            "operator": "=",
+            "right": true
+          },
+          "then": [
+            {
+              "action": "loop",
+              "index": "Index",
+              "to": 1,
+              "step": 1,
+              "body": [
+                {
+                  "action": "text.trim",
+                  "parameters": {
+                    "text": {
+                      "var": "Piece"
+                    }
+                  },
+                  "outputs": {
+                    "result": "Fragment"
+                  }
+                },
+                {
+                  "action": "text.change_case",
+                  "parameters": {
+                    "mode": "lower",
+                    "text": {
+                      "var": "Fragment"
+                    }
+                  },
+                  "outputs": {
+                    "result": "Lower"
+                  }
+                },
+                {
+                  "action": "text.reverse",
+                  "parameters": {
+                    "text": {
+                      "var": "Lower"
+                    }
+                  },
+                  "outputs": {
+                    "result": "Inverted"
+                  }
+                },
+                {
+                  "action": "text.append_line",
+                  "parameters": {
+                    "line": "Done",
+                    "text": {
+                      "var": "Inverted"
+                    }
+                  },
+                  "outputs": {
+                    "result": "Nested"
+                  }
+                }
+              ],
+              "from": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+]

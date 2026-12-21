@@ -18,5 +18,64 @@
         "ordinal": "Ordinal (exact character match)"
       }
     }
+  },
+  "text.append_line": {
+    "name": "Append line to text",
+    "parameters": {
+      "text": "Original text",
+      "line": "Line to append"
+    }
+  },
+  "text.trim": {
+    "name": "Trim text",
+    "parameters": {
+      "text": "Text to trim",
+      "mode": "What to trim"
+    },
+    "options": {
+      "mode": {
+        "start": "whitespace characters from the beginning",
+        "end": "whitespace characters from the end",
+        "both": "whitespace characters from the beginning and end"
+      }
+    }
+  },
+  "text.reverse": {
+    "name": "Reverse text",
+    "parameters": {
+      "text": "Text to reverse"
+    }
+  },
+  "text.change_case": {
+    "name": "Change text case",
+    "parameters": {
+      "text": "Text to convert",
+      "mode": "Convert to"
+    },
+    "options": {
+      "mode": {
+        "upper": "Upper case",
+        "lower": "Lower case",
+        "title": "Title case",
+        "sentence": "Sentence case"
+      }
+    }
+  },
+  "text.crop_text": {
+    "name": "Crop text",
+    "parameters": {
+      "text": "Original text",
+      "mode": "Mode",
+      "start_flag": "Start flag",
+      "end_flag": "End flag",
+      "ignore_case": "Ignore case"
+    },
+    "options": {
+      "mode": {
+        "before": "Get text before the specified flag",
+        "after": "Get text after the specified flag",
+        "between": "Get text between the two specified flags"
+      }
+    }
   }
 }
