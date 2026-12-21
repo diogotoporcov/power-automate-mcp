@@ -1,0 +1,36 @@
+{
+  "id": "system.set_environment_variable",
+  "automation_id": "System.SetEnvironmentVariable",
+  "description": "Set Windows environment variable.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#set-windows-environment-variable",
+  "parameters": {
+    "name": {
+      "kind": "text",
+      "native_name": "Name",
+      "description": "Name."
+    },
+    "value": {
+      "kind": "text",
+      "native_name": "Value",
+      "description": "Value."
+    },
+    "type": {
+      "kind": "enum",
+      "native_name": "Type",
+      "description": "Type.",
+      "options": {
+        "user": "User.",
+        "system": "System."
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "System.SetEnvironmentVariable",
+      "when": {},
+      "parameter_order": ["name", "value", "type"],
+      "outputs": []
+    }
+  }
+}

@@ -311,7 +311,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         )
         assert changed["dependencies"]["used"] == changed["dependencies"]["produced"] == ["Price"]
 
-        for query in ("Variables.CreateNewList",):
+        for query in ("Variables.CreateNewList", "System.Ping", "If.System.IfProcess"):
             hit = invoke(SEARCH, {"query": query})["matches"][0]
             description = invoke(DESCRIBE, {"action": hit["id"]})
             assert description["automation_id"] == query

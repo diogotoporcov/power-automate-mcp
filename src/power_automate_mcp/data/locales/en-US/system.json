@@ -1,0 +1,20 @@
+{
+  "system.delete_environment_variable": {
+    "name": "Delete Windows environment variable"
+  },
+  "system.get_environment_variable": {
+    "name": "Get Windows environment variable"
+  },
+  "system.ping": {
+    "name": "Ping"
+  },
+  "system.run_application": {
+    "name": "Run application"
+  },
+  "system.set_environment_variable": {
+    "name": "Set Windows environment variable"
+  },
+  "system.terminate_process": {
+    "name": "Terminate process"
+  }
+}

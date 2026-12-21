@@ -662,5 +662,273 @@
       }
     },
     "Variables.TruncateNumber.RoundNumber Number: 1.0 DecimalPlaces: 3 Result=> Out0"
+  ],
+  [
+    {
+      "action": "system.delete_environment_variable",
+      "parameters": {
+        "name": "Example",
+        "type": "user"
+      }
+    },
+    "System.DeleteEnvironmentVariable Name: $'''Example''' Type: System.EnvironmentVariableType.User"
+  ],
+  [
+    {
+      "action": "system.get_environment_variable",
+      "parameters": {
+        "variant": "inherited",
+        "name": "Example"
+      },
+      "outputs": {
+        "value": "Out0"
+      }
+    },
+    "System.GetEnvironmentVariable.GetEnvironmentVariable Name: $'''Example''' Value=> Out0"
+  ],
+  [
+    {
+      "action": "system.get_environment_variable",
+      "parameters": {
+        "variant": "scoped",
+        "scope": "user",
+        "name": "Example"
+      },
+      "outputs": {
+        "value": "Out0"
+      }
+    },
+    "System.GetEnvironmentVariable.GetEnvironmentVariableFromScope Scope: System.EnvironmentVariableType.User Name: $'''Example''' Value=> Out0"
+  ],
+  [
+    {
+      "action": "if_system.if_process",
+      "parameters": {
+        "variant": "absent",
+        "process_name": "Example"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Seen",
+          "value": true
+        }
+      ]
+    },
+    "IF (System.IfProcess.ProcessIsNotRunning ProcessName: $'''Example''') THEN\n    SET Seen TO True\nEND"
+  ],
+  [
+    {
+      "action": "if_system.if_process",
+      "parameters": {
+        "variant": "running",
+        "process_name": "Example"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Seen",
+          "value": true
+        }
+      ]
+    },
+    "IF (System.IfProcess.ProcessIsRunning ProcessName: $'''Example''') THEN\n    SET Seen TO True\nEND"
+  ],
+  [
+    {
+      "action": "if_system.if_process",
+      "parameters": {
+        "variant": "absent_user",
+        "process_user": "Example",
+        "process_name": "Example"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Seen",
+          "value": true
+        }
+      ]
+    },
+    "IF (System.IfProcess.ProcessWithNameIsNotRunning ProcessUser: $'''Example''' ProcessName: $'''Example''') THEN\n    SET Seen TO True\nEND"
+  ],
+  [
+    {
+      "action": "if_system.if_process",
+      "parameters": {
+        "variant": "running_user",
+        "process_user": "Example",
+        "process_name": "Example"
+      },
+      "then": [
+        {
+          "action": "set",
+          "variable": "Seen",
+          "value": true
+        }
+      ]
+    },
+    "IF (System.IfProcess.ProcessWithNameIsRunning ProcessUser: $'''Example''' ProcessName: $'''Example''') THEN\n    SET Seen TO True\nEND"
+  ],
+  [
+    {
+      "action": "system.ping",
+      "parameters": {
+        "host_name": "Example",
+        "timeout": 5000
+      },
+      "outputs": {
+        "ping_result": "Out0",
+        "round_trip_time": "Out1"
+      }
+    },
+    "System.Ping HostName: $'''Example''' Timeout: 5000 PingResult=> Out0 RoundTripTime=> Out1"
+  ],
+  [
+    {
+      "action": "system.run_application",
+      "parameters": {
+        "variant": "immediate",
+        "window_style": "normal",
+        "working_directory": "Example",
+        "application_path": "Example",
+        "command_line_arguments": "Example"
+      },
+      "outputs": {
+        "process_id": "Out0"
+      }
+    },
+    "System.RunApplication.RunApplication WindowStyle: System.ProcessWindowStyle.Normal WorkingDirectory: $'''Example''' ApplicationPath: $'''Example''' CommandLineArguments: $'''Example''' ProcessId=> Out0"
+  ],
+  [
+    {
+      "action": "system.run_application",
+      "parameters": {
+        "variant": "completion",
+        "window_style": "normal",
+        "working_directory": "Example",
+        "application_path": "Example",
+        "command_line_arguments": "Example",
+        "timeout": 0
+      },
+      "outputs": {
+        "process_id": "Out0",
+        "exit_code": "Out1"
+      }
+    },
+    "System.RunApplication.RunApplicationAndWaitToComplete WindowStyle: System.ProcessWindowStyle.Normal WorkingDirectory: $'''Example''' ApplicationPath: $'''Example''' CommandLineArguments: $'''Example''' Timeout: 0 ProcessId=> Out0 ExitCode=> Out1"
+  ],
+  [
+    {
+      "action": "system.run_application",
+      "parameters": {
+        "variant": "load",
+        "window_style": "normal",
+        "working_directory": "Example",
+        "application_path": "Example",
+        "command_line_arguments": "Example",
+        "timeout": 0
+      },
+      "outputs": {
+        "window_handle": "Out0",
+        "process_id": "Out1"
+      }
+    },
+    "System.RunApplication.RunApplicationAndWaitToLoad WindowStyle: System.ProcessWindowStyle.Normal WorkingDirectory: $'''Example''' ApplicationPath: $'''Example''' CommandLineArguments: $'''Example''' Timeout: 0 WindowHandle=> Out0 ProcessId=> Out1"
+  ],
+  [
+    {
+      "action": "system.set_environment_variable",
+      "parameters": {
+        "name": "Example",
+        "value": "Example",
+        "type": "user"
+      }
+    },
+    "System.SetEnvironmentVariable Name: $'''Example''' Value: $'''Example''' Type: System.EnvironmentVariableType.User"
+  ],
+  [
+    {
+      "action": "system.terminate_process",
+      "parameters": {
+        "variant": "id",
+        "process_id": 2147483647
+      }
+    },
+    "System.TerminateProcess.TerminateProcessById ProcessId: 2147483647"
+  ],
+  [
+    {
+      "action": "system.terminate_process",
+      "parameters": {
+        "variant": "id_user",
+        "process_user": "Example",
+        "process_id": 2147483647
+      }
+    },
+    "System.TerminateProcess.TerminateProcessByIdWithUserName ProcessUser: $'''Example''' ProcessId: 2147483647"
+  ],
+  [
+    {
+      "action": "system.terminate_process",
+      "parameters": {
+        "variant": "name",
+        "process_name": "Example"
+      }
+    },
+    "System.TerminateProcess.TerminateProcessByName ProcessName: $'''Example'''"
+  ],
+  [
+    {
+      "action": "system.terminate_process",
+      "parameters": {
+        "variant": "name_user",
+        "process_user": "Example",
+        "process_name": "Example"
+      }
+    },
+    "System.TerminateProcess.TerminateProcessByNameWithUserName ProcessUser: $'''Example''' ProcessName: $'''Example'''"
+  ],
+  [
+    {
+      "action": "wait_system.wait_for_process",
+      "parameters": {
+        "variant": "start",
+        "process_name": "Example"
+      }
+    },
+    "WAIT (System.WaitForProcess.ProcessToStart ProcessName: $'''Example''')"
+  ],
+  [
+    {
+      "action": "wait_system.wait_for_process",
+      "parameters": {
+        "variant": "stop",
+        "process_name": "Example"
+      }
+    },
+    "WAIT (System.WaitForProcess.ProcessToStop ProcessName: $'''Example''')"
+  ],
+  [
+    {
+      "action": "wait_system.wait_for_process",
+      "parameters": {
+        "variant": "start_user",
+        "process_user": "Example",
+        "process_name": "Example"
+      }
+    },
+    "WAIT (System.WaitForProcess.ProcessWithNameToStart ProcessUser: $'''Example''' ProcessName: $'''Example''')"
+  ],
+  [
+    {
+      "action": "wait_system.wait_for_process",
+      "parameters": {
+        "variant": "stop_user",
+        "process_user": "Example",
+        "process_name": "Example"
+      }
+    },
+    "WAIT (System.WaitForProcess.ProcessWithNameToStop ProcessUser: $'''Example''' ProcessName: $'''Example''')"
   ]
 ]

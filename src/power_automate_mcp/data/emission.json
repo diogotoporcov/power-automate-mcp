@@ -470,5 +470,141 @@
       },
       "optional_outputs": ["result"]
     }
+  },
+  "system.delete_environment_variable": {
+    "default": {
+      "references": ["name"],
+      "enums": {
+        "type": {
+          "user": "System.EnvironmentVariableType.User",
+          "system": "System.EnvironmentVariableType.System"
+        }
+      }
+    }
+  },
+  "system.get_environment_variable": {
+    "inherited": {
+      "references": ["name"],
+      "optional_outputs": ["value"]
+    },
+    "scoped": {
+      "enums": {
+        "scope": {
+          "user": "System.EnvironmentVariableType.User",
+          "system": "System.EnvironmentVariableType.System"
+        }
+      },
+      "references": ["name"],
+      "optional_outputs": ["value"]
+    }
+  },
+  "if_system.if_process": {
+    "absent": {
+      "references": ["process_name"]
+    },
+    "running": {
+      "references": ["process_name"]
+    },
+    "absent_user": {
+      "references": ["process_user", "process_name"]
+    },
+    "running_user": {
+      "references": ["process_user", "process_name"]
+    }
+  },
+  "system.ping": {
+    "default": {
+      "references": ["host_name", "timeout"],
+      "minimum": {
+        "timeout": 0
+      },
+      "optional_outputs": ["ping_result", "round_trip_time"]
+    }
+  },
+  "system.run_application": {
+    "immediate": {
+      "enums": {
+        "window_style": {
+          "normal": "System.ProcessWindowStyle.Normal",
+          "hidden": "System.ProcessWindowStyle.Hidden",
+          "minimized": "System.ProcessWindowStyle.Minimized",
+          "maximized": "System.ProcessWindowStyle.Maximized"
+        }
+      },
+      "references": ["working_directory", "application_path", "command_line_arguments"],
+      "optional": ["working_directory", "command_line_arguments"],
+      "optional_outputs": ["process_id"]
+    },
+    "completion": {
+      "enums": {
+        "window_style": {
+          "normal": "System.ProcessWindowStyle.Normal",
+          "hidden": "System.ProcessWindowStyle.Hidden",
+          "minimized": "System.ProcessWindowStyle.Minimized",
+          "maximized": "System.ProcessWindowStyle.Maximized"
+        }
+      },
+      "references": ["working_directory", "application_path", "command_line_arguments", "timeout"],
+      "optional": ["working_directory", "command_line_arguments"],
+      "minimum": {
+        "timeout": 0
+      },
+      "optional_outputs": ["process_id", "exit_code"]
+    },
+    "load": {
+      "enums": {
+        "window_style": {
+          "normal": "System.ProcessWindowStyle.Normal",
+          "hidden": "System.ProcessWindowStyle.Hidden",
+          "minimized": "System.ProcessWindowStyle.Minimized",
+          "maximized": "System.ProcessWindowStyle.Maximized"
+        }
+      },
+      "references": ["working_directory", "application_path", "command_line_arguments", "timeout"],
+      "optional": ["working_directory", "command_line_arguments"],
+      "minimum": {
+        "timeout": 0
+      },
+      "optional_outputs": ["window_handle", "process_id"]
+    }
+  },
+  "system.set_environment_variable": {
+    "default": {
+      "references": ["name", "value"],
+      "enums": {
+        "type": {
+          "user": "System.EnvironmentVariableType.User",
+          "system": "System.EnvironmentVariableType.System"
+        }
+      }
+    }
+  },
+  "system.terminate_process": {
+    "id": {
+      "references": ["process_id"]
+    },
+    "id_user": {
+      "references": ["process_user", "process_id"]
+    },
+    "name": {
+      "references": ["process_name"]
+    },
+    "name_user": {
+      "references": ["process_user", "process_name"]
+    }
+  },
+  "wait_system.wait_for_process": {
+    "start": {
+      "references": ["process_name"]
+    },
+    "stop": {
+      "references": ["process_name"]
+    },
+    "start_user": {
+      "references": ["process_user", "process_name"]
+    },
+    "stop_user": {
+      "references": ["process_user", "process_name"]
+    }
   }
 }

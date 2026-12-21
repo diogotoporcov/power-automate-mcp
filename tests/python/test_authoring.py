@@ -112,6 +112,7 @@ def test_nested() -> None:
             "parameters": {"variant": "literal_all", "text": "x", "text_to_find": "x"},
             "outputs": {"matches": "L"},
         },
+        {"action": "system.ping", "parameters": {"host_name": "localhost", "timeout": -1}},
     ],
 )
 def test_invalid(node: dict[str, Any]) -> None:
@@ -254,7 +255,7 @@ def test_json_round_trip() -> None:
 
 
 @pytest.mark.parametrize("transfer", [NEXT, EXIT])
-@pytest.mark.parametrize("kind", ["if", "switch"])
+@pytest.mark.parametrize("kind", ["if", "switch", "if_system.if_process"])
 @pytest.mark.parametrize("closed", [True, False])
 def test_transfer_join(transfer: dict[str, str], kind: str, closed: bool) -> None:
     """Only paths reaching the read must define X."""
@@ -263,8 +264,12 @@ def test_transfer_join(transfer: dict[str, str], kind: str, closed: bool) -> Non
     if kind == "switch":
         branch = SWITCH | {"cases": [CASE | {"body": [transfer]}], "default": [SET]}
 
-    else:
+    elif kind == "if":
         branch["condition"] = {"left": {"var": "I"}, "operator": "=", "right": 1}
+
+    else:
+        branch["parameters"] = {"variant": "running", "process_name": "Example"}
+
     loop = LOOP | {"body": [branch, READ | {"variable": "Y"}]}
     result = serialize(CATALOG, {"actions": loop, "context": {"complete": closed}})
     assert result.status == "complete"

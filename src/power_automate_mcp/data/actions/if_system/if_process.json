@@ -1,0 +1,66 @@
+{
+  "id": "if_system.if_process",
+  "automation_id": "If.System.IfProcess",
+  "description": "Run the then branch when the selected process state holds. An else branch is optional.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#if-process",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "absent": "Absent.",
+        "running": "Running.",
+        "absent_user": "Absent user.",
+        "running_user": "Running user."
+      }
+    },
+    "process_name": {
+      "kind": "text",
+      "native_name": "ProcessName",
+      "description": "Process name."
+    },
+    "process_user": {
+      "kind": "text",
+      "native_name": "ProcessUser",
+      "description": "Process user."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "absent": {
+      "signature": "System.IfProcess.ProcessIsNotRunning",
+      "when": {
+        "variant": "absent"
+      },
+      "parameter_order": ["process_name"],
+      "outputs": []
+    },
+    "running": {
+      "signature": "System.IfProcess.ProcessIsRunning",
+      "when": {
+        "variant": "running"
+      },
+      "parameter_order": ["process_name"],
+      "outputs": []
+    },
+    "absent_user": {
+      "signature": "System.IfProcess.ProcessWithNameIsNotRunning",
+      "when": {
+        "variant": "absent_user"
+      },
+      "parameter_order": ["process_user", "process_name"],
+      "outputs": []
+    },
+    "running_user": {
+      "signature": "System.IfProcess.ProcessWithNameIsRunning",
+      "when": {
+        "variant": "running_user"
+      },
+      "parameter_order": ["process_user", "process_name"],
+      "outputs": []
+    }
+  },
+  "available_in": {
+    "process_user": ["absent_user", "running_user"]
+  }
+}

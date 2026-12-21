@@ -1,0 +1,112 @@
+{
+  "id": "system.run_application",
+  "automation_id": "System.RunApplication",
+  "description": "Launch an application and optionally wait for loading or completion.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#run-application",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "immediate": "Immediate.",
+        "completion": "Completion.",
+        "load": "Load."
+      }
+    },
+    "window_style": {
+      "kind": "enum",
+      "native_name": "WindowStyle",
+      "description": "Window style.",
+      "options": {
+        "normal": "Normal.",
+        "hidden": "Hidden.",
+        "minimized": "Minimized.",
+        "maximized": "Maximized."
+      },
+      "default": "normal"
+    },
+    "working_directory": {
+      "kind": "text",
+      "native_name": "WorkingDirectory",
+      "description": "Working directory."
+    },
+    "application_path": {
+      "kind": "text",
+      "native_name": "ApplicationPath",
+      "description": "Application path."
+    },
+    "command_line_arguments": {
+      "kind": "text",
+      "native_name": "CommandLineArguments",
+      "description": "Command line arguments."
+    },
+    "timeout": {
+      "kind": "integer",
+      "native_name": "Timeout",
+      "description": "Timeout."
+    }
+  },
+  "outputs": {
+    "process_id": {
+      "data_type": "integer",
+      "native_name": "ProcessId",
+      "default_variable": "AppProcessId"
+    },
+    "exit_code": {
+      "data_type": "integer",
+      "native_name": "ExitCode",
+      "default_variable": "AppExitCode"
+    },
+    "window_handle": {
+      "data_type": "integer",
+      "native_name": "WindowHandle",
+      "default_variable": "WindowHandle"
+    }
+  },
+  "variants": {
+    "immediate": {
+      "signature": "System.RunApplication.RunApplication",
+      "when": {
+        "variant": "immediate"
+      },
+      "parameter_order": [
+        "window_style",
+        "working_directory",
+        "application_path",
+        "command_line_arguments"
+      ],
+      "outputs": ["process_id"]
+    },
+    "completion": {
+      "signature": "System.RunApplication.RunApplicationAndWaitToComplete",
+      "when": {
+        "variant": "completion"
+      },
+      "parameter_order": [
+        "window_style",
+        "working_directory",
+        "application_path",
+        "command_line_arguments",
+        "timeout"
+      ],
+      "outputs": ["process_id", "exit_code"]
+    },
+    "load": {
+      "signature": "System.RunApplication.RunApplicationAndWaitToLoad",
+      "when": {
+        "variant": "load"
+      },
+      "parameter_order": [
+        "window_style",
+        "working_directory",
+        "application_path",
+        "command_line_arguments",
+        "timeout"
+      ],
+      "outputs": ["window_handle", "process_id"]
+    }
+  },
+  "available_in": {
+    "timeout": ["completion", "load"]
+  }
+}

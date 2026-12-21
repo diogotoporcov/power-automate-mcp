@@ -165,6 +165,13 @@ def main() -> None:
             "automation/windows.py",
             "automation/uia.py",
             "data/designer/en-US.json",
+            "data/actions/if_system/if_process.json",
+            "data/actions/system/delete_environment_variable.json",
+            "data/actions/system/get_environment_variable.json",
+            "data/actions/system/ping.json",
+            "data/actions/system/run_application.json",
+            "data/actions/system/set_environment_variable.json",
+            "data/actions/system/terminate_process.json",
             "data/actions/text/append_line.json",
             "data/actions/text/change_case.json",
             "data/actions/text/convert_date_time_to_text.json",
@@ -201,8 +208,12 @@ def main() -> None:
             "data/actions/variables/sort_list.json",
             "data/actions/variables/subtract_lists.json",
             "data/actions/variables/truncate_number.json",
+            "data/actions/wait_system/wait_for_process.json",
+            "data/locales/en-US/if_system.json",
+            "data/locales/en-US/system.json",
             "data/locales/en-US/text.json",
             "data/locales/en-US/variables.json",
+            "data/locales/en-US/wait_system.json",
         )
     }
 

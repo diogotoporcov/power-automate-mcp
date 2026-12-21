@@ -1,0 +1,58 @@
+{
+  "id": "system.get_environment_variable",
+  "automation_id": "System.GetEnvironmentVariable",
+  "description": "Get Windows environment variable.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#get-windows-environment-variable",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "inherited": "Inherited.",
+        "scoped": "Scoped."
+      }
+    },
+    "name": {
+      "kind": "text",
+      "native_name": "Name",
+      "description": "Name."
+    },
+    "scope": {
+      "kind": "enum",
+      "native_name": "Scope",
+      "description": "Scope.",
+      "options": {
+        "user": "User.",
+        "system": "System."
+      }
+    }
+  },
+  "outputs": {
+    "value": {
+      "data_type": "text",
+      "native_name": "Value",
+      "default_variable": "EnvironmentVariableValue"
+    }
+  },
+  "variants": {
+    "inherited": {
+      "signature": "System.GetEnvironmentVariable.GetEnvironmentVariable",
+      "when": {
+        "variant": "inherited"
+      },
+      "parameter_order": ["name"],
+      "outputs": ["value"]
+    },
+    "scoped": {
+      "signature": "System.GetEnvironmentVariable.GetEnvironmentVariableFromScope",
+      "when": {
+        "variant": "scoped"
+      },
+      "parameter_order": ["scope", "name"],
+      "outputs": ["value"]
+    }
+  },
+  "available_in": {
+    "scope": ["scoped"]
+  }
+}

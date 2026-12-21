@@ -1,0 +1,66 @@
+{
+  "id": "wait_system.wait_for_process",
+  "automation_id": "Wait.System.WaitForProcess",
+  "description": "Wait for a process to start or stop, optionally matching its user.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#wait-for-process",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "start": "Start.",
+        "stop": "Stop.",
+        "start_user": "Start user.",
+        "stop_user": "Stop user."
+      }
+    },
+    "process_name": {
+      "kind": "text",
+      "native_name": "ProcessName",
+      "description": "Process name."
+    },
+    "process_user": {
+      "kind": "text",
+      "native_name": "ProcessUser",
+      "description": "Process user."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "start": {
+      "signature": "System.WaitForProcess.ProcessToStart",
+      "when": {
+        "variant": "start"
+      },
+      "parameter_order": ["process_name"],
+      "outputs": []
+    },
+    "stop": {
+      "signature": "System.WaitForProcess.ProcessToStop",
+      "when": {
+        "variant": "stop"
+      },
+      "parameter_order": ["process_name"],
+      "outputs": []
+    },
+    "start_user": {
+      "signature": "System.WaitForProcess.ProcessWithNameToStart",
+      "when": {
+        "variant": "start_user"
+      },
+      "parameter_order": ["process_user", "process_name"],
+      "outputs": []
+    },
+    "stop_user": {
+      "signature": "System.WaitForProcess.ProcessWithNameToStop",
+      "when": {
+        "variant": "stop_user"
+      },
+      "parameter_order": ["process_user", "process_name"],
+      "outputs": []
+    }
+  },
+  "available_in": {
+    "process_user": ["start_user", "stop_user"]
+  }
+}

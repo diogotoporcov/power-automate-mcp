@@ -1,0 +1,38 @@
+{
+  "id": "system.ping",
+  "automation_id": "System.Ping",
+  "description": "Check host reachability and optionally bind round-trip time in milliseconds.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#ping",
+  "parameters": {
+    "host_name": {
+      "kind": "text",
+      "native_name": "HostName",
+      "description": "Host name."
+    },
+    "timeout": {
+      "kind": "integer",
+      "native_name": "Timeout",
+      "description": "Timeout."
+    }
+  },
+  "outputs": {
+    "ping_result": {
+      "data_type": "text",
+      "native_name": "PingResult",
+      "default_variable": "PingResult"
+    },
+    "round_trip_time": {
+      "data_type": "integer",
+      "native_name": "RoundTripTime",
+      "default_variable": "RoundTripTime"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "System.Ping",
+      "when": {},
+      "parameter_order": ["host_name", "timeout"],
+      "outputs": ["ping_result", "round_trip_time"]
+    }
+  }
+}

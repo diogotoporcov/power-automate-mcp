@@ -541,6 +541,9 @@ class Document:
 
         statement = " ".join(tokens)
 
+        if node.action == "wait_system.wait_for_process":
+            return f"WAIT ({statement})"
+
         return statement
 
     def _condition(
@@ -711,6 +714,21 @@ class Document:
 
         elif isinstance(node, a.Switch):
             self._switch(node, path, scope, depth, level)
+
+        elif isinstance(node, a.Process):
+            predicate = a.Conventional(action=node.action, parameters=node.parameters)
+            statement = self._conventional(predicate, path, scope)
+            self._line(depth, f"IF ({statement}) THEN")
+            branch = scope.copy()
+            self._body(node.then, path + "/then", branch, depth + 1, level + 1)
+
+            if node.otherwise:
+                self._line(depth, "ELSE")
+                fallback = scope.copy()
+                self._body(node.otherwise, path + "/else", fallback, depth + 1, level + 1)
+                scope.join([branch, fallback])
+
+            self._line(depth, "END")
 
         elif isinstance(node, a.LoopControl):
             if not self.loops:

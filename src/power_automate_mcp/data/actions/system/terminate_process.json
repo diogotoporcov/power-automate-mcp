@@ -1,0 +1,73 @@
+{
+  "id": "system.terminate_process",
+  "automation_id": "System.TerminateProcess",
+  "description": "Terminate process.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#terminate-process",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "options": {
+        "id": "Id.",
+        "id_user": "Id user.",
+        "name": "Name.",
+        "name_user": "Name user."
+      }
+    },
+    "process_id": {
+      "kind": "integer",
+      "native_name": "ProcessId",
+      "description": "Process id."
+    },
+    "process_user": {
+      "kind": "text",
+      "native_name": "ProcessUser",
+      "description": "Process user."
+    },
+    "process_name": {
+      "kind": "text",
+      "native_name": "ProcessName",
+      "description": "Process name."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "id": {
+      "signature": "System.TerminateProcess.TerminateProcessById",
+      "when": {
+        "variant": "id"
+      },
+      "parameter_order": ["process_id"],
+      "outputs": []
+    },
+    "id_user": {
+      "signature": "System.TerminateProcess.TerminateProcessByIdWithUserName",
+      "when": {
+        "variant": "id_user"
+      },
+      "parameter_order": ["process_user", "process_id"],
+      "outputs": []
+    },
+    "name": {
+      "signature": "System.TerminateProcess.TerminateProcessByName",
+      "when": {
+        "variant": "name"
+      },
+      "parameter_order": ["process_name"],
+      "outputs": []
+    },
+    "name_user": {
+      "signature": "System.TerminateProcess.TerminateProcessByNameWithUserName",
+      "when": {
+        "variant": "name_user"
+      },
+      "parameter_order": ["process_user", "process_name"],
+      "outputs": []
+    }
+  },
+  "available_in": {
+    "process_id": ["id", "id_user"],
+    "process_user": ["id_user", "name_user"],
+    "process_name": ["name", "name_user"]
+  }
+}

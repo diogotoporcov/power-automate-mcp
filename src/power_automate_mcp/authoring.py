@@ -180,6 +180,15 @@ class LoopControl(Contract):
     action: Literal["exit_loop", "next_loop"]
 
 
+class Process(Contract):
+    """Guard a body with a catalog process predicate."""
+
+    action: Literal["if_system.if_process"]
+    parameters: dict[str, Value] = Field(max_length=64)
+    then: "Body"
+    otherwise: "Body" = Field(default_factory=list, alias="else")
+
+
 class Loop(Contract):
     """Count in either direction with a nonzero step."""
 
@@ -243,6 +252,7 @@ def _action_tag(value: object) -> str:
         "block",
         "switch",
         "loop_condition",
+        "if_system.if_process",
     )
 
     return "node_" + key if isinstance(key, str) and key in special else "conventional"
@@ -260,6 +270,7 @@ type Node = Annotated[
     | Annotated[Switch, Tag("node_switch")]
     | Annotated[While, Tag("node_loop_condition")]
     | Annotated[LoopControl, Tag("loop_control")]
+    | Annotated[Process, Tag("node_if_system.if_process")]
     | Annotated[Block, Tag("node_block")]
     | Annotated[Conventional, Tag("conventional")],
     Discriminator(_action_tag),

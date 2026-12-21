@@ -1,0 +1,31 @@
+{
+  "id": "system.delete_environment_variable",
+  "automation_id": "System.DeleteEnvironmentVariable",
+  "description": "Delete Windows environment variable.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#delete-windows-environment-variable",
+  "parameters": {
+    "name": {
+      "kind": "text",
+      "native_name": "Name",
+      "description": "Name."
+    },
+    "type": {
+      "kind": "enum",
+      "native_name": "Type",
+      "description": "Type.",
+      "options": {
+        "user": "User.",
+        "system": "System."
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "System.DeleteEnvironmentVariable",
+      "when": {},
+      "parameter_order": ["name", "type"],
+      "outputs": []
+    }
+  }
+}
