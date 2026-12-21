@@ -25,7 +25,8 @@ Use the same `actions` key for one object or a nonempty array. Only the outer re
     "unresolved_variables": [],
     "unresolved_subflows": []
   },
-  "diagnostics": []
+  "diagnostics": [],
+  "warnings": []
 }
 ```
 

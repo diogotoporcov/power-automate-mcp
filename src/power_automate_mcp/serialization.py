@@ -300,7 +300,9 @@ def resolve(catalog: Catalog, node: a.Conventional, path: str) -> Resolved:
         if isinstance(value, a.Variable) and key not in policy.references:
             raise Invalid("INVALID_REFERENCE", location, "Use a literal at this position.")
 
-        if value == "" or (key in policy.fixed and value != policy.fixed[key]):
+        if (value == "" and key not in policy.optional) or (
+            key in policy.fixed and value != policy.fixed[key]
+        ):
             raise Invalid(
                 "UNSUPPORTED_VALUE",
                 location,
@@ -316,7 +318,7 @@ def resolve(catalog: Catalog, node: a.Conventional, path: str) -> Resolved:
         raise Invalid("UNKNOWN_OUTPUT", path + "/outputs", "Use only active output IDs.")
 
     for key in variant.outputs:
-        if key not in node.outputs:
+        if key not in node.outputs and key not in policy.optional_outputs:
             raise Invalid(
                 "MISSING_OUTPUT", path + "/outputs/" + key, "Bind the output to a variable name."
             )
@@ -337,6 +339,7 @@ class Document:
         self.positions = 0
         self.size_bytes = 0
         self.dependencies = a.Dependencies()
+        self.warnings: list[a.CompatibilityWarning] = []
 
     def _line(self, depth: int, text: str, *, attached: bool = False) -> None:
         line = "    " * depth + text
@@ -447,17 +450,27 @@ class Document:
 
             value = result.inputs[key]
             field = result.definition.parameters[key]
+            location = path + "/parameters/" + key
+            notice = policy.supplementary_unicode.get(key)
+
+            if notice and isinstance(value, str) and any(ord(c) > 0xFFFF for c in value):
+                self.warnings.append(
+                    a.CompatibilityWarning(code=notice.code, path=location, message=notice.message)
+                )
 
             if key in policy.enums:
                 assert isinstance(value, str)
                 encoded = policy.enums[key][value]
 
             else:
-                encoded = self._value(value, path + "/parameters/" + key, scope)
+                encoded = self._value(value, location, scope)
 
             tokens.append(f"{field.native_name}: {encoded}")
 
         for key in variant.outputs:
+            if key not in node.outputs:
+                continue
+
             name = _identifier(node.outputs[key], path + "/outputs/" + key)
             self._write(name, scope)
             tokens.append(f"{result.definition.outputs[key].native_name}=> {name}")
@@ -626,6 +639,7 @@ class Document:
             logical_count=count,
             line_count=source.count("\n") + 1,
             dependencies=self.dependencies,
+            warnings=self.warnings,
         )
 
 

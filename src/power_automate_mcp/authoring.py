@@ -241,6 +241,10 @@ class Diagnostic(Contract):
     message: str
 
 
+class CompatibilityWarning(Diagnostic):
+    """Report a possible runtime incompatibility without blocking authoring."""
+
+
 class Result(Contract):
     """Return a complete offline fragment or one blocking diagnostic."""
 
@@ -260,6 +264,9 @@ class Result(Contract):
     )
     diagnostics: list[Diagnostic] = Field(
         default_factory=list, description="First blocking issue, empty on success."
+    )
+    warnings: list[CompatibilityWarning] = Field(
+        default_factory=list, description="Nonblocking compatibility notices, empty on failure."
     )
 
 
