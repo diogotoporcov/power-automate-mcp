@@ -128,7 +128,7 @@ Supported comparisons are `=`, `<>`, `<`, `>`, `<=` and `>=`. Omit unused branch
 ```text
 # Start
 /# Phase one
-Phase two #/
+Phase two#/
 LOOP Index FROM 1 TO 10 STEP 1
     WAIT 1
 END
@@ -143,7 +143,7 @@ END
 END
 ```
 
-Comments require nonblank text without `/#` or `#/`. The native ControlRepository header is reserved. Count upward from nonnegative integers with a positive integer step. For each accepts a nonempty array of nonnegative integers or a reference such as `{"var":"Rows"}`. Only the rethrow handler is enabled. Never supply separate END actions.
+Comments require nonblank text without `/#` or `#/`. Spaces before the closing delimiter belong to the comment text. The native ControlRepository header is reserved. Count upward from nonnegative integers with a positive integer step. For each accepts a nonempty array of nonnegative integers or a reference such as `{"var":"Rows"}`. Only the rethrow handler is enabled. Never supply separate END actions.
 
 ### Occurrence metadata
 
@@ -156,7 +156,7 @@ Comments require nonblank text without `/#` or `#/`. The native ControlRepositor
 }
 ```
 
-Only SET accepts metadata. Logging off emits `@@EnableLogging: 'False'`. Name and note follow as `@@CustomName` and `@@CustomNote`. Use nonblank values without backslashes. Names are single-line and allow escaped apostrophes. Omit apostrophes in notes. Note breaks become serialized CRLF escapes. Set enabled to false for DISABLE alone. Omit logging for the ordinary behavior. Explicit logging on, null properties and directives combined with DISABLE are rejected.
+Only SET accepts metadata. Logging off emits `@@EnableLogging: 'False'`. Name and note follow as `@@CustomName` and `@@CustomNote`. Use nonblank values without backslashes. Names are single-line and allow escaped apostrophes. Omit apostrophes in notes. LF and CRLF in a note both emit the doubled escapes in `@@CustomNote: 'One\\r\\nTwo'` to match Designer Copy. Single escapes can display the same note but fail the exact content check after Paste. Set enabled to false for DISABLE alone. Omit logging for the ordinary behavior. Explicit logging on, null properties and directives combined with DISABLE are rejected.
 
 ## Replace text
 
@@ -183,7 +183,11 @@ Text.Replace.ReplaceTextWithRegex Text: $'''R63''' TextToFind: $'''6''' ReplaceW
 
 Supply nonempty text, find and replacement, plus an explicit result variable. Only text also accepts a variable reference. All three switches default to false. The selector use_regex chooses the signature and is never emitted. Both switch values for ignore_case and escape_sequences are supported in regex mode. The serializer encodes the pattern and replacement as Robin literals. It neither evaluates regex nor processes replacement escapes. Use the [regex tools](regex.md) separately to examine matching and substitution.
 
-Literal mode uses `Text.Replace.ReplaceText`, places IgnoreCase before ReplaceWith and emits `ComparisonType: Text.TextComparisonType.CultureSensitive`. Omit comparison_type or specify `culture_sensitive`. Ordinal and enabled literal switches lack a reviewed encoding. Regex mode uses the observed replacement-first order and rejects comparison_type. The catalog description retains its original ordering for both variants.
+Literal mode uses `Text.Replace.ReplaceText`, places IgnoreCase before ReplaceWith and emits `ComparisonType: Text.TextComparisonType.CultureSensitive`. Omit comparison_type or specify `culture_sensitive`. The structured contract excludes ordinal comparison and enabled literal switches. Regex mode uses the observed replacement-first order and rejects comparison_type. The catalog description retains its original ordering for both variants.
+
+On Desktop 2.74.215.26322 (classic Sequence), both argument orders survived Copy and returned `AX.X` when replacing `a` with `X` in `Aa.a` with both switches off. The literal form showed culture-sensitive comparison even when ComparisonType was omitted. Supplying ComparisonType to the regex signature produced an unknown argument error. Saving an action form can rewrite the original Robin.
+
+Keep replacements nonempty. A pasted empty text literal removed digits in a regex test, but saving the empty field through the form produced a required-field diagnostic. A variable containing empty text also removed digits in the native test. These observations apply to direct Robin and do not expand the structured input contract.
 
 ## Failures and limits
 

@@ -138,7 +138,7 @@ def test_directives() -> None:
         ]
     )
     assert result.robin == (
-        "@@EnableLogging: 'False'\r\n@@CustomName: 'O\\'Neil'\r\n@@CustomNote: 'a\\r\\nb'\r\n"
+        "@@EnableLogging: 'False'\r\n@@CustomName: 'O\\'Neil'\r\n@@CustomNote: 'a\\\\r\\\\nb'\r\n"
         "SET Total TO 0\r\nDISABLE SET Total TO 0\r\nBLOCK Handle\r\nON BLOCK ERROR\r\n"
         "    THROW ERROR\r\nEND\r\n    WAIT 1\r\nEND"
     )
@@ -151,6 +151,21 @@ def test_directives() -> None:
     assert not disabled.dependencies.produced
 
 
+@pytest.mark.parametrize("separator", ["lf", "crlf"])
+def test_multiline_note_matches_designer_copy(separator: str) -> None:
+    """Paste confirmation compares the directive with the Designer's escaped copy."""
+    node = SET | {"metadata": {"note": "One\nTwo\r\nThree"}}
+    result = _ok(node, separator=separator)
+
+    expected = r"@@CustomNote: 'One\\r\\nTwo\\r\\nThree'"
+    newline = "\n" if separator == "lf" else "\r\n"
+    assert result.robin == expected + newline + "SET Total TO 0"
+    assert (result.logical_count, result.line_count) == (1, 2)
+
+    attrs, _ = robin.metadata(robin.actions(result.robin)[0])
+    assert attrs["@@CustomNote"] == "One\nTwo\nThree"
+
+
 def test_comments_and_wait() -> None:
     """Preserve internal line endings, spaces and decimal waits."""
     result = _ok(
@@ -160,8 +175,16 @@ def test_comments_and_wait() -> None:
             WAIT | {"seconds": 0.3},
         ]
     )
-    assert result.robin == "#  hello  \r\n/# one\n two\r\nthree #/\r\nWAIT 0.3"
+    assert result.robin == "#  hello  \r\n/# one\n two\r\nthree#/\r\nWAIT 0.3"
     assert (result.action_count, result.logical_count, result.line_count) == (3, 3, 5)
+
+
+@pytest.mark.parametrize("text", ["Alpha\nBeta", "Alpha\r\nBeta", " Alpha\nBeta  "])
+def test_multiline_comment_preserves_form_text(text: str) -> None:
+    """The Designer includes every space before the closing delimiter in the field."""
+    result = _ok({"action": "comment", "text": text})
+
+    assert result.robin == f"/# {text}#/"
 
 
 def test_replace() -> None:

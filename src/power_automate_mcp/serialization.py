@@ -188,9 +188,12 @@ def _metadata(meta: a.Metadata, path: str) -> list[str]:
         if field == "note" and "'" in value:
             raise Invalid("UNSUPPORTED_METADATA", location, "Omit apostrophes in notes.")
 
-        escaped = (
-            _text(value, location).replace("'", "\\'").replace("\r\n", "\n").replace("\n", r"\r\n")
-        )
+        escaped = _text(value, location).replace("'", "\\'")
+
+        if field == "note":
+            # Match the two levels of escaping in the Designer's copied directive.
+            escaped = escaped.replace("\r\n", "\n").replace("\n", r"\\r\\n")
+
         directives.append(f"@@{token}: '{escaped}'")
 
     return directives
@@ -525,7 +528,7 @@ class Document:
                     "Use nonblank text without comment delimiters or repository headers.",
                 )
 
-            self._line(depth, f"/# {text} #/" if "\n" in text else "# " + text)
+            self._line(depth, f"/# {text}#/" if "\n" in text else "# " + text)
 
         elif isinstance(node, a.Wait):
             seconds = str(node.seconds)
