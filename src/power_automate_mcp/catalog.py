@@ -1,6 +1,5 @@
 """Load and query a small offline catalog without a transport dependency."""
 
-import json
 import re
 from collections.abc import Iterator
 from importlib.resources import files
@@ -10,19 +9,11 @@ from pydantic import TypeAdapter
 
 from .emission import Emission
 from .models import ActionDefinition, Describe, Description, Labels, Match, Search, SearchResult
+from .resources import ENGLISH_LOCALE, read_resource
 
 
 class QueryError(ValueError):
     """Report a fixed, safe diagnostic for a rejected catalog request."""
-
-
-def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result = dict(pairs)
-
-    if len(result) != len(pairs):
-        raise ValueError("Duplicate JSON key")
-
-    return result
 
 
 def _tokens(value: str) -> set[str]:
@@ -87,7 +78,7 @@ class Catalog:
                         if option not in params[field].options:
                             raise ValueError(f"{path}.options.{field}.{option} unknown option")
 
-                if locale == "en-US":
+                if locale == ENGLISH_LOCALE:
                     self._english[key] = labels.model_copy(deep=True)
 
                 terms = self._terms[key]
@@ -275,11 +266,20 @@ def _definitions(parent: Traversable, category: str) -> Iterator[tuple[str, str,
 
         elif category:
             stem = _stem(entry)
-            record = json.loads(entry.read_text(encoding="utf-8"), object_pairs_hook=_unique)
+            record = read_resource(entry)
             yield category, stem, ActionDefinition.model_validate(record)
 
         else:
             raise ValueError("Expected catalog category")
+
+
+def _action_packs(locale: Traversable) -> Iterator[Traversable]:
+    for entry in _entries(locale):
+        if entry.is_dir() and entry.name == "actions":
+            yield from _entries(entry)
+
+        elif not entry.is_file() or entry.name not in {"console.json", "designer.json"}:
+            raise ValueError("Unexpected locale resource")
 
 
 def _load_resources(data: Traversable) -> Catalog:
@@ -303,11 +303,9 @@ def _load_resources(data: Traversable) -> Catalog:
         pack: dict[str, Labels] = {}
         packs[locale.name] = pack
 
-        for path in _entries(locale):
+        for path in _action_packs(locale):
             category = _stem(path)
-            labels = adapter.validate_python(
-                json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique), strict=True
-            )
+            labels = adapter.validate_python(read_resource(path), strict=True)
 
             if not labels or pack.keys() & labels.keys():
                 raise ValueError("Empty or duplicate locale entries")
@@ -316,14 +314,14 @@ def _load_resources(data: Traversable) -> Catalog:
                 if key not in locations or locations[key][0] != category:
                     raise ValueError("Locale category disagrees with action location")
 
-                if locale.name == "en-US" and (
+                if locale.name == ENGLISH_LOCALE and (
                     not label.name or locations[key][1] != _label_stem(label.name)
                 ):
                     raise ValueError("Action path disagrees with English name")
 
             pack.update(labels)
 
-    if locations.keys() != packs.get("en-US", {}).keys():
+    if locations.keys() != packs.get(ENGLISH_LOCALE, {}).keys():
         raise ValueError("Missing English action labels")
 
     policy = data.joinpath("emission.json")
@@ -331,7 +329,7 @@ def _load_resources(data: Traversable) -> Catalog:
 
     if policy.is_file():
         emission = TypeAdapter(dict[str, dict[str, Emission]]).validate_python(
-            json.loads(policy.read_text(encoding="utf-8"), object_pairs_hook=_unique), strict=True
+            read_resource(policy), strict=True
         )
 
     return Catalog(actions, packs, emission)

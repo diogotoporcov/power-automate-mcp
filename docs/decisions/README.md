@@ -13,6 +13,7 @@ Start with the [architecture map](../architecture.md) for current behavior. Use 
 | 0007 | [Bundle the native regex engine](0007-native-regex.md)                                   | Accepted                            |
 | 0008 | [Serialize classic Robin offline](0008-offline-robin-authoring.md)                       | Proposed                            |
 | 0009 | [Locate records by Designer category](0009-designer-catalog-paths.md)                    | Accepted                            |
+| 0010 | [Group localized resources by language and owner](0010-localized-resources.md)           | Accepted                            |
 
 ## When to write a record
 

@@ -1,6 +1,7 @@
 """Check catalog integrity, localization and strict request boundaries."""
 
 import json
+import zipfile
 from importlib.resources import files
 from pathlib import Path
 from unittest.mock import Mock
@@ -9,8 +10,15 @@ import pytest
 from mcp import types
 from pydantic import ValidationError
 
-from power_automate_mcp.catalog import Catalog, QueryError, _load_resources, _unique, load_catalog
+from power_automate_mcp import resources
+from power_automate_mcp.catalog import (
+    Catalog,
+    QueryError,
+    _load_resources,
+    load_catalog,
+)
 from power_automate_mcp.models import ActionDefinition, Describe, Labels, Search, canonical_id
+from power_automate_mcp.resources import unique_keys
 from power_automate_mcp.server import DESCRIBE, SEARCH, call
 
 
@@ -126,7 +134,7 @@ def test_exclusive_fields_without_selector() -> None:
 def test_invalid_records() -> None:
     """Fail before indexing invalid references or duplicate JSON properties."""
     with pytest.raises(ValueError, match="Duplicate JSON"):
-        json.loads('{"nested":{"a":0,"a":1}}', object_pairs_hook=_unique)
+        json.loads('{"nested":{"a":0,"a":1}}', object_pairs_hook=unique_keys)
 
     for key, value in [
         ("parameter_order", ["text", "text"]),
@@ -191,19 +199,35 @@ def test_identity() -> None:
 def test_nested_resources(tmp_path: Path) -> None:
     """Require English filenames and category ownership in localized search."""
     actions = tmp_path / "actions" / "text"
-    locale = tmp_path / "locales" / "pt-BR"
+    locale = tmp_path / "locales" / "pt-BR" / "actions"
     actions.mkdir(parents=True)
     locale.mkdir(parents=True)
 
     record = actions / "replace_text.json"
     record.write_text(_action().model_dump_json(exclude_unset=True), encoding="utf-8")
-    english = locale.parent / "en-US"
-    english.mkdir()
+    english = locale.parents[1] / "en-US" / "actions"
+    english.mkdir(parents=True)
     (english / "text.json").write_text('{"text.replace":{"name":"Replace text"}}', encoding="utf-8")
     labels = locale / "text.json"
     labels.write_text('{"text.replace":{"aliases":["synthetic"]}}', encoding="utf-8")
 
-    assert _load_resources(tmp_path).search(Search(query="synthetic")).total == 1
+    catalog = _load_resources(tmp_path)
+    result = catalog.search(Search(query="synthetic"))
+    assert result.total == 1 and result.matches[0].name == "Replace text"
+
+    misplaced = english.parent / "text.json"
+    misplaced.write_bytes(labels.read_bytes())
+
+    with pytest.raises(ValueError, match="Unexpected locale"):
+        _load_resources(tmp_path)
+
+    misplaced.unlink()
+    labels.write_text('{"text.unknown": {"name": "Missing"}}', encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Locale category"):
+        _load_resources(tmp_path)
+
+    labels.write_text('{"text.replace":{"aliases":["synthetic"]}}', encoding="utf-8")
 
     labels.rename(locale / "other.json")
 
@@ -244,7 +268,7 @@ def test_category_hierarchy(tmp_path: Path) -> None:
     tables = root / "data_table"
     nested = tables / "examples"
     nested.mkdir(parents=True)
-    locale = tmp_path / "locales" / "en-US"
+    locale = tmp_path / "locales" / "en-US" / "actions"
     locale.mkdir(parents=True)
     labels = {}
 
@@ -291,3 +315,48 @@ def test_resource_case_collision() -> None:
 
     with pytest.raises(ValueError, match="Ambiguous"):
         _entries(directory)
+
+
+def test_zipped_resources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read English anchors, counters and action labels from the same installed ZIP."""
+    from power_automate_mcp import designer
+
+    package = tmp_path / "resources.zip"
+    root = Path(__file__).parents[2] / "src" / "power_automate_mcp"
+
+    with zipfile.ZipFile(package, "w") as archive:
+        for source in (root / "data").rglob("*.json"):
+            archive.write(source, source.relative_to(root).as_posix())
+
+    with zipfile.ZipFile(package) as archive:
+        zipped = zipfile.Path(archive)
+        monkeypatch.setattr(resources, "files", lambda _: zipped)
+        catalog = _load_resources(zipped / "data")
+
+        assert catalog.native_identities() == load_catalog().native_identities()
+        assert catalog.search(Search(query="Replace text")).matches[0].id == "text.replace"
+        console = resources.english_labels("console")
+        assert isinstance(console, dict) and "Stopped" in console["stopped"]
+
+        labels = resources.english_labels("designer")
+        assert isinstance(labels, dict)
+        assert labels["loops"] == designer.ENGLISH_ANCHORS[designer.DesignerControl.LOOPS]
+        assert labels["subflow_count"] == designer.SUBFLOW_COUNT.pattern
+        assert labels["action_count"] == designer._ACTION_COUNT.pattern
+
+
+def test_native_pack_isolation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Do not read other surfaces or infer native evidence from another locale."""
+    monkeypatch.setattr(resources, "files", lambda _: tmp_path)
+    locale = tmp_path / "data" / "locales" / "en-US"
+    locale.mkdir(parents=True)
+    other = locale.parent / "pt-BR"
+    other.mkdir()
+    (other / "designer.json").write_text("{}", encoding="utf-8")
+    (locale / "console.json").write_text('{"a":{"b":1,"b":2}}', encoding="utf-8")
+
+    with pytest.raises(FileNotFoundError):
+        resources.english_labels("designer")
+
+    with pytest.raises(ValueError, match="Duplicate JSON"):
+        resources.english_labels("console")

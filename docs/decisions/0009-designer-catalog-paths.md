@@ -2,6 +2,8 @@
 
 **Status:** Accepted · **Recorded:** 2026-12-21
 
+[ADR 0010](0010-localized-resources.md) extends the locale layout while retaining the action paths.
+
 ## Context
 
 System actions span three technical namespaces. Contributors looking for a native action see one category. Nested categories also need a stable place in the package.

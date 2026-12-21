@@ -2,10 +2,10 @@
 
 import re
 from enum import StrEnum
-from importlib.resources import files
 from typing import Final
 
 from .models import Contract
+from .resources import english_labels
 
 
 class DesignerControl(StrEnum):
@@ -141,10 +141,7 @@ class _Labels(Contract):
     actions: list[str]
 
 
-ENGLISH_LOCALE: Final = "en-US"
-_labels = _Labels.model_validate_json(
-    files(__package__).joinpath("data", "designer", f"{ENGLISH_LOCALE}.json").read_bytes()
-)
+_labels = _Labels.model_validate(english_labels("designer"))
 WORKSPACE: Final = _labels.workspace
 ENGLISH_ANCHORS: Final = {
     DesignerControl.VARIABLES: _labels.variables,

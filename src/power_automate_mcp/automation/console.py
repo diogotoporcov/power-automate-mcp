@@ -1,17 +1,18 @@
 """Discover a local PAD Console and verify page transitions in the isolated MTA."""
 
 import hashlib
-import json
 from collections.abc import Callable
 from datetime import datetime
 from enum import StrEnum
 from importlib import import_module
-from importlib.resources import files
 from pathlib import Path
 from time import monotonic, sleep
 from typing import Any, Final
 
+from pydantic import TypeAdapter
+
 from ..console import Blocked, Context, Job, Observation, Operation, Page, Result, Row, Status
+from ..resources import english_labels
 from ..sessions import Scan, Window
 from .navigation import _pattern
 from .runtime import Runtime
@@ -30,8 +31,8 @@ _STARTUP_S: Final = 30.0
 _MESSAGE_TIMEOUT_MS: Final = 500
 _OPERATION_S: Final = 8.5
 _POLL_S: Final = 0.1
-_LABELS: Final[dict[str, list[str]]] = json.loads(
-    files("power_automate_mcp").joinpath("data/console/en-US.json").read_text(encoding="utf8")
+_LABELS: Final[dict[str, list[str]]] = TypeAdapter(dict[str, list[str]]).validate_python(
+    english_labels("console"), strict=True
 )
 
 

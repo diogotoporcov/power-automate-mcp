@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
-from power_automate_mcp.catalog import _unique
+from power_automate_mcp.resources import unique_keys
 
 from . import EvidenceError
 from .compiler import Record, identity
@@ -39,7 +39,7 @@ def read_json(path: Path, expected: str | None = None) -> Any:
         raise EvidenceError("Input digest mismatch")
 
     return json.loads(
-        raw.decode("utf-8-sig"), object_pairs_hook=_unique, parse_constant=_reject_constant
+        raw.decode("utf-8-sig"), object_pairs_hook=unique_keys, parse_constant=_reject_constant
     )
 
 

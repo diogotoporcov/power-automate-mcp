@@ -5,8 +5,9 @@ from typing import Final, Literal
 
 from pydantic import Field
 
-from .designer import ENGLISH_ANCHORS, ENGLISH_LOCALE
+from .designer import ENGLISH_ANCHORS
 from .models import Contract
+from .resources import ENGLISH_LOCALE
 
 type Mode = Literal["unknown", "classic_sequence", "power_fx", "flowchart"]
 
