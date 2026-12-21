@@ -1,17 +1,19 @@
 """Apply one verified Console command and reconcile its effect without replay."""
 
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from enum import StrEnum
 from time import monotonic, sleep
 from typing import Any, Final
 
 from ..console import Blocked, Job, Operation, Row
-from ..sessions import Scan, Window
+from ..designer import Control as DesignerControl
+from ..sessions import Identity, Scan, Window
 from ..subflows import UnsafeView
 from .console import Desktop, LibraryControl, Shell, command_labels, key_messages
 from .interaction import WindowInteraction
 from .library import Library, View, resolve, visible
-from .uia import POPUP_CLASS, child_windows
+from .uia import POPUP_CLASS, UiaError, child_windows
 from .windows import _inspect
 
 
@@ -41,11 +43,13 @@ class Control(StrEnum):
     SEQUENCE = "DesignerModeFlowDesignerCard"
     FLOWCHART = "DesignerModeFlowchartDesignerCard"
     FX = "PowerFxEnabledToggleButton"
-    DRAFT = "SaveDraftFlowButton"
+    DRAFT = DesignerControl.DRAFT.value
     DRAFT_ACTION = "Button"
-    SAVED = "Flow_status_saved"
+    SAVED = DesignerControl.SAVED.value
     SAVE_PROGRESS = "SaveProgressText"
     CLOSE_SAVE_AS = "CancelSaveFlowAsButton"
+    FLOW_NAME = "NewFlowNameTextBoxBox"
+    SAVE_AS = "OKSaveFlowAsButton"
     TEMPLATE_TYPE = "SaveAsTypeComboBox"
     PICKER = "TemplatePickerDropDown"
     MINE = "TemplatePickerMyTemplatesTab"
@@ -75,11 +79,35 @@ _COPY_DIALOG_S: Final = 1.0
 _POLL_S: Final = 0.1
 
 
-def _designer_scan(d: Desktop) -> list[Window]:
+@dataclass
+class FlowSave:
+    """Keep pre-submit window identities and the first verified receipt for one copy."""
+
+    before: list[Identity] = field(default_factory=list)
+    saved: bool = False
+
+    def observe(self, windows: list[Window], source: Identity, name: str) -> None:
+        """Refuse an existing destination even when absent from My flows."""
+        for window in windows:
+            identity = window.identity
+
+            if identity.flow.casefold() == name.casefold() and identity.compatible(
+                source.environment_name
+            ):
+                raise Blocked("NAME_CONFLICT")
+
+            if identity not in self.before:
+                self.before.append(identity)
+
+
+def _designer_scan(d: Desktop, *, all_environments: bool = False) -> list[Window]:
     scan = _inspect(d.uia, d.lib, metadata=False)
 
     if scan.failure:
         raise Blocked("BIND_FAILED")
+
+    if all_environments:
+        return scan.windows
 
     environment = d.context.environment if d.context else None
     return [w for w in scan.windows if w.identity.compatible(environment)]
@@ -302,14 +330,27 @@ def _edit(library: Library, row: Row) -> tuple[Window, bool]:
         d.designer_starting()
 
     def ready() -> Window | None:
-        window = designer(before, _designer_scan(d), row.name, reuse)
+        try:
+            window = designer(before, _designer_scan(d), row.name, reuse)
 
-        if not window:
-            return None
+            if not window:
+                return None
 
-        # The verified library read checks the Console lifetime and group
-        # before accepting a ready Designer. No input is sent while polling.
-        current = library.current(row)
+            if (
+                not reuse
+                and d.context
+                and window.identity.environment_name != d.context.environment
+            ):
+                return None
+
+            # Recheck the Console lifetime and group before accepting the Designer.
+            current = library.current(row)
+
+        except Exception as error:
+            if not reuse and getattr(error, "hresult", None) == UiaError.ELEMENT_NOT_AVAILABLE:
+                return None
+
+            raise
 
         if current.state != "editing":
             return None
@@ -392,6 +433,8 @@ def _submit(
     *,
     save_as: Window | None = None,
     verify_template: Callable[[Any], None] | None = None,
+    verify_flow: Callable[[Any], None] | None = None,
+    evidence: FlowSave | None = None,
 ) -> bool | None:
     keys = {
         Operation.CREATE: Control.NAME,
@@ -399,7 +442,18 @@ def _submit(
         Operation.COPY: Control.COPY_NAME,
         Operation.TEMPLATE: Control.TEMPLATE_NAME,
     }
-    field = d.find(dialog, keys[op])
+    if bool(verify_flow) != (evidence is not None):
+        raise Blocked("CONTEXT_CHANGED")
+
+    if verify_flow:
+        if not save_as or op != Operation.COPY:
+            raise Blocked("CONTEXT_CHANGED")
+
+        verify_flow(dialog)
+        field = d.required(dialog, Control.FLOW_NAME)
+
+    else:
+        field = d.find(dialog, keys[op])
 
     if not field:
         heading = d.find(dialog, Control.HEADING)
@@ -442,7 +496,12 @@ def _submit(
         _set_mode(d, dialog, d.job)
 
     button = d.find(dialog, Control.OK) if op == Operation.CREATE else None
-    button = button or _label(d, dialog, "Button", "save" if save_as else "confirm")
+    if verify_flow:
+        button = d.required(dialog, Control.SAVE_AS)
+
+    else:
+        button = button or _label(d, dialog, "Button", "save" if save_as else "confirm")
+
     handle = dialog.CurrentNativeWindowHandle
     owner = d.gui.GetWindow(handle, d.con.GW_OWNER)
     fresh = _owned(d, owner, dialog.CurrentProcessId, False)
@@ -456,12 +515,29 @@ def _submit(
         raise Blocked("CONTEXT_CHANGED")
 
     if save_as:
-        if not _template_selected(d, dialog):
+        if verify_flow:
+            if not button.CurrentIsEnabled:
+                d.wait(
+                    lambda: True if button.CurrentIsEnabled else None, "COMMAND_DISABLED", _DIALOG_S
+                )
+
+            verify_flow(fresh)
+
+        elif not _template_selected(d, dialog):
             raise Blocked("TEMPLATE_UNAVAILABLE")
 
         # The owned modal blocks the Designer, but its identity is still readable.
         target = save_as.identity
-        sources = [w.identity for w in _designer_scan(d) if w.identity.flow == target.flow]
+        windows = _designer_scan(d, all_environments=evidence is not None)
+
+        if evidence:
+            evidence.observe(windows, target, name)
+
+        sources = [
+            w.identity
+            for w in windows
+            if w.identity.flow == target.flow and w.identity.compatible(target.environment_name)
+        ]
 
         if (
             owner != target.hwnd
@@ -480,16 +556,30 @@ def _submit(
         if value.CurrentValue != name:
             raise Blocked("CONTEXT_CHANGED")
 
+    if verify_flow:
+        verify_flow(fresh)
+        d.check(d.context.hwnd)
+
+        if (
+            value.CurrentValue != name
+            or not visible(button)
+            or button.CurrentControlType != d.lib.UIA_ButtonControlTypeId
+            or not d.uia.CompareElements(_owned(d, owner, dialog.CurrentProcessId, False), dialog)
+        ):
+            raise Blocked("CONTEXT_CHANGED")
+
     pid = dialog.CurrentProcessId
     d.dispatch(button, effect=True)
 
-    saved = _acknowledge_save(d, dialog, owner, pid, handle) if save_as else None
+    saved = _acknowledge_save(d, dialog, owner, pid, handle, evidence) if save_as else None
     d.wait(lambda: True if not d.gui.IsWindowVisible(handle) else None, "EFFECT_UNKNOWN")
 
     return saved
 
 
-def _acknowledge_save(d: Desktop, dialog: Any, owner: int, pid: int, handle: int) -> bool:
+def _acknowledge_save(
+    d: Desktop, dialog: Any, owner: int, pid: int, handle: int, evidence: FlowSave | None = None
+) -> bool:
     """Dismiss only the completed Save as receipt, never a pending Cancel or overwrite."""
 
     def completed() -> Any:
@@ -498,7 +588,11 @@ def _acknowledge_save(d: Desktop, dialog: Any, owner: int, pid: int, handle: int
 
         current = _owned(d, owner, pid, False)
 
-        if not current or not d.uia.CompareElements(current, dialog):
+        if (
+            not current
+            or current.CurrentNativeWindowHandle != handle
+            or not d.uia.CompareElements(current, dialog)
+        ):
             raise Blocked("EFFECT_UNKNOWN")
 
         progress = d.find(current, Control.SAVE_PROGRESS)
@@ -506,8 +600,12 @@ def _acknowledge_save(d: Desktop, dialog: Any, owner: int, pid: int, handle: int
 
         if (
             visible(progress)
+            and progress.CurrentControlType == d.lib.UIA_TextControlTypeId
+            and progress.CurrentProcessId == pid
             and progress.CurrentName in command_labels(d, "saved")
             and visible(close)
+            and close.CurrentControlType == d.lib.UIA_ButtonControlTypeId
+            and close.CurrentProcessId == pid
             and close.CurrentName in command_labels(d, "close")
             and close.CurrentIsEnabled
         ):
@@ -517,8 +615,16 @@ def _acknowledge_save(d: Desktop, dialog: Any, owner: int, pid: int, handle: int
 
     receipt = d.wait(completed, "EFFECT_UNKNOWN")
 
+    if evidence:
+        evidence.saved = True
+
     d.root()
-    d.dispatch(receipt)
+    fresh = completed()
+
+    if not fresh or not d.uia.CompareElements(receipt, fresh):
+        raise Blocked("EFFECT_UNKNOWN")
+
+    d.dispatch(fresh)
 
     return True
 
@@ -795,6 +901,10 @@ def _is_template(d: Desktop, option: Any) -> bool:
 
 
 def _template_selected(d: Desktop, dialog: Any) -> bool:
+    return _type_selected(d, dialog, lambda option: _is_template(d, option))
+
+
+def _type_selected(d: Desktop, dialog: Any, matches: Callable[[Any], bool]) -> bool:
     combo = d.find(dialog, Control.TEMPLATE_TYPE)
 
     if not combo:
@@ -818,7 +928,7 @@ def _template_selected(d: Desktop, dialog: Any) -> bool:
     option = selected.GetElement(0)
 
     if option.CurrentName != _SAVE_AS_OPTION:
-        return _is_template(d, option)
+        return matches(option)
 
     # WPF removes the option labels from the UIA tree when collapsed.
     expand = d.pattern(combo, "ExpandCollapse")
@@ -830,13 +940,13 @@ def _template_selected(d: Desktop, dialog: Any) -> bool:
 
     try:
         current = pattern.GetCurrentSelection()
-        return bool(current.Length == 1 and _is_template(d, current.GetElement(0)))
+        return bool(current.Length == 1 and matches(current.GetElement(0)))
 
     finally:
         expand.Collapse()
 
 
-def _save_template(d: Desktop, window: Window, name: str) -> bool | None:
+def _save_as_dialog(d: Desktop, window: Window) -> Any:
     target = window.identity
 
     # The source was resolved in this Console library. A title alone cannot link it.
@@ -857,7 +967,11 @@ def _save_template(d: Desktop, window: Window, name: str) -> bool | None:
     d.pattern(file, "ExpandCollapse").Expand()
     save = _label(d, file, "MenuItem", "save_as")
     d.dispatch(save)
-    dialog = _dialog(d, target.hwnd, target.pid)
+    return _dialog(d, target.hwnd, target.pid)
+
+
+def _save_template(d: Desktop, window: Window, name: str) -> bool | None:
+    dialog = _save_as_dialog(d, window)
     combos = d.nodes(dialog, "ComboBox")
     combo = d.find(dialog, Control.TEMPLATE_TYPE) or (combos[0] if len(combos) == 1 else None)
 

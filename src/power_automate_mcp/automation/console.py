@@ -249,6 +249,28 @@ def entry_point(*, local_only: bool = False) -> tuple[str, str] | None:
     return None
 
 
+def invoke(desk: "Desktop", action: Callable[[], None], *, effect: bool) -> None:
+    """Cross the dispatch boundary only after resolving a usable provider method."""
+    if not callable(action):
+        raise Blocked("UNAVAILABLE")
+
+    if desk.check_cancelled:
+        desk.check_cancelled()
+
+    if monotonic() >= desk.deadline:
+        raise Blocked("LOADING")
+
+    if effect:
+        desk.sent = True
+
+    try:
+        action()
+
+    except Exception:
+        # A provider may accept the command before reporting failure.
+        pass
+
+
 class Desktop:
     """Scope all controls to one freshly verified Console identity."""
 
@@ -267,6 +289,7 @@ class Desktop:
         self.session = self.ts.ProcessIdToSessionId(self.api.GetCurrentProcessId())
         self.context = job.context
         self.page: Page | None = None
+        self.check_cancelled: Callable[[], None] | None = None
         self.sent = False
         start = monotonic()
         self._startup_deadline = start + _STARTUP_S
@@ -623,18 +646,7 @@ class Desktop:
 
         action = getattr(pattern, "Select" if kind == "SelectionItem" else kind)
 
-        if monotonic() >= self.deadline:
-            raise Blocked("LOADING")
-
-        if effect:
-            self.sent = True
-
-        try:
-            action()
-
-        except Exception:
-            # A provider may accept the command before reporting failure.
-            pass
+        invoke(self, action, effect=effect)
 
     def navigate(self, page: Page) -> bool:
         """Select a page and verify content after the transition."""

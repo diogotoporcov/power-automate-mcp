@@ -8,7 +8,7 @@ from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
-from . import authoring, editing, explore, management, regex_tools
+from . import authoring, editing, explore, lifecycle, management, regex_tools
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
@@ -82,7 +82,15 @@ async def session_call(
     sessions: Sessions, params: types.CallToolRequestParams
 ) -> types.CallToolResult:
     """Keep operational outcomes structured and untrusted validation details private."""
-    result: Discovery | Binding | SubflowResult | ActionResult | DesignerStatus | ViewUpdateResult
+    result: (
+        Discovery
+        | Binding
+        | SubflowResult
+        | ActionResult
+        | DesignerStatus
+        | ViewUpdateResult
+        | lifecycle.Result
+    )
 
     try:
         if params.name == DISCOVER:
@@ -103,6 +111,12 @@ async def session_call(
 
         elif params.name == STATUS:
             result = await sessions.status(DesignerStatusRequest.model_validate(params.arguments))
+
+        elif params.name in lifecycle.TOOLS:
+            operation, model, _ = lifecycle.TOOLS[params.name]
+            result = await sessions.lifecycle_request(
+                operation, model.model_validate(params.arguments)
+            )
 
         elif params.name == UPDATE_VIEW:
             result = await sessions.update_view(UpdateView.model_validate(params.arguments))
@@ -183,6 +197,16 @@ def _tools() -> list[types.Tool]:
             output_schema=ViewUpdateResult.model_json_schema(),
         ),
     ]
+
+    for name, (_, request, description) in lifecycle.TOOLS.items():
+        tools.append(
+            types.Tool(
+                name=name,
+                description=description,
+                input_schema=request.model_json_schema(),
+                output_schema=lifecycle.Result.model_json_schema(),
+            )
+        )
 
     for op, (model, description) in TOOLS.items():
         schema = model.model_json_schema()

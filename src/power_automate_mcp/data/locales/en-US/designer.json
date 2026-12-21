@@ -28,6 +28,11 @@
     "Else if"
   ],
   "workspace": {
+    "history_empty": "There are no other versions",
+    "save_draft": "Save draft",
+    "unsaved_title": "You have unsaved changes",
+    "cancel_close": "Cancel",
+    "flow_type": "Flow",
     "add_subflow": "Add a subflow",
     "edit_subflow": "Edit subflow",
     "delete_subflow": "Delete subflow",

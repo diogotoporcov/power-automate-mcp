@@ -50,6 +50,13 @@ class Control(StrEnum):
     """Scope Designer workspace controls by their native identifiers."""
 
     STATUS_BAR = "StatusBar"
+    HISTORY = "VersionsHistorySidePanelItem"
+    VERSIONS = "VersionsListBox"
+    UNSAVED = "UnsavedChangesTextBlock"
+    DISCARD = "DiscardChangesButton"
+    SAVING = "Flow_status_saving_process"
+    SAVED = "Flow_status_saved"
+    DRAFT = "SaveDraftFlowButton"
     RIGHT_PANEL = "RightSidePanel"
     SEARCH_TOOLBAR_TEXT_BOX = "SearchToolbarTextBox"
     FIND_RESULTS_DATA_GRID = "FindResultsDataGrid"

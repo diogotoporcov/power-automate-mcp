@@ -12,6 +12,7 @@ from typing import Annotated, Final, Literal, Protocol, Self
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
 from . import editing, explore
+from . import lifecycle as life
 from .canvas import (
     PAGE_SIZE,
     CanvasOutcome,
@@ -98,6 +99,37 @@ class Identity(Contract):
         return not environment or not self.environment_name or self.environment_name == environment
 
 
+def _copy_destination(before: list[Identity], source: Identity, candidate: Identity) -> bool:
+    """Accept a retitled source or a new window without recycled lifetime evidence."""
+    if (
+        source not in before
+        or not source.environment_name
+        or candidate.environment_name != source.environment_name
+        or candidate.desktop_session != source.desktop_session
+        or candidate.executable != source.executable
+    ):
+        return False
+
+    for prior in before:
+        if prior.flow.casefold() == candidate.flow.casefold() and prior.compatible(
+            candidate.environment_name
+        ):
+            return False
+
+        if prior.hwnd == candidate.hwnd and prior != source:
+            return False
+
+        if prior.pid == candidate.pid and (
+            prior.created != candidate.created or prior.executable != candidate.executable
+        ):
+            return False
+
+    if candidate.hwnd == source.hwnd:
+        return candidate == source.model_copy(update={"flow": candidate.flow})
+
+    return True
+
+
 class Window(Contract):
     """A passive observation, with no references to native objects."""
 
@@ -108,6 +140,7 @@ class Window(Contract):
     foreground: bool
     evidence: Evidence
     language: Language = Language()
+    persistence: life.Persistence = Field(default_factory=life.Persistence)
     view: ViewEvidence = Field(default_factory=ViewEvidence)
 
 
@@ -121,11 +154,17 @@ class Navigation(Contract):
     exploration: explore.Job | None = None
     preference: str | None = None
     language: Language = Language()
+    lifecycle: life.Command | None = None
     inspect: Literal["bind", "status"] | None = None
 
     @model_validator(mode="after")
     def route(self) -> Self:
         """Reject competing worker routes and unnamed canvas operations."""
+        if self.lifecycle and (
+            self.inspect or self.exploration or self.canvas or self.update or self.name is not None
+        ):
+            raise ValueError("Unexpected lifecycle operand")
+
         if self.inspect and (
             self.exploration or self.canvas or self.update or self.name is not None
         ):
@@ -245,14 +284,29 @@ class Scan(Contract):
     failure: NavigationFailure | None = None
     outcome: Outcome | None = None
     canvas: CanvasOutcome | None = None
+    lifecycle: life.Result | None = None
+    save_as_before: list[Identity] | None = None
     console: ConsoleObservation | None = None
     update: ViewUpdateResult | None = None
     exploration: explore.Observation | None = None
     language: Language = Language()
 
+    @model_validator(mode="after")
+    def check_inventory(self) -> Self:
+        """Only a confirmed copy can carry a private window inventory."""
+        if self.save_as_before is not None and (
+            not self.lifecycle or self.lifecycle.status != "created" or self.failure
+        ):
+            raise ValueError("Unexpected Save as evidence")
+
+        return self
+
     def matches_console(self, job: Job) -> bool:
         """Validate native and injected scans before projecting references or bindings."""
-        if any(x is not None for x in (self.canvas, self.exploration, self.outcome, self.update)):
+        if any(
+            x is not None
+            for x in (self.canvas, self.exploration, self.outcome, self.update, self.lifecycle)
+        ):
             return False
 
         if self.failure:
@@ -279,6 +333,9 @@ class DesignerStatus(Contract):
     flow: str | None = Field(default=None, description="Bound flow name.")
     environment_name: str | None = Field(default=None, description="Designer's environment name.")
     active_subflow: str | None = Field(default=None, description="Observed active subflow.")
+    persistence: life.Persistence | None = Field(
+        default=None, description="Passive local draft evidence. Unknown when history is hidden."
+    )
     view: ViewEvidence | None = Field(default=None, description="Available view evidence.")
 
 
@@ -386,7 +443,9 @@ class Sessions:
         self._pages: dict[str, tuple[str, str, Interval, CanvasPage]] = {}
         self._closed = False
 
-    async def _read(self, command: Navigation | None, session: str | None) -> Scan:
+    async def _read(
+        self, command: Navigation | None, session: str | None, on_created: Callable[[Scan], None]
+    ) -> Scan:
         async with self._lock:
             try:
                 if command:
@@ -399,6 +458,9 @@ class Sessions:
 
                     if binding and command.exploration:
                         command = command.model_copy(update={"language": binding.language})
+
+                    if command.lifecycle and binding:
+                        return await self._run_lifecycle(command, binding, on_created)
 
                     result = await self._scanner.scan(command)
 
@@ -419,12 +481,22 @@ class Sessions:
         if self._closed:
             return Scan(failure="AUTOMATION_UNAVAILABLE")
 
-        task = asyncio.create_task(self._read(command, session))
+        # Destination discovery shares the deadline but cannot undo a confirmed copy.
+        created: Scan | None = None
+
+        def confirmed(scan: Scan) -> None:
+            nonlocal created
+            created = scan
+
+        task = asyncio.create_task(self._read(command, session, confirmed))
         self._pending.add(task)
         task.add_done_callback(self._pending.discard)
 
         try:
             timeout = self._timeout_s
+
+            if command and command.lifecycle and timeout == _SCAN_TIMEOUT_S:
+                timeout = _STARTUP_TIMEOUT_S
 
             if command and command.exploration and timeout == _SCAN_TIMEOUT_S:
                 request = command.exploration.request
@@ -440,7 +512,7 @@ class Sessions:
                 return Scan(failure="AUTOMATION_UNAVAILABLE")
 
             if not done:
-                return Scan(failure="AUTOMATION_TIMEOUT")
+                return created or Scan(failure="AUTOMATION_TIMEOUT")
 
             result = task.result()
 
@@ -554,8 +626,105 @@ class Sessions:
             flow=window.identity.flow,
             environment_name=window.identity.environment_name,
             active_subflow=window.active_tab,
+            persistence=window.persistence,
             view=window.view,
         )
+
+    async def lifecycle_request(
+        self, operation: life.Operation, request: DesignerStatusRequest
+    ) -> life.Result:
+        """Resolve the session before queuing a single serialized operation."""
+        binding = self._bindings.get(request.session_id)
+
+        if not binding:
+            return life.Result(status="INVALID_SESSION", dispatched=False)
+
+        if operation == "save_as" and not self._console.context:
+            return life.Result(status="INVALID_CONSOLE", dispatched=False)
+
+        job = life.Command(
+            operation=operation,
+            on_unsaved=request.on_unsaved if isinstance(request, life.Close) else "refuse",
+            name=request.name if isinstance(request, life.SaveAs) else None,
+            context=self._console.context if operation == "save_as" else None,
+        )
+        command = Navigation(target=binding.target, name=None, lifecycle=job)
+        scan = await self._scan(command, request.session_id)
+
+        if scan.lifecycle:
+            return scan.lifecycle
+
+        if scan.failure in ("INVALID_SESSION", "TARGET_CHANGED", "DESIGNER_BLOCKED"):
+            return life.Result(status=scan.failure, dispatched=False)
+
+        return life.Result(status="EFFECT_UNKNOWN", dispatched=None)
+
+    async def _run_lifecycle(
+        self, command: Navigation, binding: Session, on_created: Callable[[Scan], None]
+    ) -> Scan:
+        """Expire affected document evidence before releasing the desktop lock."""
+        job = command.lifecycle
+        assert job
+
+        if job.context and job.context != self._console.context:
+            return Scan(lifecycle=life.Result(status="INVALID_CONSOLE", dispatched=False))
+
+        result = None
+
+        try:
+            scan = await self._scanner.scan(
+                command.model_copy(update={"language": binding.language})
+            )
+
+            if scan.failure:
+                if scan.failure in ("TARGET_CHANGED", "DESIGNER_BLOCKED"):
+                    result = life.Result(status=scan.failure, dispatched=False)
+
+                return scan
+
+            if not scan.lifecycle or not scan.lifecycle.compatible(job) or scan.windows:
+                return Scan(failure="AUTOMATION_FAILED")
+
+            result = scan.lifecycle
+
+            if result.status == "created" and scan.save_as_before:
+                on_created(scan)
+                self._forget_target(binding.target)
+
+                try:
+                    fresh = await self._scanner.scan()
+
+                except Exception:
+                    return scan
+
+                task = asyncio.current_task()
+                candidates = [
+                    w.identity
+                    for w in fresh.windows
+                    if w.identity.flow == job.name
+                    and w.identity.compatible(binding.target.environment_name)
+                ]
+
+                if (
+                    not self._closed
+                    and not fresh.failure
+                    and not (task and task.cancelling())
+                    and len(candidates) == 1
+                    and _copy_destination(scan.save_as_before, binding.target, candidates[0])
+                ):
+                    rebound = self._bind_scan(fresh, candidates[0], binding.preference)
+                    result = result.model_copy(update={"session_id": rebound.session_id})
+                    return Scan(lifecycle=result)
+
+            return scan
+
+        finally:
+            if not result or result.status == "TARGET_CHANGED" or result.dispatched is not False:
+                if job.operation != "save" or (result and result.status == "TARGET_CHANGED"):
+                    self._forget_target(binding.target)
+
+                if job.operation != "discard_changes":
+                    self._console.invalidate_flow(binding.target.flow, job.name)
 
     async def update_view(self, request: UpdateView) -> ViewUpdateResult:
         """Send all requested view changes in one serialized worker operation."""

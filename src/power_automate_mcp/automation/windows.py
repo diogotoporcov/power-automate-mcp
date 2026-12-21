@@ -10,6 +10,7 @@ from typing import Any, Final, Literal
 from ..console import Job
 from ..designer import Control, DesignerControl, anchor_ids, designers
 from ..environment import Evidence, Language
+from ..lifecycle import Persistence
 from ..sessions import Identity, Navigation, Scan, Window
 from ..subflows import UnsafeView
 from ..view import Panels, UpdateView, ViewEvidence, ViewUpdateResult
@@ -102,6 +103,74 @@ def _execution_status(nodes: list[Any], library: Any) -> str | None:
     return None
 
 
+def _persistence(
+    uia: Any, lib: Any, panel: Any, markers: list[Any], history_open: bool
+) -> Persistence:
+    """Reuse the scoped sidebar and status nodes. Never open history during observation."""
+    statuses = [
+        node.CurrentAutomationId
+        for node in markers
+        if not node.CurrentIsOffscreen
+        and node.CurrentClassName == "TextBlock"
+        and node.CurrentControlType == lib.UIA_TextControlTypeId
+        and (node.CurrentAutomationId or "").startswith("Flow_status_")
+    ]
+
+    if statuses == [Control.SAVING]:
+        return Persistence(save_state="saving")
+
+    if not history_open or len(statuses) != 1:
+        return Persistence()
+
+    def matches(owner: Any, aid: Control) -> list[Any]:
+        condition = uia.CreatePropertyCondition(lib.UIA_AutomationIdPropertyId, aid.value)
+        return elements(owner, lib.TreeScope_Descendants, condition)
+
+    lists = matches(panel, Control.VERSIONS)
+
+    if (
+        len(lists) != 1
+        or lists[0].CurrentIsOffscreen
+        or lists[0].CurrentControlType != lib.UIA_ListControlTypeId
+    ):
+        return Persistence()
+
+    versions = lists[0]
+    pending = matches(versions, Control.UNSAVED)
+    discard = matches(versions, Control.DISCARD)
+
+    if pending or discard:
+        if (
+            len(pending) == len(discard) == 1
+            and pending[0].CurrentControlType == lib.UIA_TextControlTypeId
+            and not pending[0].CurrentIsOffscreen
+            and discard[0].CurrentControlType == lib.UIA_ButtonControlTypeId
+            and not discard[0].CurrentIsOffscreen
+        ):
+            return Persistence(save_state="modified", has_unsaved_changes=True)
+
+        return Persistence()
+
+    if statuses[0] not in (Control.FLOW_STATUS_READY, Control.SAVED):
+        return Persistence()
+
+    # A blank, filtered or virtualized list alone cannot prove a clean document.
+    labels = {pack.workspace.get("history_empty") for pack in designers().values()}
+    text = uia.CreatePropertyCondition(lib.UIA_ControlTypePropertyId, lib.UIA_TextControlTypeId)
+    visible = [
+        n.CurrentName
+        for n in elements(panel, lib.TreeScope_Descendants, text)
+        if not n.CurrentIsOffscreen
+    ]
+
+    if any(label and visible.count(label) == 1 for label in labels) and not elements(
+        versions, lib.TreeScope_Children, uia.CreateTrueCondition()
+    ):
+        return Persistence(save_state="saved", has_unsaved_changes=False)
+
+    return Persistence()
+
+
 def _view_evidence(
     uia: Any,
     library: Any,
@@ -109,8 +178,11 @@ def _view_evidence(
     *,
     panels_only: bool = False,
     evidence: list[Language] | None = None,
+    persistence: list[Persistence] | None = None,
 ) -> ViewEvidence:
     """Read independent status controls without changing the Designer."""
+    history_open = False
+    panel = None
     run_delay_ms = None
     execution_status = None
     actions = None
@@ -170,7 +242,7 @@ def _view_evidence(
             ("ControlsRepoSidePanelItem", "ui_elements"),
             ("ImagesRepoSidePanelItem", "images"),
             ("CopilotSidePanelItem", None),
-            ("VersionsHistorySidePanelItem", None),
+            (Control.HISTORY, "history"),
         )
 
         for key, public in candidates:
@@ -195,6 +267,8 @@ def _view_evidence(
             public, _, selected = opened[0]
 
             if selected and sum(bool(state[2]) for state in states) == 1:
+                history_open = public == "history"
+
                 if public == "variables":
                     sidebar = "variables"
                 elif public == "ui_elements":
@@ -221,6 +295,9 @@ def _view_evidence(
 
             if evidence is not None:
                 evidence.append(language)
+
+            if persistence is not None:
+                persistence.append(_persistence(uia, library, panel, nodes, history_open))
 
     except Exception:
         pass
@@ -670,7 +747,7 @@ def _inspect(
 
                     return current
 
-                if request.exploration:
+                if request.exploration or request.lifecycle:
                     from .worker import cancellation_name
                     from .workspace import Workspace
 
@@ -679,13 +756,21 @@ def _inspect(
                         None, True, False, cancellation_name(api.GetCurrentProcessId())
                     )
 
-                    def active_root(events: Any = events, event: Any = event) -> Any:
+                    def check_cancelled(events: Any = events, event: Any = event) -> None:
                         if events.WaitForSingleObject(event, 0) == events.WAIT_OBJECT_0:
                             raise UnsafeView("VIEW_CHANGED")
 
+                    def active_root() -> Any:
+                        check_cancelled()
                         return guard()
 
                     try:
+                        if request.lifecycle:
+                            from .lifecycle import execute
+
+                            return execute(uia, library, request, active_root, check_cancelled)
+
+                        assert request.exploration
                         workspace = Workspace(uia, library, active_root, hwnd, pid, "")
                         workspace.environment = identity.environment_name
                         workspace.preference = request.preference
@@ -696,6 +781,9 @@ def _inspect(
 
                     finally:
                         event.Close()
+
+                        if request.lifecycle and isinstance(uia, Runtime):
+                            uia.invalidate(hwnd)
 
                     return Scan(exploration=explored, language=workspace.language)
 
@@ -726,8 +814,9 @@ def _inspect(
                 else {},
             )
             languages: list[Language] = []
+            persistence: list[Persistence] = []
             view = (
-                _view_evidence(uia, library, root, evidence=languages)
+                _view_evidence(uia, library, root, evidence=languages, persistence=persistence)
                 if status_only and not blocked
                 else ViewEvidence()
             )
@@ -754,6 +843,7 @@ def _inspect(
                     foreground=gui.GetForegroundWindow() == hwnd,
                     evidence=evidence,
                     language=languages[0] if languages else Language(),
+                    persistence=persistence[0] if persistence else Persistence(),
                     view=view,
                 )
             )

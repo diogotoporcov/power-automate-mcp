@@ -157,6 +157,7 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
     }
     passive = {DISCOVER, BIND, STATUS}
     additive = {
+        "desktop_designer_save_as",
         "desktop_flow_create",
         "desktop_flow_copy",
         "desktop_template_create",
@@ -325,6 +326,10 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             READ,
             STATUS,
             UPDATE_VIEW,
+            "desktop_designer_save",
+            "desktop_designer_save_as",
+            "desktop_designer_discard_changes",
+            "desktop_designer_close",
             *CONSOLE_TOOLS,
             "desktop_flow_search",
             "desktop_variable_list",
@@ -649,6 +654,10 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         )
 
         examples: dict[str, Message] = {
+            "designer_save": {},
+            "designer_save_as": {"name": "New flow"},
+            "designer_discard_changes": {},
+            "designer_close": {"on_unsaved": "refuse"},
             "flow_search": {"query": "Wait"},
             "variable_list": {},
             "variable_find_usages": {"variable_ref": MARKER},

@@ -61,6 +61,7 @@ def _desk() -> Mock:
     d.con = Mock()
     d.context = CONTEXT
     d.page = "flows"
+    d.check_cancelled = None
     d.sent = False
     d.deadline = monotonic() + 2
     d.wait.side_effect = lambda *args, **kwargs: Desktop.wait(d, *args, **kwargs)
@@ -1919,11 +1920,16 @@ def test_empty_template_library(state: str) -> None:
 def test_save_as_receipt(case: str) -> None:
     """Only a matching completed receipt may be dismissed."""
     d = _desk()
-    dialog = Mock()
+    dialog = Mock(CurrentNativeWindowHandle=5)
     d.gui.IsWindowVisible.return_value = True
     d.uia.CompareElements.return_value = case != "other"
     close = _visible("Cancel" if case == "cancel" else "Close")
-    d.find.side_effect = [_visible("Saving" if case == "pending" else "Saved"), close]
+    progress = _visible("Saving" if case == "pending" else "Saved")
+    progress.CurrentControlType = d.lib.UIA_TextControlTypeId
+    progress.CurrentProcessId = 2
+    close.CurrentControlType = d.lib.UIA_ButtonControlTypeId
+    close.CurrentProcessId = 2
+    d.find.side_effect = [progress, close, progress, close]
     d.deadline = 0
 
     with patch.object(commands, "_owned", return_value=dialog):

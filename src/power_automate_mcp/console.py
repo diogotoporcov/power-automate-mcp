@@ -809,6 +809,20 @@ class References:
         self.refs.clear()
         self.pages.clear()
 
+    def invalidate_flow(self, name: str, destination: str | None) -> None:
+        """Drop affected flow rows and dependent pages while retaining unrelated references."""
+        self.refs = {
+            key: pair
+            for key, pair in self.refs.items()
+            if pair[0] or pair[1].name not in (name, destination)
+        }
+        self.pages = {
+            key: page
+            for key, page in self.pages.items()
+            if page[0].operation != Operation.FLOWS
+            or (destination is None and all(row.name != name for row in page[1]))
+        }
+
     def expire(self) -> None:
         """Forget the complete scope when its identity can no longer be trusted."""
         self.invalidate()
