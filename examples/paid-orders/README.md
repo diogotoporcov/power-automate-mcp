@@ -10,7 +10,7 @@ Download the raw [orders-report.csv](input/orders-report.csv) into a fresh test 
 
 ## Review before running
 
-Check that the flow skips the title, reads semicolon-separated fields, removes dollar signs and thousands separators and preserves the leading `#`. Use exact cents. This fictional layout is specific to the sample. It is neither an official Shopify export nor a general CSV parser. Check that the original is unchanged and no output exists yet. If the draft is missing or incomplete, [check the Designer and Console](../../docs/automation.md#if-a-change-is-uncertain) before asking for changes.
+Check that the flow skips the title, reads semicolon-separated fields, removes dollar signs and thousands separators and preserves the leading `#`. Use exact cents. Check that the original is unchanged and no output exists yet. If the draft is missing or incomplete, [check the Designer and Console](../../docs/automation.md#if-a-change-is-uncertain) before asking for changes.
 
 ## Authorize a test run
 

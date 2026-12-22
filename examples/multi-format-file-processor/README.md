@@ -20,7 +20,7 @@ Download the raw [incoming-batch.zip](input/incoming-batch.zip) into a fresh tes
 
 ## Review before running
 
-Use only trusted synthetic archives with collision-free names. Check extraction into a fresh folder, the Switch branches and each subflow. Review both CSV layouts and contact lists. Preserve PDFs and PNGs byte for byte in `Unprocessed` without interpreting them. This archive contains two PDFs and no PNG. Check that the original is unchanged and no output exists yet. If the draft is missing or incomplete, [check the Designer and Console](../../docs/automation.md#if-a-change-is-uncertain) before asking for changes.
+Use only trusted synthetic archives with collision-free names. Check extraction into a fresh folder, the Switch branches and each subflow. Review both CSV layouts and contact lists. Preserve PDFs and PNGs byte for byte in `Unprocessed` without interpreting them. Check that the original is unchanged and no output exists yet. If the draft is missing or incomplete, [check the Designer and Console](../../docs/automation.md#if-a-change-is-uncertain) before asking for changes.
 
 ## Authorize a test run
 

@@ -90,6 +90,14 @@ def _verify(names: list[str], expected: set[str]) -> None:
 
 def _verify_license(metadata: bytes, license_text: bytes) -> None:
     headers = BytesHeaderParser().parsebytes(metadata)
+    description = metadata.decode("utf-8").replace("\r\n", "\n").partition("\n\n")[2]
+    readme = Path("README.md").read_text(encoding="utf-8")
+
+    if headers.get("Description-Content-Type") != "text/markdown":
+        raise ValueError("Unexpected README content type")
+
+    if description.rstrip() != readme.rstrip():
+        raise ValueError("Distribution description differs from README")
 
     if headers.get_all("License-Expression") != ["GPL-3.0-only"]:
         raise ValueError("Unexpected SPDX license expression")

@@ -61,7 +61,7 @@ uv run ruff format --check src tests/python tools hatch_build.py
 uv run ruff check src tests/python tools hatch_build.py
 uv run mypy src tests/python tools hatch_build.py
 uv run pytest tests --cov=power_automate_mcp --cov=tools.catalog
-npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "src/power_automate_mcp/**/*.json" "tests/fixtures/**/*.json" global.json .config/dotnet-tools.json ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
+npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "examples/**/*.md" "src/power_automate_mcp/**/*.json" "tests/fixtures/**/*.json" global.json .config/dotnet-tools.json ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
 ```
 
 Edit the introduction of [the tool reference](docs/tools.md) above its generated marker. Update groups in `tools/reference.py`. Run `uv run python -m tools.reference` to refresh the inventory and `uv run python -m tools.reference --check` for a read-only comparison. Keep the [example inputs](examples/README.md) byte-for-byte intact. Review both distribution lists before adding any file.

@@ -10,7 +10,7 @@ Download the raw [customer-contacts.txt](input/customer-contacts.txt) into a fre
 
 ## Review before running
 
-Check the plus sign and dot in the addresses. Exclude incomplete addresses such as `x@local`. Deduplicate after lowercasing. This exercise covers the sample notation only. Check that the original is unchanged and no output exists yet. If the draft is missing or incomplete, [check the Designer and Console](../../docs/automation.md#if-a-change-is-uncertain) before asking for changes.
+Check the plus sign and dot in the addresses. Exclude incomplete addresses such as `x@local`. Deduplicate after lowercasing. Check that the original is unchanged and no output exists yet. If the draft is missing or incomplete, [check the Designer and Console](../../docs/automation.md#if-a-change-is-uncertain) before asking for changes.
 
 ## Authorize a test run
 

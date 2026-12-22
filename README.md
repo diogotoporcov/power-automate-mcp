@@ -27,8 +27,6 @@ Give your assistant access to a sample report and describe what your accounting 
 <details>
 <summary>View the sample report and expected result</summary>
 
-The store added a title and reformatted the amounts in this fictional report based on [Shopify order data](https://help.shopify.com/en/manual/fulfillment/managing-orders/exporting-orders).
-
 **Input · `orders-report.csv`**
 
 ```csv

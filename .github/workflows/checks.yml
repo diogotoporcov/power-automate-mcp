@@ -47,7 +47,7 @@ jobs:
           uv run ruff format --check src tests/python tools hatch_build.py
           uv run ruff check src tests/python tools hatch_build.py
           uv run mypy src tests/python tools hatch_build.py
-          npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "src/power_automate_mcp/**/*.json" "tests/fixtures/**/*.json" global.json .config/dotnet-tools.json ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
+          npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "examples/**/*.md" "src/power_automate_mcp/**/*.json" "tests/fixtures/**/*.json" global.json .config/dotnet-tools.json ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
 
       - run: uv run pytest tests --cov=power_automate_mcp --cov=tools.catalog
       - run: uv build

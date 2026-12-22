@@ -1,11 +1,21 @@
 """Check public Markdown links without reading arbitrary link targets or fetching URLs."""
 
+import hashlib
+import json
 import posixpath
 import re
+import tomllib
+import zipfile
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import pytest
+from jsonschema import Draft202012Validator
+
+from power_automate_mcp.modes import Mode
+from power_automate_mcp.server import tool_list
+from tools.reference import GROUPS, TARGET, render
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -55,6 +65,25 @@ def _check_links(documents: dict[str, str], files: set[str]) -> None:
 
             if url.fragment and target in anchors:
                 assert unquote(url.fragment) in anchors[target], f"{name}: missing heading {link}"
+
+
+def test_decision_index() -> None:
+    """Match every index row to the recorded title and lifecycle status."""
+    directory = ROOT / "docs/decisions"
+    index = (directory / "README.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (\d{4}) +\| \[([^\]]+)\]\(([^)]+)\) +\| ([^|]+?) +\|$", index, re.M)
+    records = {path.name: path for path in directory.glob("[0-9]*.md")}
+
+    assert sorted(row[2] for row in rows) == sorted(records)
+    assert len({row[0] for row in rows}) == len(rows)
+
+    for number, title, filename, status in rows:
+        document = records[filename].read_text(encoding="utf-8")
+        (declared,) = re.findall(r"^\*\*Status:\*\* ([^·\n]+)", document, re.M)
+
+        assert filename.startswith(f"{number}-")
+        assert document.splitlines()[0] == f"# ADR {number} — {title}"
+        assert declared.strip() == status
 
 
 def test_public_links() -> None:
@@ -168,3 +197,162 @@ def test_compatibility_records(record: str, action: str, warning: str | None) ->
     if warning:
         row = next(line for line in guide.splitlines() if line.startswith(f"| [{record}]"))
         assert warning in row
+
+
+def test_client_examples() -> None:
+    """Parse each client configuration independently of tool calls."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    guide = (ROOT / "docs/configuration.md").read_text(encoding="utf-8")
+    (default,) = re.findall(r"```json\n(.*?)\n```", readme, re.DOTALL)
+    (editor,) = re.findall(r"```json\n(.*?)\n```", guide, re.DOTALL)
+    (codex,) = re.findall(r"```toml\n(.*?)\n```", guide, re.DOTALL)
+    entry = {"command": "<full path to power-automate-mcp.exe>", "args": ["--mode", "full"]}
+
+    assert len(re.findall(r"^\[!\[.*?\]\(https://img\.shields\.io/", readme, re.M)) == 7
+    assert "\n> [!WARNING]\n" in readme
+    assert json.loads(default) == {"mcpServers": {"power-automate": entry}}
+    assert json.loads(editor) == {"servers": {"power-automate": {"type": "stdio", **entry}}}
+    assert tomllib.loads(codex) == {"mcp_servers": {"power-automate": entry}}
+
+
+def test_tool_reference() -> None:
+    """Verify section ownership, visibility and ordered public arguments."""
+    document = TARGET.read_text(encoding="utf-8")
+    assert document == render()
+
+    groups = {"desktop_" + key: title for title, keys in GROUPS.items() for key in keys.split()}
+    modes = {mode: {t.name for t in tool_list(mode)} for mode in Mode}
+    assert [len(names) for names in modes.values()] == [83, 9, 6]
+    assert sorted(re.findall(r"^### (desktop_\w+)$", document, re.M)) == sorted(groups)
+
+    for tool in tool_list(Mode.FULL):
+        group, body = document.split(f"\n### {tool.name}\n")
+        assert group.rsplit("\n## ", 1)[1].splitlines()[0] == groups[tool.name]
+
+        section = body.split("\n##", 1)[0].strip()
+        modes_line, _, fields = section.split("\n\n", 2)
+        assert modes_line == ", ".join(f"`{m}`" for m in Mode if tool.name in modes[m])
+
+        arguments = re.findall(r"^- `(\w+)`", fields.split("\n\n", 1)[0], re.M)
+        assert arguments == list(tool.input_schema["properties"])
+
+
+def test_designer_arguments() -> None:
+    """Check tabulated examples against request contracts without dispatching commands."""
+    schemas = {tool.name: tool.input_schema for tool in tool_list(Mode.FULL)}
+
+    for guide in ("automation.md", "debugging.md"):
+        document = (ROOT / "docs" / guide).read_text(encoding="utf-8")
+        calls = re.findall(r"^\| `(desktop_\w+)` +\| `(\{.*?\})`", document, re.MULTILINE)
+        assert calls
+
+        for name, arguments in calls:
+            Draft202012Validator(schemas[name]).validate(json.loads(arguments))
+
+
+def _contacts(text: str) -> list[str]:
+    return sorted(set(re.findall(r"[\w.+-]+@[\w.-]+\.[a-z]+", text.lower())))
+
+
+def _orders(text: str) -> tuple[list[str], Decimal]:
+    _, header, *rows = text.splitlines()
+    assert header == "Name;Financial Status;Total"
+
+    output = ["Name,Total"]
+    total = Decimal(0)
+
+    for row in rows:
+        order, status, price = row.split(";")
+
+        if status == "paid":
+            amount = Decimal(price.removeprefix("$").replace(",", ""))
+            output.append(f"{order},{amount:.2f}")
+            total += amount
+
+    return output, total
+
+
+def test_text_examples() -> None:
+    """Compute the two expected UTF-8 lists independently."""
+    names = ROOT / "examples/text-normalizer"
+    source = (names / "input/customer-names.txt").read_text(encoding="utf-8")
+    cleaned = [" ".join(row.split()).upper() for row in source.splitlines() if row.strip()]
+
+    expected = (names / "expected/cleaned-names.txt").read_text(encoding="utf-8")
+
+    assert len(cleaned) == 4
+    assert cleaned == expected.splitlines()
+
+    contacts = ROOT / "examples/contact-cleaner"
+    emails = _contacts((contacts / "input/customer-contacts.txt").read_text(encoding="utf-8"))
+
+    assert len(emails) == 4
+    assert emails == (contacts / "expected/contacts.txt").read_text(encoding="utf-8").splitlines()
+
+
+def test_paid_orders() -> None:
+    """Compare both README samples and the exact decimal result."""
+    folder = ROOT / "examples/paid-orders"
+    source = (folder / "input/orders-report.csv").read_text(encoding="utf-8-sig")
+    expected = (folder / "expected/paid-orders.csv").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
+    assert re.findall(r"```csv\n(.*?)\n```", readme, re.DOTALL) == [source.rstrip(), expected]
+    assert _orders(source) == (expected.splitlines(), Decimal("1375.15"))
+    assert len(expected.splitlines()) == 4
+
+
+def test_example_archives() -> None:
+    """Verify ZIP contents without extracting to disk."""
+    folder = ROOT / "examples/file-organizer/input"
+    files = list((folder / "incoming").iterdir())
+
+    invoices = {
+        "8E4B7C-0038.pdf": "32f7764abdaac9c53f16bd730c839cfd5e691cdc605257cfc6e00f0c9cb821c8",
+        "8E4B7C-0039.PDF": "fa19c312be32abd055cf09e094e2b9a3272a7e4da7485f9c8f128e1b64044324",
+    }
+
+    for filename, digest in invoices.items():
+        data = (folder / "incoming" / filename).read_bytes()
+        assert hashlib.sha256(data).hexdigest() == digest
+
+    with zipfile.ZipFile(folder / "incoming.zip") as archive:
+        assert archive.testzip() is None
+        assert sorted(archive.namelist()) == sorted(f"incoming/{p.name}" for p in files)
+        assert len(files) == 9
+
+        for path in files:
+            assert archive.read(f"incoming/{path.name}") == path.read_bytes()
+
+    batch = ROOT / "examples/multi-format-file-processor"
+    total = Decimal(0)
+
+    with zipfile.ZipFile(batch / "input/incoming-batch.zip") as archive:
+        assert archive.testzip() is None
+        assert sorted(archive.namelist()) == [
+            "incoming-batch/8E4B7C-0038.pdf",
+            "incoming-batch/8E4B7C-0039.PDF",
+            "incoming-batch/customer-contacts.txt",
+            "incoming-batch/orders-december.csv",
+            "incoming-batch/orders-november.csv",
+            "incoming-batch/supplier-contacts.txt",
+        ]
+
+        for name in archive.namelist():
+            data = archive.read(name)
+
+            if name.endswith(".csv"):
+                total += _orders(data.decode("utf-8-sig"))[1]
+
+            elif name.endswith(".txt"):
+                assert len(_contacts(data.decode("utf-8"))) == (2 if "supplier" in name else 4)
+
+            else:
+                assert data == (folder / "incoming" / Path(name).name).read_bytes()
+
+    assert total == Decimal("2805.36")
+    assert (batch / "expected/summary.txt").read_text(encoding="utf-8").splitlines() == [
+        "Processed files: 4",
+        "Unprocessed files: 2",
+        f"Total collected: {total}",
+    ]
