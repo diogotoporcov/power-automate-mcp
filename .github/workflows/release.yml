@@ -1,0 +1,237 @@
+name: Alpha release
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        default: rehearse
+        options: [rehearse, testpypi, pypi]
+      tag:
+        type: string
+        description: Required Alpha tag for publication
+      test_run:
+        type: string
+        description: Successful TestPyPI run ID for production
+
+permissions:
+  contents: read
+
+concurrency: alpha-release
+
+env:
+  TARGET: ${{ inputs.target || 'rehearse' }}
+  TAG: ${{ inputs.tag }}
+  GH_REPO: diogotoporcov/power-automate-mcp
+
+jobs:
+  source:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'diogotoporcov/power-automate-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python tests/python/check_release.py source
+      - if: env.TARGET != 'rehearse'
+        run: |
+          test "$GITHUB_REF_PROTECTED" = true
+          git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+          test "$(git rev-list -1 "$TAG")" = "$GITHUB_SHA"
+      - if: env.TARGET != 'pypi'
+        run: |
+          python -m pip install uv==0.13.17
+          uv build --sdist
+      - if: ${{ success() && !cancelled() && env.TARGET != 'pypi' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: source
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  verify:
+    needs: source
+    if: inputs.target != 'pypi'
+    uses: ./.github/workflows/checks.yml
+    with:
+      canonical: true
+
+  prepare:
+    needs: [source, verify]
+    if: ${{ !cancelled() && needs.source.result == 'success' && ((inputs.target == 'pypi' && needs.verify.result == 'skipped') || (inputs.target != 'pypi' && needs.verify.result == 'success')) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      digest: ${{ steps.hash.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: env.TARGET != 'pypi'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: "{source,wheel-Windows,wheel-Linux}"
+          merge-multiple: true
+          path: dist
+      - if: env.TARGET == 'pypi'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.test_run }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$RUN" | jq -e --arg sha "$GITHUB_SHA" '
+            .path == ".github/workflows/release.yml" and .event == "workflow_dispatch"
+            and .head_branch == "main" and .head_sha == $sha and .conclusion == "success"'
+          gh run download "$RUN" -n tested
+      - run: |
+          python tests/python/check_release.py prepare
+          python -m pip install twine
+          twine check --strict dist/*
+      - id: hash
+        run: echo "digest=$(sha256sum SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - if: ${{ success() && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: candidate
+          path: |
+            SHA256SUMS
+            dist/*
+
+  testpypi:
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.target == 'testpypi' }}
+    runs-on: ubuntu-24.04
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate
+      - run: |
+          echo "${{ needs.prepare.outputs.digest }}  SHA256SUMS" | sha256sum -c -
+          (cd dist && sha256sum -c ../SHA256SUMS && test "$(ls -A | wc -l)" = 3)
+      - if: ${{ success() && !cancelled() }}
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        with:
+          repository-url: https://test.upload.pypi.org/legacy/
+
+  check_testpypi:
+    needs: [prepare, testpypi]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.testpypi.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate
+      - run: |
+          echo "${{ needs.prepare.outputs.digest }}  SHA256SUMS" | sha256sum -c -
+          (cd dist && sha256sum -c ../SHA256SUMS && test "$(ls -A | wc -l)" = 3)
+      - run: |
+          python tests/python/check_release.py visible
+          python -m venv "$RUNNER_TEMP/client"
+          cd "$RUNNER_TEMP"
+          client/bin/python -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple "$GITHUB_WORKSPACE"/downloaded/*manylinux*.whl
+          client/bin/python -m pip check
+          client/bin/power-automate-mcp --mode headless doctor
+      - if: ${{ success() && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tested
+          path: |
+            SHA256SUMS
+            dist/*
+
+  pypi:
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.target == 'pypi' }}
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate
+      - run: |
+          echo "${{ needs.prepare.outputs.digest }}  SHA256SUMS" | sha256sum -c -
+          (cd dist && sha256sum -c ../SHA256SUMS && test "$(ls -A | wc -l)" = 3)
+      - if: ${{ success() && !cancelled() }}
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        with:
+          repository-url: https://upload.pypi.org/legacy/
+
+  check_pypi:
+    needs: [prepare, pypi]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.pypi.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate
+      - run: |
+          echo "${{ needs.prepare.outputs.digest }}  SHA256SUMS" | sha256sum -c -
+          (cd dist && sha256sum -c ../SHA256SUMS && test "$(ls -A | wc -l)" = 3)
+      - run: |
+          python tests/python/check_release.py visible
+          python -m venv "$RUNNER_TEMP/client"
+          cd "$RUNNER_TEMP"
+          client/bin/python -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple "$GITHUB_WORKSPACE"/downloaded/*manylinux*.whl
+          client/bin/python -m pip check
+          client/bin/power-automate-mcp --mode headless doctor
+
+  prerelease:
+    needs: [prepare, check_pypi]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.check_pypi.result == 'success' }}
+    runs-on: ubuntu-24.04
+    environment: github-release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate
+      - run: |
+          echo "${{ needs.prepare.outputs.digest }}  SHA256SUMS" | sha256sum -c -
+          (cd dist && sha256sum -c ../SHA256SUMS && test "$(ls -A | wc -l)" = 3)
+      - if: ${{ success() && !cancelled() }}
+        run: |
+          gh release create "$TAG" --verify-tag --prerelease --title "Power Automate MCP (Unofficial) $TAG" --notes "Desktop automation on Windows x64. Six headless tools on compatible glibc Linux x64 with ICU. See CHANGELOG.md for limitations." SHA256SUMS dist/*
+          gh release view "$TAG" --json isPrerelease,isDraft | jq -e '.isPrerelease and (.isDraft | not)'
+          gh release download "$TAG" -D visible
+          cmp visible/SHA256SUMS SHA256SUMS
+          (cd visible && sha256sum -c SHA256SUMS)
+
+  registry:
+    needs: prerelease
+    if: ${{ !cancelled() && needs.prerelease.result == 'success' }}
+    runs-on: ubuntu-24.04
+    environment: mcp-registry
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: ${{ success() && !cancelled() }}
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.41/mcp-publisher_linux_amd64.tar.gz -o publisher.tar.gz
+          echo "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  publisher.tar.gz" | sha256sum -c -
+          tar -xzf publisher.tar.gz mcp-publisher
+          cp "$GITHUB_WORKSPACE/server.json" .
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+      - run: |
+          curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.diogotoporcov%2Fpower-automate-mcp/versions/${TAG#v}" | jq -e --arg v "${TAG#v}" '.server.version == $v'
