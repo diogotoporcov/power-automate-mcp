@@ -68,7 +68,7 @@ power-automate-mcp --mode offline doctor --json
 
 | Mode             | Tools advertised and accepted                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `full` (default) | All 72 tools, including draft edits, persistent changes and flow execution.                                                                                  |
+| `full` (default) | All 77 tools, including draft edits, persistent changes and flow execution.                                                                                  |
 | `read-only`      | The six local tools plus `desktop_session_discover`, `desktop_session_bind` and `desktop_designer_status`.                                                   |
 | `offline`        | `desktop_action_search`, `desktop_action_describe`, `desktop_action_serialize`, `desktop_regex_validate`, `desktop_regex_match` and `desktop_regex_replace`. |
 
@@ -85,7 +85,7 @@ Example excerpt from a Windows installation
 ```text
 [PASS] Action catalog             106 definitions
 [PASS] Robin policies             216 signatures, 216 policies, 0 descriptive only
-[PASS] Server startup             Imports and 72 tool schemas ready
+[PASS] Server startup             Imports and 77 tool schemas ready
 [PASS] Native regex engine        Isolated match passed
 [PASS] UI Automation              Type library readable, session untested
 ```
@@ -206,6 +206,27 @@ A compatible wheel includes the .NET 10 Native AOT engine for testing patterns b
 | `desktop_action_read`          | Reads a page of numbered actions and reports structural evidence and gaps.                | Bound Windows Designer            |
 | `desktop_designer_status`      | Reads available state from a bound Designer without changing its view.                    | Bound Windows Designer            |
 | `desktop_designer_update_view` | Applies supported partial Designer view changes and reports uncertain effects.            | Bound Windows Designer            |
+
+### Run an open Designer
+
+Use full mode and review all reachable subflows first. `desktop_flow_run` and `desktop_flow_stop` use the Console. The following calls operate on the open Designer, including unsaved changes. They never save, publish or retry a command.
+
+| Tool                      | Example arguments                                                 | Meaning                                                                   |
+| ------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `desktop_designer_run`    | `{"session_id":"S","wait_ms":30000}`                              | Start once and watch for idle.                                            |
+| `desktop_designer_run`    | `{"session_id":"S","start_from":{"subflow":"Main","position":3}}` | Select a current one-based margin and run from here with native defaults. |
+| `desktop_designer_pause`  | `{"session_id":"S","target":"current"}`                           | Request pause. Check for `paused`.                                        |
+| `desktop_designer_resume` | `{"session_id":"S","target":"current","wait_ms":0}`               | Continue an observed pause.                                               |
+| `desktop_designer_stop`   | `{"session_id":"S","target":"current"}`                           | Request interruption. Partial effects can remain.                         |
+| `desktop_designer_wait`   | `{"session_id":"S","until":"paused","timeout_ms":10000}`          | Observe without controlling execution.                                    |
+
+**Current means whichever execution is active at dispatch**, including a manual run. No durable run ID was verified. Do not send controls if authorization applies only to an earlier run. Avoid competing input. Recheck positions after edits. Positional starts require foreground, active Main, a fully materialized flat canvas and a verified enabled action. Skipped producers can leave variables uninitialized or using defaults. A failed check never falls back to ordinary Run.
+
+Read `before` and `state` separately from `dispatched` (invocation attempted, false or unknown) and `activity_observed` (activity seen after Run or Resume). A pause or stop can remain pending after `requested`. Fast executions can escape observation. Reconcile `EFFECT_UNKNOWN` independently before any new attempt.
+
+Run and Resume accept `wait_ms` from 0 to 60000. Zero skips the extra wait after initial confirmation. Wait accepts `until` equal to `running`, `paused` or `idle` (default) and `timeout_ms` from 1 to 60000 (default 10000). The `wait` field reports `met`, `timeout` or `unavailable`. Cancellation and timeout leave the flow alone. If no reliable sample arrives before the deadline, Wait returns `UNAVAILABLE` with `wait="timeout"`. Otherwise a timeout preserves the last reliable state. You can sample again while an outstanding read finishes under its own deadline. A wait can span different runs.
+
+Read-only clients can use `desktop_designer_status` and its existing `view.execution_status`. Idle includes `ready`, `errors` and `runtime_error`. Ready proves neither success nor interruption. Errors may predate the command. A handled error can allow further actions. Check independent outcomes before proceeding. Selection and active tab do not identify the executing action.
 
 ### Save and close a Designer
 

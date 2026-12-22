@@ -186,3 +186,7 @@ Exercise managed semantics with xUnit, record Coverlet coverage excluding genera
 Use one serialized worker request for an authorized document transition. Keep dispatch separate from bounded confirmation reads. Check the process lifetime, window, environment and modal owner again near submission. Distinguish an initially visible success marker from a new receipt. Never use a missing progress indicator, an empty virtualized list or a timeout to infer success.
 
 For regression coverage, count native invocations after simulated provider failure. Check a saved marker followed by another local edit, a reused window with a different flow, a delayed reload and a confirmed save followed by a failed close. Verify independent markers after reopening. Keep private recordings outside source and distribution inventories.
+
+## Designer execution checks
+
+Count provider method entries, including refusal before resolution and exceptions after acceptance. Exercise the shared Start control in both roles and check disappearing controls, conflicting evidence and prolonged stopping. Confirm native results with independent synthetic output. Never instrument user documents. Keep polling intervals outside the session lock except for bounded initial confirmation. Distinguish a canceled observation from an interruption request. Review both MCP versions, restricted modes and simultaneous request IDs.

@@ -31,3 +31,9 @@ Review keys and values in nested objects, local paths, usernames, URLs, command 
 Full access permits persistent draft saves, independent flow creation, local discard and window closure. A copy can include edits that have never been saved to the source. Confirm the account, environment and intended destination before authorizing it. Grant discard only when the current local edits can be lost. Safe close defaults to refusal on pending changes.
 
 Keep exclusive control during these operations. UI Automation cannot distinguish every concurrent user action from an expected effect. After a timeout, cancellation or ambiguous receipt, inspect the Designer and Console before making another decision. Refresh bindings and references after document replacement. See [Save and close a Designer](README.md#save-and-close-a-designer).
+
+## Running an open draft
+
+Authorize the open document and its unsaved changes before Run. Check called subflows, defaults and skipped initialization before starting at a margin. Resume can continue external operations. Pause and Stop can leave partial results. The controls accept explicit authorization for the current execution, including manual runs. A session identifies a window and document, with no guarantee of continuity between samples. Avoid competing input and stop issuing controls when ownership is uncertain.
+
+Wait only observes. A timeout, cancellation, lost connection or provider error cannot undo a submitted command. Reconcile external effects before any new attempt. Runtime messages, variable values and native handles are excluded from the new responses.

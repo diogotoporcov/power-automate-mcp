@@ -78,3 +78,9 @@ The Windows Store client with version control and an English classic Sequence ex
 The verified clean layout showed a ready or saved marker and the visible message "There are no other versions" in the selected version panel. That message describes history. Local changes need separate evidence. In flows with earlier published versions, the adapter may be unable to verify a clean draft, confirm a save or discard, or proceed with Close. Never infer a clean document from missing rows or a virtualized list. Further validation needs an authorized synthetic flow with existing history, distinct saved and local markers, and independent reopening after each transition.
 
 Other history layouts, missing draft controls, execution states without readiness evidence and deployments without version control have no general fallback. A saved receipt confirms a native response. Verify durable contents by reopening independently when needed. See [Designer persistence](architecture.md#designer-persistence).
+
+## Designer execution evidence
+
+The Store preview exposed a shared Start control, separate Pause and Stop controls and a status text element that changed its automation ID. Parsing, running, paused and runtime error markers were observable. A short run can finish between samples. Unknown, hidden or competing markers cannot authorize control. A blocked window can prevent observation. A runtime error marker gives no run identity or exception history.
+
+[Microsoft debugging guidance](https://learn.microsoft.com/en-us/power-automate/desktop-flows/debugging-flow) describes execution from a selected action. The tested context command specified default values. Positional execution requires active Main with complete, flat materialization and a verified enablement command. Other layouts, collapsed blocks and missing localized evidence can be refused. Console run history cannot establish the result of an open draft.
