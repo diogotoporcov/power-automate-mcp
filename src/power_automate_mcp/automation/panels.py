@@ -1,6 +1,7 @@
 """Observe Designer search, native variable usages and diagnostic panels."""
 
 import re
+from collections import Counter
 from collections.abc import Callable
 from contextlib import suppress
 from enum import StrEnum
@@ -386,38 +387,93 @@ class Panels(Canvas):
             title, keyword, heading = self.usage_heading
 
         (view,) = self.find(self.search_root(), "ClassName", "JobDesignerView", direct=True)
+        match: tuple[Any, int] | None = None
 
         for panel in self.find(view, "ClassName", "SidePanel", direct=True):
             if panel.CurrentAutomationId or panel.CurrentIsOffscreen:
                 continue
 
-            labels = self.find(panel, "ClassName", "TextBlock", direct=True)
-            fields = {x.CurrentAutomationId: x.CurrentName for x in labels}
+            tabs = self.find(panel, "AutomationId", C.FIND_RESULTS_TAB.value, direct=True)
+            scope = panel
 
-            if usage and heading == LABEL["element_usage"]:
-                if heading not in fields.values() or query not in fields.values():
+            if tabs:
+                # Custom headings also authorize management operations on other targets.
+                if usage and self.usage_heading:
                     continue
 
-            elif (
-                len(fields) != len(labels)
-                or fields.get(title) != heading
-                or fields.get(keyword) != query
-            ):
+                if len(tabs) != 1:
+                    return None
+
+                scope = tabs[0]
+
+                if scope.CurrentIsOffscreen:
+                    continue
+
+                if scope.CurrentClassName != "SidePanelItem":
+                    return None
+
+            labels = self.find(scope, "ClassName", "TextBlock", direct=True)
+            texts = [(x.CurrentAutomationId, x.CurrentName) for x in labels]
+            identifiers = Counter(key for key, _ in texts)
+
+            if usage and heading == LABEL["element_usage"]:
+                # Element headings identify the title and target by text, not subflow IDs.
+                names = [name for key, name in texts if key != C.SIDE_PANEL_FIND_RESULTS_COUNT]
+
+                if heading not in names or query not in names:
+                    continue
+
+                if (
+                    heading == query
+                    or names.count(heading) != 1
+                    or names.count(query) != 1
+                    or any(identifiers[key] != 1 for key, name in texts if name in (heading, query))
+                ):
+                    return None
+
+            elif (title, heading) not in texts or (keyword, query) not in texts:
                 continue
 
-            count = fields.get(C.SIDE_PANEL_FIND_RESULTS_COUNT, "")
-            views = self.find(panel, "ClassName", "FindResultsPanelView", direct=True)
+            elif len(identifiers) != len(labels):
+                return None
 
-            if not count.isdecimal() or len(views) != 1:
+            if match is not None or identifiers[C.SIDE_PANEL_FIND_RESULTS_COUNT] != 1:
+                return None
+
+            count = next(name for key, name in texts if key == C.SIDE_PANEL_FIND_RESULTS_COUNT)
+            views = self.find(scope, "ClassName", "FindResultsPanelView", direct=True)
+
+            if not count or len(views) != 1:
                 return None
 
             grids = self.find(views[0], "AutomationId", C.FIND_RESULTS_DATA_GRID.value, direct=True)
-            if len(grids) == 1 and not grids[0].CurrentIsOffscreen:
-                pattern = self._pattern(grids[0], "Grid")
-                if pattern and pattern.CurrentRowCount == int(count):
-                    return grids[0], int(count)
 
-        return None
+            if len(grids) != 1 or grids[0].CurrentIsOffscreen:
+                return None
+
+            pattern = self._pattern(grids[0], "Grid")
+
+            if not pattern:
+                return None
+
+            total = pattern.CurrentRowCount
+
+            if count.isdecimal():
+                if int(count) != total:
+                    return None
+
+            elif tabs and total >= 0:
+                unit = self._localized("result" if total == 1 else "results")
+
+                if count != f"{total} {unit}":
+                    return None
+
+            else:
+                return None
+
+            match = grids[0], total
+
+        return match
 
     def search(self, r: Search) -> Result:
         """Replace text directly or observe the already presented query afresh."""

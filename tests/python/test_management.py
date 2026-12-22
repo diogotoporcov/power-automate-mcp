@@ -750,6 +750,127 @@ def test_dispatch_move(last: bool | Exception, failure: bool, status: str, calls
     assert surface._list.call_count == 2 + calls
 
 
+def _usage_delete(field: str, reverse: bool, stage: str) -> tuple[e.Managed, int, int]:
+    """Expose the legacy grid only after Find usages and leave Delete without a dialog."""
+    surface = _native_workspace()
+    surface._element_rows = Mock(return_value=[(ELEMENT, Mock(CurrentName="OK"))])
+    usages, delete = Mock(), Mock()
+    commands = {"usages": usages, "delete": delete}
+    surface._element_command = lambda node, operation: commands[operation]
+    surface.confirm_delete = Mock(wraps=surface.confirm_delete)
+    surface.gui.GetForegroundWindow.return_value = surface.hwnd
+    surface._observe_language = Mock()
+    surface.search_root = Mock()
+    surface.uia = Mock(pages={})
+    surface.uia.CompareElements.side_effect = lambda left, right: left is right
+
+    panel = Mock(CurrentAutomationId="", CurrentIsOffscreen=False)
+    other = Mock(CurrentAutomationId="", CurrentIsOffscreen=False)
+
+    for index, item in enumerate((panel, other)):
+        item.view.grid = item.grid
+        item.grid.CurrentIsOffscreen = False
+        item.grid.GridPattern.CurrentRowCount = 0
+        item.grid.GetRuntimeId.return_value = [8, index]
+
+    count = C.SIDE_PANEL_FIND_RESULTS_COUNT
+    heading = LABEL["element_usage"]
+    coherent = [("Title", heading), ("Target", "OK"), (count, "0")]
+    reads = 0
+
+    def find(root: Any, key: str, value: str, *, direct: bool) -> list[Any]:
+        nonlocal reads
+        assert direct
+
+        if value == "JobDesignerView":
+            return [surface.view]
+
+        if value == "SidePanel":
+            if not usages.called:
+                return []
+
+            reads += 1
+
+            if stage == "first_panel":
+                return [panel, other]
+
+            if stage == "last_panel":
+                return [other, panel]
+
+            return [panel]
+
+        if value == C.FIND_RESULTS_TAB:
+            return []
+
+        if value == "FindResultsPanelView":
+            return [root.view]
+
+        if value == C.FIND_RESULTS_DATA_GRID:
+            return [root.grid]
+
+        assert value == "TextBlock"
+        texts = coherent.copy()
+
+        if root is panel and (stage != "second_read" or reads == 2):
+            if field == "anonymous":
+                texts.extend([("", "One"), ("", "Two")])
+
+            elif field == "anonymous_target":
+                texts[1] = ("", "OK")
+
+            elif field == "anonymous_conflict":
+                texts[1:2] = [("", "Other"), ("", "OK")]
+
+            elif field == "decorative":
+                texts.extend([("Icon", "One"), ("Icon", "Two")])
+
+            elif field:
+                texts.insert(0, (field, "1" if field == count else "Other"))
+
+        if reverse:
+            texts.reverse()
+
+        return [Mock(CurrentAutomationId=k, CurrentName=v) for k, v in texts]
+
+    surface.view = Mock()
+    surface.find = find
+
+    with (
+        patch("power_automate_mcp.automation.panels.monotonic", side_effect=range(30)),
+        patch("power_automate_mcp.automation.panels.sleep"),
+    ):
+        result = _exchange(surface, m.DeleteElement(session_id="s", element_ref="e"))
+
+    usages.assert_called_once_with()
+    assert reads == (2 if stage == "second_read" or delete.called else 1)
+
+    return result, delete.call_count, surface.confirm_delete.call_count
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    "field", ["Title", "Target", C.SIDE_PANEL_FIND_RESULTS_COUNT, "anonymous_conflict"]
+)
+@pytest.mark.parametrize("stage", ["initial", "second_read", "first_panel", "last_panel"])
+def test_contradictory_element_usages(field: str, reverse: bool, stage: str) -> None:
+    """Reject a conflicting observation even alongside another eligible grid."""
+    result, deletes, confirmations = _usage_delete(field, reverse, stage)
+
+    assert (deletes, confirmations) == (0, 0)
+    assert result.status == ("RESULTS_CHANGED" if stage == "second_read" else "RESULTS_UNCONFIRMED")
+    assert (result.dispatched, result.changed) == (False, False)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("field", ["", "anonymous", "anonymous_target", "decorative"])
+def test_coherent_element_usages(field: str, reverse: bool) -> None:
+    """Allow a single zero-usage grid without assuming that Delete was confirmed."""
+    result, deletes, confirmations = _usage_delete(field, reverse, "initial")
+
+    assert (deletes, confirmations) == (1, 0)
+    assert (result.status, result.dispatched, result.changed) == ("EFFECT_UNKNOWN", True, None)
+
+
 @pytest.mark.parametrize(
     ("case", "status", "confirmations"),
     [

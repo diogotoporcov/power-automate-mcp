@@ -10,11 +10,154 @@ from pydantic import ValidationError
 
 from power_automate_mcp import explore as e
 from power_automate_mcp.automation.clipboard import Clipboard
-from power_automate_mcp.automation.panels import Refused, dispatch, inventory
+from power_automate_mcp.automation.panels import Panels, Refused, dispatch, inventory
 from power_automate_mcp.automation.reading import Row
 from power_automate_mcp.automation.selection import Selection, exact, verify_recursive
 from power_automate_mcp.automation.workspace import Workspace
 from power_automate_mcp.canvas import Action, Block
+from power_automate_mcp.designer import Control as C
+
+
+@pytest.mark.parametrize(
+    ("count", "total", "case", "accepted"),
+    [
+        ("2", 2, "legacy", True),
+        ("2 Results", 2, "legacy", False),
+        ("0 Results", 0, "tab", True),
+        ("1 Result", 1, "tab", True),
+        ("2 Results", 2, "tab", True),
+        ("2 Results", 1, "tab", False),
+        ("1 Results", 1, "tab", False),
+        ("2 Results", 2, "hidden", False),
+        ("2 Results", 2, "duplicate", False),
+        ("2 Results", 2, "foreign", False),
+        ("2 Results", 2, "stale", False),
+        ("2 Results", 2, "custom", False),
+    ],
+)
+def test_result_heading(count: str, total: int, case: str, accepted: bool) -> None:
+    """Require one visible results scope with a matching query and grid size."""
+    ui = Mock()
+    panel = Mock(CurrentAutomationId="", CurrentIsOffscreen=False)
+    tab = Mock(
+        CurrentClassName="Other" if case == "foreign" else "SidePanelItem",
+        CurrentIsOffscreen=case == "hidden",
+    )
+    scope = panel if case == "legacy" else tab
+    tabs = [] if case == "legacy" else [tab] * (2 if case == "duplicate" else 1)
+    view, grid = Mock(), Mock(CurrentIsOffscreen=False)
+
+    labels = {
+        C.RESULTS_TITLE_TEXT_FIND_USAGE: "Find in flow",
+        C.RESULTS_KEYWORD_TEXT_FIND_USAGE: "old" if case == "stale" else "needle",
+        C.SIDE_PANEL_FIND_RESULTS_COUNT: count,
+    }
+    fields = [Mock(CurrentAutomationId=k.value, CurrentName=v) for k, v in labels.items()]
+    ui._localized.side_effect = {
+        "find": "Find in flow",
+        "result": "Result",
+        "results": "Results",
+    }.__getitem__
+    ui.find.side_effect = [[Mock()], [panel], tabs, fields, [view], [grid]]
+    ui._pattern.return_value.CurrentRowCount = total
+
+    ui.usage_heading = (C.FUNCTION_TITLE, C.FUNCTION_KEY, "Custom") if case == "custom" else None
+    result = Panels._heading(ui, "needle", case == "custom")
+    assert result == ((grid, total) if accepted else None)
+
+    if accepted:
+        assert ui.find.call_args_list[3].args[0] is scope
+        assert ui.find.call_args_list[4].args[0] is scope
+
+    if case == "custom":
+        assert ui.find.call_count == 3
+
+
+@pytest.mark.parametrize("usage", [False, True])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    "other", ["same", "legacy", "hidden", "stale", "title", "count", "unrelated"]
+)
+def test_result_panel_identity(usage: bool, reverse: bool, other: str) -> None:
+    """Provider order cannot disambiguate independent grids for the same query."""
+    ui = Mock(usage_heading=None)
+    ui._localized.side_effect = {"find": "Find in flow", "results": "Results"}.__getitem__
+    title = C.GLOBAL_VARIABLE_TITLE_TEXT_FIND_USAGE if usage else C.RESULTS_TITLE_TEXT_FIND_USAGE
+    keyword = (
+        C.GLOBAL_VARIABLE_EDITABLE_TEXT_FIND_USAGE if usage else C.RESULTS_KEYWORD_TEXT_FIND_USAGE
+    )
+    heading = "Find usages of variable" if usage else "Find in flow"
+    panels = [Mock(CurrentAutomationId="", CurrentIsOffscreen=False) for _ in range(2)]
+    panels[1].CurrentIsOffscreen = other == "hidden"
+    grids = [Mock(CurrentIsOffscreen=False) for _ in panels]
+
+    def find(parent: Mock, key: str, value: str, *, direct: bool) -> list[Mock]:
+        assert direct
+
+        if value == "JobDesignerView":
+            return [ui]
+
+        if value == "SidePanel":
+            return panels[::-1] if reverse else panels
+
+        if value == C.FIND_RESULTS_TAB:
+            if parent is panels[1] and other in ("legacy", "unrelated"):
+                return []
+
+            return [Mock(CurrentClassName="SidePanelItem", CurrentIsOffscreen=False, panel=parent)]
+
+        if value == "TextBlock":
+            panel = parent if parent is panels[1] else parent.panel
+            case = other if panel is panels[1] else "same"
+
+            if case == "unrelated":
+                return []
+
+            count = "2" if case == "legacy" else "3 Results" if case == "count" else "2 Results"
+
+            return [
+                Mock(
+                    CurrentAutomationId=title.value,
+                    CurrentName="old" if case == "title" else heading,
+                ),
+                Mock(
+                    CurrentAutomationId=keyword.value, CurrentName="old" if case == "stale" else "X"
+                ),
+                Mock(CurrentAutomationId=C.SIDE_PANEL_FIND_RESULTS_COUNT.value, CurrentName=count),
+            ]
+
+        if value == "FindResultsPanelView":
+            return [parent]
+
+        assert value == C.FIND_RESULTS_DATA_GRID
+        return [grids[1] if parent is panels[1] or parent.panel is panels[1] else grids[0]]
+
+    ui.find.side_effect = find
+    ui._pattern.return_value.CurrentRowCount = 2
+    result = Panels._heading(ui, "X", usage)
+
+    if other in ("same", "legacy", "count"):
+        assert result is None
+
+    else:
+        assert result == (grids[0], 2)
+
+
+@pytest.mark.parametrize("replacement", ["missing", "element", "runtime"])
+def test_result_grid_changes(replacement: str) -> None:
+    """A second heading must confirm the same grid before any page is retained."""
+    ui = Mock(hwnd=1, lookup=None, offset=0)
+    ui.uia.pages = {}
+    original, current = Mock(), Mock()
+    original.GetRuntimeId.return_value = [1]
+    current.GetRuntimeId.return_value = [2] if replacement == "runtime" else [1]
+    ui.uia.CompareElements.return_value = replacement != "element"
+    ui._heading.side_effect = [(original, 0), None if replacement == "missing" else (current, 0)]
+
+    with pytest.raises(Refused, match="RESULTS_CHANGED"):
+        Panels._results(ui, "X", False)
+
+    assert not ui.uia.pages
 
 
 @pytest.mark.parametrize(

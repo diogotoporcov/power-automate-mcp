@@ -78,6 +78,7 @@ class Control(StrEnum):
     DRAFT = "SaveDraftFlowButton"
     RIGHT_PANEL = "RightSidePanel"
     SEARCH_TOOLBAR_TEXT_BOX = "SearchToolbarTextBox"
+    FIND_RESULTS_TAB = "BottomPanelFindResultsTab"
     FIND_RESULTS_DATA_GRID = "FindResultsDataGrid"
     RESULTS_TITLE_TEXT_FIND_USAGE = "ResultsTitleTextFindUsage"
     RESULTS_KEYWORD_TEXT_FIND_USAGE = "ResultsKeywordTextFindUsage"
