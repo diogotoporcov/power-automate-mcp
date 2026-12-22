@@ -8,6 +8,7 @@ import struct
 import subprocess
 import sys
 import tarfile
+import tomllib
 import zipfile
 from email.parser import BytesHeaderParser
 from pathlib import Path
@@ -95,6 +96,12 @@ def _verify_license(metadata: bytes, license_text: bytes) -> None:
 
     if headers.get("Description-Content-Type") != "text/markdown":
         raise ValueError("Unexpected README content type")
+
+    project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+    marker = "<!-- mcp-name: io.github.diogotoporcov/power-automate-mcp -->"
+
+    if headers.get("Version") != project["version"] or description.splitlines().count(marker) != 1:
+        raise ValueError("Unexpected package version or Registry ownership")
 
     if description.rstrip() != readme.rstrip():
         raise ValueError("Distribution description differs from README")
@@ -372,6 +379,8 @@ def main() -> None:
         "README.md",
         "CONTRIBUTING.md",
         "SECURITY.md",
+        "CHANGELOG.md",
+        "server.json",
         "docs/architecture.md",
         "docs/engineering.md",
         "docs/decisions/README.md",

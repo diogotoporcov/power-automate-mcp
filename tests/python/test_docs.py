@@ -105,6 +105,11 @@ def test_public_links() -> None:
         path.relative_to(ROOT).as_posix(): path.read_text(encoding="utf-8") for path in paths
     }
 
+    # Resolve public README links locally as well, including in an unpacked sdist.
+    documents["README.md"] = documents["README.md"].replace(
+        "https://github.com/diogotoporcov/power-automate-mcp/blob/main/", ""
+    )
+
     files = {
         path.relative_to(ROOT).as_posix()
         for pattern in (

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "power-automate-mcp"
-version = "0.1.0.dev0"
+version = "0.1.0a1"
 description = "Unofficial MCP catalog, Console automation and Designer sessions for Power Automate for desktop"
 readme = "README.md"
 license = "GPL-3.0-only"
@@ -17,6 +17,19 @@ dependencies = [
     "comtypes==1.5.0; sys_platform == 'win32'",
     "pywin32==312; sys_platform == 'win32'",
 ]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.12",
+]
+
+[project.urls]
+Repository = "https://github.com/diogotoporcov/power-automate-mcp"
+Documentation = "https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md"
+Issues = "https://github.com/diogotoporcov/power-automate-mcp/issues"
+Changelog = "https://github.com/diogotoporcov/power-automate-mcp/blob/main/CHANGELOG.md"
 
 [project.scripts]
 power-automate-mcp = "power_automate_mcp.__main__:main"
@@ -146,6 +159,8 @@ include = [
     "tests/python/synthetic_designer.py",
     "CONTRIBUTING.md",
     "SECURITY.md",
+    "/CHANGELOG.md",
+    "/server.json",
     "docs/architecture.md",
     "docs/engineering.md",
     "docs/decisions/README.md",

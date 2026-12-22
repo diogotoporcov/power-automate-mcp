@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.diogotoporcov/power-automate-mcp",
+  "title": "Power Automate MCP (Unofficial)",
+  "description": "Explore actions, generate code, and automate Power Automate desktop flows on Windows.",
+  "repository": {
+    "url": "https://github.com/diogotoporcov/power-automate-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0a1",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "power-automate-mcp",
+      "version": "0.1.0a1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

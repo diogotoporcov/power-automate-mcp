@@ -2,6 +2,21 @@
 
 Use Windows x64 and 64-bit Python 3.12 or later. For desktop tools, sign in to Power Automate for desktop (PAD) on the same unlocked desktop as the client. Check the [platform limits](compatibility.md#platforms-and-languages) before choosing a wheel.
 
+## Alpha installation
+
+These commands target the planned release. Until it is available on PyPI, use a verified local wheel below. In an empty folder on Windows x64 run
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: power-automate-mcp==0.1.0a1
+.\.venv\Scripts\power-automate-mcp.exe --mode headless doctor
+(Resolve-Path .\.venv\Scripts\power-automate-mcp.exe).Path
+```
+
+Use the printed absolute path as the [client command](configuration.md). GUI clients may inherit a different PATH. For a one-off check use
+`uvx --python 3.12 --from power-automate-mcp==0.1.0a1 power-automate-mcp --mode headless doctor`.
+For stdio use the absolute path from `(Get-Command uvx.exe).Source` and the same arguments without `doctor`. Keep `--mode headless` for catalog, serialization and regex work. Linux requires a compatible glibc x86-64 wheel and system ICU.
+
 ## Build from source
 
 Install uv and the [pinned .NET SDK, C++ tools and Windows SDK](../CONTRIBUTING.md#set-up-a-checkout). Node and npm are for repository checks. Allow access to Python and NuGet packages or populate their caches first. From the checkout root run
