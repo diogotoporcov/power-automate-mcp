@@ -11,7 +11,7 @@ from typing import Annotated, Final, Literal, Protocol, Self
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
-from . import debugging, editing, explore
+from . import deadlines, debugging, editing, explore
 from . import execution as runtime
 from . import lifecycle as life
 from .canvas import (
@@ -496,6 +496,14 @@ class Sessions:
         passive: asyncio.Event | None = None,
     ) -> Scan:
         async with self._lock:
+            deadline = deadlines.current.get()
+            assert deadline
+
+            if deadlines.expired():
+                return Scan(failure="AUTOMATION_TIMEOUT")
+
+            deadline.undispatched = False
+
             try:
                 if command:
                     if (
@@ -504,6 +512,9 @@ class Sessions:
                         return Scan(failure="INVALID_SESSION")
 
                     binding = self._bindings.get(session) if session else None
+
+                    if binding and binding.target != command.target:
+                        return Scan(failure="INVALID_SESSION")
 
                     if binding and command.exploration:
                         command = command.model_copy(update={"language": binding.language})
@@ -546,34 +557,59 @@ class Sessions:
             nonlocal created
             created = scan
 
+        timeout = self._timeout_s
+
+        if command and command.lifecycle and timeout == _SCAN_TIMEOUT_S:
+            timeout = _STARTUP_TIMEOUT_S
+
+        if command and command.exploration and timeout == _SCAN_TIMEOUT_S:
+            request = command.exploration.request
+            timeout = (
+                _COMPOUND_TIMEOUT_S
+                if isinstance(request, editing.Replace | editing.Relocate)
+                else _EXPLORATION_TIMEOUT_S
+            )
+
+        expires_at = monotonic() + timeout
         passive = asyncio.Event() if command and command.execution == "wait" else None
-        task = asyncio.create_task(self._read(command, session, confirmed, passive))
+        monitor = deadlines.current.get()
+
+        if passive and monitor:
+            expires_at = min(expires_at, monitor.expires_at)
+
+        deadline = deadlines.Deadline(expires_at, asyncio.current_task())
+        task = deadline.start(self._read(command, session, confirmed, passive))
         self._pending.add(task)
         task.add_done_callback(self._pending.discard)
 
         try:
-            timeout = self._timeout_s
-
-            if command and command.lifecycle and timeout == _SCAN_TIMEOUT_S:
-                timeout = _STARTUP_TIMEOUT_S
-
-            if command and command.exploration and timeout == _SCAN_TIMEOUT_S:
-                request = command.exploration.request
-                timeout = (
-                    _COMPOUND_TIMEOUT_S
-                    if isinstance(request, editing.Replace | editing.Relocate)
-                    else _EXPLORATION_TIMEOUT_S
-                )
-
-            done, _ = await asyncio.wait({task}, timeout=timeout)
+            done, _ = await asyncio.wait({task}, timeout=deadline.remaining())
 
             if self._closed:
                 return Scan(failure="AUTOMATION_UNAVAILABLE")
 
-            if not done:
-                return created or Scan(failure="AUTOMATION_TIMEOUT")
+            result = task.result() if done else created or Scan(failure="AUTOMATION_TIMEOUT")
 
-            result = task.result()
+            if (
+                deadline.undispatched
+                and result.failure in ("AUTOMATION_TIMEOUT", "AUTOMATION_FAILED")
+                and command
+            ):
+                if command.execution:
+                    return Scan(
+                        execution=runtime.Result(
+                            operation=command.execution, status="UNAVAILABLE", dispatched=False
+                        )
+                    )
+
+                if isinstance(command.debug, debugging.Inspection):
+                    return Scan(debug=debugging.Detail(status="UNAVAILABLE"))
+
+                if command.debug:
+                    return Scan(debug=debugging.Result(status="UNAVAILABLE", dispatched=False))
+
+                if command.lifecycle:
+                    return Scan(lifecycle=life.Result(status="UNAVAILABLE", dispatched=False))
 
             if result.failure == "TARGET_CHANGED":
                 if command:
@@ -587,7 +623,7 @@ class Sessions:
         finally:
             # Queued samples can be dropped. Once submitted, the tracked task consumes
             # its own reply or retires a broken transport. close() can still cancel it.
-            if not task.done() and not (passive and passive.is_set()):
+            if not task.done() and (deadline.undispatched or not (passive and passive.is_set())):
                 task.cancel()
 
     def _describe(
@@ -1057,18 +1093,27 @@ class Sessions:
             if long_operation and self._timeout_s == _SCAN_TIMEOUT_S
             else self._timeout_s
         )
-        task = asyncio.create_task(self._console_request(op, args))
+        deadline = deadlines.Deadline(monotonic() + timeout, asyncio.current_task())
+        confirmed: Result | None = None
+
+        def remember(result: Result) -> None:
+            nonlocal confirmed
+            confirmed = result.model_copy(update={"status": "BIND_FAILED"})
+
+        task = deadline.start(self._console_request(op, args, remember))
         self._pending.add(task)
         task.add_done_callback(self._pending.discard)
 
         try:
-            done, _ = await asyncio.wait({task}, timeout=timeout)
+            done, _ = await asyncio.wait({task}, timeout=deadline.remaining())
 
             if self._closed:
                 return Result(status="AUTOMATION_UNAVAILABLE", dispatched=None)
 
             if not done:
-                return Result(status="AUTOMATION_TIMEOUT", dispatched=None)
+                return confirmed or Result(
+                    status="AUTOMATION_TIMEOUT", dispatched=False if deadline.undispatched else None
+                )
 
             return task.result()
 
@@ -1076,7 +1121,9 @@ class Sessions:
             if not task.done():
                 task.cancel()
 
-    async def _console_request(self, op: Operation, args: Contract) -> Result:
+    async def _console_request(
+        self, op: Operation, args: Contract, remember: Callable[[Result], None]
+    ) -> Result:
         submitted = False
 
         try:
@@ -1084,7 +1131,14 @@ class Sessions:
                 if self._closed:
                     return Result(status="AUTOMATION_UNAVAILABLE")
 
+                deadline = deadlines.current.get()
+                assert deadline
+
+                if deadlines.expired():
+                    return Result(status="AUTOMATION_TIMEOUT", dispatched=False)
+
                 job = self._console.prepare(op, args)
+                deadline.undispatched = False
                 assert self._console_scan
 
                 submitted = True
@@ -1121,7 +1175,8 @@ class Sessions:
                     return Result(
                         status=scan.failure,
                         dispatched=False
-                        if scan.failure
+                        if deadline.undispatched
+                        or scan.failure
                         in ("AUTOMATION_DISABLED", "UNSUPPORTED_PLATFORM", "DESKTOP_UNAVAILABLE")
                         else None,
                     )
@@ -1149,11 +1204,18 @@ class Sessions:
                 if result.status not in ("editing", "created"):
                     return result
 
+                remember(result)
                 expected = job.name if op == Operation.EDIT else job.destination
 
                 identity = scan.windows[0].identity
                 environment = job.context.environment if job.context else None
-                fresh = await self._scanner.scan()
+
+                try:
+                    fresh = await self._scanner.scan()
+
+                except Exception:
+                    return result.model_copy(update={"status": "BIND_FAILED"})
+
                 candidates = [
                     w
                     for w in fresh.windows

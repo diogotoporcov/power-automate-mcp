@@ -106,6 +106,7 @@ def open_menu(editor: "Editor", wanted: list[int], total: int) -> Any:
     ui.unmodified()
     editor.guard(total, wanted, editor.revision)
     editor.clip.unchanged()
+    editor.check_budget()
     ui.key_message(ui.window.con.VK_APPS)
     menu = ui.context_popup()
     ui.verify_environment()
@@ -125,7 +126,9 @@ def rename_action(editor: "Editor", name: str, total: int) -> None:
     press = ui.prepare_key(ui.window.con.VK_RETURN)
 
     try:
-        dispatch(lambda: field.SetValue(name))
+        change = field.SetValue
+        editor.check_budget()
+        dispatch(lambda: change(name))
         wait(lambda: field.CurrentValue == name, "INVALID_NAME")
         ui.verify_environment()
         editor.check_reference()
@@ -183,7 +186,9 @@ def edit_note(editor: "Editor", old: str | None, value: str | None, total: int) 
         wait(
             lambda: not field.CurrentIsReadOnly and box.CurrentHasKeyboardFocus, "COMMAND_DISABLED"
         )
-        dispatch(lambda: field.SetValue(text))
+        change = field.SetValue
+        editor.check_budget()
+        dispatch(lambda: change(text))
         wait(lambda: field.CurrentValue == text, "UNCONFIRMED")
 
         save = ui.one(Control.ACTION_SAVE, form)

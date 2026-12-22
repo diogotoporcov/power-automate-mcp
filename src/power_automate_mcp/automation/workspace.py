@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from contextlib import suppress
 
+from .. import deadlines
 from .. import editing as ed
 from .. import management as m
 from ..designer import WORKSPACE as LABEL
@@ -263,6 +264,7 @@ class Workspace(Functions):
                 require(self.fingerprint() == revision, "SELECTION_CHANGED")
                 clipboard.unchanged()
                 require(self.gui.GetForegroundWindow() == self.hwnd, "FOCUS_CHANGED")
+                require(not deadlines.expired(), "COPY_TIMEOUT")
                 dispatch(press)
 
             self.modified(self.window.con.VK_CONTROL, send)
@@ -280,7 +282,9 @@ class Workspace(Functions):
     def _definition(self, r: Definition) -> Result:
         dropdown = self._pattern(self.one(SubflowControl.DROPDOWN_BUTTON), "ExpandCollapse")
         require(dropdown.CurrentExpandCollapseState == self.lib.ExpandCollapseState_Collapsed)
-        dispatch(dropdown.Expand)
+        expand = dropdown.Expand
+        require(not deadlines.expired(), "COPY_TIMEOUT")
+        dispatch(expand)
 
         def prepare() -> Callable[[], object]:
             lists = wait(lambda: self.by_id(SubflowControl.LIST_VIEW))
@@ -304,7 +308,9 @@ class Workspace(Functions):
             require(self.one(SubflowControl.NAME_TEXT, item).CurrentName == r.subflow)
             button = self.one(C.SUB_FLOW_ITEM_CONTEXT_BUTTON_MORE_ACTIONS, item)
             self.front()
-            dispatch(self._pattern(button, "Invoke").Invoke)
+            open_menu = self._pattern(button, "Invoke").Invoke
+            require(not deadlines.expired(), "COPY_TIMEOUT")
+            dispatch(open_menu)
             commands = wait(lambda: self.by_id(C.SUB_FLOW_ITEM_CONTEXT_MENU_COPY))
             require(
                 len(commands) == 1

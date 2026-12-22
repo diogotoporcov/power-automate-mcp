@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from time import perf_counter
 from typing import Final
 
+from .. import deadlines
 from .. import editing as ed
 from ..designer import WORKSPACE, Control
 from ..explore import Edited, Errors, Expand, Hit, Job, Observation, Select
@@ -208,7 +209,14 @@ class Editor:
 
         require(self.occurrence(position) == self.reference, "STALE_REFERENCE")
 
-    def dispatch(self, action: Callable[[], object], revision: str, *, effect: bool = True) -> None:
+    def dispatch(
+        self,
+        action: Callable[[], object],
+        revision: str,
+        *,
+        effect: bool = True,
+        reserve_s: float = 0.0,
+    ) -> None:
         """Cross the attribution boundary only with a fully prepared provider call."""
         ui = self.ui
 
@@ -219,17 +227,34 @@ class Editor:
         require(ui.gui.GetForegroundWindow() == ui.hwnd, "FOCUS_CHANGED")
 
         if not effect:
+            # The local dispatch window does not limit confirmation of a sent
+            # edit. Even a confirmation Copy must respect the request deadline.
+            if self.sent and not self.inserted:
+                require(not deadlines.expired(), "BUDGET_EXHAUSTED")
+
+            else:
+                self.check_budget()
+
             dispatch(action)
             return
 
-        start = self.begin_effect()
+        start = self.begin_effect(reserve_s)
         dispatch(action)
         self.command_s += perf_counter() - start
 
-    def begin_effect(self) -> float:
-        """Record only a prepared native effect, including clipboard publication."""
+    def check_budget(self, reserve_s: float = 0.0) -> float:
+        """Require both clocks to leave enough time for the remaining steps."""
         start = perf_counter()
-        require(start < self.deadline, "BUDGET_EXHAUSTED")
+        require(
+            start + reserve_s < self.deadline and not deadlines.expired(reserve_s),
+            "BUDGET_EXHAUSTED",
+        )
+
+        return start
+
+    def begin_effect(self, reserve_s: float = 0.0) -> float:
+        """Record only a prepared native effect, including clipboard publication."""
+        start = self.check_budget(reserve_s)
 
         if not isinstance(self.request, ed.Copy):
             self.current = None
@@ -574,12 +599,10 @@ class Editor:
                 self.guard(total, selected, revision, tail=tail)
                 self.check_transition()
 
-                def publish() -> float:
+                def verify_focus() -> None:
                     require(ui.gui.GetForegroundWindow() == ui.hwnd, "FOCUS_CHANGED")
 
-                    return self.begin_effect()
-
-                self.clip.put(text, before_write=publish)
+                self.clip.put(text, before_write=verify_focus, begin_write=self.begin_effect)
                 assert self.first_dispatch is not None
                 self.command_s += perf_counter() - self.first_dispatch
 
@@ -791,15 +814,17 @@ class Editor:
 
         exact(ui.selected(), wanted)
         revision = ui.fingerprint()
-        self.clip.put(r.robin if isinstance(r, ed.Insert | ed.Replace) else "\r\n".join(rows))
+        payload = r.robin if isinstance(r, ed.Insert | ed.Replace) else "\r\n".join(rows)
+        self.clip.put(payload, before_write=self.check_budget)
 
         press = ui.prepare_key(ord("V"))
+        reserve = _COMPOUND_RESERVE_S if isinstance(r, ed.Replace | ed.Relocate) else 0.0
 
         def send() -> None:
             ui.verify_environment()
             self.check_reference()
             self.guard(total, wanted, revision)
-            self.dispatch(press, revision)
+            self.dispatch(press, revision, reserve_s=reserve)
 
         ui.modified(ui.window.con.VK_CONTROL, send, canvas=not wanted)
         require(self.sent, "UNCONFIRMED")
@@ -878,7 +903,7 @@ class Editor:
         final = prefix + suffix
 
         if isinstance(r, ed.Replace):
-            require(perf_counter() + _COMPOUND_RESERVE_S < self.deadline, "BUDGET_EXHAUSTED")
+            self.check_budget(_COMPOUND_RESERVE_S)
             self.paste(rows, total, left, prior)
             total += len(rows)
             first += len(rows)
@@ -931,6 +956,7 @@ class Editor:
         if self.move:
             self.guard(total, wanted, revision)
             self.clip.unchanged()
+            self.check_budget()
             ui.key_message(ui.window.con.VK_APPS)
             menu = ui.context_popup()
             key = Control.MOVE_ACTIONS_UP if self.move < 0 else Control.MOVE_ACTIONS_DOWN
@@ -1157,7 +1183,7 @@ class Editor:
         remaining = prior[: first - left] + prior[last - left + 1 :]
         expected = remaining[: final - left] + source + remaining[final - left :]
         require(expected != prior, "AMBIGUOUS_TARGET")
-        require(perf_counter() + _COMPOUND_RESERVE_S < self.deadline, "BUDGET_EXHAUSTED")
+        self.check_budget(_COMPOUND_RESERVE_S)
         self.start = gap
         self.paste(source, total, left, prior)
         self.source_shift = self.count if gap < first else 0

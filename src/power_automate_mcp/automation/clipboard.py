@@ -7,6 +7,7 @@ from threading import Event, Thread
 from time import monotonic, sleep
 from typing import Final
 
+from .. import deadlines
 from ..explore import Result
 from .panels import Refused, dispatch, require
 
@@ -124,7 +125,13 @@ class Clipboard:
 
             return str(value)
 
-    def put(self, text: str, *, before_write: Callable[[], object] | None = None) -> None:
+    def put(
+        self,
+        text: str,
+        *,
+        before_write: Callable[[], object] | None = None,
+        begin_write: Callable[[], float] | None = None,
+    ) -> None:
         """Install plain Unicode and verify readback before releasing it to PAD."""
         wrote = False
 
@@ -136,6 +143,12 @@ class Clipboard:
 
                 if before_write:
                     before_write()
+
+                require(not deadlines.expired(), "BUDGET_EXHAUSTED")
+
+                # Nothing may reject publication after the editor records dispatch.
+                if begin_write:
+                    begin_write()
 
                 empty()
                 wrote = True
@@ -160,7 +173,7 @@ class Clipboard:
     def capture(self, action: Callable[[], object]) -> str:
         """Wait for a fresh Designer generation after a single Copy."""
         self.unchanged()
-
+        require(not deadlines.expired(), "COPY_TIMEOUT")
         action()
 
         deadline = monotonic() + _TIMEOUT_S

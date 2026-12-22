@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from time import monotonic
 from typing import Any
 
+from .. import deadlines
 from .. import debugging as api
 from ..designer import WORKSPACE as LABEL
 from ..designer import Control as C
@@ -34,7 +35,7 @@ class Viewer:
 
     def _budget(self) -> None:
         self.check()
-        require(monotonic() < self.deadline)
+        require(monotonic() < self.deadline and not deadlines.expired())
 
     def _windows(self) -> dict[int, Any]:
         ui = self.ui

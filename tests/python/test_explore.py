@@ -474,7 +474,8 @@ def test_private_boundary() -> None:
         e.Observation(result=e.Result(status="COPY_TIMEOUT", robin="unrelated"))
 
 
-def test_definition() -> None:
+@pytest.mark.parametrize("expiry", ["", "expand", "menu", "copy"])
+def test_definition(expiry: str) -> None:
     """Dispatch only the exact subflow object and verify its original header."""
     from power_automate_mcp.designer import Control, SubflowControl
 
@@ -499,8 +500,38 @@ def test_definition() -> None:
         Mock(Invoke=clip.perform) if node is command else dropdown
     )
 
-    with patch("power_automate_mcp.automation.workspace.Clipboard", return_value=clip):
+    def expired() -> bool:
+        if expiry == "expand":
+            return True
+
+        if expiry == "menu":
+            return bool(item.SetFocus.called)
+
+        return bool(expiry == "copy" and dropdown.Invoke.called)
+
+    with (
+        patch("power_automate_mcp.automation.workspace.Clipboard", return_value=clip),
+        patch("power_automate_mcp.deadlines.expired", expired),
+    ):
         r = e.Definition(session_id="s", subflow="Review")
+
+        if expiry:
+            if expiry == "copy":
+                assert Workspace._definition(worker, r).status == "COPY_TIMEOUT"
+
+            else:
+                with pytest.raises(Refused, match="COPY_TIMEOUT"):
+                    Workspace._definition(worker, r)
+
+            assert (
+                dropdown.Expand.call_count
+                == dropdown.Collapse.call_count
+                == int(expiry != "expand")
+            )
+            assert dropdown.Invoke.call_count == int(expiry == "copy")
+            clip.cb.GetClipboardData.assert_not_called()
+            return
+
         assert Workspace._definition(worker, r).robin == clip.cb.GetClipboardData.return_value
         clip.cb.GetClipboardData.return_value = "FUNCTION Other\r\nEND FUNCTION\r\n"
         assert Workspace._definition(worker, r).robin is None

@@ -11,6 +11,7 @@ from typing import Final
 
 from pydantic import Field
 
+from .. import deadlines
 from ..console import Job
 from ..models import Contract
 from ..sessions import Navigation, Scan
@@ -32,6 +33,7 @@ class Request(Correlation):
     """Use null only for discovery."""
 
     command: Navigation | Job | None
+    expires_at: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 class Response(Correlation):
@@ -163,8 +165,25 @@ async def _read(stream: asyncio.StreamReader) -> bytes:
     return await stream.readexactly(_length(header))
 
 
+class _Expired(Exception):
+    """The pipe has not been touched."""
+
+
 async def _exchange(process: asyncio.subprocess.Process, payload: bytes) -> bytes:
     assert process.stdin and process.stdout
+    task = asyncio.current_task()
+
+    if task and task.cancelling():
+        raise _Expired
+
+    deadline = deadlines.current.get()
+
+    if deadlines.expired():
+        raise _Expired
+
+    if deadline:
+        deadline.undispatched = False
+
     process.stdin.write(payload)
     communication = asyncio.create_task(_read(process.stdout))
 
@@ -247,7 +266,8 @@ class Worker:
             return
 
         if process.stdin:
-            process.stdin.close()
+            with suppress(OSError):
+                process.stdin.close()
 
         if graceful and process.returncode is None:
             with suppress(TimeoutError):
@@ -274,18 +294,42 @@ class Worker:
         if sys.platform != "win32":
             return Scan(failure="UNSUPPORTED_PLATFORM")
 
+        deadline = deadlines.current.get()
+
+        if deadline:
+            deadline.undispatched = True
+
         async with self._lock:
+            if deadlines.expired():
+                return Scan(failure="AUTOMATION_TIMEOUT")
+
             if self._closed:
                 return Scan(failure="AUTOMATION_UNAVAILABLE")
 
             try:
                 process = await self._start()
-                self._sequence += 1
+
+                if deadlines.expired():
+                    return Scan(failure="AUTOMATION_TIMEOUT")
+
                 message = Request(
-                    generation=self.generation, sequence=self._sequence, command=request
+                    generation=self.generation,
+                    sequence=self._sequence + 1,
+                    command=request,
+                    expires_at=deadline.expires_at if deadline else None,
                 )
                 output = await _exchange(process, frame(message))
-                return Response.model_validate_json(output).checked(message)
+                result = Response.model_validate_json(output).checked(message)
+                self._sequence = message.sequence
+
+                # The child reserves this failure for rejection before native work.
+                if deadline and result.failure == "AUTOMATION_TIMEOUT":
+                    deadline.undispatched = True
+
+                return result
+
+            except _Expired:
+                return Scan(failure="AUTOMATION_TIMEOUT")
 
             except asyncio.CancelledError:
                 await self._stop()

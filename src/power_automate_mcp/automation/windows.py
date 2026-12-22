@@ -7,6 +7,7 @@ from pathlib import Path
 from time import monotonic, sleep
 from typing import Any, Final, Literal
 
+from .. import deadlines
 from ..console import Job
 from ..designer import Control, DesignerControl, anchor_ids, designers
 from ..environment import Evidence, Language
@@ -448,6 +449,10 @@ def _update_view(
             if getattr(fresh.panels, field) != previous:
                 refused.append(key)
                 evidence = fresh
+                continue
+
+            if deadlines.expired():
+                refused.append(key)
                 continue
 
             try:
@@ -962,7 +967,20 @@ def _serve(uia: Any, library: Any) -> None:
         if generation != request.generation or sequence != request.sequence:
             return
 
-        result = _operate(uia, library, request.command)
+        deadline = (
+            deadlines.Deadline(request.expires_at) if request.expires_at is not None else None
+        )
+        token = deadlines.current.set(deadline)
+
+        try:
+            if deadlines.expired():
+                result = Scan(failure="AUTOMATION_TIMEOUT")
+
+            else:
+                result = _operate(uia, library, request.command)
+
+        finally:
+            deadlines.current.reset(token)
 
         if result.failure == "TARGET_CHANGED" and isinstance(request.command, Navigation):
             uia.invalidate(request.command.target.hwnd)

@@ -5,6 +5,7 @@ from importlib import import_module
 from time import monotonic, sleep
 from typing import Any, Final, cast
 
+from .. import deadlines
 from ..designer import SubflowControl, subflow_count
 from ..subflows import (
     Dropdown,
@@ -200,6 +201,9 @@ class NativeSurface:
             action = self._button_action(button, expand)
 
         self._guard(button)
+
+        if expand and deadlines.expired():
+            raise UnsafeView("CONTROL_UNAVAILABLE")
 
         if action is None:
             self._click(button, button, 1)
@@ -506,6 +510,10 @@ class NativeSurface:
         # SelectionItem targets the verified element even if another application has focus.
         self._guard(tab, stable_focus=False)
         select = selection.Select
+
+        if deadlines.expired():
+            raise UnsafeView("CONTROL_UNAVAILABLE")
+
         self.dispatched = True
         select()
 
@@ -614,6 +622,9 @@ class NativeSurface:
 
             # A single button click only toggles the dropdown.
             if count > 1:
+                if deadlines.expired():
+                    raise UnsafeView("CONTROL_UNAVAILABLE")
+
                 self.dispatched = True
 
             send(handle, down, pressed, location, flags, _MESSAGE_TIMEOUT_MS)
@@ -720,6 +731,10 @@ class NativeSurface:
         if invoke:
             self._guard(item)
             invoke_row = invoke.Invoke
+
+            if deadlines.expired():
+                raise UnsafeView("CONTROL_UNAVAILABLE")
+
             self.dispatched = True
             invoke_row()
 

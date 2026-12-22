@@ -6,6 +6,7 @@ from enum import StrEnum
 from time import monotonic, sleep
 from typing import Any, Final
 
+from .. import deadlines
 from ..console import Blocked, Job, Operation, Row
 from ..designer import Control as DesignerControl
 from ..sessions import Identity, Scan, Window
@@ -490,6 +491,9 @@ def _submit(
             raise Blocked("COMMAND_DISABLED")
 
     else:
+        if deadlines.expired():
+            raise Blocked("LOADING")
+
         value.SetValue(name)
 
     if op == Operation.CREATE:
@@ -794,7 +798,12 @@ def _pick(d: Desktop, picker: Any, template: Row) -> Callable[[Any], None]:
     search = d.find(picker, LibraryControl.TEMPLATE_SEARCH)
 
     if search:
-        d.pattern(search, "Value").SetValue(template.name)
+        change = d.pattern(search, "Value").SetValue
+
+        if deadlines.expired():
+            raise Blocked("LOADING")
+
+        change(template.name)
 
     def match(dialog: Any) -> Any:
         parent = scope(dialog)
@@ -1153,7 +1162,7 @@ def _rename(library: Library, row: Row, name: str) -> None:
         ):
             raise Blocked("FOCUS_REQUIRED")
 
-        if monotonic() >= d.deadline:
+        if monotonic() >= d.deadline or deadlines.expired():
             raise Blocked("LOADING")
 
     set_name = value.SetValue

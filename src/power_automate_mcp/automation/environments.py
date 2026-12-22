@@ -4,6 +4,7 @@ from collections import Counter
 from time import monotonic, sleep
 from typing import Any, Final
 
+from .. import deadlines
 from ..console import Blocked, EnvironmentItem, Job, Operation
 from ..sessions import Scan
 from ..subflows import UnsafeView
@@ -105,7 +106,7 @@ def _key(d: Desktop, node: Any, key: int, *, effect: bool = False) -> None:
     ):
         raise Blocked("STALE_REFERENCE")
 
-    if monotonic() >= d.deadline:
+    if monotonic() >= d.deadline or deadlines.expired():
         raise Blocked("LOADING")
 
     # The provider may accept key-down before reporting an error. Never replay it.

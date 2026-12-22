@@ -7,6 +7,7 @@ from importlib import import_module
 from time import monotonic
 from typing import Any, Final, Literal
 
+from .. import deadlines
 from .. import management as m
 from ..designer import WORKSPACE as LABEL
 from ..designer import Control as C
@@ -73,6 +74,7 @@ class Trees(Selection):
 
     def send(self, action: Callable[[], object]) -> None:
         """Mark the boundary before a potentially accepted native effect."""
+        require(not deadlines.expired(), "COMMAND_UNAVAILABLE")
         self.sent = True
         dispatch(action)
 

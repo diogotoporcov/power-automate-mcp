@@ -16,6 +16,7 @@ from .uia import elements
 from .windows import _execution_status, _inspect
 from .workspace import Workspace
 
+_PREPARATION_S: Final = 5.0
 _CONFIRM_S: Final = 2.0
 _SAMPLE_S: Final = 0.025
 
@@ -30,7 +31,7 @@ class Attempt:
     def __init__(self, check: Callable[[], None]) -> None:
         """Start the preparation deadline before inspecting the target."""
         self.sent = False
-        self.deadline = monotonic() + 5.0
+        self.deadline = monotonic() + _PREPARATION_S
         self.check_cancelled: Callable[[], None] | None = check
 
 

@@ -13,6 +13,7 @@ from typing import Any, Final, Protocol
 
 from pydantic import TypeAdapter
 
+from .. import deadlines
 from ..console import (
     Blocked,
     Context,
@@ -265,7 +266,7 @@ def invoke(desk: Dispatch, action: Callable[[], object], *, effect: bool) -> Non
     if desk.check_cancelled:
         desk.check_cancelled()
 
-    if monotonic() >= desk.deadline:
+    if monotonic() >= desk.deadline or deadlines.expired():
         raise Blocked("LOADING")
 
     if effect:
@@ -586,6 +587,9 @@ class Desktop:
 
                 if not entry:
                     raise Blocked("NOT_INSTALLED")
+
+                if deadlines.expired():
+                    raise Blocked("LOADING")
 
                 self.sent = True
                 self.api.ShellExecute(0, "open", entry[0], entry[1], None, self.con.SW_SHOWNORMAL)

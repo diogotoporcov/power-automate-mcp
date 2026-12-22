@@ -3,13 +3,16 @@
 import weakref
 from collections.abc import Callable
 from contextlib import nullcontext
+from contextvars import ContextVar
 from unittest.mock import Mock, patch
 
 import pytest
 from pydantic import ValidationError
 
+from power_automate_mcp import deadlines
 from power_automate_mcp import editing as ed
 from power_automate_mcp import explore as e
+from power_automate_mcp.automation import authoring
 from power_automate_mcp.automation.authoring import Editor, compare
 from power_automate_mcp.automation.clipboard import Clipboard
 from power_automate_mcp.automation.panels import Panels, Refused
@@ -134,10 +137,19 @@ class Desk:
         self.interrupt = ""
         self.ui.invoke.return_value = self.move
 
-    def put(self, text: str, *, before_write: Callable[[], object] | None = None) -> None:
+    def put(
+        self,
+        text: str,
+        *,
+        before_write: Callable[[], object] | None = None,
+        begin_write: Callable[[], float] | None = None,
+    ) -> None:
         """Simulate preparation followed by drift."""
         if before_write:
             before_write()
+
+        if begin_write:
+            begin_write()
 
         self.text = text
 
@@ -1384,9 +1396,12 @@ def test_block_publication_boundary() -> None:
     """Losing foreground before publication cannot leave a block receipt."""
     desk = BlockDesk("expanded")
 
-    def change_focus(text: str, *, before_write: Callable[[], object]) -> None:
+    def change_focus(
+        text: str, *, before_write: Callable[[], object], begin_write: Callable[[], float]
+    ) -> None:
         desk.ui.gui.GetForegroundWindow.return_value = 0
         before_write()
+        begin_write()
 
     desk.clip.put.side_effect = change_focus
     result = edit_block(desk, "copy")
@@ -1730,7 +1745,7 @@ def test_logging_preserves_disabled_metadata(already: bool) -> None:
     assert len(desk.events) == int(not already)
 
 
-@pytest.mark.parametrize("fault", ["inline", "drift", "accepted", "reset"])
+@pytest.mark.parametrize("fault", ["inline", "drift", "accepted", "reset", "expiry"])
 def test_rename_confirmation(fault: str) -> None:
     """Only Enter or the explicit Reset command authorizes a name change."""
     source = "SET A TO 1"
@@ -1760,16 +1775,32 @@ def test_rename_confirmation(fault: str) -> None:
     desk.ui.invoke.return_value = enter if fault == "reset" else open_editor
     field.SetValue.side_effect = write
     desk.ui.prepare_key.side_effect = lambda k: enter if k == 13 else lambda: desk.key(k)
-    result = desk.run(
-        ed.SetName(
-            session_id="s", subflow="Main", position=1, name=None if fault == "reset" else "A name"
+
+    def expired(reserve_s: float = 0.0) -> bool:
+        return bool(fault == "expiry" and desk.ui._pattern.called)
+
+    with patch.object(deadlines, "expired", expired):
+        result = desk.run(
+            ed.SetName(
+                session_id="s",
+                subflow="Main",
+                position=1,
+                name=None if fault == "reset" else "A name",
+            )
         )
-    )
+
     assert result.changed is (fault in ("accepted", "reset"))
-    assert len(desk.events) == int(bool(result.changed))
+
+    if fault == "expiry":
+        assert result.status == "BUDGET_EXHAUSTED"
+        field.SetValue.assert_not_called()
+        assert desk.events == [desk.ui.window.con.VK_ESCAPE]
+
+    else:
+        assert len(desk.events) == int(bool(result.changed))
 
 
-@pytest.mark.parametrize("fault", ["owner", "environment", "focus", "save", "clear"])
+@pytest.mark.parametrize("fault", ["owner", "environment", "focus", "save", "clear", "expiry"])
 def test_note_dialog(fault: str) -> None:
     """Verify form ownership, note readback and the final Save boundary."""
     source = "SET X TO 1"
@@ -1817,15 +1848,25 @@ def test_note_dialog(fault: str) -> None:
         session_id="s", subflow="Main", position=1, note=None if fault == "clear" else "A\nB"
     )
 
-    with patch(
-        "power_automate_mcp.automation.windows._environment_name",
-        return_value="X" if fault == "environment" else "E",
+    def expired(reserve_s: float = 0.0) -> bool:
+        return bool(fault == "expiry" and box.SetFocus.called)
+
+    with (
+        patch.object(deadlines, "expired", expired),
+        patch(
+            "power_automate_mcp.automation.windows._environment_name",
+            return_value="X" if fault == "environment" else "E",
+        ),
     ):
         report = desk.run(request)
 
+    if fault == "expiry":
+        assert report.status == "BUDGET_EXHAUSTED"
+        field.SetValue.assert_not_called()
+
     assert report.changed is (fault in ("save", "clear"))
     assert len(desk.events) == int(bool(report.changed))
-    assert cancel.call_count == int(fault in ("environment", "focus"))
+    assert cancel.call_count == int(fault in ("environment", "focus", "expiry"))
 
 
 def test_partial_native_batch() -> None:
@@ -2272,11 +2313,11 @@ def test_paste_generation(change: str) -> None:
 
         return prepare(key)
 
-    def renew(text: str) -> None:
+    def renew(text: str, *, before_write: Callable[[], object] | None = None) -> None:
         if change == "renew" and desk.inserted >= 0:
             desk.write("external", 10)
 
-        put(text)
+        put(text, before_write=before_write)
 
     if change == "initial":
         desk.native.initial = (desk.generation, desk.owner)
@@ -2494,6 +2535,201 @@ def test_virtual_source_lifetime(relocate: bool, drift: bool) -> None:
     assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == int(not drift)
     expected = "relocated" if relocate else "replaced"
     assert result.result.status == ("partial" if drift else expected)
+
+
+@pytest.mark.parametrize("relocate", [False, True])
+@pytest.mark.parametrize("remaining", [44.999, 45.0])
+def test_early_compound_reserve(relocate: bool, remaining: float) -> None:
+    """Decline before publishing the payload or preparing a Paste key."""
+    desk = TransferDesk(["# A", "# B", "# C"])
+    request = (
+        ed.Relocate(session_id="s", subflow="Main", position=2, placement="start")
+        if relocate
+        else ed.Replace(session_id="s", subflow="Main", position=2, robin="# X")
+    )
+    deadline = deadlines.Deadline(remaining)
+
+    with (
+        patch.object(deadlines, "monotonic", return_value=0.0),
+        patch.object(deadlines, "current", ContextVar("test", default=deadline)),
+    ):
+        result = desk.transfer(e.Job(request=request)).result
+
+    assert isinstance(result, e.Edited)
+    assert result.status == "BUDGET_EXHAUSTED"
+    assert not result.report.dispatched and result.report.changed is False
+    assert desk.down == [ord("C")]
+    desk.native.cb.EmptyClipboard.assert_not_called()
+
+
+@pytest.mark.parametrize("relocate", [False, True])
+@pytest.mark.parametrize("local", [False, True])
+@pytest.mark.parametrize("remaining", [0.0, 0.05, 44.999, 45.0, 45.001, 50.0])
+def test_compound_paste_budget(relocate: bool, local: bool, remaining: float) -> None:
+    """Consume only one clock's reserve during the final foreground check."""
+    desk = TransferDesk(["# A", "# B", "# C"])
+    request = (
+        ed.Relocate(session_id="s", subflow="Main", position=2, placement="start")
+        if relocate
+        else ed.Replace(session_id="s", subflow="Main", position=2, robin="# X")
+    )
+    clock = Mock(return_value=100.0)
+    deadline = deadlines.Deadline(1050.0)
+
+    def focus() -> int:
+        if desk.native.cb.SetClipboardText.called:
+            if local:
+                clock.return_value = 295.0 - remaining
+
+            else:
+                deadline.expires_at = 1000.0 + remaining
+
+        return 8
+
+    desk.ui.gui.GetForegroundWindow.side_effect = focus
+
+    with (
+        patch.object(authoring, "perf_counter", clock),
+        patch.object(deadlines, "monotonic", return_value=1000.0),
+        patch.object(deadlines, "current", ContextVar("test", default=deadline)),
+    ):
+        result = desk.transfer(e.Job(request=request)).result
+
+    assert isinstance(result, e.Edited)
+    report = result.report
+    accepted = remaining > 45.0
+    assert report.dispatched is accepted and report.changed is accepted
+    assert desk.down.count(ord("V")) == desk.down.count(127) == int(accepted)
+    assert desk.down == desk.up
+    desk.native.cb.SetClipboardText.assert_called_once()
+
+    if accepted:
+        assert report.status == ("relocated" if relocate else "replaced")
+
+    else:
+        assert report.status == "BUDGET_EXHAUSTED"
+        assert desk.rows == ["# A", "# B", "# C"]
+
+
+@pytest.mark.parametrize("relocate", [False, True])
+@pytest.mark.parametrize("remaining", [0.0, 1.0])
+def test_compound_delete_budget(relocate: bool, remaining: float) -> None:
+    """The second step needs a live budget, without reserving another 45 seconds."""
+    desk = TransferDesk(["# A", "# B", "# C"])
+    request = (
+        ed.Relocate(session_id="s", subflow="Main", position=2, placement="start")
+        if relocate
+        else ed.Replace(session_id="s", subflow="Main", position=2, robin="# X")
+    )
+    deadline = deadlines.Deadline(60.0)
+
+    def focus() -> int:
+        if desk.ui.unmodified.called:
+            deadline.expires_at = remaining
+
+        return 8
+
+    desk.ui.gui.GetForegroundWindow.side_effect = focus
+
+    with (
+        patch.object(deadlines, "monotonic", return_value=0.0),
+        patch.object(deadlines, "current", ContextVar("test", default=deadline)),
+    ):
+        result = desk.transfer(e.Job(request=request)).result
+
+    assert isinstance(result, e.Edited)
+    assert result.report.changed and result.report.dispatched
+    assert desk.down.count(ord("V")) == 1 and desk.down.count(127) == int(remaining)
+
+    if remaining:
+        assert result.status == ("relocated" if relocate else "replaced")
+
+    else:
+        assert result.status == "partial" and result.report.reason == "BUDGET_EXHAUSTED"
+        assert desk.rows == (
+            ["# B", "# A", "# B", "# C"] if relocate else ["# A", "# X", "# B", "# C"]
+        )
+
+
+@pytest.mark.parametrize(
+    "stage", ["verify_canvas", "selected", "fingerprint", "generation", "focus"]
+)
+@pytest.mark.parametrize("local", [False, True])
+def test_auxiliary_copy_budget(stage: str, local: bool) -> None:
+    """Expire inside capture, after the clipboard preflight and before the key pair."""
+    desk = TransferDesk(["# A", "# B", "# C"])
+    request = ed.Delete(session_id="s", subflow="Main", position=2)
+    clock = Mock(return_value=100.0)
+    deadline = deadlines.Deadline(50.0)
+
+    if stage == "focus":
+        owner, method = desk.ui.gui, "GetForegroundWindow"
+
+    elif stage == "generation":
+        owner, method = desk.native, "generation"
+
+    else:
+        owner, method = desk.ui, stage
+
+    original = getattr(owner, method)
+
+    def probe() -> object:
+        if desk.ui.modified.called:
+            if local:
+                clock.return_value = 134.0
+
+            else:
+                deadline.expires_at = 0.0
+
+        return original()
+
+    with (
+        patch.object(owner, method, probe),
+        patch.object(authoring, "perf_counter", clock),
+        patch.object(deadlines, "monotonic", return_value=0.0),
+        patch.object(deadlines, "current", ContextVar("test", default=deadline)),
+    ):
+        result = desk.transfer(e.Job(request=request)).result
+
+    assert isinstance(result, e.Edited)
+    assert result.status == "BUDGET_EXHAUSTED"
+    assert not result.report.dispatched and result.report.changed is False
+    assert not desk.down and not desk.up and desk.generation == 1
+    desk.native.gui.DestroyWindow.assert_called_once()
+
+
+@pytest.mark.parametrize("fault", ["focus", "deadline", "attempt"])
+def test_clipboard_dispatch_boundary(fault: str) -> None:
+    """No dispatch can be recorded until all publication checks pass."""
+    desk = TransferDesk(["# A", "# B"])
+    request = ed.Copy(session_id="s", subflow="Main", position=2)
+    clock = Mock(return_value=0.0)
+    deadline = deadlines.Deadline(10.0)
+
+    def verify() -> None:
+        if fault == "focus":
+            clock.return_value = 10.0
+
+        elif fault == "deadline":
+            clock.side_effect = [0.0, 10.0]
+
+    with (
+        patch.object(authoring, "Clipboard", return_value=desk.native),
+        patch.object(deadlines, "monotonic", clock),
+        patch.object(deadlines, "current", ContextVar("test", default=deadline)),
+        desk.native.transaction(),
+    ):
+        editor = Editor(desk.ui, e.Job(request=request), request)
+
+        if fault == "attempt":
+            desk.native.cb.EmptyClipboard.side_effect = OSError
+
+        with pytest.raises(Refused):
+            desk.native.put("synthetic", before_write=verify, begin_write=editor.begin_effect)
+
+    assert editor.sent is (fault == "attempt")
+    assert desk.native.cb.EmptyClipboard.call_count == int(editor.sent)
+    desk.native.cb.SetClipboardText.assert_not_called()
 
 
 @pytest.mark.parametrize("replace", [True, False])

@@ -7,6 +7,7 @@ from typing import Final, Literal, Self
 
 from pydantic import Field, model_validator
 
+from . import deadlines
 from .management import Position
 from .models import Contract
 from .view import DesignerStatusRequest
@@ -198,12 +199,18 @@ async def monitor(
     result = initial or Result(operation="wait", status="UNAVAILABLE", dispatched=False)
 
     while (remaining := deadline - monotonic()) > 0:
+        # A queued sample must not start after the monitor stops accepting replies.
+        token = deadlines.current.set(deadlines.Deadline(deadline))
+
         try:
             async with asyncio.timeout(remaining):
                 current = await sample()
 
         except TimeoutError:
             break
+
+        finally:
+            deadlines.current.reset(token)
 
         # A synchronous provider or busy event loop can deliver after the timer.
         if monotonic() >= deadline:
