@@ -1,8 +1,8 @@
 # ADR 0008 — Serialize classic Robin offline
 
-**Status:** Proposed · **Recorded:** 2026-12-20
+**Status:** Accepted · **Recorded:** 2026-12-20
 
-[ADR 0011](0011-variant-emission.md) records the move from a separate policy index to variant-owned storage.
+[ADR 0011](0011-variant-emission.md) moved emission policies from a separate index to individual variants. Each variant still needs explicit approval for emission.
 
 ## Context
 

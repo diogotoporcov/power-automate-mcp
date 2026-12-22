@@ -1,5 +1,7 @@
 # Test .NET regular expressions offline
 
+A compatible wheel includes the .NET 10 Native AOT engine for testing patterns before editing a flow. Only `desktop_regex_replace` accepts `activate_escape_sequences`. Leave it off for literal paths. Turn it on to interpret PAD escapes such as `\n` before expanding group references.
+
 ## Installation
 
 Install a compatible wheel with `pip install power-automate-mcp` or `uv pip install power-automate-mcp`. For an internal or unpublished build, supply its wheel path. Provision the wheel and its ordinary Python dependencies ahead of offline use. No setup, network, Microsoft sign-in, Desktop installation, clipboard, UI Automation or session ID is required at invocation.

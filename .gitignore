@@ -33,6 +33,7 @@ node_modules/
 
 # Logs
 *.log
+!/examples/file-organizer/input/incoming/application.log
 
 # Native builds
 **/dotnet/**/bin/

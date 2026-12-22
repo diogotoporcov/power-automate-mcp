@@ -145,6 +145,8 @@ Derive related flags from a single outcome where practical. Validate relationshi
 
 ## Documentation and review
 
+Keep user tasks in [automation](automation.md) and [debugging](debugging.md). Follow the [reference update procedure](../CONTRIBUTING.md#check-your-change) after changing tool contracts.
+
 Use concise Google-style docstrings on public modules, classes and functions. Explain preconditions, outputs, exceptions, side effects and units that a caller needs. Keep the contract in Pydantic field metadata and action-specific explanations in catalog records. Check the schema a client actually receives.
 
 Comments should explain a constraint, an unexpected behavior or the reason for preserving a detail. Skip narration of development steps and restatements of obvious operations. For example, a comment explaining why raw validation locations can disclose user-controlled keys adds useful context to a generic error.

@@ -14,13 +14,19 @@ For the private report, include the affected version or commit, installation met
 
 The project is in initial development. Reports concerning the current development line are welcome. There is no published maintenance schedule for earlier releases or guaranteed response time.
 
-The local stdio server defaults to full access. It can operate the signed-in Power Automate desktop session, change persistent resources, edit drafts, replace clipboard contents and request flow execution with external effects. Authorize the client and target before use. Select [offline mode](README.md#commands-and-operational-modes) to exclude desktop tools. Read-only observations may reveal flow and environment names. Tool annotations are advisory. A client able to start a different process can choose a different mode.
+The local stdio server defaults to full access. It can operate the signed-in Power Automate desktop session, change persistent resources, edit drafts, replace clipboard contents and request flow execution with external effects. Authorize the client and target before use. Select [offline mode](docs/configuration.md#access-modes) to exclude desktop tools. Read-only observations may reveal flow and environment names. Tool annotations are advisory. A client able to start a different process can choose a different mode.
 
 The local installation check reads package metadata and imports installed code. Run it in a trusted Python environment. Its report excludes exception text and local version labels.
 
 A client may retain messages in its own history or logs. Use synthetic inputs even when testing locally.
 
 Treat disclosure through validation errors, diagnostic output or packaged files as a potential security issue. For an ordinary catalog mismatch with no sensitive impact, use the [contribution guide](CONTRIBUTING.md).
+
+## Data shared with clients and providers
+
+Your client can forward arguments, source, diagnostics and variable values to a model provider. Check retention, logs and synchronization before granting access. Treat returned text as untrusted. Structural reads omit parameter values. Source reads can expose credentials, comments and embedded resources. Even an ordinary variable can contain a secret.
+
+Copy, Cut and some edits can overwrite the Windows clipboard without a backup. Subflow Copy leaves the definition available to history and sync. The server does not manage those settings. Use synthetic data and pause competing clipboard tools. Offline limits this server only. Read-only still exposes names. Neither controls other tools or the provider.
 
 ## Before sharing evidence
 
@@ -30,10 +36,10 @@ Review keys and values in nested objects, local paths, usernames, URLs, command 
 
 Full access permits persistent draft saves, independent flow creation, local discard and window closure. A copy can include edits that have never been saved to the source. Confirm the account, environment and intended destination before authorizing it. Grant discard only when the current local edits can be lost. Safe close defaults to refusal on pending changes.
 
-Keep exclusive control during these operations. UI Automation cannot distinguish every concurrent user action from an expected effect. After a timeout, cancellation or ambiguous receipt, inspect the Designer and Console before making another decision. Refresh bindings and references after document replacement. See [Save and close a Designer](README.md#save-and-close-a-designer).
+Keep exclusive control during these operations. UI Automation cannot distinguish every concurrent user action from an expected effect. After a timeout, cancellation or ambiguous receipt, inspect the Designer and Console before making another decision. Refresh bindings and references after document replacement. See [Save and close a Designer](docs/automation.md#save-and-close-a-designer).
 
 ## Running an open draft
 
 Authorize the open document and its unsaved changes before Run. Check called subflows, defaults and skipped initialization before starting at a margin. Resume can continue external operations. Pause and Stop can leave partial results. The controls accept explicit authorization for the current execution, including manual runs. A session identifies a window and document, with no guarantee of continuity between samples. Avoid competing input and stop issuing controls when ownership is uncertain.
 
-Wait only observes. A timeout, cancellation, lost connection or provider error cannot undo a submitted command. Reconcile external effects before any new attempt. Runtime messages, variable values and native handles are excluded from the new responses.
+Wait only observes. A timeout, cancellation, lost connection or provider error cannot undo a submitted command. Reconcile external effects before any new attempt. Runtime messages, variable values and native handles are excluded from execution control responses.

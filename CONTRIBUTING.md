@@ -50,7 +50,7 @@ Exercise session changes with synthetic adapters. Standard protocol tests disabl
 
 Keep Python tests, simulators and distribution checks directly in `tests/python/`. The managed tests live under `tests/dotnet/`. Both suites read shared data from `tests/fixtures/`. From the repository root, `uv run pytest` discovers the Python suite and `uv run pytest tests` still runs it explicitly.
 
-For a documentation edit, run `uv run pytest tests/python/test_docs.py tests/python/test_stdio.py` to check local links and exercise the README examples. The link check covers inline links and ordinary Markdown heading fragments without fetching external URLs. Check formatting and any affected package contents. For code changes, run the relevant tests first, followed by the full checks.
+For a documentation edit, run `uv run pytest tests/python/test_docs.py tests/python/test_stdio.py` to check local links and exercise the [catalog](docs/catalog.md#look-up-an-action) and [inspection](docs/debugging.md#inspection-receipt) examples. The link check covers inline links and ordinary Markdown heading fragments without fetching external URLs. Check formatting and any affected package contents. For code changes, run the relevant tests first, followed by the full checks.
 
 ```sh
 dotnet csharpier check Directory.Build.props src/dotnet tests/dotnet
@@ -63,6 +63,8 @@ uv run mypy src tests/python tools hatch_build.py
 uv run pytest tests --cov=power_automate_mcp --cov=tools.catalog
 npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "src/power_automate_mcp/**/*.json" "tests/fixtures/**/*.json" global.json .config/dotnet-tools.json ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
 ```
+
+Edit the introduction of [the tool reference](docs/tools.md) above its generated marker. Update groups in `tools/reference.py`. Run `uv run python -m tools.reference` to refresh the inventory and `uv run python -m tools.reference --check` for a read-only comparison. Keep the [example inputs](examples/README.md) byte-for-byte intact. Review both distribution lists before adding any file.
 
 For distribution changes, start with an empty build output directory in a dedicated checkout.
 

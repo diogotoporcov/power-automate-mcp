@@ -74,6 +74,35 @@ include = [
     "docs/decisions/0011-variant-emission.md",
     "docs/decisions/0012-operational-modes.md",
     "docs/serialization.md",
+    "docs/automation.md",
+    "docs/configuration.md",
+    "docs/debugging.md",
+    "docs/installation.md",
+    "docs/tools.md",
+    "tools/reference.py",
+    "examples/README.md",
+    "examples/contact-cleaner/README.md",
+    "examples/contact-cleaner/expected/contacts.txt",
+    "examples/contact-cleaner/input/customer-contacts.txt",
+    "examples/file-organizer/README.md",
+    "examples/file-organizer/input/incoming.zip",
+    "examples/file-organizer/input/incoming/8E4B7C-0038.pdf",
+    "examples/file-organizer/input/incoming/8E4B7C-0039.PDF",
+    "examples/file-organizer/input/incoming/README",
+    "examples/file-organizer/input/incoming/customer-list.csv",
+    "examples/file-organizer/input/incoming/inventory.xml",
+    "examples/file-organizer/input/incoming/meeting-notes.txt",
+    "examples/file-organizer/input/incoming/monthly-report.CSV",
+    "examples/file-organizer/input/incoming/sales.report.final.csv",
+    "examples/multi-format-file-processor/README.md",
+    "examples/multi-format-file-processor/expected/summary.txt",
+    "examples/multi-format-file-processor/input/incoming-batch.zip",
+    "examples/paid-orders/README.md",
+    "examples/paid-orders/expected/paid-orders.csv",
+    "examples/paid-orders/input/orders-report.csv",
+    "examples/text-normalizer/README.md",
+    "examples/text-normalizer/expected/cleaned-names.txt",
+    "examples/text-normalizer/input/customer-names.txt",
     "tests/python/test_serialization.py",
     "tests/python/test_text.py",
     "tests/python/test_authoring.py",
@@ -139,6 +168,9 @@ exclude = [
     "**/dotnet/**/publish/**",
     "**/dotnet/**/TestResults/**",
 ]
+
+[tool.hatch.build.targets.sdist.force-include]
+"examples/file-organizer/input/incoming/application.log" = "examples/file-organizer/input/incoming/application.log"
 
 [tool.ruff]
 line-length = 100

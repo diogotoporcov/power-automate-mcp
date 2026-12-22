@@ -1,6 +1,12 @@
 # Serialize classic Robin offline
 
+[Example coverage](#how-the-examples-were-authored) · [Start with one action](#start-with-one-action) · [Compose a fragment](#compose-a-fragment) · [Text actions](#text-actions) · [Compatibility warnings](#compatibility-warnings) · [Replace text](#replace-text) · [Failures and limits](#failures-and-limits) · [Enable a catalog variant](#enable-a-catalog-variant) · [Additional actions](#additional-actions) · [Desktop data and control flow](#desktop-data-and-control-flow) · [Cross-category programs](#cross-category-programs)
+
 Call `desktop_action_serialize` to generate a complete fragment for classic Sequence flows. The tool runs in Python with packaged data, including when `POWER_AUTOMATE_MCP_DESKTOP=disabled`. It needs no session, Power Automate installation, network, regex engine or clipboard. A successful result establishes only that the fragment passed the supported encoding and boundary checks. Designer acceptance, successful execution and the intended runtime result each need separate evidence.
+
+## How the examples were authored
+
+The tested [Paid Orders](../examples/paid-orders/README.md) draft used structured actions for the supplied report layout. [File Organizer](../examples/file-organizer/README.md) and [Multi-Format File Processor](../examples/multi-format-file-processor/README.md) combined structured actions with hand-written Robin for operations such as property access and interpolation. Review generated drafts independently. A new assistant response can differ from the tested solution.
 
 ## Start with one action
 
@@ -30,7 +36,7 @@ Use the same `actions` key for one object or a nonempty array. Only the outer re
 }
 ```
 
-Inspect the result before passing its `robin` string to [Insert or Replace](../README.md#edit-draft-actions). Both tools also accept directly written Robin. Keep generated text private when the input contains sensitive data.
+Inspect the result before passing its `robin` string to [Insert or Replace](automation.md#edit-draft-actions). Both tools also accept directly written Robin. Keep generated text private when the input contains sensitive data.
 
 ## Compose a fragment
 

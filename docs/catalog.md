@@ -1,5 +1,39 @@
 # Offline catalog builder
 
+## Look up an action
+
+Ask your assistant for help configuring **Replace text** using the offline catalog.
+
+> My phone numbers look like (11) 91234-5678. How can I keep just the digits in Power Automate Desktop?
+
+> I need to replace each sequence of digits in a string with a single asterisk. Which action and settings should I use?
+
+Call `desktop_action_search` with an alias.
+
+```json
+{ "query": "substitute", "limit": 10 }
+```
+
+Pass the returned ID to `desktop_action_describe`. Omitting the selector keeps both variants visible.
+
+```json
+{ "action": "text.replace" }
+```
+
+Compare a literal search using ordinal comparison with a regular expression search.
+
+```json
+{ "action": "text.replace", "inputs": { "use_regex": false, "comparison_type": "ordinal" } }
+```
+
+```json
+{ "action": "text.replace", "inputs": { "use_regex": true } }
+```
+
+The native signatures are `Text.Replace.ReplaceText` and `Text.Replace.ReplaceTextWithRegex`, respectively. See Microsoft's [Replace text reference](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#replace) for the action itself.
+
+## Build and compare records
+
 For reviewed runtime definitions, follow [Enable a catalog variant](serialization.md#enable-a-catalog-variant). A description can remain available with no emission policy. The builder never enables emission from a match or a verification claim.
 
 Use the builder from a development checkout or an extracted source distribution. It compiles local evidence for review and compares two compilations. The installed server reads only reviewed package resources. It never opens a build artifact or exposes a maintenance tool.

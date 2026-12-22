@@ -36,6 +36,8 @@ def _check_links(documents: dict[str, str], files: set[str]) -> None:
     anchors = {name: _headings(text) for name, text in prose.items()}
 
     for name, text in prose.items():
+        text = re.sub(r"!\[[^\]]*\]\(https://img\.shields\.io/[^)]+\)", "badge", text)
+
         for link in re.findall(r"\]\(([^)]+)\)", text):
             url = urlsplit(link)
 
@@ -62,6 +64,12 @@ def test_public_links() -> None:
         ROOT / "CONTRIBUTING.md",
         ROOT / "SECURITY.md",
         *ROOT.glob("docs/**/*.md"),
+        ROOT / "examples/README.md",
+        ROOT / "examples/contact-cleaner/README.md",
+        ROOT / "examples/file-organizer/README.md",
+        ROOT / "examples/multi-format-file-processor/README.md",
+        ROOT / "examples/paid-orders/README.md",
+        ROOT / "examples/text-normalizer/README.md",
         *ROOT.glob(".github/pull_request_template.md"),
     ]
     documents = {
@@ -83,7 +91,34 @@ def test_public_links() -> None:
         if path.is_file()
     }
 
-    _check_links(documents, files)
+    samples = {
+        "examples/contact-cleaner/expected/contacts.txt",
+        "examples/contact-cleaner/input/customer-contacts.txt",
+        "examples/file-organizer/input/incoming.zip",
+        "examples/file-organizer/input/incoming/8E4B7C-0038.pdf",
+        "examples/file-organizer/input/incoming/8E4B7C-0039.PDF",
+        "examples/file-organizer/input/incoming/README",
+        "examples/file-organizer/input/incoming/application.log",
+        "examples/file-organizer/input/incoming/customer-list.csv",
+        "examples/file-organizer/input/incoming/inventory.xml",
+        "examples/file-organizer/input/incoming/meeting-notes.txt",
+        "examples/file-organizer/input/incoming/monthly-report.CSV",
+        "examples/file-organizer/input/incoming/sales.report.final.csv",
+        "examples/multi-format-file-processor/expected/summary.txt",
+        "examples/multi-format-file-processor/input/incoming-batch.zip",
+        "examples/paid-orders/expected/paid-orders.csv",
+        "examples/paid-orders/input/orders-report.csv",
+        "examples/text-normalizer/expected/cleaned-names.txt",
+        "examples/text-normalizer/input/customer-names.txt",
+    }
+    actual = {
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "examples").rglob("*")
+        if path.is_file() and path != ROOT / "examples/.gitattributes"
+    }
+
+    assert actual == samples | {name for name in documents if name.startswith("examples/")}
+    _check_links(documents, files | samples)
 
 
 def test_link_resolution() -> None:
@@ -97,7 +132,14 @@ def test_link_resolution() -> None:
 
     _check_links(documents, files)
 
-    for destination in ("missing.md", "docs/guide.md#missing", "#missing"):
+    for destination in (
+        "missing.md",
+        "docs/guide.md#missing",
+        "#missing",
+        "../private",
+        ".local-research/result.md",
+        "examples/private.txt",
+    ):
         with pytest.raises(AssertionError, match="missing"):
             _check_links({**documents, "README.md": f"[Broken]({destination})"}, files)
 

@@ -2,6 +2,8 @@
 
 The server answers two questions about its packaged catalog. Search identifies an action. Description shows the variants and parameter conditions that match a partial request. Both operations run locally without inspecting a desktop session.
 
+The [tool reference](tools.md) renders the public lists for each mode without opening a desktop session. The [configuration guide](configuration.md) covers startup and client settings.
+
 ## Follow a request
 
 Consider a client looking for the native signature `Text.Replace.ReplaceTextWithRegex`.
@@ -188,7 +190,7 @@ Pass only `session_id`, `subflow` and `cursor` to continue. The connection keeps
 
 ## Designer exploration
 
-`explore.py` owns the nine [request contracts](../README.md#find-navigate-and-copy) and a connection-local table of up to 1,024 references. Each typed worker request specifies its operation explicitly because an object definition and a diagnostic filter can have identical JSON fields. The session lock covers the compound operation once. The worker validates the bound window before invoking `automation/workspace.py`. Native objects stay inside that worker.
+`explore.py` owns the nine [request contracts](automation.md#find-navigate-and-copy) and a connection-local table of up to 1,024 references. Each typed worker request specifies its operation explicitly because an object definition and a diagnostic filter can have identical JSON fields. The session lock covers the compound operation once. The worker validates the bound window before invoking `automation/workspace.py`. Native objects stay inside that worker.
 
 ### Inventories and identity
 
@@ -395,4 +397,4 @@ After reopening the Variables panel, the selected tab may appear before its grou
 
 [Variable inspection](../src/power_automate_mcp/automation/inspection.py) uses the same worker route and exact row resolution. The parent validates a separate result against the resolved selector and requested range. The internal document check remains available while owned dialogs disable the main window. The ordinary interaction guard still rejects a blocked Designer. The viewer requires the exact modal set, owner, process, variable and sensitivity evidence. Cleanup verifies Close and Cancel independently of the read deadline. After a lost receipt, the server cannot infer restoration. See the [inspection tests](../tests/python/test_inspection.py).
 
-See the [walkthrough](../README.md#debug-an-open-draft) and [boundary tests](../tests/python/test_debugging.py).
+See the [walkthrough](debugging.md#debug-an-open-draft) and [boundary tests](../tests/python/test_debugging.py).

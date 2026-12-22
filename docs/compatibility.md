@@ -1,5 +1,17 @@
 # Power Automate Desktop compatibility
 
+## Platforms and languages
+
+| Area               | Development preview                                                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Package            | Windows x64 is the primary target. Linux x86-64 with glibc and [system ICU](regex.md#installation) targets offline catalog and regex use, pending CI verification. No universal wheel, ARM64, musl or macOS build. |
+| Offline catalog    | Platform-independent after installation. Power Automate is optional for all three catalog tools.                                                                                                                   |
+| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                                                                                                      |
+| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.                                                                                  |
+| Interface language | English (`en-US`) and limited Brazilian Portuguese (`pt-BR`) evidence for Console states, Designer counters, search, empty UI elements, subflow creation and line navigation. Other localized commands can fail.   |
+| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.                                                                                            |
+| Flow operations    | Windows tests confirmed creation, Rename and template drafts. Copy, Console Run and active Stop remain unverified.                                                                                                 |
+
 Use this register when deciding whether to execute a generated classic Robin fragment. Offline serialization checks structure and produces text. Designer acceptance, form editing, draft persistence and execution each require separate evidence. A successful copy cannot establish what a server received or whether a flow finished.
 
 ## Scope and evidence
@@ -89,11 +101,11 @@ The Store preview exposed a shared Start control, separate Pause and Stop contro
 
 The English Store Designer exposed separate Next, Over and Out toolbar owners. With Stepping Mode enabled the advanced buttons worked even when the corresponding Debug menu entries were disabled. A paused Running marker preceded the marked write. The English breakpoint suffix appeared in the row name. Recheck those identities, ordinals, selection, native sensitivity controls and display truncation after updates. In a division-by-zero case, a counted panel title still owned the ErrorsGrid control.
 
-The [debugging example](../README.md#debug-an-open-draft) documents the supported subset of [native stepping](https://learn.microsoft.com/en-us/power-automate/desktop-flows/debugging-flow) and [variable inspection](https://learn.microsoft.com/en-us/power-automate/desktop-flows/manage-variables). Localized display text alone cannot identify a native type or establish provenance.
+The [debugging example](debugging.md#debug-an-open-draft) documents the supported subset of [native stepping](https://learn.microsoft.com/en-us/power-automate/desktop-flows/debugging-flow) and [variable inspection](https://learn.microsoft.com/en-us/power-automate/desktop-flows/manage-variables). Localized display text alone cannot identify a native type or establish provenance.
 
 ### Variable value viewer
 
-The English Store Designer exposed two modal siblings owned by the Designer. Edit and View were reachable through Invoke. The editor preview flattened line breaks. In the detailed text field, Value and Text agreed on embedded line breaks. Numeric, Boolean and date/time viewers had distinct control IDs. During a pause the text and date fields became editable, and the numeric viewer used a nested text box. The Boolean combo box did not yield a verifiable selection. The text viewer and text list also require recognized English type evidence. A 321-item text grid exposed four materialized rows and allowed direct access to row 320. See [inspection limits](../README.md#inspect-one-variable).
+The English Store Designer exposed two modal siblings owned by the Designer. Edit and View were reachable through Invoke. The editor preview flattened line breaks. In the detailed text field, Value and Text agreed on embedded line breaks. Numeric, Boolean and date/time viewers had distinct control IDs. During a pause the text and date fields became editable, and the numeric viewer used a nested text box. The Boolean combo box did not yield a verifiable selection. The text viewer and text list also require recognized English type evidence. A 321-item text grid exposed four materialized rows and allowed direct access to row 320. See [inspection limits](debugging.md#inspect-one-variable).
 
 After an update, repeat the checks with synthetic values. Verify protected rows, modal ownership, exact headings, state-specific field roles, GridItem positions, last-page access, focus return and unchanged source. A blank preview with View disabled also occurred before execution. Do not infer an empty string from that state.
 

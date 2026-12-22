@@ -865,17 +865,24 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             assert send("tools/call", params)["error"]["code"] == -32602
 
 
-def test_readme_examples(tmp_path: Path) -> None:
+def _document_examples(document: str, heading: str) -> list[str]:
+    path = Path(__file__).resolve().parents[2] / "docs" / document
+    section = path.read_text(encoding="utf-8").split(f"\n{heading}\n", 1)[1].split("\n##", 1)[0]
+
+    return re.findall(r"```json\n(.*?)\n```", section, re.DOTALL)
+
+
+def test_guide_examples(tmp_path: Path) -> None:
     """Check the inspection receipt and run the four catalog requests in order."""
-    readme = Path(__file__).resolve().parents[2] / "README.md"
-    examples = re.findall(r"```json\n(.*?)\n```", readme.read_text(encoding="utf-8"), re.DOTALL)
+    (receipt,) = _document_examples("debugging.md", "### Inspection receipt")
+    examples = _document_examples("catalog.md", "## Look up an action")
 
     with _client(tmp_path) as send:
         results = []
 
         tools = send("tools/list", {})["result"]["tools"]
         viewer = next(t for t in tools if t["name"] == "desktop_variable_inspect")
-        Draft202012Validator(viewer["outputSchema"]).validate(json.loads(examples.pop(0)))
+        Draft202012Validator(viewer["outputSchema"]).validate(json.loads(receipt))
 
         for name, example in zip((SEARCH, DESCRIBE, DESCRIBE, DESCRIBE), examples, strict=True):
             params = {"name": name, "arguments": json.loads(example)}
