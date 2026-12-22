@@ -261,7 +261,7 @@ class Viewer:
             require(not field.CurrentIsOffscreen and not field.CurrentIsPassword)
 
         if key == C.VIEWER_LIST:
-            return self._page(field, guard, editor, viewer)
+            return self._page(field, guard, editor, viewer, toggle)
 
         require(self.job.offset is None and self.job.limit is None and self.job.path is None)
         require(field.CurrentClassName == "TextBox")
@@ -299,11 +299,39 @@ class Viewer:
 
         return api.DisplayValue(type="number", value=text, complete=False)
 
+    def _sensitivity(self, editor: Any, toggle: Any) -> Callable[[], Any]:
+        """Resolve the pinned editor control again for each cell, never its prior state."""
+        ui = self.ui
+        parent_of = ui.uia.RawViewWalker.GetParentElement
+        parent = parent_of(toggle)
+
+        direct = parent.CurrentClassName == "ScrollViewer"
+
+        if direct:
+            require(parent.CurrentProcessId == ui.pid)
+
+        def resolve() -> Any:
+            if direct:
+                require(ui.uia.CompareElements(parent_of(parent), editor))
+                (current,) = ui.find(
+                    parent, "AutomationId", C.VARIABLE_SENSITIVITY.value, direct=True
+                )
+
+            else:
+                current = ui.one(C.VARIABLE_SENSITIVITY, editor)
+
+            require(ui.uia.CompareElements(current, toggle))
+
+            return current
+
+        return resolve
+
     def _page(
-        self, field: Any, guard: Callable[[], None], editor: Any, viewer: Any
+        self, field: Any, guard: Callable[[], None], editor: Any, viewer: Any, pinned: Any
     ) -> api.ListPage:
         guard()
         ui = self.ui
+        resolve = self._sensitivity(editor, pinned)
         grid = ui._pattern(field, "Grid")
         total = grid.CurrentRowCount
         start = self.job.start
@@ -339,7 +367,7 @@ class Viewer:
                 self._budget()
                 cell = grid.GetItem(index, 1)
                 value = ui._pattern(cell, "Value")
-                toggle = ui.one(C.VARIABLE_SENSITIVITY, editor)
+                toggle = resolve()
                 validate(cell, index, value, toggle)
                 item = value.CurrentValue
                 validate(cell, index, value, toggle)

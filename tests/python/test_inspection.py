@@ -896,11 +896,11 @@ def test_grid(case: str) -> None:
 
     if not index and case not in ("page", "partial", "empty"):
         with pytest.raises(Refused):
-            reader._page(field, Mock(), Mock(), viewer)
+            reader._page(field, Mock(), Mock(), viewer, ui.one.return_value)
 
         return
 
-    page = reader._page(field, Mock(), Mock(), viewer)
+    page = reader._page(field, Mock(), Mock(), viewer, ui.one.return_value)
     rows = [indices[case]] if index else list(range(start, min(321, start + 2)))
     assert seen == [row for row in rows for _ in range(2)] * 2
     assert page.items == (["", ""] if case == "empty" else [str(i) for i in rows])
@@ -934,3 +934,43 @@ def test_worker_loss() -> None:
         await sessions.close()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("case", ["direct", "duplicate", "removed", "owner", "replaced", "process"])
+def test_sensitivity_scope(case: str) -> None:
+    """Reject a different control or owner even when the original toggle still reports Off."""
+    ui = Mock(pid=1)
+    ui.uia.CompareElements.side_effect = lambda a, b: a is b
+    editor = Mock()
+    panel = Mock(CurrentClassName="ScrollViewer", CurrentProcessId=2 if case == "process" else 1)
+    original = Mock()
+    parent = ui.uia.RawViewWalker.GetParentElement
+    parent.side_effect = [panel, editor, Mock() if case == "owner" else editor]
+    reader = inspection.Viewer(ui, Mock(), _JOB, Mock(), Mock(), Mock(), float("inf"))
+
+    if case == "process":
+        with pytest.raises(Refused):
+            reader._sensitivity(editor, original)
+
+        return
+
+    resolve = reader._sensitivity(editor, original)
+    ui.find.return_value = [original]
+    assert resolve() is original
+    ui.find.assert_called_once_with(
+        panel, "AutomationId", C.VARIABLE_SENSITIVITY.value, direct=True
+    )
+
+    if case == "direct":
+        assert resolve() is original
+        return
+
+    ui.find.return_value = {
+        "duplicate": [original, Mock()],
+        "removed": [],
+        "owner": [original],
+        "replaced": [Mock()],
+    }[case]
+
+    with pytest.raises((Refused, ValueError)):
+        resolve()
