@@ -601,14 +601,19 @@ class Trees(Selection):
             "DECISION_REQUIRED",
         )
         action = self.invoke(actions[0])
+        self.recheck_usage(modal=True)
         require(
             self._owned(title).CurrentNativeWindowHandle == handle
             and texts[0].CurrentName == message
+            and actions[0].CurrentIsEnabled
+            and actions[0].CurrentProcessId == self.pid
         )
         self.send(action)
 
     def _remove_element(self, node: Any, entry: m.Entry) -> None:
         command = self._element_command(node, "delete")
+        self.recheck_usage()
+        self.front()
         require(node.CurrentName == entry.name)
         # The initial Delete can already have effects even if no modal appears.
         self.send(command)

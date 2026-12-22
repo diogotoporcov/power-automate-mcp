@@ -208,6 +208,10 @@ The transport measures the UTF-8 tool result including structured and escaped te
 
 ## Panel and subflow management
 
+On the tabbed results surface, subflow usage checks require the native function title and exact target, a unique visible results tab, a matching counter and a stable grid. Zero also requires the visible empty-results marker inside that view. Repeating the same query first rechecks the grid and dismisses the previous results through the tab's own close button. UI element usage headings use a separate identification rule. Subflow and UI element deletion require a complete zero-usage result. A visible materialized row contradicts zero even when the counter and Grid pattern agree. Offscreen containers alone cannot establish a result or an empty grid.
+
+The worker retains the panel, scope, view and grid identities across both observations. After preparing Delete it rechecks the original query in place, including the row count and visible rows. It repeats this check behind the verified confirmation dialog. An unavailable or changed panel prevents the next invocation. UI Automation cannot make the final observation and invocation atomic. Once the first command has been sent, losing evidence can leave an uncertain effect even if confirmation is withheld.
+
 `management.py` defines fifteen typed requests and contextual records. The connection resolves opaque references in `explore.py` under the existing session lifecycle. Private requests carry explicit operation names. A response digest binds the management observation to the serialized operands. The worker and parent check the result before publishing references. The first 33 tool schemas are unchanged. The extended response carries the original result fields plus panel entries and change evidence. An explicit Copy returns only a receipt. The two Robin readers also report the clipboard transfer outcome.
 
 ### Trees and usages

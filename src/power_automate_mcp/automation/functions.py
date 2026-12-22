@@ -214,7 +214,9 @@ class Functions(Trees):
         # Only the bound provider method may cross the dispatch boundary.
         self.front()
         require(self.one(S.NAME_TEXT, node).CurrentName == name and selection.CurrentIsSelected)
-        require(items[0].CurrentIsEnabled, "COMMAND_DISABLED")
+        require(
+            items[0].CurrentProcessId == self.pid and items[0].CurrentIsEnabled, "COMMAND_DISABLED"
+        )
 
         return action
 
@@ -380,7 +382,14 @@ class Functions(Trees):
             title = "delete_subflow" if deleting else "edit_subflow"
             action = self._command(r.subflow, C.DELETE if deleting else C.EDIT, before)
 
-        dispatch(action)
+        if isinstance(r, m.Delete):
+            self.recheck_usage()
+            require(self.gui.GetForegroundWindow() == self.hwnd, "FOCUS_CHANGED")
+            self.send(action)
+
+        else:
+            dispatch(action)
+
         dialog = wait(lambda: self._owned(title))
         handle = dialog.CurrentNativeWindowHandle
 

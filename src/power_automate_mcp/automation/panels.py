@@ -336,18 +336,44 @@ class Panels(Canvas):
 
     def _clear_results(self, grid: Any, name: str) -> None:
         panel = self.uia.RawViewWalker.GetParentElement(grid)
+        tab = None
 
         for _ in range(_PANEL_DEPTH):
             if panel.CurrentClassName == "SidePanel":
                 break
+
+            if panel.CurrentClassName == "SidePanelItem":
+                require(
+                    tab is None
+                    and panel.CurrentProcessId == self.pid
+                    and panel.CurrentAutomationId == C.FIND_RESULTS_TAB
+                    and not panel.CurrentIsOffscreen,
+                    "RESULTS_CHANGED",
+                )
+                tab = panel
 
             panel = self.uia.RawViewWalker.GetParentElement(panel)
 
         require(
             panel and panel.CurrentClassName == "SidePanel" and panel.CurrentProcessId == self.pid
         )
-        (close,) = self.find(panel, "AutomationId", C.ERRORS_PANEL_CLOSE_BUTTON.value, direct=True)
+        button = C.FIND_RESULTS_CLOSE if tab is not None else C.ERRORS_PANEL_CLOSE_BUTTON
+        controls = self.find(
+            tab if tab is not None else panel, "AutomationId", button.value, direct=True
+        )
+        require(len(controls) == 1, "RESULTS_UNCONFIRMED")
+        close = controls[0]
+
         self.front()
+        current = self._heading(name, True)
+        require(
+            current
+            and self.uia.CompareElements(grid, current[0])
+            and close.CurrentProcessId == self.pid
+            and close.CurrentIsEnabled
+            and not close.CurrentIsOffscreen,
+            "RESULTS_CHANGED",
+        )
         dispatch(self._pattern(close, "Invoke").Invoke)
 
         def dismissed() -> bool:
@@ -370,7 +396,10 @@ class Panels(Canvas):
 
     usage_heading: tuple[C, C, str] | None = None
 
-    def _heading(self, query: str, usage: bool) -> tuple[Any, int] | None:
+    _usage_path: tuple[Any, ...] = ()
+    _unused: tuple[str, tuple[Any, ...], tuple[int, ...]] | None = None
+
+    def _heading(self, query: str, usage: bool, *, root: Any = None) -> tuple[Any, int] | None:
         """Check the direct heading and counter without traversing result rows."""
         title = (
             C.GLOBAL_VARIABLE_TITLE_TEXT_FIND_USAGE if usage else C.RESULTS_TITLE_TEXT_FIND_USAGE
@@ -386,7 +415,15 @@ class Panels(Canvas):
         if usage and self.usage_heading:
             title, keyword, heading = self.usage_heading
 
-        (view,) = self.find(self.search_root(), "ClassName", "JobDesignerView", direct=True)
+        subflow = usage and self.usage_heading == (
+            C.FUNCTION_TITLE,
+            C.FUNCTION_KEY,
+            LABEL["function_usage"],
+        )
+        if root is None:
+            root = self.search_root()
+
+        (view,) = self.find(root, "ClassName", "JobDesignerView", direct=True)
         match: tuple[Any, int] | None = None
 
         for panel in self.find(view, "ClassName", "SidePanel", direct=True):
@@ -397,8 +434,8 @@ class Panels(Canvas):
             scope = panel
 
             if tabs:
-                # Custom headings also authorize management operations on other targets.
-                if usage and self.usage_heading:
+                # Only subflows have verified management evidence on the tabbed surface.
+                if usage and self.usage_heading and not subflow:
                     continue
 
                 if len(tabs) != 1:
@@ -471,6 +508,19 @@ class Panels(Canvas):
             else:
                 return None
 
+            if tabs and subflow and total == 0:
+                empty = self.find(views[0], "AutomationId", C.FIND_RESULTS_EMPTY.value, direct=True)
+
+                if (
+                    len(empty) != 1
+                    or empty[0].CurrentClassName != "TextBlock"
+                    or empty[0].CurrentIsOffscreen
+                ):
+                    return None
+
+            if usage and self.usage_heading:
+                self._usage_path = (view, panel, scope, views[0], grids[0])
+
             match = grids[0], total
 
         return match
@@ -514,9 +564,61 @@ class Panels(Canvas):
         require(all(x.CachedProcessId == self.pid for x in nodes))
         return [(x.CachedAutomationId, x.CachedName) for x in nodes]
 
+    def _empty_grid(self, grid: Any) -> bool:
+        # Recycled offscreen containers alone do not represent visible results.
+        rows = self.find(grid, "ClassName", "DataGridRow")
+        return (
+            all(row.CurrentIsOffscreen for row in rows)
+            and self._pattern(grid, "Grid").CurrentRowCount == 0
+        )
+
+    def _same_usage(self, path: tuple[Any, ...]) -> bool:
+        return bool(path) and all(
+            self.uia.CompareElements(old, current)
+            for old, current in zip(path, self._usage_path, strict=True)
+        )
+
+    def recheck_usage(self, *, modal: bool = False) -> None:
+        """Read the original query in place without disturbing its menu or prompt."""
+        evidence = self._unused
+        if evidence is None:
+            raise Refused("RESULTS_UNCONFIRMED")
+
+        query, path, identity = evidence
+
+        if modal:
+            root = self.uia.ElementFromHandle(self.hwnd)
+            require(root.CurrentProcessId == self.pid, "VIEW_CHANGED")
+            self.idle(root)
+
+        else:
+            root = self.front()
+
+        current = self._heading(query, True, root=root)
+        require(
+            current
+            and current[1] == 0
+            and self._same_usage(path)
+            and tuple(current[0].GetRuntimeId()) == identity
+            and self._empty_grid(current[0]),
+            "RESULTS_CHANGED",
+        )
+
     def _results(self, query: str, usage: bool) -> Result:
         """Read rows once and bracket them with independent collection checks."""
-        grid, total = wait(lambda: self._heading(query, usage), "RESULTS_UNCONFIRMED")
+        managed = usage and self.usage_heading is not None
+        self._unused = None
+
+        def coherent() -> tuple[Any, int] | None:
+            current = self._heading(query, usage)
+
+            if managed and current and current[1] == 0 and not self._empty_grid(current[0]):
+                return None
+
+            return current
+
+        grid, total = wait(coherent, "RESULTS_UNCONFIRMED")
+        path = self._usage_path
         pattern = self._pattern(grid, "Grid")
         identity = tuple(grid.GetRuntimeId())
         saved: tuple[str, tuple[int, ...], Result] | None = self.uia.pages.get(self.hwnd)
@@ -592,7 +694,7 @@ class Panels(Canvas):
                 "RESULTS_CHANGED",
             )
 
-        after = self._heading(query, usage)
+        after = coherent()
         require(
             after
             and after[1] == total
@@ -600,6 +702,10 @@ class Panels(Canvas):
             and tuple(after[0].GetRuntimeId()) == identity,
             "RESULTS_CHANGED",
         )
+        if managed and total == 0:
+            require(self._same_usage(path), "RESULTS_CHANGED")
+            self._unused = query, path, identity
+
         rows: list[Hit | Variable] = [records[k] for k in sorted(records)]
 
         if self.offset and saved:

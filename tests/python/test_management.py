@@ -224,6 +224,320 @@ def test_author_guard(request_data: m.Create | m.Edit | m.Delete, diagnostic: st
     surface._form.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "case",
+    [
+        "empty",
+        "delayed",
+        "foreign",
+        "duplicate",
+        "hidden",
+        "stale",
+        "count",
+        "missing",
+        "drift",
+        "marker_hidden",
+        "markers",
+        "row",
+        "rows",
+        "late_row",
+        "recycled",
+        "incomplete",
+        "grid",
+        "dropdown",
+        "inventory",
+        "selection",
+        "menu",
+        "resolve",
+        "invoke",
+        "boundary",
+        "rename",
+        "owner",
+        "panel",
+        "focus",
+        "dialog",
+        "deadline",
+        "cancel",
+        "target",
+        "replacement",
+        "after_first",
+        "after_second",
+        "prepared",
+        "transient",
+    ],
+)
+def test_subflow_usage_tab_before_delete(case: str) -> None:
+    """Require a stable empty grid for this subflow before opening Delete."""
+    surface = _native_workspace()
+    surface.view = Mock()
+    surface.results = Mock()
+    names = ["Main", "Work"]
+    surface._verified = Mock(return_value=["Main"])
+    surface._strip = Mock(return_value=(["Main"], [], "Main"))
+    surface.dismiss = Mock()
+    surface.usage_page = Mock(return_value=None)
+    surface._observe_language = Mock()
+    surface._localized = Mock(return_value="Results")
+    surface.search_root = Mock()
+    surface.uia = Mock(pages={})
+    surface.uia.CompareElements.side_effect = lambda left, right: left is right
+    surface.uia.ElementFromHandle.return_value.CurrentProcessId = surface.pid
+    surface.idle = Mock()
+    surface.gui.GetForegroundWindow.return_value = surface.hwnd
+    surface.gui.IsWindowVisible.return_value = False
+    dialog = Mock(CurrentNativeWindowHandle=11)
+    surface._owned = Mock(return_value=dialog)
+    message = LABEL["delete_message"].format(name="Work")
+    cancel = Mock(CurrentName=LABEL["cancel"], CurrentProcessId=8, CurrentIsEnabled=True)
+    confirm = Mock(CurrentName=LABEL["delete"], CurrentProcessId=8, CurrentIsEnabled=True)
+    item = Mock(CurrentProcessId=8, CurrentIsEnabled=True)
+    button = Mock(CurrentProcessId=8, CurrentIsEnabled=True)
+    node = Mock(CurrentHasKeyboardFocus=True)
+    node.SelectionItemPattern.CurrentIsSelected = True
+    label = Mock(CurrentName="Work")
+    find_command = Mock(CurrentProcessId=8, CurrentIsEnabled=True)
+    delete = item.InvokePattern.Invoke
+    submit = confirm.InvokePattern.Invoke
+
+    panel = Mock(CurrentAutomationId="", CurrentIsOffscreen=False)
+    tab = Mock(CurrentClassName="SidePanelItem", CurrentIsOffscreen=case == "hidden")
+    grid = Mock(CurrentIsOffscreen=False)
+    grid.GridPattern.CurrentRowCount = 0
+    grid.GetRuntimeId.return_value = [8, 1]
+    empty = Mock(CurrentIsOffscreen=case == "marker_hidden", CurrentClassName="TextBlock")
+    row = Mock(CurrentIsOffscreen=case == "recycled")
+    reads = 0
+    preparing = False
+    changed = False
+
+    def interfere(stage: str) -> None:
+        nonlocal changed
+
+        if case == stage:
+            changed = True
+            grid.GridPattern.CurrentRowCount = 1
+
+    def inventory(name: str | None = None) -> tuple[list[str], Any]:
+        nonlocal preparing
+        preparing = reads > 0
+
+        if preparing:
+            interfere("dropdown")
+            interfere("inventory")
+            node.SelectionItemPattern.CurrentIsSelected = False
+
+        return names, node
+
+    def select() -> None:
+        interfere("selection")
+        node.SelectionItemPattern.CurrentIsSelected = True
+
+    def by_id(key: C, parent: Any) -> list[Any]:
+        if key == C.BUTTON:
+            return [confirm, cancel]
+
+        if key == C.SUB_FLOW_ITEM_CONTEXT_BUTTON_MORE_ACTIONS:
+            return [button]
+
+        if key == C.FIND:
+            return [find_command]
+
+        assert key == C.DELETE
+        interfere("resolve")
+        return [item]
+
+    def pattern(control: Any, kind: str) -> Any:
+        if control is item:
+            interfere("invoke")
+
+            if case == "rename":
+                label.CurrentName = "Other"
+
+            elif case == "owner":
+                item.CurrentProcessId = 9
+
+        return getattr(control, kind + "Pattern")
+
+    def front() -> Any:
+        if preparing and surface.context_popup.call_count == 2:
+            if case == "focus":
+                raise Refused("FOCUS_CHANGED")
+
+            if surface.one.call_count >= 6:
+                interfere("boundary")
+
+        return surface.view
+
+    prepare = surface._command
+
+    def command(*args: Any) -> Any:
+        action = prepare(*args)
+
+        if preparing:
+            interfere("prepared")
+
+        return action
+
+    surface._command = command
+    surface.front = front
+    surface._pattern = pattern
+    surface._list = inventory
+    surface.one = Mock(
+        side_effect=lambda key, parent: (
+            button if key == C.SUB_FLOW_ITEM_CONTEXT_BUTTON_MORE_ACTIONS else label
+        )
+    )
+    surface.by_id = by_id
+    node.SelectionItemPattern.Select.side_effect = select
+    button.InvokePattern.Invoke.side_effect = lambda: interfere("menu") if preparing else None
+    delete.side_effect = lambda: interfere("dialog")
+
+    def find(root: Any, key: str, value: str, *, direct: bool = False) -> list[Any]:
+        nonlocal reads
+
+        if value == "TextBox":
+            return [Mock(CurrentName=message)]
+
+        if value == "DataGridRow":
+            if (
+                changed
+                or case in ("row", "recycled")
+                or (case == "late_row" and reads > 1)
+                or (case == "transient" and reads == 1)
+            ):
+                return [row]
+
+            return [row, row] if case == "rows" else []
+
+        assert direct
+
+        if value == "JobDesignerView":
+            reads += 1
+
+            if reads == 2:
+                interfere("after_first")
+
+            elif reads == 3:
+                interfere("after_second")
+
+            return [surface.view]
+
+        if value == "SidePanel":
+            if preparing and case == "panel":
+                return []
+
+            return [panel, panel] if case == "duplicate" else [panel]
+
+        if value == C.FIND_RESULTS_TAB:
+            return [tab]
+
+        if value == "TextBlock":
+            target = (
+                "Old"
+                if case == "stale"
+                or (case == "drift" and reads > 1)
+                or (case == "target" and preparing)
+                else "Work"
+            )
+            count = "1 Result" if changed else "2 Results" if case == "count" else "0 Results"
+            fields = [
+                ("", "Find results"),
+                (C.FUNCTION_TITLE, "Other" if case == "foreign" else LABEL["function_usage"]),
+                (C.FUNCTION_KEY, target),
+                (C.SIDE_PANEL_FIND_RESULTS_COUNT, count),
+            ]
+
+            return [Mock(CurrentAutomationId=k, CurrentName=v) for k, v in fields]
+
+        if value == "FindResultsPanelView":
+            return [surface.results]
+
+        if value == C.FIND_RESULTS_DATA_GRID:
+            if (case == "grid" and reads > 1) or (case == "replacement" and preparing):
+                return [
+                    Mock(
+                        CurrentIsOffscreen=False,
+                        GridPattern=grid.GridPattern,
+                        GetRuntimeId=grid.GetRuntimeId,
+                    )
+                ]
+
+            if case == "incomplete":
+                grid.GridPattern = None
+
+            return [grid]
+
+        assert value == "FindResultsNoSearchResultsText"
+
+        if changed or case == "missing" or (case == "delayed" and reads == 1):
+            return []
+
+        return [empty, empty] if case == "markers" else [empty]
+
+    surface.find = find
+    request = m.Delete(session_id="s", subflow="Work")
+
+    with (
+        patch("power_automate_mcp.automation.panels._WAIT_S", 0.15),
+        patch(
+            "power_automate_mcp.deadlines.expired",
+            side_effect=lambda: preparing and case in ("cancel", "deadline"),
+        ),
+    ):
+        try:
+            result = surface._author(request)
+
+        except Refused:
+            result = None
+
+    find_command.InvokePattern.Invoke.assert_called_once_with()
+    expected = case in ("empty", "delayed", "recycled", "transient")
+    assert (delete.call_count, submit.call_count) == (
+        int(expected or case == "dialog"),
+        int(expected),
+    )
+    assert surface.sent == (expected or case == "dialog")
+    assert (result is not None and result.status == "confirmed") == expected
+
+
+@pytest.mark.parametrize("case", ["tab", "foreign", "duplicate", "other", "replaced"])
+def test_clear_prior_subflow_results(case: str) -> None:
+    """Dismiss only the verified results tab before repeating the same query."""
+    surface = _native_workspace()
+    panel = Mock(CurrentClassName="SidePanel", CurrentProcessId=8)
+    tab = Mock(
+        CurrentAutomationId="Other" if case == "other" else C.FIND_RESULTS_TAB,
+        CurrentClassName="SidePanelItem",
+        CurrentProcessId=9 if case == "foreign" else 8,
+        CurrentIsOffscreen=False,
+    )
+    view = Mock(CurrentClassName="FindResultsPanelView")
+    surface.uia = Mock()
+    surface.uia.RawViewWalker.GetParentElement.side_effect = [view, tab, panel]
+    surface.uia.CompareElements.return_value = case != "replaced"
+    grid = Mock()
+    surface._heading = Mock(side_effect=[(grid, 0), None])
+    button = Mock(CurrentIsEnabled=True, CurrentIsOffscreen=False, CurrentProcessId=8)
+
+    def find(root: Any, key: str, value: str, *, direct: bool) -> list[Any]:
+        if root is tab and value == "BottomPanelCloseButton" and direct:
+            return [button] * (2 if case == "duplicate" else 1)
+
+        return []
+
+    surface.find = find
+
+    if case == "tab":
+        surface._clear_results(grid, "Work")
+        button.InvokePattern.Invoke.assert_called_once()
+
+    else:
+        with pytest.raises(Refused):
+            surface._clear_results(grid, "Work")
+
+        button.InvokePattern.Invoke.assert_not_called()
+
+
 def test_clipboard_generation() -> None:
     """A new clipboard owner invalidates Paste before the menu command."""
     surface = Mock()
@@ -263,12 +577,15 @@ def test_star(already: bool) -> None:
 
 def test_delete_prompt() -> None:
     """Additional consequences never match the authorized single-leaf message."""
-    surface = Mock()
+    surface = Mock(pid=8)
     dialog = surface._owned.return_value
     message = LABEL["element_message"].format(name="OK")
     text = Mock(CurrentName=message + " Also deletes other items.")
     surface.find.return_value = [text]
-    surface.by_id.return_value = [Mock(CurrentName="Delete"), Mock(CurrentName="Cancel")]
+    surface.by_id.return_value = [
+        Mock(CurrentName="Delete", CurrentProcessId=8),
+        Mock(CurrentName="Cancel"),
+    ]
 
     with pytest.raises(Refused, match="DECISION_REQUIRED"):
         Trees.confirm_delete(surface, dialog, "element_delete", message)
@@ -778,8 +1095,15 @@ def _usage_delete(field: str, reverse: bool, stage: str) -> tuple[e.Managed, int
     coherent = [("Title", heading), ("Target", "OK"), (count, "0")]
     reads = 0
 
-    def find(root: Any, key: str, value: str, *, direct: bool) -> list[Any]:
+    def find(root: Any, key: str, value: str, *, direct: bool = False) -> list[Any]:
         nonlocal reads
+
+        if value == "DataGridRow":
+            if stage == "row" or (stage == "late" and reads >= 3):
+                return [Mock(CurrentIsOffscreen=False)]
+
+            return []
+
         assert direct
 
         if value == "JobDesignerView":
@@ -842,7 +1166,11 @@ def _usage_delete(field: str, reverse: bool, stage: str) -> tuple[e.Managed, int
         result = _exchange(surface, m.DeleteElement(session_id="s", element_ref="e"))
 
     usages.assert_called_once_with()
-    assert reads == (2 if stage == "second_read" or delete.called else 1)
+    if stage == "second_read":
+        assert reads == 2
+
+    elif stage not in ("row", "late"):
+        assert reads == (3 if delete.called else 1)
 
     return result, delete.call_count, surface.confirm_delete.call_count
 
@@ -890,6 +1218,7 @@ def test_dispatch_element_delete(case: str, status: str, confirmations: int) -> 
     surface._element_rows = Mock(side_effect=[[(ELEMENT, node)], []])
     surface.element_usages = Mock(return_value=e.Result(status="listed", complete=True, total=0))
     surface.context = Mock()
+    surface.recheck_usage = Mock()
     command = Mock(
         CurrentName=LABEL["delete"],
         CurrentAutomationId=C.DELETE_ELEMENT,
@@ -1126,3 +1455,11 @@ def test_search_reacquires_rebuilt_tree() -> None:
         Trees._actions(desk, PANEL, replay=True)
 
     edit.SetValue.assert_called_once_with(PANEL.query)
+
+
+@pytest.mark.parametrize("stage", ["row", "late"])
+def test_element_delete_visible_result(stage: str) -> None:
+    """Reject contradictory rows before opening the element prompt."""
+    result, deletes, confirmations = _usage_delete("", False, stage)
+    assert (deletes, confirmations) == (0, 0)
+    assert not result.dispatched
