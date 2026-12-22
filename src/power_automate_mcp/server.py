@@ -90,6 +90,7 @@ async def session_call(
         | DesignerStatus
         | ViewUpdateResult
         | debugging.Result
+        | debugging.Detail
         | execution.Result
         | lifecycle.Result
     )
@@ -226,7 +227,9 @@ def _tools() -> list[types.Tool]:
                 name=name,
                 description=description,
                 input_schema=debug_model.model_json_schema(),
-                output_schema=debugging.Result.model_json_schema(),
+                output_schema=(
+                    debugging.Detail if debug_model is debugging.Inspect else debugging.Result
+                ).model_json_schema(),
             )
         )
 

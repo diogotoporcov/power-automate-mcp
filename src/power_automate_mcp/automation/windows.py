@@ -737,7 +737,7 @@ def _inspect(
                 if blocked:
                     return Scan(failure="DESIGNER_BLOCKED")
 
-                def guard(target: Identity = identity, process: Any = handle) -> Any:
+                def document(target: Identity = identity, process: Any = handle) -> Any:
                     window = target.hwnd
                     expected_title = _TITLE_PREFIX + _TITLE_SEPARATOR + target.flow
                     current = (
@@ -760,9 +760,6 @@ def _inspect(
                     ):
                         raise UnsafeView("VIEW_CHANGED")
 
-                    if blocked_window(window, current):
-                        raise UnsafeView("DESIGNER_BLOCKED")
-
                     if request.debug and isinstance(uia, Runtime):
                         # Keep structural lookups warm only after checking a fresh root.
                         cached = uia.root(window, target.pid, target.created)
@@ -771,6 +768,14 @@ def _inspect(
                             raise UnsafeView("VIEW_CHANGED")
 
                         return cached
+
+                    return current
+
+                def guard(target: Identity = identity) -> Any:
+                    current = document()
+
+                    if blocked_window(target.hwnd, current):
+                        raise UnsafeView("DESIGNER_BLOCKED")
 
                     return current
 
@@ -805,7 +810,9 @@ def _inspect(
                         if request.debug:
                             from .debugging import execute as debug
 
-                            return debug(uia, library, request, active_root, check_cancelled)
+                            return debug(
+                                uia, library, request, active_root, check_cancelled, document
+                            )
 
                         if request.execution:
                             return execution.execute(

@@ -68,7 +68,7 @@ power-automate-mcp --mode offline doctor --json
 
 | Mode             | Tools advertised and accepted                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `full` (default) | All 82 tools, including draft edits, persistent changes and flow execution.                                                                                  |
+| `full` (default) | All 83 tools, including draft edits, persistent changes and flow execution.                                                                                  |
 | `read-only`      | The six local tools plus `desktop_session_discover`, `desktop_session_bind` and `desktop_designer_status`.                                                   |
 | `offline`        | `desktop_action_search`, `desktop_action_describe`, `desktop_action_serialize`, `desktop_regex_validate`, `desktop_regex_match` and `desktop_regex_replace`. |
 
@@ -85,7 +85,7 @@ Example excerpt from a Windows installation
 ```text
 [PASS] Action catalog             106 definitions
 [PASS] Robin policies             216 signatures, 216 policies, 0 descriptive only
-[PASS] Server startup             Imports and 82 tool schemas ready
+[PASS] Server startup             Imports and 83 tool schemas ready
 [PASS] Native regex engine        Isolated match passed
 [PASS] UI Automation              Type library readable, session untested
 ```
@@ -257,6 +257,37 @@ After `EFFECT_UNKNOWN`, timeout or cancellation, sample debug status, inspect br
 Reads can focus and scroll to requested rows. The server can reopen an expanded panel if the tab content is missing. It stops starting new items after seven seconds and marks the remainder unavailable. In Ready, Paused or runtime error, a preview may reflect a default, an earlier assignment or a residual value from another execution. Each item reports `complete:false`. Text is localized, possibly shortened by the Designer and bounded to 2,048 characters. For a list, `{"session_id":"S","variables":[{"name":"Products","scope":"global"}]}` requests only the displayed summary. There is no typed conversion, element indexing, property evaluation or file access. Unavailable includes missing or empty previews. Reads are sequential and cannot guarantee an atomic snapshot.
 
 The reader skips protected rows and requires positive evidence that sensitivity is off. Ordinary variables may contain secrets, including copies of sensitive values. Protect both MCP result projections and client logs. `desktop_variable_list` continues to return metadata only.
+
+### Inspect one variable
+
+Use `desktop_variable_inspect` in full mode for one authorized flow variable. Bring the Designer to the foreground, select the intended subflow and Variables scope and leave them undisturbed. The tool focuses the row, opens Edit and View, closes the viewer and cancels the editor. It can change scroll position and keyboard focus. Paused dialogs may offer editing. The tool never sets values or confirms edits. Paused Boolean inspection is unavailable when the viewer exposes a combo box. No clipboard value extraction, evaluation or file access is involved.
+
+| Request                     | Arguments                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| Global                      | `{"session_id":"S","name":"Result","scope":"global"}`                          |
+| Local                       | `{"session_id":"S","name":"Result","scope":"local","subflow":"Calculate"}`     |
+| Reference from this session | `{"session_id":"S","variable_ref":"V"}`                                        |
+| Third text list item        | `{"session_id":"S","name":"Products","scope":"global","path":[2]}`             |
+| Next text list page         | `{"session_id":"S","name":"Products","scope":"global","offset":25,"limit":25}` |
+
+An example of a successful read during a pause follows.
+
+```json
+{
+  "status": "observed",
+  "variable": { "name": "Result", "scope": "global", "subflow": null },
+  "execution_status": "paused",
+  "active_subflow": "Main",
+  "content": { "type": "text", "value": "first\nsecond", "complete": true }
+}
+```
+
+- `text` preserves the viewer's nonempty text verbatim up to 65,536 Unicode code points. Both native readings must agree. `boolean` returns a JSON Boolean. Completeness applies to the viewer representation. Execution success, initial assignment and freshness remain unknown.
+- `number` and `datetime` retain native display strings up to 256 characters with `complete:false`. The format can depend on culture. Internal precision and time zone remain unknown.
+- `list` returns `total`, zero-based `offset` and ordered `items` for a list identified as text. Each cell is display text up to 2,048 characters. Even the last page has `complete:false`. Use one integer in `path` or request 1–25 items (default 25). Advance by the number returned until reaching the total. Separate calls can observe different collections. No snapshot or cursor is retained.
+- `protected` and all refusals have null content. An [empty string](docs/compatibility.md#blank-and-empty-values) can look identical to a variable before assignment. Expect `UNAVAILABLE` for missing evidence, unsupported types or exceeded limits. Input/output arguments, nested paths, objects, tables and binary data are outside this contract.
+
+Each call has a seven-second native reading budget within the normal worker timeout. Oversized values are refused without a partial result. The bounded shape keeps the compact UTF-8 result below 512 KiB and both escaped MCP projections together below 2 MiB. The server checks the selected variable and sensitivity repeatedly. Ordinary variables can still hold secrets. After `UI_UNCONFIRMED`, cancellation or a lost connection, check for an open menu or dialog before continuing. A terminated worker cannot finish cleanup. Never retry blindly.
 
 ### Save and close a Designer
 

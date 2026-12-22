@@ -90,3 +90,28 @@ The Store preview exposed a shared Start control, separate Pause and Stop contro
 The English Store Designer exposed separate Next, Over and Out toolbar owners. With Stepping Mode enabled the advanced buttons worked even when the corresponding Debug menu entries were disabled. A paused Running marker preceded the marked write. The English breakpoint suffix appeared in the row name. Recheck those identities, ordinals, selection, native sensitivity controls and display truncation after updates. In a division-by-zero case, a counted panel title still owned the ErrorsGrid control.
 
 The [debugging example](../README.md#debug-an-open-draft) documents the supported subset of [native stepping](https://learn.microsoft.com/en-us/power-automate/desktop-flows/debugging-flow) and [variable inspection](https://learn.microsoft.com/en-us/power-automate/desktop-flows/manage-variables). Localized display text alone cannot identify a native type or establish provenance.
+
+### Variable value viewer
+
+The English Store Designer exposed two modal siblings owned by the Designer. Edit and View were reachable through Invoke. The editor preview flattened line breaks. In the detailed text field, Value and Text agreed on embedded line breaks. Numeric, Boolean and date/time viewers had distinct control IDs. During a pause the text and date fields became editable, and the numeric viewer used a nested text box. The Boolean combo box did not yield a verifiable selection. The text viewer and text list also require recognized English type evidence. A 321-item text grid exposed four materialized rows and allowed direct access to row 320. See [inspection limits](../README.md#inspect-one-variable).
+
+After an update, repeat the checks with synthetic values. Verify protected rows, modal ownership, exact headings, state-specific field roles, GridItem positions, last-page access, focus return and unchanged source. A blank preview with View disabled also occurred before execution. Do not infer an empty string from that state.
+
+### Blank and empty values
+
+On 2026-12-22 the English Store Designer 11.2612.152.0 ran these synthetic **If** conditions in a classic Sequence with Power Fx off. Each condition wrote a distinct marker in each branch. The negative operators returned the complementary values for these cases.
+
+| Producer                                                                                  | Is blank | Is empty | Equals `%''%` |
+| ----------------------------------------------------------------------------------------- | -------- | -------- | ------------- |
+| JSON property assigned from explicit `null`                                               | True     | True     | True          |
+| `%''%` (length zero)                                                                      | False    | True     | True          |
+| One space, one line break, or ordinary text                                               | False    | False    | False         |
+| Number zero or Boolean False                                                              | False    | False    | False         |
+| Empty list, empty JSON object, or table with zero rows                                    | False    | True     | False         |
+| List containing one item sourced from JSON null, or a table with one row of empty strings | False    | False    | False         |
+
+The viewer showed **List of Text values** and one empty cell for the item sourced from JSON null. This display does not establish whether the list preserved the original null type.
+
+For null checks use **Is blank**. To check cardinality, verify the type and inspect `Count` or `RowsCount` where applicable. A skipped numeric assignment displayed zero. A missing preview does not establish that an assignment ran. Immediately before and after stepping over an empty text assignment, the same row had no preview control, an empty current field and disabled View. The editor also looked identical after a skipped text assignment. Inspection leaves the flow untouched and returns `UNAVAILABLE` in these ambiguous cases.
+
+To revalidate, use a fresh synthetic variable for each producer. Read back the inserted expression, run all four [conditional operators](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/conditionals) independently and check both branch markers and completion. Compare [type properties](https://learn.microsoft.com/en-us/power-automate/desktop-flows/datatype-properties) and the [IsEmpty function](https://learn.microsoft.com/en-us/power-automate/desktop-flows/variable-manipulation) separately. Repeat with a breakpoint just before assignment, step once and compare the preview, current and default fields and View availability. Preserve the selected Robin predicate in If, Loop condition and Case even when the results coincide on a fixture.

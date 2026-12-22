@@ -1,6 +1,6 @@
 """Explicit debugging requests and bounded observations of the open draft."""
 
-from typing import Final, Literal, Self
+from typing import Annotated, Final, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -12,6 +12,9 @@ from .view import DesignerStatusRequest
 MAX_ROWS: Final = 100
 MAX_VARIABLES: Final = 25
 MAX_PREVIEW: Final = 2048
+MAX_TEXT: Final = 65536
+MAX_PAGE: Final = 25
+_MAX_GRID_ROWS: Final = (1 << 31) - 1  # UI Automation GridPattern uses a signed 32-bit row count.
 
 
 class Context(DesignerStatusRequest):
@@ -94,7 +97,181 @@ class Read(DesignerStatusRequest):
         return self
 
 
-type Request = Step | SetBreakpoint | Breakpoints | Read | Context
+class Range(Contract):
+    """Address a bounded slice of a text list, or a single zero-based index."""
+
+    path: list[Annotated[int, Field(ge=0, le=_MAX_GRID_ROWS - 1)]] | None = Field(
+        None, min_length=1, max_length=1, description="One text list index, without pagination."
+    )
+    offset: int | None = Field(
+        None, ge=0, le=_MAX_GRID_ROWS - 1, description="First text list index."
+    )
+    limit: int | None = Field(None, ge=1, le=MAX_PAGE, description="Maximum text list items.")
+
+    @model_validator(mode="after")
+    def exclusive(self) -> Self:
+        """Preserve the distinction between scalar requests and explicit ranges."""
+        if self.path and (self.offset is not None or self.limit is not None):
+            raise ValueError("Choose an index or a range")
+
+        return self
+
+    @property
+    def start(self) -> int:
+        """Return the requested zero-based index."""
+        return self.path[0] if self.path else self.offset or 0
+
+    @property
+    def count(self) -> int:
+        """Bound the number of cells read."""
+        return 1 if self.path else self.limit or MAX_PAGE
+
+
+class Inspect(DesignerStatusRequest, Range):
+    """Inspect one flow variable on the selected tab by name or reference."""
+
+    variable_ref: Token | None = Field(
+        None, description="Connection-local flow variable reference."
+    )
+    name: str | None = Field(None, min_length=1, max_length=128, description="Exact flow variable.")
+    scope: Literal["global", "local"] | None = Field(None, description="Required with name.")
+    subflow: str | None = Field(None, min_length=1, max_length=128, description="Local owner only.")
+
+    @model_validator(mode="after")
+    def selector(self) -> Self:
+        """Reject mixed or incomplete selectors."""
+        if self.variable_ref is not None:
+            if self.model_fields_set.intersection({"name", "scope", "subflow"}):
+                raise ValueError("Reference excludes explicit selector")
+
+        elif not self.name or not self.scope or (self.scope == "local") != bool(self.subflow):
+            raise ValueError("Expected an exact selector")
+
+        return self
+
+
+class Inspection(DesignerStatusRequest, Range):
+    """Carry only resolved metadata to the worker."""
+
+    variable: Selector
+
+    @property
+    def variables(self) -> list[Selector]:
+        """Share the preview reader's panel and scope checks."""
+        return [self.variable]
+
+
+type Request = Step | SetBreakpoint | Breakpoints | Read | Inspection | Context
+
+
+class TextValue(Contract):
+    """Exact agreement of two bounded native viewer readings."""
+
+    type: Literal["text"]
+    value: str = Field(min_length=1, max_length=MAX_TEXT)
+    complete: Literal[True]
+
+
+class DisplayValue(Contract):
+    """Native rendering without a precision or timezone claim."""
+
+    type: Literal["number", "datetime"]
+    value: str = Field(min_length=1, max_length=256)
+    complete: Literal[False]
+
+
+class BooleanValue(Contract):
+    """Recognized native Boolean field and spelling."""
+
+    type: Literal["boolean"]
+    value: bool
+    complete: Literal[True]
+
+
+class ListPage(Contract):
+    """Ordered grid display strings, without a lossless cell guarantee."""
+
+    type: Literal["list"]
+    offset: int = Field(ge=0)
+    total: int = Field(ge=0, le=_MAX_GRID_ROWS)
+    items: list[Annotated[str, Field(max_length=MAX_PREVIEW)]] = Field(max_length=MAX_PAGE)
+    complete: Literal[False]
+
+    @model_validator(mode="after")
+    def bounds(self) -> Self:
+        """Reject impossible page boundaries."""
+        if self.offset + len(self.items) > self.total:
+            raise ValueError("Page exceeds grid")
+
+        return self
+
+
+type Content = TextValue | DisplayValue | BooleanValue | ListPage
+
+
+class Detail(Contract):
+    """One viewer observation or a refusal with no data."""
+
+    status: Literal[
+        "observed",
+        "protected",
+        "UNAVAILABLE",
+        "INVALID_SESSION",
+        "STALE_REFERENCE",
+        "TARGET_CHANGED",
+        "DESIGNER_BLOCKED",
+        "UI_UNCONFIRMED",
+    ] = Field(description="Check for a remaining menu or dialog after UI_UNCONFIRMED.")
+    variable: Selector | None = Field(None, description="Verified flow variable.")
+    execution_status: Literal["ready", "paused", "runtime_error"] | None = Field(
+        None, description="Observed state, independent of value provenance."
+    )
+    active_subflow: str | None = Field(
+        None, min_length=1, max_length=128, description="Verified active Designer tab."
+    )
+    content: Content | None = Field(None, description="Value viewer data only. May be residual.")
+
+    @model_validator(mode="after")
+    def consistent(self) -> Self:
+        """Require identity and execution context for every positive observation."""
+        if (self.status == "observed") != (self.content is not None):
+            raise ValueError("Unexpected viewer data")
+
+        if self.status in ("observed", "protected"):
+            if not self.variable or not self.execution_status or not self.active_subflow:
+                raise ValueError("Missing context")
+
+            if self.variable.subflow not in (None, self.active_subflow):
+                raise ValueError("Wrong local owner")
+
+        elif self.variable or self.execution_status or self.active_subflow:
+            raise ValueError("Unverified context")
+
+        return self
+
+    def compatible(self, request: Request) -> bool:
+        """Correlate the exact selector and page with the original request."""
+        if not isinstance(request, Inspection):
+            return False
+
+        if self.status.isupper():
+            return self.status in ("UNAVAILABLE", "UI_UNCONFIRMED")
+
+        if request.variable != self.variable:
+            return False
+
+        if isinstance(self.content, ListPage):
+            page = self.content
+
+            return (
+                page.offset == request.start
+                and (not request.path or page.offset < page.total)
+                and len(page.items) == min(request.count, page.total - page.offset)
+            )
+
+        return self.content is None or (
+            request.path is None and request.offset is None and request.limit is None
+        )
 
 
 class Location(Contract):
@@ -185,7 +362,7 @@ class Result(Contract):
 
     def compatible(self, request: Request) -> bool:
         """Check each worker receipt against the submitted operation and targets."""
-        if self.dispatched is None:
+        if isinstance(request, Inspection) or self.dispatched is None:
             return False
 
         controls = (self.next_enabled, self.over_enabled, self.out_enabled)
@@ -252,7 +429,7 @@ class Result(Contract):
         )
 
 
-TOOLS: Final[dict[str, tuple[type[Request | Variables], str]]] = {
+TOOLS: Final[dict[str, tuple[type[Request | Variables | Inspect], str]]] = {
     "desktop_designer_debug_status": (
         Context,
         "Observe Designer execution and the active Running marker, independent of selection. No "
@@ -271,6 +448,12 @@ TOOLS: Final[dict[str, tuple[type[Request | Variables], str]]] = {
     "desktop_breakpoint_set": (
         SetBreakpoint,
         "Set one breakpoint on a Ready Designer canvas. May change selection, focus and menus.",
+    ),
+    "desktop_variable_inspect": (
+        Inspect,
+        "Open and cancel Designer dialogs for one potentially sensitive flow variable. "
+        "Requires foreground and selected scope. May move focus. Values can be residual. "
+        "Check for open dialogs after interruption. Never retry automatically.",
     ),
     "desktop_variable_read": (
         Variables,

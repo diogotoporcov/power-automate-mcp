@@ -66,6 +66,7 @@ EFFECTS: Final = {
     "desktop_breakpoint_set": Effect.CHANGE,
     "desktop_designer_step": Effect.CHANGE,
     "desktop_variable_read": Effect.ADD,
+    "desktop_variable_inspect": Effect.ADD,
     "desktop_designer_wait": Effect.WAIT,
     "desktop_designer_save": Effect.CHANGE,
     "desktop_designer_save_as": Effect.ADD,

@@ -158,6 +158,7 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
     passive = {DISCOVER, BIND, STATUS}
     additive = {
         "desktop_variable_read",
+        "desktop_variable_inspect",
         "desktop_designer_save_as",
         "desktop_flow_create",
         "desktop_flow_copy",
@@ -339,6 +340,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_designer_step",
             "desktop_breakpoint_list",
             "desktop_breakpoint_set",
+            "desktop_variable_inspect",
             "desktop_variable_read",
             "desktop_designer_run",
             "desktop_designer_pause",
@@ -459,6 +461,11 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         ):
             reply = invoke(name, {"session_id": "missing", **arguments})
             assert reply["status"] == "INVALID_SESSION" and reply["dispatched"] is False
+
+        inspect = "desktop_variable_inspect"
+        selector = {"session_id": "missing", "name": MARKER, "scope": "global"}
+        assert invoke(inspect, selector)["status"] == "INVALID_SESSION"
+        assert MARKER not in json.dumps(invoke(inspect, dict(selector, path=[True]), error=True))
 
         invalid = {"session_id": "missing", "variables": [{"variable_ref": "v", "name": MARKER}]}
         assert MARKER not in json.dumps(invoke("desktop_variable_read", invalid, error=True))
@@ -859,12 +866,16 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
 
 def test_readme_examples(tmp_path: Path) -> None:
-    """Run the four published argument objects in order against a fresh process."""
+    """Check the inspection receipt and run the four catalog requests in order."""
     readme = Path(__file__).resolve().parents[2] / "README.md"
     examples = re.findall(r"```json\n(.*?)\n```", readme.read_text(encoding="utf-8"), re.DOTALL)
 
     with _client(tmp_path) as send:
         results = []
+
+        tools = send("tools/list", {})["result"]["tools"]
+        viewer = next(t for t in tools if t["name"] == "desktop_variable_inspect")
+        Draft202012Validator(viewer["outputSchema"]).validate(json.loads(examples.pop(0)))
 
         for name, example in zip((SEARCH, DESCRIBE, DESCRIBE, DESCRIBE), examples, strict=True):
             params = {"name": name, "arguments": json.loads(example)}

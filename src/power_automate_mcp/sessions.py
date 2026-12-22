@@ -304,7 +304,7 @@ class Scan(Contract):
     failure: NavigationFailure | None = None
     outcome: Outcome | None = None
     canvas: CanvasOutcome | None = None
-    debug: debugging.Result | None = None
+    debug: debugging.Result | debugging.Detail | None = None
     execution: runtime.Result | None = None
     lifecycle: life.Result | None = None
     save_as_before: list[Identity] | None = None
@@ -714,10 +714,59 @@ class Sessions:
 
         return debugging.Read(session_id="internal", variables=selectors)
 
+    async def _inspect_variable(self, request: debugging.Inspect) -> debugging.Detail:
+        binding = self._bindings.get(request.session_id)
+
+        if not binding:
+            return debugging.Detail(status="INVALID_SESSION")
+
+        if request.variable_ref:
+            reference = debugging.Reference(variable_ref=request.variable_ref)
+            batch = debugging.Variables(session_id=request.session_id, variables=[reference])
+
+            try:
+                variable = self._resolve_variables(batch).variables[0]
+
+            except explore.Stale:
+                return debugging.Detail(status="STALE_REFERENCE")
+
+        else:
+            assert request.name and request.scope
+            variable = debugging.Selector(
+                name=request.name, scope=request.scope, subflow=request.subflow
+            )
+
+        job = debugging.Inspection(
+            session_id="internal",
+            variable=variable,
+            path=request.path,
+            offset=request.offset,
+            limit=request.limit,
+        )
+        command = Navigation(
+            target=binding.target,
+            name=None,
+            debug=job,
+            preference=binding.preference,
+            language=binding.language,
+        )
+        scan = await self._scan(command, request.session_id)
+
+        if isinstance(scan.debug, debugging.Detail) and scan.debug.compatible(job):
+            return scan.debug
+
+        if scan.failure in ("INVALID_SESSION", "TARGET_CHANGED", "DESIGNER_BLOCKED"):
+            return debugging.Detail(status=scan.failure)
+
+        return debugging.Detail(status="UI_UNCONFIRMED")
+
     async def debug_request(
-        self, request: debugging.Request | debugging.Variables
-    ) -> debugging.Result:
+        self, request: debugging.Request | debugging.Variables | debugging.Inspect
+    ) -> debugging.Result | debugging.Detail:
         """Keep the binding token in the parent and serialize one bounded request."""
+        if isinstance(request, debugging.Inspect):
+            return await self._inspect_variable(request)
+
         binding = self._bindings.get(request.session_id)
 
         if not binding:
@@ -742,7 +791,7 @@ class Sessions:
         )
         scan = await self._scan(command, request.session_id)
 
-        if scan.debug and scan.debug.compatible(job):
+        if isinstance(scan.debug, debugging.Result) and scan.debug.compatible(job):
             return scan.debug
 
         if scan.failure in ("INVALID_SESSION", "TARGET_CHANGED", "DESIGNER_BLOCKED"):

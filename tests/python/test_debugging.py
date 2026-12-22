@@ -141,7 +141,7 @@ def test_step(case: str) -> None:
     ):
         result = native.execute(Mock(), Mock(), command, guard, Mock()).debug
 
-    assert result and result.compatible(_STEP)
+    assert isinstance(result, api.Result) and result.compatible(_STEP)
     sent = case not in ("pausing", "changed", "disabled", "missing")
     assert result.dispatched is sent
 
@@ -197,7 +197,7 @@ def test_set(case: str) -> None:
     ):
         result = native.execute(Mock(), Mock(), command, Mock(), Mock()).debug
 
-    assert result and result.compatible(_SET)
+    assert isinstance(result, api.Result) and result.compatible(_SET)
     assert ui.invoke.return_value.call_count == int(case in ("add", "lost"))
 
     if case == "lost":
@@ -303,7 +303,7 @@ def test_step_button(case: str) -> None:
     ):
         result = native.execute(Mock(), Mock(), command, Mock(), Mock()).debug
 
-    assert result and not result.dispatched
+    assert isinstance(result, api.Result) and not result.dispatched
     assert result.status == ("COMMAND_DISABLED" if case == "disabled" else "UNAVAILABLE")
     ui.invoke.assert_not_called()
 
@@ -366,8 +366,8 @@ def test_batch(change: str) -> None:
     result = api.Preview(variable=_X, status="displayed", preview="synthetic")
     command = Navigation(target=_TARGET, name=None, debug=_READ)
     ending = Scan() if change == "session" else Scan(windows=[_WINDOW])
-    states = ["paused"] * 4 + ["running" if change == "state" else "paused"]
-    tabs = [("Main", False)] * 5 + [("Other" if change == "tab" else "Main", False)]
+    states = ["paused"] * 5 + ["running" if change == "state" else "paused"]
+    tabs = [("Main", False)] * 6 + [("Other" if change == "tab" else "Main", False)]
 
     with (
         patch.object(native, "Workspace", return_value=ui),
@@ -423,7 +423,9 @@ def test_wait_and_step() -> None:
             result = await sessions.debug_request(
                 api.Step(session_id="s", target="new", mode="next")
             )
-            assert result.dispatched and (await task).wait == "met"
+            assert (
+                isinstance(result, api.Result) and result.dispatched and (await task).wait == "met"
+            )
 
         assert invoked == 1
         await sessions.close()
@@ -431,8 +433,10 @@ def test_wait_and_step() -> None:
     asyncio.run(asyncio.wait_for(check(), 2))
 
 
-@pytest.mark.parametrize("job", [_READ, _STEP])
-def test_cancellation(job: api.Request) -> None:
+@pytest.mark.parametrize(
+    "job", [_READ, _STEP, api.Inspect(session_id="s", name="X", scope="global")]
+)
+def test_cancellation(job: api.Request | api.Inspect) -> None:
     """Cancel a blocked worker call without issuing another command."""
 
     async def check() -> None:
@@ -479,7 +483,11 @@ def test_timeout() -> None:
         assert (await sessions.debug_request(_STEP)).status == "INVALID_SESSION"
         sessions._bindings["s"] = Session(_TARGET, None)
         result = await sessions.debug_request(_STEP)
-        assert result.dispatched is None and result.status == "EFFECT_UNKNOWN"
+        assert (
+            isinstance(result, api.Result)
+            and result.dispatched is None
+            and result.status == "EFFECT_UNKNOWN"
+        )
         scanner.scan.assert_awaited_once()
         await sessions.close()
 
@@ -789,7 +797,7 @@ def _dispatch(mode: str, change: str) -> None:
         assert not sent and change in ("environment", "document")
         return
 
-    assert result and result.dispatched is sent and result.compatible(job)
+    assert isinstance(result, api.Result) and result.dispatched is sent and result.compatible(job)
 
     if change in ("already_on", "already_off"):
         ui.menu.assert_not_called()
@@ -1028,5 +1036,5 @@ def test_privacy_boundary(change: str, caplog: pytest.LogCaptureFixture) -> None
             pytest.fail("Unexpected preview disclosure or omission", pytrace=False)
 
     if change == "individual":
-        assert scan.debug and scan.debug.variables
+        assert isinstance(scan.debug, api.Result) and scan.debug.variables
         assert [v.status for v in scan.debug.variables] == ["displayed", "unavailable"]

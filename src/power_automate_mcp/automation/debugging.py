@@ -14,6 +14,7 @@ from ..sessions import Navigation, Scan
 from ..subflows import UnsafeView
 from .console import invoke
 from .execution import Attempt, _bar, _one
+from .inspection import Pending, Viewer
 from .panels import require, wait
 from .uia import elements
 from .windows import _execution_status, _inspect, _tab
@@ -29,8 +30,8 @@ class _ContextLost(Exception):
     """Invalidate every preview, including those gathered before a transition."""
 
 
-def _state(ui: Workspace) -> Observation:
-    bar = _bar(ui.uia, ui.lib, ui.root())
+def _state(ui: Workspace, root: Any = None) -> Observation:
+    bar = _bar(ui.uia, ui.lib, root if root is not None else ui.root())
     nodes = elements(bar, ui.lib.TreeScope_Descendants, ui.uia.CreateTrueCondition())
     state = _execution_status(nodes, ui.lib)
 
@@ -300,7 +301,7 @@ def _breakpoints(
     )
 
 
-def _preview(ui: Workspace, item: Any, selector: api.Selector) -> api.Preview:
+def _access(ui: Workspace, item: Any, selector: api.Selector) -> Callable[[], Any] | None:
     item.SetFocus()
     check = wait(lambda: ui.by_id(C.SENSITIVE, item) if item.CurrentHasKeyboardFocus else None)
     (box,) = check
@@ -308,11 +309,11 @@ def _preview(ui: Workspace, item: Any, selector: api.Selector) -> api.Preview:
         box.CurrentControlType == ui.lib.UIA_CheckBoxControlTypeId and not box.CurrentIsOffscreen
     )
     if ui._pattern(box, "Toggle").CurrentToggleState != ui.lib.ToggleState_Off:
-        return api.Preview(variable=selector, status="protected")
+        return None
 
     text = ui.one(C.PREVIEW, item)
 
-    def authorized() -> None:
+    def authorized() -> Any:
         require(
             item.CurrentProcessId == ui.pid
             and item.CurrentAutomationId == C.VARIABLES_LIST_ITEM
@@ -330,7 +331,18 @@ def _preview(ui: Workspace, item: Any, selector: api.Selector) -> api.Preview:
             and not text.CurrentIsPassword
         )
 
-    authorized()
+        return text
+
+    return authorized
+
+
+def _preview(ui: Workspace, item: Any, selector: api.Selector) -> api.Preview:
+    authorized = _access(ui, item, selector)
+
+    if authorized is None:
+        return api.Preview(variable=selector, status="protected")
+
+    text = authorized()
     value = text.CurrentName
     authorized()
     require(value and text.CurrentName == value)
@@ -339,7 +351,13 @@ def _preview(ui: Workspace, item: Any, selector: api.Selector) -> api.Preview:
     return api.Preview(variable=selector, status="displayed", preview=value[: api.MAX_PREVIEW])
 
 
-def _variables(ui: Workspace, job: api.Read, verify: Callable[[], None]) -> api.Result:
+def _variables(
+    ui: Workspace,
+    job: api.Read | api.Inspection,
+    verify: Callable[[], None],
+    document: Callable[[], Any] | None = None,
+    check: Callable[[], None] | None = None,
+) -> api.Result | api.Detail:
     deadline = monotonic() + _READ_S
     state = _state(ui)
     owner = job.variables[0].subflow
@@ -411,6 +429,67 @@ def _variables(ui: Workspace, job: api.Read, verify: Callable[[], None]) -> api.
 
         return node
 
+    if isinstance(job, api.Inspection):
+        assert document and check and state in ("paused", "ready", "runtime_error")
+        selector = job.variable
+        node = locate(selector)
+
+        def confirm(root: Any) -> None:
+            require(_state(ui, root) == state and _tab(ui.uia, ui.lib, root)[0] == ui.name)
+            require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM, root)))
+            require(ui.uia.CompareElements(tab, ui.one(scope, root)))
+            require(ui._pattern(tab, "SelectionItem").CurrentIsSelected)
+            require(ui.uia.CompareElements(container, ui.one(group, tab)))
+            (current,) = ui.find(container, "ClassName", "ListBox")
+            require(ui.uia.CompareElements(listing, current))
+            require(ui.uia.CompareElements(node, matching(selector)))
+            require(ui.one(C.VARIABLE_TEXT_BLOCK, node).CurrentName == selector.name)
+            current_preview = ui.one(C.PREVIEW, node)
+            require(
+                ui.uia.CompareElements(preview, current_preview)
+                and current_preview.CurrentClassName == "TextBlock"
+                and not current_preview.CurrentIsOffscreen
+                and not current_preview.CurrentIsPassword
+            )
+
+        stable()
+        access = _access(ui, node, selector)
+        renewed = None
+        content = None
+
+        if access:
+            preview = access()
+            confirm(document())
+            verify()
+            viewer = Viewer(
+                ui, node, job, document, confirm, check, deadline, paused=state == "paused"
+            )
+            content = viewer.read(access)
+            require(node.CurrentHasKeyboardFocus)
+            renewed = _access(ui, node, selector)
+
+            if not renewed:
+                raise _ContextLost
+
+        # The inventory scan can outlive the selection seen before it.
+        verify()
+
+        if renewed:
+            confirm(document())
+            renewed()
+
+        stable()
+        check()
+        require(monotonic() < deadline and ui.gui.GetForegroundWindow() == ui.hwnd)
+
+        return api.Detail(
+            status="observed" if content else "protected",
+            variable=selector,
+            active_subflow=ui.name,
+            execution_status=state,
+            content=content,
+        )
+
     results = []
 
     for selector in job.variables:
@@ -436,13 +515,14 @@ def _variables(ui: Workspace, job: api.Read, verify: Callable[[], None]) -> api.
 
     stable()
     require(_state(ui) == state)
+    verify()
+    stable()
     require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM)))
     require(ui.uia.CompareElements(tab, ui.one(scope)))
     require(ui._pattern(tab, "SelectionItem").CurrentIsSelected)
     require(ui.uia.CompareElements(container, ui.one(group, tab)))
     (current_list,) = ui.find(container, "ClassName", "ListBox")
     require(ui.uia.CompareElements(listing, current_list))
-    verify()
     require(ui.gui.GetForegroundWindow() == ui.hwnd)
 
     return api.Result(
@@ -455,7 +535,12 @@ def _variables(ui: Workspace, job: api.Read, verify: Callable[[], None]) -> api.
 
 
 def execute(
-    uia: Any, lib: Any, request: Navigation, guard: Callable[[], Any], check: Callable[[], None]
+    uia: Any,
+    lib: Any,
+    request: Navigation,
+    guard: Callable[[], Any],
+    check: Callable[[], None],
+    document: Callable[[], Any] | None = None,
 ) -> Scan:
     """Revalidate the document and discard incompatible observations as a unit."""
     job = request.debug
@@ -491,8 +576,8 @@ def execute(
         elif isinstance(job, api.Breakpoints):
             result = _breakpoints(ui, job, attempt, verify)
 
-        elif isinstance(job, api.Read):
-            return Scan(debug=_variables(ui, job, verify))
+        elif isinstance(job, api.Read | api.Inspection):
+            return Scan(debug=_variables(ui, job, verify, document, check))
 
         else:
             state = _state(ui)
@@ -525,6 +610,13 @@ def execute(
         return Scan(debug=result)
 
     except Exception as error:
+        if isinstance(job, api.Inspection):
+            return Scan(
+                debug=api.Detail(
+                    status="UI_UNCONFIRMED" if isinstance(error, Pending) else "UNAVAILABLE"
+                )
+            )
+
         if attempt.sent:
             return Scan(debug=api.Result(status="EFFECT_UNKNOWN", dispatched=True))
 
