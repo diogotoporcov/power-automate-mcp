@@ -82,7 +82,9 @@ def test_boundary(op: api.Operation, initial: str, after: str, case: str) -> Non
     def lookup(parent: Mock, scope: object, condition: object) -> list[Mock]:
         if parent is bar:
             if case == "changed" and guard.call_count > 1:
-                marker.CurrentAutomationId = "Flow_status_errors"
+                marker.CurrentAutomationId = (
+                    "Flow_status_running" if op == "run" else "Flow_status_ready"
+                )
 
             return [marker]
 
@@ -114,6 +116,12 @@ def test_boundary(op: api.Operation, initial: str, after: str, case: str) -> Non
     assert result and result.compatible(op)
     assert invoked == int(case in ("normal", "accepted"))
     assert result.dispatched == bool(invoked)
+
+    if case == "changed":
+        assert result.status == "STATE_CONFLICT"
+        assert result.before == initial
+        assert result.state == ("running" if op == "run" else "ready")
+        assert not result.activity_observed
 
     if invoked:
         assert result.state == after

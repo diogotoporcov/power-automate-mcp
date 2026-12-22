@@ -20,6 +20,10 @@ _CONFIRM_S: Final = 2.0
 _SAMPLE_S: Final = 0.025
 
 
+class _StateChanged(Exception):
+    """A second verified sample contradicts the initial command state."""
+
+
 class Attempt:
     """Keep submission evidence even when observation fails."""
 
@@ -252,8 +256,11 @@ def execute(
             fresh = verify_sample(bar)
             state = last
 
+            if last == "unknown":
+                raise ValueError("Missing execution evidence")
+
             if last != before:
-                raise ValueError("Execution changed")
+                raise _StateChanged
 
             if op in ("run", "resume"):
                 stop = _button(uia, lib, fresh, "stop")
@@ -313,6 +320,9 @@ def execute(
             return finish("EFFECT_UNKNOWN")
 
         return finish("requested")
+
+    except _StateChanged:
+        return finish("STATE_CONFLICT")
 
     except Exception as error:
         state = "unknown"
