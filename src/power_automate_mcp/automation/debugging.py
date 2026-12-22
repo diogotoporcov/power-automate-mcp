@@ -391,10 +391,49 @@ def _variables(
         require(_state(ui) == state and ui.gui.GetForegroundWindow() == ui.hwnd)
         require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM)))
         pattern.Expand()
-        (tab,) = wait(lambda: ui.by_id(C.LOCAL_TAB if owner else C.GLOBAL_TAB))
-        stable()
+        tab = None
 
-    container = ui.one(group, tab)
+        def materialized() -> Any:
+            # WPF can expose the selected tab before its variable group.
+            nonlocal tab
+
+            if check:
+                check()
+
+            require(monotonic() < deadline)
+            require(_state(ui) == state and ui.gui.GetForegroundWindow() == ui.hwnd)
+            (current_panel,) = ui.by_id(C.VARIABLES_SIDE_PANEL_ITEM)
+            require(ui.uia.CompareElements(panel, current_panel))
+            tabs = ui.by_id(scope)
+
+            if not tabs and tab is None:
+                return False
+
+            (current_tab,) = tabs
+            require(tab is None or ui.uia.CompareElements(tab, current_tab))
+            tab = current_tab
+            stable()
+            require(pattern.CurrentExpandCollapseState == ui.lib.ExpandCollapseState_Expanded)
+            groups = ui.by_id(group, tab)
+            require(len(groups) <= 1)
+
+            return groups[0] if groups else None
+
+        observed = wait(materialized)
+
+        if check:
+            check()
+
+        stable()
+        require(monotonic() < deadline)
+        require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM)))
+        require(ui.uia.CompareElements(tab, ui.one(scope)))
+        require(ui.uia.CompareElements(observed, ui.one(group, tab)))
+        container = observed
+
+    else:
+        container = ui.one(group, tab)
+
     (listing,) = ui.find(container, "ClassName", "ListBox")
     provider = ui._pattern(listing, "ItemContainer")
     require(provider)

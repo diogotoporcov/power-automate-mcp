@@ -387,6 +387,8 @@ See the [engineering guidelines](engineering.md) for code and review conventions
 
 ## Designer debugging
 
+After reopening the Variables panel, the selected tab may appear before its group. The worker waits within the existing read budget and checks focus, execution state, panel, tab and group identity before using the materialized list. Cancellation or changed evidence stops the read.
+
 [Contracts](../src/power_automate_mcp/debugging.py) separate session-bound selectors from the resolved worker request. Sessions reuse variable metadata and the existing lock. The worker correlates the route, generation, sequence, response kind and requested selectors. No preview enters the reference store. A lost receipt for a command remains uncertain.
 
 [Native debugging](../src/power_automate_mcp/automation/debugging.py) bypasses the ordinary idle gate only for its own route. It checks document identity, state and tab before accepting data. Toolbar commands resolve a single provider method. An observed transition across tabs during Step can be legitimate. A repeated position alone proves nothing. Breakpoint changes compare selection and the full recognized inventory and verify other rows after dispatch. The variable reader shares one panel preparation, checks the native sensitivity toggle around each requested preview and discards conflicting observations. Focus changes are possible.

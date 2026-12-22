@@ -315,6 +315,16 @@ _COMMANDS = (
         "paused_date",
         "wrong_role",
         "ready_text",
+        "reload_group",
+        "reload_local",
+        "reload_panel",
+        "reload_tab",
+        "reload_timeout",
+        "reload_replaced",
+        "reload_cancel",
+        "reload_focus",
+        "reload_scope",
+        "reload_duplicate",
     ],
 )
 def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
@@ -402,10 +412,59 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
     listing = Mock()
     ui.find.side_effect = lambda *args, **kw: [title, kind] if kw else [listing]
     provider = Mock(CurrentIsSelected=True, CurrentIsModal=True, CurrentToggleState=0)
+
+    samples = 0
+
+    if case.startswith("reload_"):
+        expanded = ui.lib.ExpandCollapseState_Expanded
+        collapsed = ui.lib.ExpandCollapseState_Collapsed
+        provider.CurrentExpandCollapseState = expanded
+
+        def collapse() -> None:
+            provider.CurrentExpandCollapseState = collapsed
+
+        def expand() -> None:
+            provider.CurrentExpandCollapseState = expanded
+
+            if case == "reload_panel":
+                controls[C.VARIABLES_SIDE_PANEL_ITEM] = Mock()
+
+        def materialize(key: C, *_: object) -> list[Mock]:
+            nonlocal samples
+
+            if key in (C.FLOW_VARIABLES_EXPANDER, C.LOCAL_VARIABLES_EXPANDER):
+                samples += 1
+
+                if samples == 2 and case == "reload_scope":
+                    provider.CurrentIsSelected = False
+
+                elif samples == 2 and case == "reload_tab":
+                    controls[C.GLOBAL_TAB] = Mock()
+
+                if samples < 3:
+                    return []
+
+                if samples == 4 and case == "reload_replaced":
+                    controls[key] = Mock()
+
+                if case == "reload_duplicate":
+                    return [controls[key], Mock()]
+
+            return [] if key in other else [controls[key]]
+
+        def unique(key: C, *args: object) -> Mock:
+            (control,) = materialize(key, *args)
+            return control
+
+        provider.Collapse.side_effect = collapse
+        provider.Expand.side_effect = expand
+        ui.by_id.side_effect = materialize
+        ui.one.side_effect = unique
+
     current = node
     provider.FindItemByProperty.side_effect = lambda start, *_: None if start else current
     sensitive = Mock(CurrentToggleState=int(case == "sensitive"))
-    value = Mock(CurrentIsReadOnly=case in ("wrong_role", "ready_text"))
+    value = Mock(CurrentIsReadOnly=case in ("wrong_role", "ready_text", "reload_group"))
     changed = False
     secret = "SYNTHETIC_" + case
     events: list[C] = []
@@ -546,7 +605,8 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
 
     def front() -> int:
         if (
-            (armed and failure == "front")
+            (samples >= 2 and case == "reload_focus")
+            or (armed and failure == "front")
             or (final and case == "final_focus")
             or (changed and case == "focus")
         ):
@@ -595,7 +655,8 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
 
     def check() -> None:
         if (
-            (changed and case in ("cancel", "cell_cancel"))
+            (samples >= 2 and case == "reload_cancel")
+            or (changed and case in ("cancel", "cell_cancel"))
             or (armed and failure == "cancelled")
             or (final and case == "final_cancel")
             or (returning() and interference == "cancel")
@@ -627,7 +688,7 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
     type(value).CurrentValue = getter
     job = _JOB
 
-    if case == "final_local":
+    if case in ("final_local", "reload_local"):
         job = api.Inspection(
             session_id="internal", variable=api.Selector(name="X", scope="local", subflow="Main")
         )
@@ -637,7 +698,7 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
 
     command = Navigation(target=_TARGET, name=None, debug=job)
 
-    state = "ready" if case == "ready_text" else "paused"
+    state = "ready" if case in ("ready_text", "reload_group") else "paused"
 
     def inventory(*args: object, **kwargs: object) -> Scan:
         nonlocal final, current, listing, state
@@ -709,7 +770,14 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
             side_effect=lambda *_: "running" if changed and case == "execution" else state,
         ),
         patch.object(
-            native, "monotonic", side_effect=lambda: 8 if final and case == "final_timeout" else 0
+            native,
+            "monotonic",
+            side_effect=lambda: (
+                8
+                if (final and case == "final_timeout")
+                or (case == "reload_timeout" and samples >= 2)
+                else 0
+            ),
         ),
         patch.object(
             inspection,
@@ -729,6 +797,15 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
     assert isinstance(result, api.Detail)
     allowed = case in ("success", "provider", "paused_number", "paused_date", "ready_text")
     allowed = allowed or failure == "accepted" or case == "cell_ok"
+    allowed = allowed or case in ("reload_group", "reload_local")
+
+    if case.startswith("reload_"):
+        provider.Collapse.assert_called_once()
+        provider.Expand.assert_called_once()
+
+        if not allowed:
+            assert not events
+            value.DocumentRange.GetText.assert_not_called()
 
     if interference:
         allowed = interference == "stable"
