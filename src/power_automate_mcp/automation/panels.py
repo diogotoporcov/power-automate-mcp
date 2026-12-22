@@ -814,7 +814,14 @@ class Panels(Canvas):
             matches = [
                 x
                 for x in self.find(self.front(), "ClassName", "SidePanel")
-                if x.CurrentName == LABEL["panel"] and not x.CurrentIsOffscreen
+                if not x.CurrentIsOffscreen
+                and (
+                    x.CurrentName == LABEL["panel"]
+                    or any(
+                        grid.CurrentAutomationId == C.ERRORS_GRID
+                        for grid in self.find(x, "ClassName", "DataGrid")
+                    )
+                )
             ]
             return matches[0] if len(matches) == 1 else None
 

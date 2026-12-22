@@ -381,6 +381,13 @@ def test_diagnostic_panel() -> None:
     assert result.complete and result.total == 1
     hit = result.items[0]
     assert isinstance(hit, e.Hit) and hit.position == 10 and hit.subflow == "Global"
+
+    panel.CurrentName = "Errors list (1)"
+    grid.CurrentAutomationId = "ErrorsGrid"
+    worker.by_id.return_value = [Mock(CurrentIsEnabled=False)]
+    assert Panels.diagnostics(worker, request).complete
+    worker.menu.assert_not_called()
+
     assert Panels.diagnostics(worker, request.model_copy(update={"severity": "error"})).total == 0
     rows.clear()
     assert not Panels.diagnostics(worker, request).complete
