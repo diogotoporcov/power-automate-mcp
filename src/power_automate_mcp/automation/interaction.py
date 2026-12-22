@@ -5,6 +5,7 @@ from time import monotonic, sleep
 from typing import Any, Final
 
 from ..subflows import UnsafeView
+from .uia import POPUP_CLASS, elements
 
 _TRANSITION_TIMEOUT_S: Final = 0.7
 _TRANSITION_POLL_S: Final = 0.04
@@ -25,6 +26,41 @@ class WindowInteraction:
     def minimized(self) -> bool:
         """Check the native window independently of UIA offscreen properties."""
         return bool(self.gui.IsIconic(self.hwnd))
+
+    def passive_tooltip(self, uia: Any, lib: Any, popup: Any, pid: int) -> bool:
+        """Recognize only a nonactivating WPF tooltip owned by this Designer."""
+        if popup.CurrentClassName != POPUP_CLASS or popup.CurrentProcessId != pid:
+            return False
+
+        handle = popup.CurrentNativeWindowHandle
+
+        if (
+            not handle
+            or popup.CurrentIsKeyboardFocusable
+            or popup.CurrentHasKeyboardFocus
+            or self.gui.GetWindow(handle, self.con.GW_OWNER) != self.hwnd
+            or self.gui.GetForegroundWindow() == handle
+            or not self.gui.GetWindowLong(handle, self.con.GWL_EXSTYLE) & self.con.WS_EX_NOACTIVATE
+        ):
+            return False
+
+        children = elements(popup, lib.TreeScope_Children, uia.CreateTrueCondition())
+
+        if len(children) != 1:
+            return False
+
+        tip = children[0]
+
+        return bool(
+            tip.CurrentClassName == "ToolTip"
+            and tip.CurrentControlType == lib.UIA_ToolTipControlTypeId
+            and tip.CurrentProcessId == pid
+            and not tip.CurrentIsKeyboardFocusable
+            and not tip.CurrentHasKeyboardFocus
+            and popup.CurrentNativeWindowHandle == handle
+            and popup.CurrentProcessId == pid
+            and self.gui.GetWindow(handle, self.con.GW_OWNER) == self.hwnd
+        )
 
     def _wait(self, ready: Callable[[], bool]) -> None:
         deadline = monotonic() + _TRANSITION_TIMEOUT_S

@@ -139,7 +139,12 @@ class NativeSurface:
     def _popup(self) -> Any:
         root = self.root()
         windows = child_windows(self.uia, self.lib, root)
-        popups = [w for w in windows if w.CurrentClassName == POPUP_CLASS]
+        popups = [
+            w
+            for w in windows
+            if w.CurrentClassName == POPUP_CLASS
+            and not self.window.passive_tooltip(self.uia, self.lib, w, self.pid)
+        ]
 
         if not popups:
             return None

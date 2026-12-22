@@ -108,6 +108,8 @@ Operational outcomes use structured status codes with matching JSON text. `UNSUP
 
 ## Subflow navigation
 
+A stationary pointer over Variables can keep a WPF tooltip visible across requests. Navigation and variable inspection distinguish this nonactivating Designer popup by its owner, process, window style, focus and single nonfocusable ToolTip child. Inspection first checks the complete native owner set against UI Automation. This exception does not authorize menu commands or hide an unrecognized dialog.
+
 [ADR 0005](decisions/0005-native-designer-interaction.md) defines the automatic interaction strategy. The server chooses the route internally. The worker keeps controls local to one operation.
 
 A session identifies a Designer window across tab changes. The binding response describes the metadata read at bind time. Separate calls to `desktop_subflow_list` and `desktop_subflow_select` require its opaque session token. The worker receives the private target over stdin and checks the process lifetime, window, flow and UIA root in the same operation that accesses the controls. Catalog calls remain independent.

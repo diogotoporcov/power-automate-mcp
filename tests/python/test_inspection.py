@@ -617,6 +617,7 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
     ui._pattern.side_effect = pattern
     ui.uia.ElementFromHandle.side_effect = windows.__getitem__
     ui.gui.GetForegroundWindow.side_effect = front
+    ui.window.passive_tooltip.return_value = False
     ui.gui.IsWindowEnabled.side_effect = lambda h: h == front()
     ui.gui.IsWindow.side_effect = lambda h: h in opened
     ui.gui.GetWindow.side_effect = lambda *_: 0 if armed and failure == "owner" else 1

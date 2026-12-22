@@ -801,6 +801,66 @@ def test_closed_row() -> None:
         assert click.call_args.args[0] is item and click.call_args.args[2] == 2
 
 
+@pytest.mark.parametrize(
+    "case",
+    [
+        "passive",
+        "activated",
+        "foreign",
+        "focus",
+        "menu",
+        "sibling",
+        "owner",
+        "interactive",
+        "tip_focus",
+        "replaced",
+        "tip_pid",
+        "popup_focusable",
+    ],
+)
+def test_subflow_hover_popup(case: str) -> None:
+    """A nonactivating Designer tooltip must never be mistaken for the inventory."""
+    surface = _surface()
+    surface.opened = False
+    gui = surface.gui
+    gui.GetWindow.return_value = 10 if case == "owner" else surface.hwnd
+    gui.GetForegroundWindow.return_value = 8 if case == "focus" else surface.hwnd
+    gui.GetWindowLong.return_value = 0 if case == "activated" else 4
+    constants = Mock(WS_EX_NOACTIVATE=4)
+    surface.window.con = constants
+    popup = Mock(
+        CurrentClassName="Popup",
+        CurrentNativeWindowHandle=8,
+        CurrentProcessId=3 if case == "foreign" else surface.pid,
+        CurrentHasKeyboardFocus=False,
+        CurrentIsKeyboardFocusable=case == "popup_focusable",
+    )
+    tip = Mock(
+        CurrentProcessId=99 if case == "tip_pid" else surface.pid,
+        CurrentControlType=surface.lib.UIA_ToolTipControlTypeId,
+        CurrentClassName="ContextMenu" if case == "menu" else "ToolTip",
+        CurrentIsKeyboardFocusable=case == "interactive",
+        CurrentHasKeyboardFocus=case == "tip_focus",
+    )
+
+    if case == "replaced":
+        gui.GetWindow.side_effect = [surface.hwnd, 99]
+
+    popup.FindAll.return_value.Length = 2 if case == "sibling" else 1
+    popup.FindAll.return_value.GetElement.return_value = tip
+
+    with (
+        patch.object(navigation, "child_windows", return_value=[popup]),
+        patch.object(navigation, "_one", return_value=None),
+    ):
+        if case == "passive":
+            assert surface._popup() is None
+
+        else:
+            with pytest.raises(UnsafeView, match="DESIGNER_BLOCKED"):
+                surface._popup()
+
+
 def test_popup_dismissed_before_dispatch() -> None:
     """Abort when our popup vanishes after validation, without reopening or clicking."""
     surface = _surface()

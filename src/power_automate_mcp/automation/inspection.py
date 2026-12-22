@@ -56,7 +56,12 @@ class Viewer:
         require(owned == windows.keys() and len(children) == len(owned))
         require(all(w.CurrentProcessId == ui.pid for w in children))
 
-        return windows
+        # Account for every native owner before excluding a passive hover tip.
+        return {
+            handle: child
+            for handle, child in windows.items()
+            if not ui.window.passive_tooltip(ui.uia, ui.lib, child, ui.pid)
+        }
 
     def _stack(self, *dialogs: Any) -> None:
         ui = self.ui
