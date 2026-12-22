@@ -133,7 +133,11 @@ def main() -> None:
     dist = Path("dist")
     (wheel,) = dist.glob("power_automate_mcp-*.whl")
     (source,) = dist.glob("power_automate_mcp-*.tar.gz")
-    release = source.name.removesuffix(".tar.gz")
+    project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+    release = f"power_automate_mcp-{project['version']}"
+
+    if source.name != f"{release}.tar.gz":
+        raise ValueError("Unexpected source distribution version")
 
     runtime = {
         "power_automate_mcp/" + name

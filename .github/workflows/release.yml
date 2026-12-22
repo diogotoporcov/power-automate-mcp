@@ -1,4 +1,4 @@
-name: Alpha release
+name: Release
 on:
   workflow_dispatch:
     inputs:
@@ -8,7 +8,7 @@ on:
         options: [rehearse, testpypi, pypi]
       tag:
         type: string
-        description: Required Alpha tag for publication
+        description: Exact v<project.version> tag for publication
       test_run:
         type: string
         description: Successful TestPyPI run ID for production
@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 
-concurrency: alpha-release
+concurrency: release
 
 env:
   TARGET: ${{ inputs.target || 'rehearse' }}
@@ -31,6 +31,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install packaging==26.4
       - run: python tests/python/check_release.py source
       - if: env.TARGET != 'rehearse'
         run: |
@@ -64,10 +68,16 @@ jobs:
       contents: read
     outputs:
       digest: ${{ steps.hash.outputs.digest }}
+      version: ${{ steps.validate.outputs.version }}
+      prerelease: ${{ steps.validate.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install packaging==26.4
       - if: env.TARGET != 'pypi'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -84,7 +94,8 @@ jobs:
             .path == ".github/workflows/release.yml" and .event == "workflow_dispatch"
             and .head_branch == "main" and .head_sha == $sha and .conclusion == "success"'
           gh run download "$RUN" -n tested
-      - run: |
+      - id: validate
+        run: |
           python tests/python/check_release.py prepare
           python -m pip install twine
           twine check --strict dist/*
@@ -125,6 +136,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install packaging==26.4
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: candidate
@@ -173,6 +188,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install packaging==26.4
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: candidate
@@ -187,7 +206,7 @@ jobs:
           client/bin/python -m pip check
           client/bin/power-automate-mcp --mode headless doctor
 
-  prerelease:
+  github_release:
     needs: [prepare, check_pypi]
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.check_pypi.result == 'success' }}
     runs-on: ubuntu-24.04
@@ -196,6 +215,8 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -205,15 +226,39 @@ jobs:
           (cd dist && sha256sum -c ../SHA256SUMS && test "$(ls -A | wc -l)" = 3)
       - if: ${{ success() && !cancelled() }}
         run: |
-          gh release create "$TAG" --verify-tag --prerelease --title "Power Automate MCP (Unofficial) $TAG" --notes "Desktop automation on Windows x64. Six headless tools on compatible glibc Linux x64 with ICU. See CHANGELOG.md for limitations." SHA256SUMS dist/*
-          gh release view "$TAG" --json isPrerelease,isDraft | jq -e '.isPrerelease and (.isDraft | not)'
+          test "$TAG" = "v$VERSION"
+          [[ "$PRERELEASE" == true || "$PRERELEASE" == false ]]
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "$TAG" --verify-tag --prerelease="$PRERELEASE" --title "Power Automate MCP (Unofficial) $TAG" --notes "See CHANGELOG.md for changes and platform requirements." SHA256SUMS dist/*
+
+  verify_release:
+    needs: [prepare, github_release]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.github_release.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install packaging==26.4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: candidate
+      - run: |
+          echo "${{ needs.prepare.outputs.digest }}  SHA256SUMS" | sha256sum -c -
+          (cd dist && sha256sum -c ../SHA256SUMS && test "$(ls -A | wc -l)" = 3)
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" --json tagName,name,isPrerelease,isDraft,assets > release.json
           gh release download "$TAG" -D visible
-          cmp visible/SHA256SUMS SHA256SUMS
-          (cd visible && sha256sum -c SHA256SUMS)
+      - run: python tests/python/check_release.py github
 
   registry:
-    needs: prerelease
-    if: ${{ !cancelled() && needs.prerelease.result == 'success' }}
+    needs: verify_release
+    if: ${{ !cancelled() && needs.verify_release.result == 'success' }}
     runs-on: ubuntu-24.04
     environment: mcp-registry
     permissions:
@@ -234,4 +279,4 @@ jobs:
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
       - run: |
-          curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.diogotoporcov%2Fpower-automate-mcp/versions/${TAG#v}" | jq -e --arg v "${TAG#v}" '.server.version == $v'
+          curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.diogotoporcov%2Fpower-automate-mcp/versions/${TAG#v}" | jq -e --arg v "${TAG#v}" '.server.version == $v and .server.name == "io.github.diogotoporcov/power-automate-mcp" and any(.server.packages[]; .identifier == "power-automate-mcp" and .registryType == "pypi" and .version == $v and .transport.type == "stdio")'
