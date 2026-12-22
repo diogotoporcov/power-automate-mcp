@@ -13,6 +13,8 @@ import pytest
 from check_release import REPOSITORY, authorize, manifest
 
 WORKFLOW = Path(".github/workflows/release.yml")
+TEST_URL = "https://test.pypi.org/legacy/"
+PUBLIC_URL = "https://upload.pypi.org/legacy/"
 VERSION = "0.1.0a1"
 MAIN = "refs/heads/main"
 
@@ -28,11 +30,13 @@ def check_publishers(path: Path, text: str) -> None:
     assert text.count("id-token: write") == 3
     assert text.count("contents: write") == 1
 
-    for target, prefix in (("testpypi", "test."), ("pypi", "")):
+    assert text.count("repository-url:") == 2
+
+    for target, url in (("testpypi", TEST_URL), ("pypi", PUBLIC_URL)):
         job = text.split(f"\n  {target}:\n", 1)[1].split("\n\n", 1)[0]
         assert f"environment: {target}\n" in job
         assert f"needs.prepare.result == 'success' && inputs.target == '{target}'" in job
-        assert f"repository-url: https://{prefix}upload.pypi.org/legacy/" in job
+        assert re.findall(r"repository-url: (.+)", job) == [url]
         assert "id-token: write" in job and "actions/checkout" not in job
         assert "sha256sum -c ../SHA256SUMS" in job and "skip-existing" not in job
 
@@ -50,7 +54,11 @@ def test_publishers() -> None:
 
     for old, new in (
         ("environment: testpypi", "environment: pypi"),
-        ("test.upload", "upload"),
+        (TEST_URL, "https://test.upload.pypi.org/legacy/"),
+        (TEST_URL, PUBLIC_URL),
+        (PUBLIC_URL, TEST_URL),
+        (PUBLIC_URL, "https://example.org/legacy/"),
+        (TEST_URL, TEST_URL + "\n          repository-url: " + TEST_URL),
         ("needs.verify.result == 'success'", "true"),
     ):
         with pytest.raises(AssertionError):

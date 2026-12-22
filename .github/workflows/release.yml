@@ -115,7 +115,7 @@ jobs:
       - if: ${{ success() && !cancelled() }}
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         with:
-          repository-url: https://test.upload.pypi.org/legacy/
+          repository-url: https://test.pypi.org/legacy/
 
   check_testpypi:
     needs: [prepare, testpypi]
