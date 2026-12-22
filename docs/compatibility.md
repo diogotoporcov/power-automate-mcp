@@ -84,3 +84,9 @@ Other history layouts, missing draft controls, execution states without readines
 The Store preview exposed a shared Start control, separate Pause and Stop controls and a status text element that changed its automation ID. Parsing, running, paused and runtime error markers were observable. A short run can finish between samples. Unknown, hidden or competing markers cannot authorize control. A blocked window can prevent observation. A runtime error marker gives no run identity or exception history.
 
 [Microsoft debugging guidance](https://learn.microsoft.com/en-us/power-automate/desktop-flows/debugging-flow) describes execution from a selected action. The tested context command specified default values. Positional execution requires active Main with complete, flat materialization and a verified enablement command. Other layouts, collapsed blocks and missing localized evidence can be refused. Console run history cannot establish the result of an open draft.
+
+## Debugging evidence
+
+The English Store Designer exposed separate Next, Over and Out toolbar owners. With Stepping Mode enabled the advanced buttons worked even when the corresponding Debug menu entries were disabled. A paused Running marker preceded the marked write. The English breakpoint suffix appeared in the row name. Recheck those identities, ordinals, selection, native sensitivity controls and display truncation after updates. In a division-by-zero case, a counted panel title still owned the ErrorsGrid control.
+
+The [debugging example](../README.md#debug-an-open-draft) documents the supported subset of [native stepping](https://learn.microsoft.com/en-us/power-automate/desktop-flows/debugging-flow) and [variable inspection](https://learn.microsoft.com/en-us/power-automate/desktop-flows/manage-variables). Localized display text alone cannot identify a native type or establish provenance.

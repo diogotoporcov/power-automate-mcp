@@ -68,7 +68,7 @@ power-automate-mcp --mode offline doctor --json
 
 | Mode             | Tools advertised and accepted                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `full` (default) | All 77 tools, including draft edits, persistent changes and flow execution.                                                                                  |
+| `full` (default) | All 82 tools, including draft edits, persistent changes and flow execution.                                                                                  |
 | `read-only`      | The six local tools plus `desktop_session_discover`, `desktop_session_bind` and `desktop_designer_status`.                                                   |
 | `offline`        | `desktop_action_search`, `desktop_action_describe`, `desktop_action_serialize`, `desktop_regex_validate`, `desktop_regex_match` and `desktop_regex_replace`. |
 
@@ -85,7 +85,7 @@ Example excerpt from a Windows installation
 ```text
 [PASS] Action catalog             106 definitions
 [PASS] Robin policies             216 signatures, 216 policies, 0 descriptive only
-[PASS] Server startup             Imports and 77 tool schemas ready
+[PASS] Server startup             Imports and 82 tool schemas ready
 [PASS] Native regex engine        Isolated match passed
 [PASS] UI Automation              Type library readable, session untested
 ```
@@ -227,6 +227,36 @@ Read `before` and `state` separately from `dispatched` (invocation attempted, fa
 Run and Resume accept `wait_ms` from 0 to 60000. Zero skips the extra wait after initial confirmation. Wait accepts `until` equal to `running`, `paused` or `idle` (default) and `timeout_ms` from 1 to 60000 (default 10000). The `wait` field reports `met`, `timeout` or `unavailable`. Cancellation and timeout leave the flow alone. If no reliable sample arrives before the deadline, Wait returns `UNAVAILABLE` with `wait="timeout"`. Otherwise a timeout preserves the last reliable state. You can sample again while an outstanding read finishes under its own deadline. A wait can span different runs.
 
 Read-only clients can use `desktop_designer_status` and its existing `view.execution_status`. Idle includes `ready`, `errors` and `runtime_error`. Ready proves neither success nor interruption. Errors may predate the command. A handled error can allow further actions. Check independent outcomes before proceeding. Selection and active tab do not identify the executing action.
+
+### Debug an open draft
+
+Use full mode. Replace `S` with a current binding and check the entire draft before starting. Keep the Designer in the foreground. Open Variables and select Global. For this example, Main contains five Set variable actions that assign Counter to 1, Result to A, Result to B, Counter to 2 and Result to C, in that order.
+
+| Tool                            | Arguments                                                                                                 | What to check                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `desktop_breakpoint_list`       | `{"session_id":"S","subflow":"Main"}`                                                                     | Check for existing breakpoints. Only continue if line 3 is free.         |
+| `desktop_breakpoint_set`        | `{"session_id":"S","subflow":"Main","position":3,"enabled":true}`                                         | Confirm `changed`. An existing breakpoint gives `unchanged`.             |
+| `desktop_designer_run`          | `{"session_id":"S"}`                                                                                      | Confirm dispatch and activity.                                           |
+| `desktop_designer_wait`         | `{"session_id":"S","until":"paused","timeout_ms":10000}`                                                  | Require `met`.                                                           |
+| `desktop_designer_debug_status` | `{"session_id":"S"}`                                                                                      | Check Paused, Main, position 3 and its breakpoint.                       |
+| `desktop_variable_read`         | `{"session_id":"S","variables":[{"name":"Counter","scope":"global"},{"name":"Result","scope":"global"}]}` | Look for previews `1` and `A`.                                           |
+| `desktop_designer_step`         | `{"session_id":"S","target":"current","mode":"next"}`                                                     | Recheck debug status for position 4.                                     |
+| `desktop_variable_read`         | `{"session_id":"S","variables":[{"name":"Result","scope":"global"}]}`                                     | Check for `B`.                                                           |
+| `desktop_designer_resume`       | `{"session_id":"S","target":"current","wait_ms":10000}`                                                   | Check the wait result and execution state.                               |
+| `desktop_variable_read`         | `{"session_id":"S","variables":[{"name":"Result","scope":"global"}]}`                                     | A residual `C` alone cannot prove success.                               |
+| `desktop_breakpoint_set`        | `{"session_id":"S","subflow":"Main","position":3,"enabled":false}`                                        | In Ready, recheck the position and remove only the breakpoint you added. |
+
+**Steps can change external systems.** Even Next can delete a file or call a service. To start from Ready, use `desktop_designer_step` with `{"session_id":"S","target":"new","mode":"next"}`. The first pause can precede the first action. Use `current` only to advance a pause with one verifiable Running marker on the visible canvas. With Stepping Mode already enabled in the Designer, `{"session_id":"S","target":"current","mode":"over"}` can execute an entire marked Run subflow call. In a marked child, `{"session_id":"S","target":"current","mode":"out"}` can execute the remainder up to the caller. Out is refused in Main. The server leaves Stepping Mode unchanged. Button availability alone does not authorize dispatch.
+
+The location is a native Running marker on the active tab. Manual selection, call stack, last completed action and execution identity are separate questions. The marker can precede execution and repeat in a loop. Missing evidence yields null. Breakpoint operations require Ready and a fully visible, recognizable canvas of up to 100 actions. Changes require a verified action and can move selection. An unavailable inventory leaves presence unknown.
+
+After `EFFECT_UNKNOWN`, timeout or cancellation, sample debug status, inspect breakpoints and check independent outputs before considering another command. A long action may still be running. There is no `run_ref`. A later run can occupy the same document. UI Automation checks are sequential. A manual change between the final check and a command or response can still race with the client. Leave the active tab, selection and variable controls undisturbed during a call. Wait for actual Paused before advancing or resuming. On `runtime_error`, use `desktop_error_list` with `{"session_id":"S","subflow":"Main"}`. Check completeness, severity, position and the current source before editing. A filtered or unavailable panel cannot establish zero errors.
+
+**Previews can contain private data.** Request only authorized names. The Variables panel must show the selected scope and expanded flow-variable group. Request up to 25 selectors in one scope. For a local variable, select Calculate and its Local tab and send `{"session_id":"S","variables":[{"name":"Result","scope":"local","subflow":"Calculate"}]}`. For a flow variable previously listed in this session, replace V in `{"session_id":"S","variables":[{"variable_ref":"V"}]}`. References resolve to names and owners. Renaming or recreating a variable can invalidate assumptions about its identity.
+
+Reads can focus and scroll to requested rows. The server can reopen an expanded panel if the tab content is missing. It stops starting new items after seven seconds and marks the remainder unavailable. In Ready, Paused or runtime error, a preview may reflect a default, an earlier assignment or a residual value from another execution. Each item reports `complete:false`. Text is localized, possibly shortened by the Designer and bounded to 2,048 characters. For a list, `{"session_id":"S","variables":[{"name":"Products","scope":"global"}]}` requests only the displayed summary. There is no typed conversion, element indexing, property evaluation or file access. Unavailable includes missing or empty previews. Reads are sequential and cannot guarantee an atomic snapshot.
+
+The reader skips protected rows and requires positive evidence that sensitivity is off. Ordinary variables may contain secrets, including copies of sensitive values. Protect both MCP result projections and client logs. `desktop_variable_list` continues to return metadata only.
 
 ### Save and close a Designer
 
