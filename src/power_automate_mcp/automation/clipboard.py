@@ -26,14 +26,20 @@ class Clipboard:
         ct = import_module("ctypes")
         self.owner = ct.windll.user32.GetClipboardOwner
         self.owner.restype = ct.c_void_p
+        self.opener = ct.windll.user32.GetOpenClipboardWindow
+        self.opener.restype = ct.c_void_p
         self.cb = import_module("win32clipboard")
         self.gui = import_module("win32gui")
         self.proc = import_module("win32process")
         self.initial = self._mark()
 
     @contextmanager
-    def _lock(self) -> Iterator[None]:
+    def _lock(self, publication: float | None = None) -> Iterator[None]:
         deadline = monotonic() + _TIMEOUT_S
+        self._check_time(publication)
+
+        if publication is not None:
+            deadline = min(deadline, publication)
 
         while True:
             try:
@@ -43,6 +49,8 @@ class Clipboard:
             except self.cb.error:
                 require(monotonic() < deadline, "CLIPBOARD_BUSY")
                 sleep(_POLL_S)
+                require(monotonic() < deadline, "CLIPBOARD_BUSY")
+                self._check_time(publication)
 
         try:
             yield
@@ -97,6 +105,7 @@ class Clipboard:
     def transaction(self) -> Iterator[None]:
         """Track changes without inspecting or restoring the initial clipboard."""
         self.outcome = "unused"
+        self._expired_mark = None
 
         self.before = self.initial or self._mark()
         self.initial = None
@@ -109,21 +118,50 @@ class Clipboard:
                 yield
 
             finally:
-                if self.before != self._mark():
+                final = self._mark()
+
+                if final != self.before and final != self._expired_mark:
                     self.outcome = "external"
+
+    _expired_mark: tuple[int, int] | None = None
+
+    @staticmethod
+    def _check_time(deadline: float | None) -> None:
+        if deadline is not None:
+            require(monotonic() < deadline and not deadlines.expired(), "COPY_TIMEOUT")
+
+    def _read(self, mark: tuple[int, int], deadline: float | None) -> str:
+        """Keep the same generation through format checks, rendering and release."""
+        with self._lock(deadline):
+            require(mark == self._mark(), "CLIPBOARD_CHANGED")
+
+            if deadline is not None:
+                require(
+                    self.proc.GetWindowThreadProcessId(mark[1])[1] == self.pid, "CLIPBOARD_CHANGED"
+                )
+                self._check_time(deadline)
+
+            available = self.cb.IsClipboardFormatAvailable(self.cb.CF_UNICODETEXT)
+
+            if deadline is not None:
+                require(mark == self._mark(), "CLIPBOARD_CHANGED")
+                self._check_time(deadline)
+
+            require(available, "FORMAT_UNAVAILABLE")
+            value = self.cb.GetClipboardData(self.cb.CF_UNICODETEXT)
+            require(mark == self._mark(), "CLIPBOARD_CHANGED")
+
+        if deadline is not None:
+            require(mark == self._mark(), "CLIPBOARD_CHANGED")
+            self._check_time(deadline)
+
+        require(isinstance(value, str) and value, "COPY_UNCONFIRMED")
+
+        return str(value)
 
     def text(self) -> str:
         """Read only the generation already established by the transaction."""
-        with self._lock():
-            self.unchanged()
-            require(
-                self.cb.IsClipboardFormatAvailable(self.cb.CF_UNICODETEXT), "FORMAT_UNAVAILABLE"
-            )
-            value = self.cb.GetClipboardData(self.cb.CF_UNICODETEXT)
-            require(isinstance(value, str) and value, "COPY_UNCONFIRMED")
-            self.unchanged()
-
-            return str(value)
+        return self._read(self.before, None)
 
     def put(
         self,
@@ -170,28 +208,55 @@ class Clipboard:
         require(self.text() == text, "CLIPBOARD_WRITE_FAILED")
         self.outcome = "published"
 
+    def _publication(self, before: tuple[int, int], deadline: float) -> tuple[int, int]:
+        """Pin the first fresh generation outside a Designer write in progress."""
+        writer = None
+
+        while True:
+            mark = self._mark()
+            owner = mark[1]
+
+            if writer is not None:
+                require(owner == writer, "CLIPBOARD_CHANGED")
+
+            if mark[0] != before[0]:
+                require(
+                    owner and self.proc.GetWindowThreadProcessId(owner)[1] == self.pid,
+                    "CLIPBOARD_CHANGED",
+                )
+                # PAD publishes several formats under one open clipboard. Once
+                # released, no subsequent generation can replace this evidence.
+                released = self.opener() != owner
+
+                # A late Designer publication is not an external edit. Keep its
+                # identity for cleanup only, never as a receipt for Paste.
+                try:
+                    self._check_time(deadline)
+
+                except Refused:
+                    self._expired_mark = mark
+                    raise
+
+                if released:
+                    return mark
+
+                writer = owner
+
+            else:
+                self._check_time(deadline)
+
+            sleep(_POLL_S)
+
     def capture(self, action: Callable[[], object]) -> str:
         """Wait for a fresh Designer generation after a single Copy."""
         self.unchanged()
         require(not deadlines.expired(), "COPY_TIMEOUT")
         action()
 
-        deadline = monotonic() + _TIMEOUT_S
-
-        while (mark := self._mark())[0] == self.before[0]:
-            if monotonic() >= deadline:
-                self.outcome = "unknown"
-                raise Refused("COPY_TIMEOUT")
-
-            sleep(_POLL_S)
-
-        if not mark[1] or self.proc.GetWindowThreadProcessId(mark[1])[1] != self.pid:
-            self.outcome = "external"
-            raise Refused("CLIPBOARD_CHANGED")
-
-        self.before = mark
         self.outcome = "unknown"
-        text = self.text()
+        deadline = monotonic() + _TIMEOUT_S
+        self.before = self._publication(self.before, deadline)
+        text = self._read(self.before, deadline)
         self.outcome = "published"
 
         return text
@@ -234,22 +299,10 @@ class Clipboard:
 
         self.handle = 0
         deadline = monotonic() + _TIMEOUT_S
-
-        while self._mark()[0] == before[0]:
-            require(monotonic() < deadline, "COPY_TIMEOUT")
-            sleep(_POLL_S)
-
-        with self._lock():
-            mark = self._mark()
-            require(
-                mark[1] and self.proc.GetWindowThreadProcessId(mark[1])[1] == self.pid,
-                "CLIPBOARD_CHANGED",
-            )
-            require(
-                self.cb.IsClipboardFormatAvailable(self.cb.CF_UNICODETEXT), "FORMAT_UNAVAILABLE"
-            )
-            text = self.cb.GetClipboardData(self.cb.CF_UNICODETEXT)
-            require(isinstance(text, str) and definition_matches(text, name), "COPY_UNCONFIRMED")
-            require(mark == self._mark(), "CLIPBOARD_CHANGED")
+        mark = self._publication(before, deadline)
+        text = self._read(mark, deadline)
+        require(definition_matches(text, name), "COPY_UNCONFIRMED")
+        require(mark == self._mark(), "CLIPBOARD_CHANGED")
+        self._check_time(deadline)
 
         return mark

@@ -418,6 +418,7 @@ def fake_clipboard() -> Clipboard:
     clip.gui = Mock()
     clip.gui.CreateWindow.return_value = 8
     clip.owner = Mock(return_value=8)
+    clip.opener = Mock(return_value=0)
     clip.cb.GetClipboardSequenceNumber.return_value = 1
     clip.cb.GetClipboardData.return_value = "# X"
     clip.cb.EnumClipboardFormats.return_value = 0
@@ -465,6 +466,232 @@ def test_clipboard_interference() -> None:
 
     assert clip.outcome == "external"
     clip.cb.EmptyClipboard.assert_called_once()
+
+
+@pytest.mark.parametrize("stage", ["stable", "lock", "render", "close", "owner"])
+def test_subflow_copy_generation(stage: str) -> None:
+    """Keep the first observed generation through locking, rendering and release."""
+    clip = fake_clipboard()
+    clip.pid = 42
+    clip.proc = Mock()
+    clip.proc.GetWindowThreadProcessId.return_value = (1, clip.pid)
+    clip.cb.GetClipboardData.return_value = "FUNCTION Review GLOBAL\r\nEND FUNCTION"
+    clip.cb.GetClipboardSequenceNumber.return_value = 2
+
+    def interfere(*args: object) -> str:
+        clip.cb.GetClipboardSequenceNumber.return_value = 3
+        return "FUNCTION Review GLOBAL\r\nEND FUNCTION"
+
+    if stage == "lock":
+        clip.cb.OpenClipboard.side_effect = interfere
+
+    elif stage == "render":
+        clip.cb.GetClipboardData.side_effect = interfere
+
+    elif stage == "close":
+        clip.cb.CloseClipboard.side_effect = interfere
+
+    elif stage == "owner":
+        clip.owner.side_effect = [8, 9, 9, 9]
+
+    if stage == "stable":
+        assert clip.copied((1, 8), "Review") == (2, 8)
+
+    else:
+        with pytest.raises(Refused, match="CLIPBOARD_CHANGED"):
+            clip.copied((1, 8), "Review")
+
+    if stage in {"lock", "owner"}:
+        clip.cb.GetClipboardData.assert_not_called()
+
+    clip.cb.CloseClipboard.assert_called_once()
+    clip.cb.EmptyClipboard.assert_not_called()
+
+
+@pytest.mark.parametrize("stage", ["release", "replaced", "timeout"])
+def test_designer_publication(stage: str) -> None:
+    """Wait only while the same Designer still holds its own publication open."""
+    clip = fake_clipboard()
+    clip.pid = 42
+    clip.proc = Mock()
+    clip.proc.GetWindowThreadProcessId.return_value = (1, clip.pid)
+    clip.handle = 10
+    clip.before = clip.generation()
+
+    def publish() -> None:
+        clip.cb.GetClipboardSequenceNumber.return_value = 2
+        clip.opener.return_value = 8
+
+    def release(*args: object) -> None:
+        clip.cb.GetClipboardSequenceNumber.return_value = 4
+        clip.opener.return_value = 0
+
+        if stage == "replaced":
+            clip.owner.return_value = 9
+
+    action = Mock(side_effect=publish)
+    limit = 0 if stage == "timeout" else 1
+
+    with (
+        patch("power_automate_mcp.automation.clipboard.sleep", side_effect=release),
+        patch("power_automate_mcp.automation.clipboard._TIMEOUT_S", limit),
+    ):
+        if stage == "release":
+            assert clip.capture(action) == "# X"
+            assert clip.before == (4, 8)
+
+        else:
+            reason = "CLIPBOARD_CHANGED" if stage == "replaced" else "COPY_TIMEOUT"
+
+            with pytest.raises(Refused, match=reason):
+                clip.capture(action)
+
+            clip.cb.GetClipboardData.assert_not_called()
+
+    action.assert_called_once()
+    clip.cb.EmptyClipboard.assert_not_called()
+
+
+@pytest.mark.parametrize("operation", ["capture", "subflow", "copy"])
+@pytest.mark.parametrize(
+    "stage",
+    [
+        "immediate",
+        "next",
+        "before",
+        "exact",
+        "after",
+        "late",
+        "global",
+        "cancel",
+        "opener",
+        "owner",
+        "pid",
+        "sequence",
+        "never",
+        "lock",
+        "format",
+        "data",
+        "release",
+        "changed_lock",
+        "changed_data",
+        "changed_release",
+    ],
+)
+def test_copy_deadline(operation: str, stage: str) -> None:
+    """Keep a single budget across publication, validation and the locked read."""
+    clip = fake_clipboard()
+    clip.pid = 42
+    clip.proc = Mock()
+    clip.handle = 10
+    clip.before = clip.generation()
+    value = "FUNCTION Review GLOBAL\r\nEND FUNCTION"
+    now = 0.0
+    generation = 1
+    opened = False
+
+    def advance(point: str) -> None:
+        nonlocal now, generation
+
+        if opened and stage == point:
+            now = 1.501
+
+        if opened and stage == "changed_" + point:
+            generation = 7
+
+    def delay(_: float) -> None:
+        nonlocal now, generation
+        now = {"before": 1.499999, "exact": 1.5, "after": 1.500001}.get(stage, now + 0.0201)
+        generation = 3
+
+    def publish() -> None:
+        nonlocal opened, generation
+        opened = True
+        generation = 2
+
+    def opener() -> int:
+        advance("opener")
+        pending = stage == "never" or (stage == "late" and now < 1.5)
+        return (
+            8
+            if pending
+            or (stage in ("next", "before", "exact", "after", "global", "cancel") and not now)
+            else 0
+        )
+
+    def data(fmt: int) -> str:
+        advance("data")
+        return value
+
+    def sequence() -> int:
+        advance("sequence")
+        return generation
+
+    def owner_handle() -> int:
+        advance("owner")
+        return 8
+
+    def process(hwnd: int) -> tuple[int, int]:
+        advance("pid")
+        return 1, 42
+
+    def available(fmt: int) -> bool:
+        advance("format")
+        return True
+
+    clip.opener.side_effect = opener
+    clip.owner.side_effect = owner_handle
+    clip.proc.GetWindowThreadProcessId.side_effect = process
+    clip.cb.GetClipboardSequenceNumber.side_effect = sequence
+    clip.cb.OpenClipboard.side_effect = lambda hwnd: advance("lock")
+    clip.cb.IsClipboardFormatAvailable.side_effect = available
+    clip.cb.GetClipboardData.side_effect = data
+    clip.cb.CloseClipboard.side_effect = lambda: advance("release")
+    action = Mock(side_effect=publish)
+    owner = Mock()
+    owner.cancelling.side_effect = lambda: stage == "cancel" and now > 0
+    deadline = deadlines.Deadline(0.01 if stage == "global" else 5, owner)
+
+    def run() -> str:
+        if operation == "capture":
+            return clip.capture(action)
+
+        if operation == "subflow":
+            action()
+            mark = clip.copied((1, 8), "Review")
+            assert mark == (generation, 8)
+            return value
+
+        result = clip.copy(lambda: action, Mock())
+
+        if result.status != "copied":
+            raise Refused(result.status)
+
+        assert result.robin == value
+        return value
+
+    valid = stage in ("immediate", "next", "before")
+    reason = "CLIPBOARD_CHANGED" if stage.startswith("changed_") else "COPY_TIMEOUT"
+
+    with (
+        patch("power_automate_mcp.automation.clipboard.monotonic", side_effect=lambda: now),
+        patch("power_automate_mcp.automation.clipboard.sleep", side_effect=delay),
+        patch("power_automate_mcp.deadlines.monotonic", side_effect=lambda: now),
+        patch("power_automate_mcp.deadlines.current", Mock(get=Mock(return_value=deadline))),
+    ):
+        if valid:
+            assert run() == value
+
+        else:
+            with pytest.raises(Refused, match=reason):
+                run()
+
+    if not valid and stage not in ("data", "release", "changed_data", "changed_release"):
+        clip.cb.GetClipboardData.assert_not_called()
+
+    assert clip.cb.OpenClipboard.call_count == clip.cb.CloseClipboard.call_count
+    action.assert_called_once_with()
+    clip.cb.EmptyClipboard.assert_not_called()
 
 
 def test_busy_and_timeout() -> None:

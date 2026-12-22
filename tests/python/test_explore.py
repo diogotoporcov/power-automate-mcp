@@ -383,6 +383,7 @@ class Clip(Clipboard):
         self.cb = Mock()
         self.gui = Mock()
         self.pid = 9
+        self.opener = Mock(return_value=0)
         self.proc = Mock()
         self.proc.GetWindowThreadProcessId.return_value = (0, self.pid)
         self.cb.CountClipboardFormats.return_value = 0
