@@ -4,7 +4,7 @@
 
 ## Context
 
-The opt-in rule in [ADR 0008](0008-offline-robin-authoring.md) originally used a separate `data/emission.json` indexed by action and variant. Changing a selector or binding required a coordinated edit across two resources. The public description and the evidence builder share strict descriptive models.
+The opt-in rule in [ADR 0008](0008-robin-authoring.md) originally used a separate `data/emission.json` indexed by action and variant. Changing a selector or binding required a coordinated edit across two resources. The public description and the evidence builder share strict descriptive models.
 
 ## Decision
 

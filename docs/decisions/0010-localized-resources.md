@@ -4,7 +4,7 @@
 
 ## Context
 
-Console and Designer previously kept English packs in separate component directories. Category translations occupied the root of each catalog locale. A language directory must distinguish interface evidence from offline action labels.
+Console and Designer previously kept English packs in separate component directories. Category translations occupied the root of each catalog locale. A language directory must distinguish interface evidence from catalog action labels.
 
 ## Decision
 

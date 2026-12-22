@@ -1,4 +1,4 @@
-"""Public contracts for offline classic Robin fragments."""
+"""Public contracts for classic Robin fragments."""
 
 from typing import Annotated, Literal
 
@@ -463,7 +463,7 @@ def _shape(value: object) -> str:
 
 
 class Request(Contract):
-    """Serialize one action or a batch offline without accessing the Designer."""
+    """Serialize one action or a batch without accessing the Designer."""
 
     actions: Annotated[
         Annotated[Body, Tag("batch")] | Annotated[Node, Tag("single")], Discriminator(_shape)
@@ -503,9 +503,9 @@ class CompatibilityWarning(Diagnostic):
 
 
 class Result(Contract):
-    """Return a complete offline fragment or one blocking diagnostic."""
+    """Return a complete Robin fragment or one blocking diagnostic."""
 
-    status: Literal["complete", "invalid"] = Field(description="Offline serialization outcome.")
+    status: Literal["complete", "invalid"] = Field(description="Serialization outcome.")
     robin: str | None = Field(description="Complete classic Robin fragment, null on failure.")
     action_count: int = Field(
         0, description="Number of JSON action nodes including nested bodies on success."

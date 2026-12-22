@@ -119,7 +119,7 @@ assert package.read_text("licenses/LICENSE") == Path("LICENSE").read_text(encodi
         library.rename(library.with_suffix(".disabled"))
 
         report = subprocess.run(
-            [executable, "--mode", "offline", "doctor", "--json"],
+            [executable, "--mode", "headless", "doctor", "--json"],
             capture_output=True,
             cwd=directory,
             timeout=20,

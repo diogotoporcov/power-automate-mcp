@@ -144,7 +144,7 @@ def _client(
 
 
 @pytest.mark.parametrize("protocol", [LEGACY, MODERN])
-@pytest.mark.parametrize("mode", ["full", "read-only", "offline"])
+@pytest.mark.parametrize("mode", ["full", "read-only", "headless"])
 def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
     """Check every serialized hint and attempt direct calls outside each allowlist."""
     local = {
@@ -181,7 +181,7 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
         complete = listing(baseline)
 
     names = {t["name"] for t in complete}
-    allowed = {"full": names, "read-only": local | passive, "offline": local}[mode]
+    allowed = {"full": names, "read-only": local | passive, "headless": local}[mode]
 
     with _client(tmp_path, protocol, mode=mode) as send:
         tools = listing(send)
@@ -395,12 +395,19 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         ]
 
         validators = {}
+        descriptions = {
+            SEARCH: "action catalog",
+            DESCRIBE: "action parameters",
+            "desktop_action_serialize": "classic Robin",
+            "desktop_regex_validate": ".NET pattern",
+            "desktop_regex_match": ".NET matches",
+            "desktop_regex_replace": ".NET replacement",
+        }
 
         for tool in tools:
-            if tool["name"] in {SEARCH, DESCRIBE, "desktop_action_serialize"} or tool[
-                "name"
-            ].startswith("desktop_regex_"):
-                assert "offline" in tool["description"]
+            if tool["name"] in descriptions:
+                assert descriptions[tool["name"]] in tool["description"]
+
             elif tool["name"] in CONSOLE_TOOLS:
                 assert tool["description"]
 

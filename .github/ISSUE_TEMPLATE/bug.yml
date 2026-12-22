@@ -66,7 +66,7 @@ body:
     id: desktop-context
     attributes:
       label: Desktop context, if relevant
-      description: Desktop build, Designer language and flow mode. Leave blank for offline problems.
+      description: Desktop build, Designer language and flow mode. Leave blank for issues in headless mode.
     validations:
       required: false
   - type: checkboxes

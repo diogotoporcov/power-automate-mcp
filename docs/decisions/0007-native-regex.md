@@ -12,7 +12,7 @@ Publish a .NET 10 Native AOT shared library inside the [single Python distributi
 
 Keep the library under `src/dotnet/RegexEngine/` and its managed tests under `tests/dotnet/RegexEngine.Tests/`. Future libraries can use sibling projects. The root `Directory.Build.props` owns shared compiler and analysis settings. Only the library project enables Native AOT. The published binary remains inside `power_automate_mcp`.
 
-Windows x64 is the primary consumer platform. Linux x86-64 with glibc targets offline catalog and regex use. Use system ICU for culture-sensitive comparisons and test the wheel with that dependency installed.
+Windows x64 is the primary consumer platform. Linux x86-64 with glibc targets headless mode. Use system ICU for culture-sensitive comparisons and test the wheel with that dependency installed.
 
 ## Alternatives
 

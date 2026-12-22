@@ -23,13 +23,13 @@ The startup probe imports the same server entry points as the CLI and calls `ser
 
 The catalog reads English action labels independently of the two native surfaces. The server also imports the canonical Designer data through the canvas and Robin modules in every mode. Additional Designer packs are loaded together during desktop discovery. Only full mode can reach Console commands. Each surface validates all its installed packs, so a malformed additional file can break that surface even when a different language is preferred. The [CLI regression tests](../tests/python/test_cli.py) compare fresh interpreters to avoid cached evidence.
 
-## Offline Robin authoring
+## Robin authoring
 
 `composition.py` joins reachable variable scopes, tracks local label targets and renders retry instructions, filter operators and a fixed card template. Each pass collects incoming assignments at labels. Backward edges can make an earlier path reachable, so the serializer repeats a bounded pass when those inputs change. A label can merge paths in its own body or receive a jump from a child. Calls remain external dependencies. The analysis does not execute a program or predict what a subflow writes.
 
 `desktop_action_serialize` accepts one object or an ordered array in `actions`. The strict models in `authoring.py` distinguish text, references and arithmetic before any emission. `emission.py` checks opt-in policies against catalog records at load time. The [package reader](decisions/0011-variant-emission.md) reads each action once. It extracts explicit variant policies before validating the descriptive record. The query schemas and evidence builder stay independent of emission capabilities.
 
-`serialization.py` resolves selectors, tracks definite assignments and emits a whole document in memory. Named arguments and output bindings follow the selected variant. Structured bodies own their closing margins. The lexical checks in `robin.py` verify the same boundaries used by editing. The adapter returns equivalent JSON and text without consulting a session or either worker. See the [contract](serialization.md) and [design decision](decisions/0008-offline-robin-authoring.md).
+`serialization.py` resolves selectors, tracks definite assignments and emits a whole document in memory. Named arguments and output bindings follow the selected variant. Structured bodies own their closing margins. The lexical checks in `robin.py` verify the same boundaries used by editing. The adapter returns equivalent JSON and text without consulting a session or either worker. See the [contract](serialization.md) and [design decision](decisions/0008-robin-authoring.md).
 
 Reference-only fields carry a runtime expectation such as list or datetime. The emitter tracks names without inferring values. For mutation targets it records reads before writes. Loop nesting is separate from indentation and lexical depth so a region, switch or condition can wrap a transfer. Exhaustive branches intersect only paths that can reach the next statement. Nested loops consume transfers locally. The process predicate reuses catalog argument resolution inside an IF block.
 
@@ -280,7 +280,7 @@ Relocate retains the original source identities and resolves both boundaries bef
 
 On the tested installation, switching back to a previously edited tab and invoking Undo affected that tab, leaving a later insertion elsewhere intact. The worker invokes one available Edit command for the requested subflow. Complete Robin snapshots before and after provide observable change evidence. The menu exposed no reliable authorship or entry description. A new edit can invalidate Redo. Subflow lifecycle changes, running flows, nonserialized edits and other builds have no general history guarantee.
 
-## Offline regex
+## Local regex evaluation
 
 The [regex tools](regex.md) use strict contracts in `regex_tools.py`. The adapter owns a lazy, serialized Python subprocess per connection. It starts the installed interpreter in isolated mode with `-m power_automate_mcp.regex_engine`. This keeps Native AOT, runtime diagnostics and native failures outside the MCP process and the Windows worker. Only validated JSON crosses the private pipes. One request is in flight. Cancellation, a lost reply or the total deadline retires the host without replay. A thread cannot interrupt native compilation or a blocked bridge call reliably. The cost is one cold start and an extra interpreter when regex is used.
 
@@ -353,9 +353,9 @@ A malformed packaged definition is a data integrity problem. Diagnose it at load
 
 ## Reviewing catalog evidence
 
-The [localized resource layout](decisions/0010-localized-resources.md) separates language from functional ownership. The package reads UTF-8 JSON through `resources.py`, which rejects duplicate keys at any depth. Native adapters read their own English resources and partial Brazilian Portuguese evidence. Console state labels are independent of Designer binding. Designer language detection compares the observed anchors independently of offline catalog labels. Adding search terms in another language cannot establish a native language match.
+The [localized resource layout](decisions/0010-localized-resources.md) separates language from functional ownership. The package reads UTF-8 JSON through `resources.py`, which rejects duplicate keys at any depth. Native adapters read their own English resources and partial Brazilian Portuguese evidence. Console state labels are independent of Designer binding. Designer language detection compares the observed anchors independently of catalog labels. Adding search terms in another language cannot establish a native language match.
 
-The [offline catalog builder](catalog.md) lives under `tools/catalog/` in the source distribution. It imports shared contracts and validation from the application. Runtime modules never import the builder. Compilation and comparison produce local review artifacts. Promoting a reviewed record into packaged data is a separate change.
+The [catalog builder](catalog.md) lives under `tools/catalog/` in the source distribution. It imports shared contracts and validation from the application. Runtime modules never import the builder. Compilation and comparison produce local review artifacts. Promoting a reviewed record into packaged data is a separate change.
 
 The distributed example is synthetic. Use the following criteria when evaluating additions. These are review criteria, not fields guaranteed in the current tool output.
 

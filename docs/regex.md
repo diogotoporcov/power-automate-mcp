@@ -1,4 +1,4 @@
-# Test .NET regular expressions offline
+# Test .NET regular expressions
 
 A compatible wheel includes the .NET 10 Native AOT engine for testing patterns before editing a flow. Only `desktop_regex_replace` accepts `activate_escape_sequences`. Leave it off for literal paths. Turn it on to interpret PAD escapes such as `\n` before expanding group references.
 

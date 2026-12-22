@@ -39,7 +39,7 @@ _MODULES: Final = {
     ),
 }
 _REINSTALL: Final = "Reinstall the matching x64 wheel and its dependencies."
-_DESKTOP: Final = "Use an interactive Windows desktop or select --mode offline."
+_DESKTOP: Final = "Use an interactive Windows desktop or select --mode headless."
 type Status = Literal[
     "pass", "fail", "info", "warning", "disabled", "not_applicable", "inconclusive"
 ]
@@ -148,7 +148,7 @@ def _startup(mode: Mode) -> Check:
         if not callable(serve):
             raise ImportError
 
-        if mode != Mode.OFFLINE:
+        if mode != Mode.HEADLESS:
             from .automation.worker import Worker
 
             if not callable(Worker):
@@ -331,7 +331,7 @@ def _pad() -> Check:
             name,
             "fail",
             "Not found in supported locations",
-            "Check the PAD installation or select --mode offline.",
+            "Check the PAD installation or select --mode headless.",
         )
 
     state = "process detected" if running else "Console and Designer closed"

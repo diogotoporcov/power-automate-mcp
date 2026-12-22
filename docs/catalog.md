@@ -1,8 +1,8 @@
-# Offline catalog builder
+# Catalog builder
 
 ## Look up an action
 
-Ask your assistant for help configuring **Replace text** using the offline catalog.
+Ask your assistant for help configuring **Replace text** using the action catalog.
 
 > My phone numbers look like (11) 91234-5678. How can I keep just the digits in Power Automate Desktop?
 

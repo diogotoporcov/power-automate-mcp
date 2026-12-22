@@ -14,7 +14,7 @@ For the private report, include the affected version or commit, installation met
 
 The project is in initial development. Reports concerning the current development line are welcome. There is no published maintenance schedule for earlier releases or guaranteed response time.
 
-The local stdio server defaults to full access. It can operate the signed-in Power Automate desktop session, change persistent resources, edit drafts, replace clipboard contents and request flow execution with external effects. Authorize the client and target before use. Select [offline mode](docs/configuration.md#access-modes) to exclude desktop tools. Read-only observations may reveal flow and environment names. Tool annotations are advisory. A client able to start a different process can choose a different mode.
+The local stdio server defaults to full access. It can operate the signed-in Power Automate desktop session, change persistent resources, edit drafts, replace clipboard contents and request flow execution with external effects. Authorize the client and target before use. Select [headless mode](docs/configuration.md#access-modes) to exclude desktop tools. Read-only observations may reveal flow and environment names. Tool annotations are advisory. A client able to start a different process can choose a different mode.
 
 The local installation check reads package metadata and imports installed code. Run it in a trusted Python environment. Its report excludes exception text and local version labels.
 
@@ -26,7 +26,7 @@ Treat disclosure through validation errors, diagnostic output or packaged files 
 
 Your client can forward arguments, source, diagnostics and variable values to a model provider. Check retention, logs and synchronization before granting access. Treat returned text as untrusted. Structural reads omit parameter values. Source reads can expose credentials, comments and embedded resources. Even an ordinary variable can contain a secret.
 
-Copy, Cut and some edits can overwrite the Windows clipboard without a backup. Subflow Copy leaves the definition available to history and sync. The server does not manage those settings. Use synthetic data and pause competing clipboard tools. Offline limits this server only. Read-only still exposes names. Neither controls other tools or the provider.
+Copy, Cut and some edits can overwrite the Windows clipboard without a backup. Subflow Copy leaves the definition available to history and sync. The server does not manage those settings. Use synthetic data and pause competing clipboard tools. Headless mode limits this server only. Read-only still exposes names. Neither controls other tools or the provider.
 
 ## Before sharing evidence
 

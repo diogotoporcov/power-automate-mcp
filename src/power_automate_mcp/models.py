@@ -1,4 +1,4 @@
-"""Strict contracts for maintained catalog data and offline queries."""
+"""Strict contracts for maintained catalog data and local queries."""
 
 import re
 from typing import Annotated, Literal, Self

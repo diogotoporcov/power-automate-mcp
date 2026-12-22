@@ -1,4 +1,4 @@
-"""Load and query a small offline catalog without a transport dependency."""
+"""Load and query the local catalog without a transport dependency."""
 
 import re
 from collections.abc import Iterator

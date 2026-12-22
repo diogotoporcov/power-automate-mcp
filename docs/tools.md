@@ -36,18 +36,18 @@ Use JSON objects and omit unused options. Each entry lists the modes that actual
 
 ### desktop_action_search
 
-`full`, `read-only`, `offline`
+`full`, `read-only`, `headless`
 
-Search the offline action catalog without desktop access. Use the returned ID for description. Try a shorter term on a miss.
+Search the action catalog without desktop access. Use the returned ID for description. Try a shorter term on a miss.
 
 - `query` — string length ≥ `1` length ≤ `200` pattern `\S`, required. Nonblank name, alias, keywords, action ID, tree ID or native signature.
 - `limit` — integer ≥ `1` ≤ `100`, default `20`. Maximum number of distinct actions to return.
 
 ### desktop_action_describe
 
-`full`, `read-only`, `offline`
+`full`, `read-only`, `headless`
 
-Inspect offline action parameters and native signatures without desktop access. Omit inputs to see all choices before selecting a variant.
+Inspect action parameters and native signatures without desktop access. Omit inputs to see all choices before selecting a variant.
 
 - `action` — `ActionId`, required. Canonical ID returned by search.
 - `inputs` — `Values`, default `{}`. Partial parameter values by ID. Omit unknown choices. Use JSON Booleans for switches and option IDs for enums.
@@ -62,9 +62,9 @@ Inspect offline action parameters and native signatures without desktop access. 
 
 ### desktop_action_serialize
 
-`full`, `read-only`, `offline`
+`full`, `read-only`, `headless`
 
-Serialize a structured action or batch to classic Robin offline. Review dependencies before using the result with Designer editing tools.
+Serialize a structured action or batch to classic Robin. Review dependencies before using the result with Designer editing tools.
 
 - `actions` — exactly one of (`Body` or `Node`), required. One action object or an ordered, nonempty array of actions.
 - `context` — `Context`, default `{}`. Known names and optional closed-world checking.
@@ -316,9 +316,9 @@ Serialize a structured action or batch to classic Robin offline. Review dependen
 
 ### desktop_regex_validate
 
-`full`, `read-only`, `offline`
+`full`, `read-only`, `headless`
 
-Validate a .NET pattern offline without a Designer or input text.
+Validate a .NET pattern without a Designer or input text.
 
 - `pattern` — string length ≤ `2048`, required. Unmodified .NET regular expression.
 - `ignore_case` — boolean, default `false`. Initial IgnoreCase. Inline i can override it.
@@ -330,9 +330,9 @@ Validate a .NET pattern offline without a Designer or input text.
 
 ### desktop_regex_match
 
-`full`, `read-only`, `offline`
+`full`, `read-only`, `headless`
 
-Find .NET matches offline without a Designer. Positions use UTF-16 code units.
+Find .NET matches without a Designer. Positions use UTF-16 code units.
 
 - `pattern` — string length ≤ `2048`, required. Unmodified .NET regular expression.
 - `ignore_case` — boolean, default `false`. Initial IgnoreCase. Inline i can override it.
@@ -348,9 +348,9 @@ Find .NET matches offline without a Designer. Positions use UTF-16 code units.
 
 ### desktop_regex_replace
 
-`full`, `read-only`, `offline`
+`full`, `read-only`, `headless`
 
-Preview .NET replacement offline with optional PAD escapes and no Designer.
+Preview .NET replacement with optional PAD escapes and no Designer.
 
 - `pattern` — string length ≤ `2048`, required. Unmodified .NET regular expression.
 - `ignore_case` — boolean, default `false`. Initial IgnoreCase. Inline i can override it.

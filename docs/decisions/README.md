@@ -11,7 +11,7 @@ Start with the [architecture map](../architecture.md) for current behavior. Use 
 | 0005 | [Choose native Designer interactions automatically](0005-native-designer-interaction.md) | Accepted |
 | 0006 | [Retain one isolated Windows worker per connection](0006-persistent-windows-worker.md)   | Accepted |
 | 0007 | [Bundle the native regex engine](0007-native-regex.md)                                   | Accepted |
-| 0008 | [Serialize classic Robin offline](0008-offline-robin-authoring.md)                       | Accepted |
+| 0008 | [Serialize classic Robin](0008-robin-authoring.md)                                       | Accepted |
 | 0009 | [Locate records by Designer category](0009-designer-catalog-paths.md)                    | Accepted |
 | 0010 | [Group localized resources by language and owner](0010-localized-resources.md)           | Accepted |
 | 0011 | [Store emission policies on reviewed variants](0011-variant-emission.md)                 | Accepted |

@@ -147,14 +147,14 @@ def _tools() -> list[types.Tool]:
     tools = [
         types.Tool(
             name=SEARCH,
-            description="Search the offline action catalog without desktop access. "
+            description="Search the action catalog without desktop access. "
             "Use the returned ID for description. Try a shorter term on a miss.",
             input_schema=Search.model_json_schema(),
             output_schema=SearchResult.model_json_schema(),
         ),
         types.Tool(
             name=DESCRIBE,
-            description="Inspect offline action parameters and native signatures "
+            description="Inspect action parameters and native signatures "
             "without desktop access. Omit inputs to see all choices before selecting a variant.",
             input_schema=Describe.model_json_schema(),
             output_schema=Description.model_json_schema(),
@@ -311,7 +311,7 @@ def _tools() -> list[types.Tool]:
     tools.append(
         types.Tool(
             name=SERIALIZE,
-            description="Serialize a structured action or batch to classic Robin offline. "
+            description="Serialize a structured action or batch to classic Robin. "
             "Review dependencies before using the result with Designer editing tools.",
             input_schema=authoring.Request.model_json_schema(),
             output_schema=authoring.Result.model_json_schema(),

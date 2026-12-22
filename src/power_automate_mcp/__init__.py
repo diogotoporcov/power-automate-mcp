@@ -1,1 +1,1 @@
-"""Offline action lookup for Power Automate for desktop (unofficial)."""
+"""Local action lookup for Power Automate for desktop (unofficial)."""

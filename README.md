@@ -81,7 +81,7 @@ If your client uses `mcpServers`, replace the placeholder below with the executa
 }
 ```
 
-This configuration uses `full` mode so your assistant can edit and run flows. Use `read-only` to limit desktop access to finding open Designers, connecting to one, and checking its status. See [all access modes](docs/configuration.md).
+This configuration uses `full` mode so your assistant can edit and run flows. Use `read-only` to limit desktop access to finding open Designers, connecting to one, and checking its status. Use `headless` mode to explore actions, generate Robin code, and work with regular expressions without opening Power Automate Desktop. See [all access modes](docs/configuration.md).
 
 > [!WARNING]
 > Any AI agent with access to your tools may receive private data. Depending on your client and settings, it may send flow definitions, variable values, or other tool results to a model provider. Review your client’s data handling settings before connecting.

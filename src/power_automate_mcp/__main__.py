@@ -15,7 +15,7 @@ def _serve(settings: Settings) -> None:
 
     sessions = None
 
-    if settings.mode != Mode.OFFLINE:
+    if settings.mode != Mode.HEADLESS:
         from .automation.worker import Worker
         from .sessions import Sessions
 
@@ -23,6 +23,13 @@ def _serve(settings: Settings) -> None:
         sessions = Sessions(worker, console_scan=worker.scan, configured=settings.locale)
 
     asyncio.run(serve(load_catalog(), sessions, settings.mode))
+
+
+def _parse_mode(value: str) -> str:
+    if value not in Mode:
+        raise argparse.ArgumentTypeError("Use full, read-only or headless.")
+
+    return value
 
 
 def main() -> int:
@@ -38,6 +45,7 @@ def main() -> int:
     parser.add_argument(
         "--mode",
         choices=list(Mode),
+        type=_parse_mode,
         action="append",
         help="Restrict the server or doctor (default: full).",
     )

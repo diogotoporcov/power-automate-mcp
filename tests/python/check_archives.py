@@ -330,7 +330,7 @@ def main() -> None:
 
     documents = {
         "docs/decisions/0007-native-regex.md",
-        "docs/decisions/0008-offline-robin-authoring.md",
+        "docs/decisions/0008-robin-authoring.md",
         "docs/decisions/0009-designer-catalog-paths.md",
         "docs/decisions/0010-localized-resources.md",
         "docs/decisions/0011-variant-emission.md",

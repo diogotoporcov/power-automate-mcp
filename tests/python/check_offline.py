@@ -31,7 +31,7 @@ def main() -> None:
         params = {
             "_meta": {
                 "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-                "io.modelcontextprotocol/clientInfo": {"name": "offline", "version": "1"},
+                "io.modelcontextprotocol/clientInfo": {"name": "wheel-consumer", "version": "1"},
                 "io.modelcontextprotocol/clientCapabilities": {},
             },
             "name": "desktop_" + name,
@@ -40,7 +40,11 @@ def main() -> None:
         messages.append(dict(jsonrpc="2.0", id=index, method="tools/call", params=params))
 
     with subprocess.Popen(
-        [executable], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8"
+        [executable, "--mode", "headless"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
     ) as server:
         assert server.stdin and server.stdout
 

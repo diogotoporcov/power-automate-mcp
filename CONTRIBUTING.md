@@ -1,6 +1,6 @@
 # Contributing to Power Automate MCP
 
-A useful first contribution can be a reproducible catalog discrepancy, a clearer example or a regression test. You can work on the offline catalog without installing Power Automate for desktop.
+A useful first contribution can be a reproducible catalog discrepancy, a clearer example or a regression test. You can work on the action catalog without installing Power Automate for desktop.
 
 ## Choose a starting point
 

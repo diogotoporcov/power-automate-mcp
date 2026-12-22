@@ -32,7 +32,7 @@ type Surface = Literal["console", "designer"]
 
 @cache
 def native_files() -> Mapping[Surface, Mapping[str, Traversable]]:
-    """Index bundled surface files independently of offline search packs."""
+    """Index bundled surface files independently of catalog search packs."""
     result: dict[Surface, dict[str, Traversable]] = {"console": {}, "designer": {}}
 
     for directory in files(__package__).joinpath("data", "locales").iterdir():

@@ -295,7 +295,7 @@ def subflow_count(text: str) -> re.Match[str] | None:
     return found
 
 
-# Canonical evidence for the existing structural reader and offline Robin checks.
+# Canonical evidence for the existing structural reader and static Robin checks.
 _canonical = designer_labels(ENGLISH_LOCALE)
 WORKSPACE: Final = _canonical.workspace
 BLOCKS: Final = _canonical.blocks

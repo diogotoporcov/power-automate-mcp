@@ -21,7 +21,7 @@ from power_automate_mcp.modes import Mode, Settings
 from power_automate_mcp.sessions import Sessions
 
 _MARKER = "private_canary_987"
-_OFFLINE = Settings(Mode.OFFLINE, False, None)
+_HEADLESS = Settings(Mode.HEADLESS, False, None)
 
 
 def _run(
@@ -54,6 +54,8 @@ def test_commands(tmp_path: Path, module: bool) -> None:
     help_text = _run(tmp_path, "--help", module=module)
     assert help_text.returncode == 0 and "doctor" in help_text.stdout
 
+    assert "headless" in help_text.stdout and "offline" not in help_text.stdout
+
     release = _run(tmp_path, "--version", module=module)
     assert release.returncode == 0
     assert release.stdout.strip() == "power-automate-mcp " + version("power-automate-mcp")
@@ -61,11 +63,11 @@ def test_commands(tmp_path: Path, module: bool) -> None:
     result = _run(tmp_path, module=module, POWER_AUTOMATE_MCP_DESKTOP="disabled")
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
 
-    report = _run(tmp_path, "doctor", "--json", module=module, POWER_AUTOMATE_MCP_MODE="offline")
+    report = _run(tmp_path, "doctor", "--json", module=module, POWER_AUTOMATE_MCP_MODE="headless")
     assert report.returncode == 0 and not report.stderr and "\x1b" not in report.stdout
 
     data = json.loads(report.stdout)
-    assert (data["format_version"], data["mode"], data["status"]) == (1, "offline", "healthy")
+    assert (data["format_version"], data["mode"], data["status"]) == (1, "headless", "healthy")
     assert all(set(row) == {"name", "status", "detail", "remedy"} for row in data["checks"])
     assert not list(tmp_path.iterdir())
 
@@ -78,14 +80,14 @@ def test_commands(tmp_path: Path, module: bool) -> None:
         "--json",
         "--mode typo",
         "doctor --version",
-        "--mode full --mode offline",
+        "--mode full --mode headless",
         "--mode full",
         "doctor --json --mode read-only",
     ],
 )
 def test_invalid(tmp_path: Path, options: str) -> None:
     """Reject invalid and conflicting arguments before starting a server."""
-    result = _run(tmp_path, *options.split(), POWER_AUTOMATE_MCP_MODE="offline")
+    result = _run(tmp_path, *options.split(), POWER_AUTOMATE_MCP_MODE="headless")
     assert result.returncode == 2 and result.stderr and not result.stdout
 
 
@@ -112,7 +114,7 @@ def test_settings(cli: Mode | None, env: Mode | None, disabled: bool) -> None:
     settings = Settings.resolve(args, source)
     expected = cli or env or Mode.FULL
     source.clear()
-    assert settings == Settings(expected, not disabled and expected != Mode.OFFLINE, "pt-BR")
+    assert settings == Settings(expected, not disabled and expected != Mode.HEADLESS, "pt-BR")
 
     with pytest.raises(FrozenInstanceError):
         field = "mode"
@@ -126,6 +128,40 @@ def test_invalid_environment(tmp_path: Path, key: str) -> None:
     assert result.returncode == 2 and not result.stdout and _MARKER not in result.stderr
 
 
+@pytest.mark.parametrize(
+    ("args", "environment"),
+    [
+        (["--mode", "offline"], {}),
+        ([], {"POWER_AUTOMATE_MCP_MODE": "offline"}),
+        (["--mode", "full"], {"POWER_AUTOMATE_MCP_MODE": "offline"}),
+        (["--mode", "offline"], {"POWER_AUTOMATE_MCP_MODE": "headless"}),
+        (["--mode", _MARKER], {"POWER_AUTOMATE_MCP_MODE": "full"}),
+    ],
+)
+def test_rejected_mode(tmp_path: Path, args: list[str], environment: dict[str, str]) -> None:
+    """Reject retired or sensitive mode values before starting stdio."""
+    result = _run(tmp_path, *args, overrides=environment)
+    assert result.returncode == 2 and not result.stdout
+    assert result.stderr and _MARKER not in result.stderr
+
+
+def test_headless_startup() -> None:
+    """Start stdio without constructing any desktop infrastructure."""
+    from power_automate_mcp import __main__
+
+    with (
+        patch("power_automate_mcp.automation.worker.Worker") as worker,
+        patch("power_automate_mcp.sessions.Sessions") as sessions,
+        patch.object(catalog, "load_catalog") as load,
+        patch.object(server, "serve", new_callable=AsyncMock) as serve,
+    ):
+        __main__._serve(_HEADLESS)
+
+    worker.assert_not_called()
+    sessions.assert_not_called()
+    serve.assert_awaited_once_with(load.return_value, None, Mode.HEADLESS)
+
+
 def test_unknown_tool() -> None:
     """Require exact coverage for new tools even when filtering."""
     tools = server._tools()
@@ -137,7 +173,7 @@ def test_unknown_tool() -> None:
             policy.advertised(tools, mode)
 
 
-@pytest.mark.parametrize("mode", [Mode.OFFLINE, Mode.READ_ONLY])
+@pytest.mark.parametrize("mode", [Mode.HEADLESS, Mode.READ_ONLY])
 def test_no_dispatch(mode: Mode) -> None:
     """Count every desktop route and reject hidden names before argument validation."""
     sessions = Mock(spec=Sessions)
@@ -175,7 +211,7 @@ def test_catalog_failure(problem: type[Exception], capsys: pytest.CaptureFixture
         patch.object(doctor, "import_module", side_effect=ImportError(_MARKER)),
         patch.object(regex_engine, "library_path", side_effect=FileNotFoundError(_MARKER)),
     ):
-        assert doctor.doctor(_OFFLINE, True) == 1
+        assert doctor.doctor(_HEADLESS, True) == 1
 
     output = capsys.readouterr()
     assert _MARKER not in output.out and not output.err
@@ -259,7 +295,7 @@ def test_installed_requirements(package: str, installed: str, expected: str) -> 
     actual = {r.name: r for r in map(Requirement, requires("power-automate-mcp") or [])}
 
     with patch.object(doctor, "version", return_value=installed):
-        check = doctor._dependency(package, actual[package], _OFFLINE)
+        check = doctor._dependency(package, actual[package], _HEADLESS)
 
     assert check.status == expected
     assert _MARKER not in str(check)
@@ -277,7 +313,7 @@ def test_conditional_dependencies(package: str) -> None:
 
     with patch.object(doctor, "version", return_value="1") as metadata:
         assert doctor._dependency(package, skipped, full).status == "not_applicable"
-        assert doctor._dependency(package, applicable, _OFFLINE).status == "disabled"
+        assert doctor._dependency(package, applicable, _HEADLESS).status == "disabled"
         metadata.assert_not_called()
 
         assert doctor._dependency(package, applicable, full).status == "fail"
@@ -290,20 +326,20 @@ def test_dependency_failures() -> None:
 
     with patch.object(doctor, "version", side_effect=PackageNotFoundError(_MARKER)):
         with patch.object(doctor, "find_spec", return_value=None):
-            assert doctor._dependency("mcp", requirement, _OFFLINE).detail == "Dependency missing"
+            assert doctor._dependency("mcp", requirement, _HEADLESS).detail == "Dependency missing"
 
         assert (
-            doctor._dependency("mcp", requirement, _OFFLINE).detail
+            doctor._dependency("mcp", requirement, _HEADLESS).detail
             == "Distribution metadata missing"
         )
 
     with patch.object(doctor, "import_module", side_effect=ImportError(_MARKER)):
-        check = doctor._dependency("mcp", requirement, _OFFLINE)
+        check = doctor._dependency("mcp", requirement, _HEADLESS)
         assert check.detail == "Installed but import failed"
 
     for raw in (None, [], ["mcp===" + _MARKER], ["bad @@@ " + _MARKER]):
         with patch.object(doctor, "requires", return_value=raw):
-            (check,) = doctor._dependencies(_OFFLINE)
+            (check,) = doctor._dependencies(_HEADLESS)
             assert check.status == "fail" and _MARKER not in str(check)
 
 
@@ -340,25 +376,25 @@ def test_schema_probe() -> None:
 @pytest.mark.parametrize(
     ("case", "mode", "disabled", "status", "starts"),
     [
-        ("missing-designer", "offline", False, "failed", False),
+        ("missing-designer", "headless", False, "failed", False),
         ("missing-designer", "full", True, "failed", False),
         ("invalid-designer", "read-only", False, "failed", False),
-        ("invalid-designer", "offline", True, "failed", False),
+        ("invalid-designer", "headless", True, "failed", False),
         ("missing-console", "full", False, "failed", True),
         ("missing-console", "read-only", False, "warning", True),
         ("invalid-console", "full", True, "warning", True),
-        ("invalid-console", "offline", False, "warning", True),
+        ("invalid-console", "headless", False, "warning", True),
         ("invalid-console", "full", False, "failed", True),
         ("missing-optional", "full", False, "healthy", True),
         ("invalid-extra-designer", "read-only", False, "failed", True),
-        ("invalid-extra-designer", "offline", False, "warning", True),
+        ("invalid-extra-designer", "headless", False, "warning", True),
         ("invalid-extra-console", "read-only", False, "warning", True),
         ("invalid-extra-console", "full", False, "failed", True),
-        ("missing-labels", "offline", False, "failed", False),
-        ("mixed", "offline", False, "healthy", True),
-        ("invalid-policy", "offline", False, "failed", False),
-        ("missing-api", "offline", False, "failed", False),
-        ("missing-parser", "offline", False, "failed", True),
+        ("missing-labels", "headless", False, "failed", False),
+        ("mixed", "headless", False, "healthy", True),
+        ("invalid-policy", "headless", False, "failed", False),
+        ("missing-api", "headless", False, "failed", False),
+        ("missing-parser", "headless", False, "failed", True),
     ],
 )
 def test_resource_startup(

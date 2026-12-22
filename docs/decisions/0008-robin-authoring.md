@@ -1,4 +1,4 @@
-# ADR 0008 — Serialize classic Robin offline
+# ADR 0008 — Serialize classic Robin
 
 **Status:** Accepted · **Recorded:** 2026-12-20
 
@@ -10,7 +10,7 @@ Agents need to compose fragments for existing flows. A fragment can read a varia
 
 ## Decision
 
-Add one offline serialization tool. Accept an action or batch under a common key, with optional name declarations and closed-context validation. Preserve primitive JSON types and distinguish explicit references and restricted arithmetic. Fail the entire request on a blocking diagnostic.
+Add one local serialization tool. Accept an action or batch under a common key, with optional name declarations and closed-context validation. Preserve primitive JSON types and distinguish explicit references and restricted arithmetic. Fail the entire request on a blocking diagnostic.
 
 Opt each conventional variant into emission through a reviewed policy linked to the [existing catalog](0003-data-driven-action-catalog.md). Keep argument and output identities in that catalog. Allow a reviewed argument permutation where multiple native orders exist. Use dedicated syntax for blocks and positional constructs. Check the finished fragment with the editing boundary reader.
 
@@ -22,7 +22,7 @@ A Python model and emitter for every action would duplicate selectors and order 
 
 ## Consequences
 
-The package needs no additional runtime. New conventional actions can reuse codecs. Maintainers must check policy links, review native evidence per variant and distinguish serialization, Designer acceptance and execution. Offline reference checks rely on caller declarations. They cannot verify a remote environment.
+The package needs no additional runtime. New conventional actions can reuse codecs. Maintainers must check policy links, review native evidence per variant and distinguish serialization, Designer acceptance and execution. Static reference checks rely on caller declarations. They cannot verify a remote environment.
 
 ## Revisit when
 

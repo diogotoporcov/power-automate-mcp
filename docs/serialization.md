@@ -1,4 +1,4 @@
-# Serialize classic Robin offline
+# Serialize classic Robin
 
 [Example coverage](#how-the-examples-were-authored) · [Start with one action](#start-with-one-action) · [Compose a fragment](#compose-a-fragment) · [Text actions](#text-actions) · [Compatibility warnings](#compatibility-warnings) · [Replace text](#replace-text) · [Failures and limits](#failures-and-limits) · [Enable a catalog variant](#enable-a-catalog-variant) · [Additional actions](#additional-actions) · [Desktop data and control flow](#desktop-data-and-control-flow) · [Cross-category programs](#cross-category-programs)
 
@@ -399,7 +399,7 @@ These are local budgets for validation, editing compatibility and the duplicated
 2. In the action JSON, omit `emission` on a descriptive-only variant. Add `"emission": {}` to opt into default behavior, including required arguments and explicit output names. Supply a populated object for reviewed exceptions or additional bindings. Explicit null and unknown fields are invalid. The loader checks the policy against that variant. Clients cannot supply policies in tool calls.
 3. List allowed variable references in `references`. Supply reviewed `enums` maps from option IDs to native qualified tokens. Use `defaults` to fill otherwise missing arguments, `fixed` to restrict supported values and `optional` for fields that can remain absent after defaults. Catalog defaults take precedence. Use `order` only for an independently verified permutation. No policy accepts raw source, expressions or executable templates.
 4. Record independent form samples before generating fixtures. Vary one control at a time, copy each result immediately and distinguish selector changes from enum tokens. Use `available_when` for exact equality conditions. For a field shared by a subset of variants, map its ID to the applicable variant IDs in the action's `available_in` record. Each `parameter_order` must contain exactly the active native arguments. Optional text also accepts an empty literal. List independently suppressible bindings in `optional_outputs`.
-5. Test exact strings, omissions, inactive fields, references and failed batches. Use the [program fixtures](../tests/fixtures/text_programs.json) as examples. Update archive inventories and exercise the installed tools offline. In a disposable classic flow, insert the generated Robin, copy it back, inspect forms and errors, run and check typed results. Save a draft, reopen with a new session and repeat the checks.
+5. Test exact strings, omissions, inactive fields, references and failed batches. Use the [program fixtures](../tests/fixtures/text_programs.json) as examples. Update archive inventories and exercise the installed tools in headless mode. In a disposable classic flow, insert the generated Robin, copy it back, inspect forms and errors, run and check typed results. Save a draft, reopen with a new session and repeat the checks.
 
 Reject structurally invalid requests and restrict confirmed incompatible combinations. When Robin is valid and the evidence is specific to an installation, report a nonblocking compatibility warning. For a supplementary Unicode risk, map the text field to a static code and message under `supplementary_unicode` in the emission policy. Keep input values out of messages.
 
@@ -567,7 +567,7 @@ Text.JoinText.JoinWithCustomDelimiter List: CleanNames CustomDelimiter: $'''|'''
 
 ### Conditional and loop syntax
 
-Use the structural action names directly. The Actions panel also exposes these language constructs. Offline catalog search covers module signatures. Set variable uses `set`. An `if` includes `condition`, `then`, optional ordered `else_if` branches and optional `else`. The process predicate `if_system.if_process` uses the table parameters and requires `then`, with optional `else`. Wait for process emits a WAIT predicate. Its observed form has no timeout field.
+Use the structural action names directly. The Actions panel also exposes these language constructs. Catalog search covers module signatures. Set variable uses `set`. An `if` includes `condition`, `then`, optional ordered `else_if` branches and optional `else`. The process predicate `if_system.if_process` uses the table parameters and requires `then`, with optional `else`. Wait for process emits a WAIT predicate. Its observed form has no timeout field.
 
 Use `=`, `<>`, `<`, `<=`, `>` or `>=` with two operands. Text predicates `contains`, `starts_with`, `ends_with` and their `not_` forms take `left`, `right` and optional `ignore_case`. Supply only `left` and `operator` for `is_empty`, `is_not_empty`, `is_blank` and `is_not_blank`. A `switch` takes ordered comparison cases and an optional default body. Cases accept the same operators. Supply `value` for binary cases and omit it for unary tests. Only text predicates accept `ignore_case`. The first matching case runs. Names must be defined along every path that reaches the next statement. A branch ending in an unconditional loop transfer drops out of that intersection. Without a fallback, the unmatched path remains possible. Loop bodies never guarantee assignments outside the loop. Unreachable statements still undergo structural validation and emission but add no dependencies.
 
@@ -740,7 +740,7 @@ Use `get_last_error` with `variable` and optional `reset` to capture the error o
 
 ## Cross-category programs
 
-These requests for `desktop_action_serialize` produce classic Robin offline. The adjacent fragments are regression tests. Running a fragment in Designer is a separate decision. Use a fresh sandbox with an empty `expanded` subdirectory. The HTTP examples expect a loopback fixture that returns a JSON object at `/200`, XML containing `/r/x` at `/xml` and accepts multipart uploads at `/201`. The port is illustrative. Run the first example before the archive and filter examples.
+These requests for `desktop_action_serialize` produce classic Robin locally. The adjacent fragments are regression tests. Running a fragment in Designer is a separate decision. Use a fresh sandbox with an empty `expanded` subdirectory. The HTTP examples expect a loopback fixture that returns a JSON object at `/200`, XML containing `/r/x` at `/xml` and accepts multipart uploads at `/201`. The port is illustrative. Run the first example before the archive and filter examples.
 
 ### Write and check a file
 

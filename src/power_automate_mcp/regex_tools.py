@@ -1,4 +1,4 @@
-"""Strict offline regex contracts and one isolated Python runtime per connection."""
+"""Strict .NET regex contracts and one isolated Python runtime per connection."""
 
 import asyncio
 import subprocess
@@ -20,7 +20,7 @@ _MAX_REPLY_BYTES: Final = 512 * 1024
 
 
 class Validate(Contract):
-    """Validate a .NET pattern offline without a Designer or input text."""
+    """Validate a .NET pattern without a Designer or input text."""
 
     pattern: str = Field(max_length=_MAX_PATTERN, description="Unmodified .NET regular expression.")
     ignore_case: bool = Field(False, description="Initial IgnoreCase. Inline i can override it.")
@@ -32,7 +32,7 @@ class Validate(Contract):
 
 
 class Match(Validate):
-    """Find .NET matches offline without a Designer. Positions use UTF-16 code units."""
+    """Find .NET matches without a Designer. Positions use UTF-16 code units."""
 
     text: str = Field(max_length=_MAX_TEXT, description="Input text, including any line endings.")
     start_at: int = Field(0, ge=0, le=2 * _MAX_TEXT, description="Zero-based UTF-16 start offset.")
@@ -56,7 +56,7 @@ class Match(Validate):
 
 
 class Replace(Match):
-    """Preview .NET replacement offline with optional PAD escapes and no Designer."""
+    """Preview .NET replacement with optional PAD escapes and no Designer."""
 
     replacement: str = Field(
         max_length=_MAX_REPLACEMENT, description="Native substitution such as $1 or ${id}."

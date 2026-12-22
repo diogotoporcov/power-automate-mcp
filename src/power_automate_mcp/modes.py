@@ -11,7 +11,7 @@ class Mode(StrEnum):
 
     FULL = "full"
     READ_ONLY = "read-only"
-    OFFLINE = "offline"
+    HEADLESS = "headless"
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ class Settings:
             requested.add(env["POWER_AUTOMATE_MCP_MODE"])
 
         if not requested.issubset(Mode):
-            raise ValueError("Invalid POWER_AUTOMATE_MCP_MODE. Use full, read-only or offline.")
+            raise ValueError("Invalid POWER_AUTOMATE_MCP_MODE. Use full, read-only or headless.")
 
         if len(requested) > 1:
             raise ValueError("Conflicting modes. Use the same --mode and POWER_AUTOMATE_MCP_MODE.")
@@ -46,4 +46,4 @@ class Settings:
         if locale is not None and not re.fullmatch(r"[a-z]{2}(?:-[A-Z]{2})?", locale):
             raise ValueError("Use a language tag such as en-US for POWER_AUTOMATE_MCP_LOCALE.")
 
-        return cls(mode, desktop == "enabled" and mode != Mode.OFFLINE, locale)
+        return cls(mode, desktop == "enabled" and mode != Mode.HEADLESS, locale)

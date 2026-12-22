@@ -2,17 +2,17 @@
 
 ## Platforms and languages
 
-| Area               | Development preview                                                                                                                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Package            | Windows x64 is the primary target. Linux x86-64 with glibc and [system ICU](regex.md#installation) targets offline catalog and regex use, pending CI verification. No universal wheel, ARM64, musl or macOS build. |
-| Offline catalog    | Platform-independent after installation. Power Automate is optional for all three catalog tools.                                                                                                                   |
-| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                                                                                                      |
-| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.                                                                                  |
-| Interface language | English (`en-US`) and limited Brazilian Portuguese (`pt-BR`) evidence for Console states, Designer counters, search, empty UI elements, subflow creation and line navigation. Other localized commands can fail.   |
-| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.                                                                                            |
-| Flow operations    | Windows tests confirmed creation, Rename and template drafts. Copy, Console Run and active Stop remain unverified.                                                                                                 |
+| Area               | Development preview                                                                                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package            | Windows x64 is the primary target. Linux x86-64 with glibc and [system ICU](regex.md#installation) targets the six headless tools, pending CI verification. No universal wheel, ARM64, musl or macOS build.      |
+| Action catalog     | Platform-independent after installation. Power Automate is optional for all three catalog tools.                                                                                                                 |
+| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                                                                                                    |
+| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.                                                                                |
+| Interface language | English (`en-US`) and limited Brazilian Portuguese (`pt-BR`) evidence for Console states, Designer counters, search, empty UI elements, subflow creation and line navigation. Other localized commands can fail. |
+| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.                                                                                          |
+| Flow operations    | Windows tests confirmed creation, Rename and template drafts. Copy, Console Run and active Stop remain unverified.                                                                                               |
 
-Use this register when deciding whether to execute a generated classic Robin fragment. Offline serialization checks structure and produces text. Designer acceptance, form editing, draft persistence and execution each require separate evidence. A successful copy cannot establish what a server received or whether a flow finished.
+Use this register when deciding whether to execute a generated classic Robin fragment. Serialization checks structure and produces text. Designer acceptance, form editing, draft persistence and execution each require separate evidence. A successful copy cannot establish what a server received or whether a flow finished.
 
 ## Scope and evidence
 
@@ -37,7 +37,7 @@ These records concern classic Sequence flows with English UI on Windows. The bui
 
 The test used a literal containing a supplementary character between two ASCII letters. The serializer preserved the characters, and the insertion and copy records retained the literal. The expected result was reversed text and continued execution. Instead the native run stalled and the Designer remained in **Stopping**. A native status control reported that state even when the adapter reported ready. This incident does not establish the internal cause or predict the result for every supplementary character, environment or version.
 
-Use an offline check for this case. Confirm that a literal containing a code point above U+FFFF survives serialization and receives one nonblocking warning on the text parameter. Do not replay the hanging flow as a routine test. The warning covers a broader range than the single observed input. It does not infer a variable's future contents. The caller can skip execution or use a separately verified text operation appropriate to the required Unicode units. Native validation date unavailable.
+Use a static check for this case. Confirm that a literal containing a code point above U+FFFF survives serialization and receives one nonblocking warning on the text parameter. Do not replay the hanging flow as a routine test. The warning covers a broader range than the single observed input. It does not infer a variable's future contents. The caller can skip execution or use a separately verified text operation appropriate to the required Unicode units. Native validation date unavailable.
 
 ### PAD-002
 
@@ -75,10 +75,10 @@ Selecting Specific time zone in the tested Designer produced a diagnostic announ
 
 ## Warning policy and revalidation
 
-[Compatibility warnings](serialization.md#compatibility-warnings) are nonblocking and static. Target the relevant parameter or action without disclosing values. Retain the generated Robin and let the consumer decide whether to run it. Reject structurally invalid requests independently. Keep compatibility checks independent of the installed build so offline callers get deterministic results.
+[Compatibility warnings](serialization.md#compatibility-warnings) are nonblocking and static. Target the relevant parameter or action without disclosing values. Retain the generated Robin and let the consumer decide whether to run it. Reject structurally invalid requests independently. Keep compatibility checks independent of the installed build so callers get deterministic results.
 
 1. Record the exact new build, UI language, flow mode, relevant culture and test date. Keep prior rows and stable IDs.
-2. Select safe, authorized cases and controls. For a known hang, use offline checks and require a separately reviewed recovery plan before considering any native reproduction.
+2. Select safe, authorized cases and controls. For a known hang, use static checks and require a separately reviewed recovery plan before considering any native reproduction.
 3. Compare form settings, original and recopied Robin, diagnostics and any reopened draft separately. Check observable results independently, including receiver bytes where applicable.
 4. Append the build and evidence to the matrix. State the tested variants and conditions for a non-reproduction. Distinguish a verified fix from an untested path.
 5. Review warning coverage against the evidence and supported builds. Narrow a warning only with tests distinguishing affected inputs. Retire it only after the risk no longer applies to supported use or the operation has been removed. Preserve the historical entry and rationale. Installing a newer build alone changes no warning.

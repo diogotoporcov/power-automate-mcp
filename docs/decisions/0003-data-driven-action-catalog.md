@@ -16,7 +16,7 @@ Derive reviewed IDs from native AutomationIds using the [namespace rules](../cat
 
 Keep incomplete observations and external matches outside the reviewed runtime set until their meaning and redistribution status are established.
 
-The [offline builder](../catalog.md) keeps partial observations separate from complete runtime definitions. A candidate edge, a verification claim and redistribution approval represent independent decisions. Comparison preserves the baseline for explicit review.
+The [catalog builder](../catalog.md) keeps partial observations separate from complete runtime definitions. A candidate edge, a verification claim and redistribution approval represent independent decisions. Comparison preserves the baseline for explicit review.
 
 ## Alternatives
 
