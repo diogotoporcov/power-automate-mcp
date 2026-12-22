@@ -129,7 +129,7 @@ def test_invalid_environment(tmp_path: Path, key: str) -> None:
 def test_unknown_tool() -> None:
     """Require exact coverage for new tools even when filtering."""
     tools = server._tools()
-    assert len(tools) == len(policy.EFFECTS) == 72
+    assert len(tools) == len(policy.EFFECTS) == 77
     tools[0].name = "future"
 
     for mode in Mode:

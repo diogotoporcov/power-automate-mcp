@@ -13,6 +13,7 @@ class Effect(Enum):
 
     LOCAL = auto()
     OBSERVE = auto()
+    WAIT = auto()
     ADD = auto()
     CHANGE = auto()
 
@@ -26,10 +27,8 @@ class Effect(Enum):
 
     def annotations(self) -> types.ToolAnnotations:
         """Omit inapplicable mutation hints on passive tools."""
-        if self in (Effect.LOCAL, Effect.OBSERVE):
-            return types.ToolAnnotations(
-                read_only_hint=True, open_world_hint=self == Effect.OBSERVE
-            )
+        if self in (Effect.LOCAL, Effect.OBSERVE, Effect.WAIT):
+            return types.ToolAnnotations(read_only_hint=True, open_world_hint=self != Effect.LOCAL)
 
         # Even desired-state updates can repeat navigation or replace clipboard contents.
         return types.ToolAnnotations(
@@ -58,6 +57,11 @@ EFFECTS: Final = {
     "desktop_subflow_list": Effect.CHANGE,
     "desktop_subflow_select": Effect.CHANGE,
     "desktop_action_read": Effect.CHANGE,
+    "desktop_designer_run": Effect.CHANGE,
+    "desktop_designer_pause": Effect.CHANGE,
+    "desktop_designer_resume": Effect.CHANGE,
+    "desktop_designer_stop": Effect.CHANGE,
+    "desktop_designer_wait": Effect.WAIT,
     "desktop_designer_save": Effect.CHANGE,
     "desktop_designer_save_as": Effect.ADD,
     "desktop_designer_discard_changes": Effect.CHANGE,

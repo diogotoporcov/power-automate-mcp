@@ -10,6 +10,7 @@ from typing import Any, Final, Literal
 from ..console import Job
 from ..designer import Control, DesignerControl, anchor_ids, designers
 from ..environment import Evidence, Language
+from ..execution import State
 from ..lifecycle import Persistence
 from ..sessions import Identity, Navigation, Scan, Window
 from ..subflows import UnsafeView
@@ -74,7 +75,7 @@ def _read_counts(labels: list[str]) -> tuple[Counts, Language]:
     return (single("selected"), single("actions"), single("subflows")), Language(observed=language)
 
 
-def _execution_status(nodes: list[Any], library: Any) -> str | None:
+def _execution_status(nodes: list[Any], library: Any) -> State | None:
     """Reject competing, unknown and incorrectly typed visible status markers."""
     markers = [
         node
@@ -94,10 +95,27 @@ def _execution_status(nodes: list[Any], library: Any) -> str | None:
     ):
         return None
 
-    if marker.CurrentAutomationId == Control.FLOW_STATUS_READY:
+    key = marker.CurrentAutomationId
+
+    if key == Control.PARSING:
+        return "starting"
+
+    if key == Control.RUNNING:
+        return "running"
+
+    if key == Control.PAUSED:
+        return "paused"
+
+    if key == Control.STOPPING:
+        return "stopping"
+
+    if key == Control.FLOW_STATUS_READY:
         return "ready"
 
-    if marker.CurrentAutomationId == Control.FLOW_STATUS_ERRORS:
+    if key == Control.RUNTIME_ERROR:
+        return "runtime_error"
+
+    if key == Control.FLOW_STATUS_ERRORS:
         return "errors"
 
     return None
@@ -724,7 +742,7 @@ def _inspect(
                     expected_title = _TITLE_PREFIX + _TITLE_SEPARATOR + target.flow
                     current = (
                         uia.root(window, target.pid, target.created)
-                        if isinstance(uia, Runtime)
+                        if isinstance(uia, Runtime) and not request.execution
                         else uia.ElementFromHandle(window)
                     )
 
@@ -747,7 +765,16 @@ def _inspect(
 
                     return current
 
-                if request.exploration or request.lifecycle:
+                from . import execution
+
+                if (
+                    not request.execution
+                    and isinstance(uia, Runtime)
+                    and not execution.idle(uia, library, root)
+                ):
+                    return Scan(failure="DESIGNER_BLOCKED")
+
+                if request.exploration or request.lifecycle or request.execution:
                     from .worker import cancellation_name
                     from .workspace import Workspace
 
@@ -765,6 +792,11 @@ def _inspect(
                         return guard()
 
                     try:
+                        if request.execution:
+                            return execution.execute(
+                                uia, library, request, active_root, check_cancelled
+                            )
+
                         if request.lifecycle:
                             from .lifecycle import execute
 

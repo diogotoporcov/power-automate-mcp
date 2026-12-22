@@ -187,7 +187,7 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
 
         for tool in tools:
             name = tool["name"]
-            readonly = name in local | passive
+            readonly = name in local | passive | {"desktop_designer_wait"}
             hints = {"openWorldHint": name not in local, "readOnlyHint": readonly}
 
             if not readonly:
@@ -330,6 +330,11 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_designer_save_as",
             "desktop_designer_discard_changes",
             "desktop_designer_close",
+            "desktop_designer_run",
+            "desktop_designer_pause",
+            "desktop_designer_resume",
+            "desktop_designer_stop",
+            "desktop_designer_wait",
             *CONSOLE_TOOLS,
             "desktop_flow_search",
             "desktop_variable_list",
@@ -654,6 +659,11 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         )
 
         examples: dict[str, Message] = {
+            "designer_run": {},
+            "designer_pause": {"target": "current"},
+            "designer_resume": {"target": "current"},
+            "designer_stop": {"target": "current"},
+            "designer_wait": {},
             "designer_save": {},
             "designer_save_as": {"name": "New flow"},
             "designer_discard_changes": {},

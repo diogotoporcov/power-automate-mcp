@@ -96,27 +96,33 @@ class Trees(Selection):
 
         return self.context_popup()
 
+    def current_menu(self) -> Any:
+        """Inspect ownership without claiming a replacement menu for cleanup."""
+        found = [
+            x
+            for popup in child_windows(self.uia, self.lib, self.root())
+            if popup.CurrentClassName == POPUP_CLASS and popup.CurrentProcessId == self.pid
+            for x in self.find(popup, "ClassName", "ContextMenu")
+        ]
+        require(len(found) <= 1, "AMBIGUOUS_TARGET")
+
+        return found[0] if found else None
+
     def context_popup(self) -> Any:
         """Accept a single context menu belonging to this Designer."""
+        self.open_menu = wait(self.current_menu, "COMMAND_UNAVAILABLE")
 
-        def menus() -> list[Any]:
-            return [
-                x
-                for popup in child_windows(self.uia, self.lib, self.root())
-                if popup.CurrentClassName == POPUP_CLASS and popup.CurrentProcessId == self.pid
-                for x in self.find(popup, "ClassName", "ContextMenu")
-            ]
-
-        found = wait(menus, "COMMAND_UNAVAILABLE")
-        require(len(found) == 1, "AMBIGUOUS_TARGET")
-        self.open_menu = found[0]
-
-        return found[0]
+        return self.open_menu
 
     def dismiss(self) -> None:
         """Dismiss an auxiliary menu only while it is still ours."""
         with suppress(Exception):
-            if getattr(self, "open_menu", None) and not self.open_menu.CurrentIsOffscreen:
+            if (
+                getattr(self, "open_menu", None)
+                and not self.open_menu.CurrentIsOffscreen
+                and (current := self.current_menu())
+                and self.uia.CompareElements(self.open_menu, current)
+            ):
                 self.front()
                 self.key_message(self.window.con.VK_ESCAPE)
 

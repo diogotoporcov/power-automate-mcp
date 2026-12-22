@@ -68,6 +68,8 @@ def delimit(rows: dict[int, Row]) -> dict[int, Row]:
 class Canvas:
     """Own controls only until the next state transition in a single MTA worker."""
 
+    flat_only: bool = False
+
     def __init__(
         self, uia: Any, lib: Any, root: Callable[[], Any], hwnd: int, pid: int, name: str
     ) -> None:
@@ -217,6 +219,17 @@ class Canvas:
             label if label in ACTION_LABELS and friendly and friendly.CurrentName == label else None
         )
         button = fields.get(CanvasControl.TOGGLE)
+
+        # An unrecognized title alone cannot distinguish a leaf from a block.
+        # Only a visible row with its expansion toggle hidden proves a flat template.
+        if self.flat_only:
+            _require(
+                visible
+                and button
+                and name not in BLOCKS
+                and self._property(button, "IsOffscreen") is True
+            )
+
         block = None
 
         if name in BLOCKS and button and visible and self._property(button, "IsOffscreen") is False:
@@ -304,6 +317,10 @@ class Canvas:
     def observe(self) -> Frame:
         """Rebuild the margin index and confirm the scoped strip selection."""
         self._locate()
+        return self.bound_frame()
+
+    def bound_frame(self) -> Frame:
+        """Reindex an already bound canvas, including under its verified action menu."""
         assert self.key is not None
         self.scroll = self._pattern(self.canvas, "Scroll")
         self.percent = (

@@ -9,7 +9,7 @@ from importlib import import_module
 from pathlib import Path
 from time import monotonic, sleep
 from types import MappingProxyType
-from typing import Any, Final
+from typing import Any, Final, Protocol
 
 from pydantic import TypeAdapter
 
@@ -249,7 +249,15 @@ def entry_point(*, local_only: bool = False) -> tuple[str, str] | None:
     return None
 
 
-def invoke(desk: "Desktop", action: Callable[[], None], *, effect: bool) -> None:
+class Dispatch(Protocol):
+    """Cancellation and effect boundary shared by native commands."""
+
+    sent: bool
+    deadline: float
+    check_cancelled: Callable[[], None] | None
+
+
+def invoke(desk: Dispatch, action: Callable[[], object], *, effect: bool) -> None:
     """Cross the dispatch boundary only after resolving a usable provider method."""
     if not callable(action):
         raise Blocked("UNAVAILABLE")

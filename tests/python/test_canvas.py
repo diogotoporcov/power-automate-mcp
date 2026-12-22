@@ -617,6 +617,14 @@ def test_template_witnesses() -> None:
     friendly.CurrentName = "private name"
     row = native._row(node)
     assert row and row.action.name is None and row.action.block is None
+    native.flat_only = True
+
+    with pytest.raises(Changed):
+        native._row(node)
+
+    button.GetCurrentPropertyValueEx.side_effect = lambda key, skip: True
+    assert native._row(node)
+    native.flat_only = False
     margin.CurrentName = "not a number"
     assert native._row(node) is None
 

@@ -12,6 +12,7 @@ from typing import Annotated, Final, Literal, Protocol, Self
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
 from . import editing, explore
+from . import execution as runtime
 from . import lifecycle as life
 from .canvas import (
     PAGE_SIZE,
@@ -154,12 +155,27 @@ class Navigation(Contract):
     exploration: explore.Job | None = None
     preference: str | None = None
     language: Language = Language()
+    execution: runtime.Operation | None = None
+    start_from: runtime.Start | None = None
     lifecycle: life.Command | None = None
     inspect: Literal["bind", "status"] | None = None
 
     @model_validator(mode="after")
     def route(self) -> Self:
         """Reject competing worker routes and unnamed canvas operations."""
+        if self.start_from and self.execution != "run":
+            raise ValueError("Unexpected start position")
+
+        if self.execution and (
+            self.lifecycle
+            or self.inspect
+            or self.exploration
+            or self.canvas
+            or self.update
+            or self.name is not None
+        ):
+            raise ValueError("Unexpected execution operand")
+
         if self.lifecycle and (
             self.inspect or self.exploration or self.canvas or self.update or self.name is not None
         ):
@@ -284,6 +300,7 @@ class Scan(Contract):
     failure: NavigationFailure | None = None
     outcome: Outcome | None = None
     canvas: CanvasOutcome | None = None
+    execution: runtime.Result | None = None
     lifecycle: life.Result | None = None
     save_as_before: list[Identity] | None = None
     console: ConsoleObservation | None = None
@@ -294,6 +311,18 @@ class Scan(Contract):
     @model_validator(mode="after")
     def check_inventory(self) -> Self:
         """Only a confirmed copy can carry a private window inventory."""
+        if self.execution and (
+            self.failure
+            or self.windows
+            or self.lifecycle
+            or self.console
+            or self.canvas
+            or self.outcome
+            or self.update
+            or self.exploration
+        ):
+            raise ValueError("Conflicting execution response")
+
         if self.save_as_before is not None and (
             not self.lifecycle or self.lifecycle.status != "created" or self.failure
         ):
@@ -305,7 +334,14 @@ class Scan(Contract):
         """Validate native and injected scans before projecting references or bindings."""
         if any(
             x is not None
-            for x in (self.canvas, self.exploration, self.outcome, self.update, self.lifecycle)
+            for x in (
+                self.canvas,
+                self.exploration,
+                self.outcome,
+                self.update,
+                self.lifecycle,
+                self.execution,
+            )
         ):
             return False
 
@@ -444,7 +480,11 @@ class Sessions:
         self._closed = False
 
     async def _read(
-        self, command: Navigation | None, session: str | None, on_created: Callable[[Scan], None]
+        self,
+        command: Navigation | None,
+        session: str | None,
+        on_created: Callable[[Scan], None],
+        passive: asyncio.Event | None = None,
     ) -> Scan:
         async with self._lock:
             try:
@@ -461,6 +501,15 @@ class Sessions:
 
                     if command.lifecycle and binding:
                         return await self._run_lifecycle(command, binding, on_created)
+
+                    if passive is not None:
+                        # Drain an in-flight observation even when the caller stops waiting.
+                        # The transport retains its own watchdog and the same desktop lock.
+                        assert command.execution == "wait"
+                        passive.set()
+
+                        async with asyncio.timeout(self._timeout_s):
+                            return await self._scanner.scan(command)
 
                     result = await self._scanner.scan(command)
 
@@ -488,7 +537,8 @@ class Sessions:
             nonlocal created
             created = scan
 
-        task = asyncio.create_task(self._read(command, session, confirmed))
+        passive = asyncio.Event() if command and command.execution == "wait" else None
+        task = asyncio.create_task(self._read(command, session, confirmed, passive))
         self._pending.add(task)
         task.add_done_callback(self._pending.discard)
 
@@ -526,7 +576,9 @@ class Sessions:
             return result
 
         finally:
-            if not task.done():
+            # Queued samples can be dropped. Once submitted, the tracked task consumes
+            # its own reply or retires a broken transport. close() can still cancel it.
+            if not task.done() and not (passive and passive.is_set()):
                 task.cancel()
 
     def _describe(
@@ -629,6 +681,48 @@ class Sessions:
             persistence=window.persistence,
             view=window.view,
         )
+
+    async def execution_request(
+        self, operation: runtime.Operation, request: DesignerStatusRequest
+    ) -> runtime.Result:
+        """Serialize individual samples while leaving the connection available between them."""
+        session = request.session_id
+        binding = self._bindings.get(session)
+
+        if not binding:
+            return runtime.Result(operation=operation, status="INVALID_SESSION", dispatched=False)
+
+        async def issue(op: runtime.Operation = "wait") -> runtime.Result:
+            command = Navigation(
+                target=binding.target,
+                name=None,
+                execution=op,
+                start_from=request.start_from
+                if isinstance(request, runtime.Run) and op == "run"
+                else None,
+                language=binding.language,
+                preference=binding.preference,
+            )
+            scan = await self._scan(command, session)
+
+            if scan.execution and scan.execution.compatible(op):
+                return scan.execution
+
+            if scan.failure in ("INVALID_SESSION", "TARGET_CHANGED", "DESIGNER_BLOCKED"):
+                return runtime.Result(operation=op, status=scan.failure, dispatched=False)
+
+            if op == "wait":
+                return runtime.Result(operation=op, status="UNAVAILABLE", dispatched=False)
+
+            return runtime.Result(operation=op, status="EFFECT_UNKNOWN", dispatched=None)
+
+        first = None if operation == "wait" else await issue(operation)
+
+        if isinstance(request, runtime.Timed | runtime.Wait):
+            return await runtime.monitor(issue, request, first)
+
+        assert first
+        return first
 
     async def lifecycle_request(
         self, operation: life.Operation, request: DesignerStatusRequest

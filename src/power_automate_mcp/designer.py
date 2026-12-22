@@ -137,7 +137,17 @@ class Control(StrEnum):
     ERROR_COUNT = "ErrorCountTextBlock"
     SHOW_ERRORS = "ShowOrHideErrorsButton"
     CLEAR_ERROR_FILTERS = "ErrorsPanelClearAllFiltersButton"
+    RUNTIME_ERROR = "Flow_status_runtime_error"
     FLOW_STATUS_ERRORS = "Flow_status_errors"
+    START = "StartButton"
+    RUN_HERE = "ProgramItemContextMenuItemStartFromHere"
+    RUN_FLOW = "StartFlowButton"
+    PAUSE_FLOW = "PauseFlowButton"
+    STOP_FLOW = "StopFlowButton"
+    PARSING = "Flow_status_parsing"
+    RUNNING = "Flow_status_running"
+    PAUSED = "Flow_status_paused"
+    STOPPING = "Flow_status_stopping"
     FLOW_STATUS_READY = "Flow_status_ready"
 
 

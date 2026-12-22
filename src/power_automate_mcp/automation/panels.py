@@ -169,7 +169,10 @@ class Panels(Canvas):
             if not node.CurrentIsOffscreen
             and (marker := node.CurrentAutomationId or "").startswith("Flow_status_")
         ]
-        require(markers in ([C.FLOW_STATUS_READY], [C.FLOW_STATUS_ERRORS]), "NOT_READY")
+        require(
+            markers in ([C.FLOW_STATUS_READY], [C.FLOW_STATUS_ERRORS], [C.RUNTIME_ERROR]),
+            "NOT_READY",
+        )
 
         return str(markers[0])
 
@@ -195,7 +198,7 @@ class Panels(Canvas):
             require(len(views) == 1)
             view = views[0]
 
-            if key in {C.FLOW_STATUS_READY, C.FLOW_STATUS_ERRORS, C.STATUS_BAR}:
+            if key in {C.FLOW_STATUS_READY, C.FLOW_STATUS_ERRORS, C.RUNTIME_ERROR, C.STATUS_BAR}:
                 bars = self.find(view, "AutomationId", C.STATUS_BAR.value, direct=True)
                 require(len(bars) == 1)
 
