@@ -2,14 +2,20 @@
 
 import hashlib
 import json
+import math
 import os
+import socket
 import sys
 import tarfile
+import time
 import tomllib
+from collections.abc import Callable
 from email.parser import BytesHeaderParser
+from email.utils import parsedate_to_datetime
+from http.client import IncompleteRead
 from pathlib import Path
-from urllib.error import HTTPError
-from urllib.parse import urlsplit
+from urllib.error import HTTPError, URLError
+from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 from zipfile import ZipFile
 
@@ -31,8 +37,10 @@ def public_version(value: str) -> Version:
 
 
 def authorize(event: str, repository: str, ref: str, target: str, version: str, tag: str) -> None:
-    """Accept only manual dispatch on the release branch."""
-    if (event, repository, ref) != ("workflow_dispatch", REPOSITORY, "refs/heads/main"):
+    """Accept only the release workflow or a manual rehearsal on the release branch."""
+    if (repository, ref) != (REPOSITORY, "refs/heads/main") or event != (
+        "workflow_dispatch" if target == "rehearse" else "workflow_run"
+    ):
         raise ValueError("Untrusted source")
 
     public_version(version)
@@ -98,81 +106,197 @@ def manifest(directory: Path, version: str) -> str:
     )
 
 
+class Pending(Exception):
+    """An expected object is not visible yet."""
+
+
+def note(message: str) -> None:
+    """Write safe diagnostics to the log and workflow summary."""
+    print(message, flush=True)
+
+    if path := os.getenv("GITHUB_STEP_SUMMARY"):
+        with Path(path).open("a", encoding="utf8") as stream:
+            print(message + "\n", file=stream)
+
+
+def wait(service: str, version: str, probe: Callable[[Callable[[str], bytes]], None]) -> None:
+    """Bound propagation delays across metadata and all downloads."""
+    end = time.monotonic() + 300
+    attempt = 0
+
+    def read(url: str) -> bytes:
+        remaining = end - time.monotonic()
+
+        if remaining <= 0:
+            raise TimeoutError
+
+        with urlopen(url, timeout=min(30, remaining)) as response:
+            if hasattr(response, "geturl") and service in INDEXES and response.geturl() != url:
+                raise ValueError("Unexpected index redirect")
+
+            return bytes(response.read())
+
+    while time.monotonic() < end:
+        attempt += 1
+        delay = (5, 10, 20, 30)[min(attempt - 1, 3)]
+        label = f"{service} {version} attempt {attempt}"
+
+        try:
+            probe(read)
+
+        except HTTPError as error:
+            if error.code not in {404, 408, 429, 500, 502, 503, 504}:
+                raise
+
+            reason = f"HTTP {error.code}"
+            header = error.headers.get("Retry-After")
+
+            if header:
+                seconds = (
+                    int(header)
+                    if header.isdecimal()
+                    else math.ceil(parsedate_to_datetime(header).timestamp() - time.time())
+                )
+                delay = max(seconds, delay)
+
+        except (TimeoutError, ConnectionError, Pending, URLError, IncompleteRead) as error:
+            if isinstance(error, URLError) and not (
+                isinstance(error.reason, (TimeoutError, ConnectionError))
+                or isinstance(error.reason, socket.gaierror)
+                and error.reason.errno == socket.EAI_AGAIN
+            ):
+                raise
+
+            reason = "partial listing" if isinstance(error, Pending) else type(error).__name__
+
+        else:
+            if time.monotonic() <= end:
+                note(f"{label}: verified")
+                return
+
+            break
+
+        remaining = end - time.monotonic()
+        note(f"{label}: {reason}, next delay {delay}s, {remaining:.1f}s remaining")
+
+        if delay >= remaining:
+            break
+
+        time.sleep(delay)
+
+    raise TimeoutError(
+        f"{service} {version}: visibility deadline reached. Inspect files and retry verification."
+    )
+
+
 def verify_index(target: str, version: str, expected: str, publishing: bool) -> None:
-    """Fail closed on occupied versions and compare downloaded bytes after upload."""
-    host = INDEXES[target]
-
-    try:
-        with urlopen(f"https://{host}/pypi/{PACKAGE}/{version}/json", timeout=30) as response:
-            release = json.load(response)
-
-    except HTTPError as error:
-        if publishing and error.code == 404:
-            return
-
-        raise
+    """Separate a one-shot availability check from post-upload reconciliation."""
+    endpoint = f"https://{INDEXES[target]}/pypi/{PACKAGE}/{version}/json"
 
     if publishing:
-        raise ValueError("Version already exists. Inspect all files before recovery.")
+        try:
+            with urlopen(endpoint, timeout=30):
+                raise ValueError("Version already exists")
 
-    if release["info"]["version"] != version or release["info"]["name"] != PACKAGE:
-        raise ValueError("Unexpected index version or project")
+        except HTTPError as error:
+            if error.code != 404:
+                raise
 
-    actual = []
-    downloaded = {}
+        return
 
-    file_host = "test-files.pythonhosted.org" if target == "testpypi" else "files.pythonhosted.org"
+    lines = expected.splitlines()
+    wanted = {name: digest for digest, name in (line.split("  ", 1) for line in lines)}
 
-    for item in release["urls"]:
-        url = urlsplit(item["url"])
-
-        if url.scheme != "https" or url.netloc != file_host:
-            raise ValueError("Unexpected download origin")
-
-        with urlopen(item["url"], timeout=60) as response:
-            data = response.read()
-
-        digest = hashlib.sha256(data).hexdigest()
-
-        if item["yanked"] or item["digests"]["sha256"] != digest:
-            raise ValueError("Invalid index file")
-
-        downloaded[item["filename"]] = data
-        actual.append(f"{digest}  {item['filename']}\n")
-
-    if sorted(actual) != sorted(expected.splitlines(keepends=True)) or set(downloaded) != {
-        line.split("  ", 1)[1] for line in expected.splitlines()
-    }:
+    if len(wanted) != len(lines):
         raise ValueError("Index differs from reviewed files")
 
-    destination = Path("downloaded")
-    destination.mkdir()
+    def probe(read: Callable[[str], bytes]) -> None:
+        release = json.loads(read(endpoint))
 
-    for name, data in downloaded.items():
-        (destination / name).write_bytes(data)
+        if release["info"]["version"] != version or release["info"]["name"] != PACKAGE:
+            raise ValueError("Unexpected index version or project")
+
+        downloaded = {}
+        host = "test-files.pythonhosted.org" if target == "testpypi" else "files.pythonhosted.org"
+
+        for item in release["urls"]:
+            name = item["filename"]
+            url = urlsplit(item["url"])
+
+            if url.scheme != "https" or url.netloc != host:
+                raise ValueError("Unexpected download origin")
+
+            if (
+                name not in wanted
+                or name in downloaded
+                or item["yanked"]
+                or item["digests"]["sha256"] != wanted[name]
+            ):
+                raise ValueError("Index differs from reviewed files")
+
+            data = read(item["url"])
+
+            if hashlib.sha256(data).hexdigest() != wanted[name]:
+                raise ValueError("Invalid index file")
+
+            downloaded[name] = data
+
+        if downloaded.keys() != wanted.keys():
+            raise Pending
+
+        destination = Path("downloaded")
+        destination.mkdir(exist_ok=True)
+
+        for name, data in downloaded.items():
+            (destination / name).write_bytes(data)
+
+    wait(target, version, probe)
 
 
-def verify_github(version: str) -> None:
-    """Compare GitHub metadata and every downloaded asset to the approved candidate."""
-    release = json.loads(Path("release.json").read_bytes())
-    tag = f"v{version}"
-    files = {p.name: p for p in Path("dist").iterdir()}
-    files["SHA256SUMS"] = Path("SHA256SUMS")
-    assets = [item["name"] for item in release["assets"]]
+def verify_service(service: str, version: str) -> None:
+    """Reconcile public records without write credentials."""
 
-    if (
-        release["tagName"] != tag
-        or release["name"] != f"Power Automate MCP (Unofficial) {tag}"
-        or release["isDraft"] is not False
-        or release["isPrerelease"] is not public_version(version).is_prerelease
-        or sorted(assets) != sorted(files)
-        or {p.name for p in Path("visible").iterdir()} != files.keys()
-    ):
-        raise ValueError("GitHub release mismatch")
+    def probe(read: Callable[[str], bytes]) -> None:
+        if service == "registry":
+            url = "https://registry.modelcontextprotocol.io/v0.1/servers/"
+            url += f"io.github.{REPOSITORY.replace('/', '%2F')}/versions/{version}"
 
-    for name, original in files.items():
-        if (Path("visible") / name).read_bytes() != original.read_bytes():
-            raise ValueError("GitHub asset mismatch")
+            if json.loads(read(url))["server"] != json.loads(Path("server.json").read_bytes()):
+                raise ValueError("Registry record mismatch")
+
+            return
+
+        tag = f"v{version}"
+        data = json.loads(read(f"https://api.github.com/repos/{REPOSITORY}/releases/tags/{tag}"))
+
+        if (
+            data["tag_name"] != tag
+            or data["draft"] is not False
+            or data["prerelease"] is not public_version(version).is_prerelease
+            or data["name"] != f"Power Automate MCP (Unofficial) {tag}"
+        ):
+            raise ValueError("GitHub release mismatch")
+
+        files = {p.name: p for p in Path("dist").iterdir()}
+        files["SHA256SUMS"] = Path("SHA256SUMS")
+        seen: set[str] = set()
+
+        for asset in data["assets"]:
+            name = asset["name"]
+            url = f"https://github.com/{REPOSITORY}/releases/download/{tag}/{name}"
+
+            if name not in files or name in seen or unquote(asset["browser_download_url"]) != url:
+                raise ValueError("Unexpected GitHub asset")
+
+            if read(asset["browser_download_url"]) != files[name].read_bytes():
+                raise ValueError("GitHub asset mismatch")
+
+            seen.add(name)
+
+        if seen != files.keys():
+            raise Pending
+
+    wait(service, version, probe)
 
 
 def main() -> None:
@@ -188,7 +312,7 @@ def main() -> None:
         os.environ["GITHUB_REF"],
         target,
         version,
-        os.environ["TAG"],
+        os.getenv("TAG", f"v{version}"),
     )
 
     if (
@@ -219,19 +343,13 @@ def main() -> None:
     expected = manifest(Path("dist"), version)
     checksums = Path("SHA256SUMS")
 
-    if sys.argv[1] == "prepare" and target != "pypi":
+    if sys.argv[1] == "prepare":
         checksums.write_bytes(expected.encode())
 
     elif checksums.read_bytes() != expected.encode():
         raise ValueError("Artifact changed")
 
     if sys.argv[1] == "prepare":
-        if target == "pypi":
-            verify_index("testpypi", version, expected, False)
-
-        if target in INDEXES:
-            verify_index(target, version, expected, True)
-
         if output := os.environ.get("GITHUB_OUTPUT"):
             with Path(output).open("a", encoding="utf-8") as stream:
                 print(f"version={version}", file=stream)
@@ -239,8 +357,8 @@ def main() -> None:
                     f"prerelease={str(public_version(version).is_prerelease).lower()}", file=stream
                 )
 
-    elif sys.argv[1] == "github" and target == "pypi":
-        verify_github(version)
+    elif sys.argv[1] in {"github", "registry"} and target == "pypi":
+        verify_service(sys.argv[1], version)
 
     elif sys.argv[1] == "visible":
         verify_index(target, version, expected, False)
@@ -250,4 +368,13 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+
+    except HTTPError as error:
+        note(f"Verification failed with HTTP {error.code}. Check service access.")
+        raise
+
+    except (TimeoutError, ValueError) as error:
+        note(f"Verification stopped: {error}. Inspect the original candidate before recovery.")
+        raise

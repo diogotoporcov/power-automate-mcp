@@ -1,0 +1,14 @@
+name: Release tag
+run-name: ${{ github.ref }}
+on:
+  push:
+    tags: ["v*"]
+permissions: {}
+jobs:
+  authorize:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require a new protected release tag
+        env:
+          VALID: ${{ github.repository == 'diogotoporcov/power-automate-mcp' && github.ref_type == 'tag' && github.ref_protected && github.event.created && !github.event.deleted && !github.event.forced && github.event.before == '0000000000000000000000000000000000000000' }}
+        run: test "$VALID" = true

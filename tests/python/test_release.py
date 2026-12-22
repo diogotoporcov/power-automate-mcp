@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import tarfile
@@ -14,6 +15,7 @@ from zipfile import ZipFile
 
 import check_release
 import pytest
+import release_candidate
 from check_release import REPOSITORY, authorize, manifest
 
 WORKFLOW = Path(".github/workflows/release.yml")
@@ -23,14 +25,21 @@ VERSION = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["pro
 MAIN = "refs/heads/main"
 
 
+@pytest.fixture(autouse=True)
+def isolate_summary(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep simulated verification results out of real job summaries."""
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+
+
 def check_publishers(path: Path, text: str) -> None:
     """Bind each Trusted Publisher to the exact job, destination and filename."""
     assert path.as_posix() == ".github/workflows/release.yml"
     assert text.split("on:\n", 1)[1].split("permissions:", 1)[0].startswith("  workflow_dispatch:")
-    assert not re.search(r"^  (pull_request|push|workflow_run):", text, re.M)
+    assert not re.search(r"^  (pull_request|push):", text, re.M)
+    assert "workflow_run:" in text
     assert text.startswith("name: Release\n")
-    assert "default: rehearse" in text
-    assert "needs.verify.result == 'success'" in text
+    assert "workflow_dispatch' && 'rehearse" in text
+    assert "needs.prepare.result == 'success'" in text
     assert text.count("pypa/gh-action-pypi-publish@") == 2
     assert text.count("id-token: write") == 3
     assert text.count("contents: write") == 1
@@ -40,7 +49,7 @@ def check_publishers(path: Path, text: str) -> None:
     for target, url in (("testpypi", TEST_URL), ("pypi", PUBLIC_URL)):
         job = text.split(f"\n  {target}:\n", 1)[1].split("\n\n", 1)[0]
         assert f"environment: {target}\n" in job
-        assert f"needs.prepare.result == 'success' && inputs.target == '{target}'" in job
+        assert "needs.prepare.result == 'success'" in job
         assert re.findall(r"repository-url: (.+)", job) == [url]
         assert "id-token: write" in job and "actions/checkout" not in job
         assert "sha256sum -c ../SHA256SUMS" in job and "skip-existing" not in job
@@ -64,7 +73,7 @@ def test_publishers() -> None:
         (PUBLIC_URL, TEST_URL),
         (PUBLIC_URL, "https://example.org/legacy/"),
         (TEST_URL, TEST_URL + "\n          repository-url: " + TEST_URL),
-        ("needs.verify.result == 'success'", "true"),
+        ("needs.prepare.result == 'success'", "true"),
     ):
         with pytest.raises(AssertionError):
             check_publishers(WORKFLOW, text.replace(old, new))
@@ -73,7 +82,14 @@ def test_publishers() -> None:
 def test_origin() -> None:
     """Exercise trusted dispatch, PR, tag, wrong owner and version cases."""
     for target in ("rehearse", "testpypi", "pypi"):
-        authorize("workflow_dispatch", REPOSITORY, MAIN, target, VERSION, f"v{VERSION}")
+        authorize(
+            "workflow_dispatch" if target == "rehearse" else "workflow_run",
+            REPOSITORY,
+            MAIN,
+            target,
+            VERSION,
+            f"v{VERSION}",
+        )
 
     for event, repo, ref, version, tag in (
         ("pull_request", REPOSITORY, MAIN, VERSION, f"v{VERSION}"),
@@ -124,7 +140,9 @@ def candidate(root: Path, version: str) -> Path:
 
 def dispatch(monkeypatch: pytest.MonkeyPatch, target: str, version: str, phase: str) -> None:
     """Provide only local dispatch context and invoke the actual validator."""
-    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv(
+        "GITHUB_EVENT_NAME", "workflow_dispatch" if target == "rehearse" else "workflow_run"
+    )
     monkeypatch.setenv("GITHUB_REF", MAIN)
     monkeypatch.setenv("GITHUB_REPOSITORY", REPOSITORY)
     monkeypatch.setenv("TARGET", target)
@@ -138,6 +156,11 @@ def dispatch(monkeypatch: pytest.MonkeyPatch, target: str, version: str, phase: 
     ("version", "preview"),
     [
         ("0.1.0a1", True),
+        ("0.1.0b1", True),
+        ("0.1.0rc1", True),
+        ("0.1.0", False),
+        ("1.2.3", False),
+        ("10.20.30", False),
         ("0.1.0a2", True),
         ("0.2.0a1", True),
         ("0.2.0b1", True),
@@ -162,10 +185,18 @@ def test_promotion(
     published = False
 
     def fetch(url: str, timeout: int) -> io.BytesIO:
+        if url.startswith("https://api.github.com/"):
+            return io.BytesIO(record.read_bytes())
+
+        if url.startswith("https://github.com/"):
+            return io.BytesIO((visible / url.split("/")[-1]).read_bytes())
+
         if url.startswith(origin):
             return io.BytesIO(files[url.removeprefix(origin)])
 
-        if published and url == f"https://test.pypi.org/pypi/power-automate-mcp/{version}/json":
+        host = check_release.INDEXES[os.environ["TARGET"]]
+
+        if published and url == f"https://{host}/pypi/power-automate-mcp/{version}/json":
             entries = [
                 {
                     "url": origin + name,
@@ -182,7 +213,7 @@ def test_promotion(
 
     monkeypatch.setattr(check_release, "urlopen", fetch)
     with pytest.raises(ValueError, match="tag"):
-        authorize("workflow_dispatch", REPOSITORY, MAIN, "testpypi", version, f"v{version}.0")
+        authorize("workflow_run", REPOSITORY, MAIN, "testpypi", version, f"v{version}.0")
 
     dispatch(monkeypatch, "rehearse", version, "prepare")
     dispatch(monkeypatch, "testpypi", version, "prepare")
@@ -192,34 +223,41 @@ def test_promotion(
     ]
     expected = sums.read_bytes()
     published = True
-    dispatch(monkeypatch, "pypi", version, "prepare")
+    dispatch(monkeypatch, "testpypi", version, "visible")
+    origin = "https://files.pythonhosted.org/"
+    dispatch(monkeypatch, "pypi", version, "visible")
     assert sums.read_bytes() == expected
     assert {p.name: p.read_bytes() for p in Path("downloaded").iterdir()} == files
     assert (
         Path("outputs").read_text().splitlines()
-        == [f"version={version}", f"prerelease={str(preview).lower()}"] * 3
+        == [f"version={version}", f"prerelease={str(preview).lower()}"] * 2
     )
 
     visible = Path("visible")
     shutil.copytree(directory, visible)
     shutil.copyfile(sums, visible / sums)
     release = {
-        "tagName": f"v{version}",
+        "tag_name": f"v{version}",
         "name": f"Power Automate MCP (Unofficial) v{version}",
-        "isPrerelease": preview,
-        "isDraft": False,
-        "assets": [{"name": p.name} for p in visible.iterdir()],
+        "prerelease": preview,
+        "draft": False,
+        "assets": [
+            {
+                "name": p.name,
+                "browser_download_url": f"https://github.com/{REPOSITORY}/releases/download/v{version}/{p.name}",
+            }
+            for p in visible.iterdir()
+        ],
     }
     record = Path("release.json")
     record.write_text(json.dumps(release), encoding="utf-8")
     dispatch(monkeypatch, "pypi", version, "github")
 
     for field, value in (
-        ("isPrerelease", not preview),
-        ("isDraft", True),
-        ("tagName", "other"),
+        ("prerelease", not preview),
+        ("draft", True),
+        ("tag_name", "other"),
         ("name", "other"),
-        ("assets", []),
     ):
         record.write_text(json.dumps({**release, field: value}), encoding="utf-8")
 
@@ -256,7 +294,7 @@ def test_candidate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sums.write_bytes(b"changed")
 
     with pytest.raises(ValueError, match="Artifact changed"):
-        dispatch(monkeypatch, "pypi", VERSION, "prepare")
+        dispatch(monkeypatch, "pypi", VERSION, "visible")
 
     with ZipFile(wheel, "w") as archive:
         archive.writestr(
@@ -330,73 +368,299 @@ def test_index(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_release_conditions() -> None:
-    """Check every dependency and target in the workflow, including the promotion exception."""
-    text = WORKFLOW.read_text(encoding="utf-8")
+    """Require each promotion to depend on verified success."""
+    text = WORKFLOW.read_text()
     jobs = dict(
         re.findall(r"^  (\w+):\n(.*?)(?=^  \w+:|\Z)", text.split("\njobs:\n")[1], re.M | re.S)
     )
-    conditions = {
-        "prepare": (
-            "[source, verify]",
-            "needs.source.result == 'success' && "
-            "((inputs.target == 'pypi' && needs.verify.result == 'skipped') || "
-            "(inputs.target != 'pypi' && needs.verify.result == 'success'))",
-        ),
-        "github_release": (
-            "[prepare, check_pypi]",
-            "needs.prepare.result == 'success' && needs.check_pypi.result == 'success'",
-        ),
-        "verify_release": (
-            "[prepare, github_release]",
-            "needs.prepare.result == 'success' && needs.github_release.result == 'success'",
-        ),
-        "registry": ("verify_release", "needs.verify_release.result == 'success'"),
-    }
+    checks = WORKFLOW.with_name("checks.yml").read_text()
+    tag = WORKFLOW.with_name("tag.yml").read_text()
+    assert 'branches: ["**"]' in checks and "tags:" not in checks and "pull_request:" in checks
+    assert 'tags: ["v*"]' in tag and "permissions: {}" in tag
 
-    for target in ("testpypi", "pypi"):
-        conditions[target] = (
-            "prepare",
-            f"needs.prepare.result == 'success' && inputs.target == '{target}'",
-        )
-        conditions[f"check_{target}"] = (
-            f"[prepare, {target}]",
-            f"needs.prepare.result == 'success' && needs.{target}.result == 'success'",
-        )
+    for rule in (
+        "github.event.created",
+        "!github.event.deleted",
+        "!github.event.forced",
+        "github.ref_protected",
+        "github.event.before ==",
+    ):
+        assert rule in tag
 
-    assert set(jobs) == {"source", "verify", *conditions}
-    assert "always()" not in text
-    assert "    if: inputs.target != 'pypi'\n" in jobs["verify"]
-
-    assert "actions/checkout" not in jobs["github_release"]
-    assert '--prerelease="$PRERELEASE"' in jobs["github_release"]
+    assert "cancel-in-progress: false" in text and "uv build" not in text
+    assert "github.ref == 'refs/heads/main'" in jobs["authorize"]
+    assert "release_candidate.py authorize" in jobs["authorize"]
+    assert "needs: authorize" in jobs["prepare"]
+    assert "!cancelled() && needs.authorize.result == 'success'" in jobs["prepare"]
+    assert "needs.authorize.outputs.object" in jobs["prepare"]
+    assert "release_candidate.py collect" in jobs["prepare"]
+    assert text.count("ref: ${{ github.sha }}") == text.count("uses: actions/checkout@")
     assert "needs.prepare.outputs.prerelease" in jobs["github_release"]
+    assert '--prerelease="$PRERELEASE"' in jobs["github_release"]
+    assert "actions/checkout" not in jobs["github_release"]
     assert "check_release.py github" in jobs["verify_release"]
+    previous = "prepare"
 
-    for body in jobs.values():
+    for name in (
+        "testpypi",
+        "check_testpypi",
+        "pypi",
+        "check_pypi",
+        "github_release",
+        "verify_release",
+        "registry",
+        "verify_registry",
+    ):
+        deps = list(dict.fromkeys(("prepare", previous)))
+        body = jobs[name]
+        assert f"needs: [{', '.join(deps)}]" in body
+        condition = " && ".join(f"needs.{dep}.result == 'success'" for dep in deps)
+        assert (
+            "if: $"
+            + "{{ !cancelled() && github.event_name == 'workflow_run' && "
+            + condition
+            + " }}"
+            in body
+        )
+        assert "sha256sum -c ../SHA256SUMS" in body
+
         if "check_release.py" in body:
             assert body.index("pip install packaging") < body.index("check_release.py")
 
-    for job, (dependencies, condition) in conditions.items():
-        assert f"    needs: {dependencies}\n" in jobs[job]
-        assert "    if: ${{ !cancelled() && " + condition + " }}\n" in jobs[job]
+        else:
+            assert f"name: intent-{name}" in body
+            assert "200)" in body and "404)" in body and 'echo "write=true"' in body
+            assert "Prior write intent" in body and "actions/artifacts?name=intent-" in body
+            assert (
+                body.count("success() && !cancelled() && steps.reconcile.outputs.write == 'true'")
+                == 2
+            )
+            assert "git/ref/tags/$TAG" in body and "--jq .object.sha" in body
+            assert "needs.prepare.outputs.object" in body
+            assert 'branches/main" --jq .protected' in body and ".commit.sha" not in body
+
+        previous = name
+
+    assert text.count("always()") == 1 and "permissions: {}" in jobs["summary"]
 
 
-def test_external_steps() -> None:
-    """Require both successful prior steps and a live run at each upload or publication."""
-    steps = WORKFLOW.read_text(encoding="utf-8").split("\n      - ")
-    effects = (
-        "actions/upload-artifact@",
-        "pypa/gh-action-pypi-publish@",
-        "gh release create ",
-        "./mcp-publisher publish",
+@pytest.mark.parametrize("target", ["testpypi", "pypi"])
+def test_visibility(target: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise transient errors, partial listings and terminal failures."""
+    monkeypatch.chdir(tmp_path)
+    clock = [0.0]
+    sleeps: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        clock[0] += seconds
+
+    monkeypatch.setattr("time.monotonic", lambda: clock[0])
+    monkeypatch.setattr("time.sleep", sleep)
+    codes = [404, 429, 503, 408, 0, 200, 201]
+    digest = hashlib.sha256(b"x").hexdigest()
+    host = "test-files" if target == "testpypi" else "files"
+    file = f"https://{host}.pythonhosted.org/f"
+
+    def fetch(url: str, timeout: float) -> io.BytesIO:
+        if url == file:
+            return io.BytesIO(b"x")
+
+        code = codes.pop(0) if codes else 404
+
+        if not code:
+            raise TimeoutError
+
+        if code >= 400:
+            headers = Message()
+
+            if code == 429:
+                headers["Retry-After"] = "17"
+
+            raise HTTPError(url, code, "error", headers, None)
+
+        files = [{"url": file, "filename": "f", "digests": {"sha256": digest}, "yanked": False}]
+        return io.BytesIO(
+            json.dumps(
+                {
+                    "info": {"version": VERSION, "name": check_release.PACKAGE},
+                    "urls": files if code == 201 else [],
+                }
+            ).encode()
+        )
+
+    monkeypatch.setattr(check_release, "urlopen", fetch)
+    expected = f"{digest}  f\n"
+    check_release.verify_index(target, VERSION, expected, False)
+    assert sleeps == [5, 17, 20, 30, 30, 30]
+    before = clock[0]
+
+    for code in (401, 403, 400):
+        codes.append(code)
+        with pytest.raises(HTTPError):
+            check_release.verify_index(target, VERSION, expected, False)
+
+    codes.append(201)
+    with pytest.raises(ValueError):
+        check_release.verify_index(target, VERSION, "bad  f\n", False)
+    assert clock[0] == before
+
+    with pytest.raises(TimeoutError, match="deadline"):
+        check_release.verify_index(target, VERSION, expected, False)
+    assert 270 <= clock[0] - before <= 300
+
+
+def test_signal() -> None:
+    """Reject forged and stale release signals."""
+    repo = {"full_name": REPOSITORY}
+    run = {
+        "event": "push",
+        "head_sha": "abc",
+        "path": ".github/workflows/tag.yml",
+        "display_title": f"refs/tags/v{VERSION}",
+        "repository": repo,
+        "head_repository": repo,
+        "conclusion": "success",
+    }
+    release_candidate.gate({"workflow_run": run}, "abc", VERSION)
+
+    for key, bad in (
+        ("event", "pull_request"),
+        ("conclusion", "cancelled"),
+        ("head_sha", "other"),
+        ("display_title", "refs/heads/main"),
+        ("head_repository", {"full_name": "fork"}),
+        ("path", "other"),
+    ):
+        with pytest.raises(ValueError):
+            release_candidate.gate({"workflow_run": {**run, key: bad}}, "abc", VERSION)
+
+
+def test_registry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Compare the entire public server record."""
+    data = json.loads(Path("server.json").read_bytes())
+    monkeypatch.setattr(
+        check_release, "urlopen", lambda *a, **kw: io.BytesIO(json.dumps({"server": data}).encode())
     )
-    guarded = [step for step in steps if any(effect in step for effect in effects)]
-    assert len(guarded) == 7
+    check_release.verify_service("registry", VERSION)
+    data["version"] = "wrong"
 
-    for step in guarded:
-        guard = "if: ${{ success() && !cancelled()"
+    with pytest.raises(ValueError):
+        check_release.verify_service("registry", VERSION)
 
-        if "name: source\n" in step:
-            guard += " && env.TARGET != 'pypi'"
 
-        assert step.startswith(guard + " }}\n")
+def test_archive_provenance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject expired and modified artifacts before extraction."""
+    monkeypatch.chdir(tmp_path)
+    Path("dist").mkdir()
+    buf = io.BytesIO()
+
+    with ZipFile(buf, "w") as archive:
+        archive.writestr("candidate", b"data")
+
+    content = buf.getvalue()
+    record = {"expired": False, "digest": "sha256:" + hashlib.sha256(content).hexdigest()}
+
+    with pytest.raises(ValueError):
+        release_candidate.unpack(record, content + b"x")
+
+    with pytest.raises(ValueError):
+        release_candidate.unpack({**record, "expired": True}, content)
+
+    release_candidate.unpack(record, content)
+    assert Path("dist/candidate").read_bytes() == b"data"
+
+
+@pytest.mark.parametrize("kind", ["tag", "commit"])
+def test_tag_object(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Preserve the original ref object even when peeling an annotated tag."""
+    obj = "annotation" if kind == "tag" else "commit"
+    current = ["commit"]
+
+    def fetch(path: str) -> bytes:
+        if path == "git/ref/tags/v" + VERSION:
+            return json.dumps({"object": {"type": kind, "sha": obj}}).encode()
+
+        assert path == "commits/refs/tags/v" + VERSION
+        return json.dumps({"sha": current[0]}).encode()
+
+    monkeypatch.setattr(release_candidate, "api", fetch)
+    assert release_candidate.pin_tag("v" + VERSION, "commit") == obj
+    current[0] = "moved"
+
+    with pytest.raises(ValueError, match="moved"):
+        release_candidate.pin_tag("v" + VERSION, "commit")
+
+
+@pytest.mark.parametrize("head, protected", [("new", True), ("abc", False)])
+def test_initial_main_gate(head: str, protected: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject a stale commit or unprotected branch at initial authorization."""
+    monkeypatch.setenv("GITHUB_SHA", "abc")
+    monkeypatch.setenv("GITHUB_REF_PROTECTED", "true")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_run")
+    branch = {"protected": protected, "commit": {"sha": head}}
+    monkeypatch.setattr(release_candidate, "api", lambda path: json.dumps(branch).encode())
+
+    with pytest.raises(ValueError, match="protected main"):
+        release_candidate.authorize()
+
+
+@pytest.mark.parametrize("branch", ["main", "other"])
+def test_checks_reuse(branch: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only consume complete archives from successful main CI."""
+    monkeypatch.chdir(tmp_path)
+    repo = {"full_name": REPOSITORY}
+    run = {
+        "event": "push",
+        "head_sha": "abc",
+        "path": ".github/workflows/checks.yml",
+        "head_branch": branch,
+        "repository": repo,
+        "head_repository": repo,
+        "conclusion": "success",
+        "status": "completed",
+        "id": 42,
+    }
+    artifacts = []
+    content = {}
+
+    for i, name in enumerate(("source", "wheel-Windows", "wheel-Linux")):
+        buf = io.BytesIO()
+
+        with ZipFile(buf, "w") as archive:
+            archive.writestr(name, b"candidate")
+
+        content[f"actions/artifacts/{i}/zip"] = buf.getvalue()
+        artifacts.append(
+            {
+                "name": name,
+                "id": i,
+                "expired": False,
+                "digest": "sha256:" + hashlib.sha256(buf.getvalue()).hexdigest(),
+            }
+        )
+
+    def fetch(path: str) -> bytes:
+        if path.startswith("actions/workflows/checks.yml/runs?"):
+            assert "head_sha=abc" in path
+            return json.dumps({"workflow_runs": [run]}).encode()
+
+        if path == "actions/runs/42/artifacts":
+            return json.dumps({"artifacts": artifacts}).encode()
+
+        return content[path]
+
+    monkeypatch.setattr(release_candidate, "api", fetch)
+
+    if branch != "main":
+        with pytest.raises(ValueError):
+            release_candidate.collect("abc")
+
+    else:
+        run["head_sha"] = "later"
+        with pytest.raises(ValueError, match="successful main Checks"):
+            release_candidate.collect("abc")
+
+        run["head_sha"] = "abc"
+        release_candidate.collect("abc")
+        assert len(list(Path("dist").iterdir())) == 3

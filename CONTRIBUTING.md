@@ -120,12 +120,24 @@ BREAKING CHANGE: Replace action_id with action in description requests.
 
 Keep the current version across ordinary commits. For a release, set `project.version` in `pyproject.toml` to a canonical public [PEP 440 version](https://packaging.python.org/en/latest/specifications/version-specifiers/). Use the exact same spelling for the server and the PyPI package in `server.json`. Run `uv lock` and review the project entry. Update CHANGELOG.md, installation pins, migration notes, maturity classifiers and badges as appropriate. Keep catalog, schema and Desktop revisions separate.
 
-Run the checks above and `mcp-publisher validate`. Confirm both Trusted Publishers use `release.yml` and their respective protected environments, `testpypi` and `pypi`. Require review on those environments, `github-release` and `mcp-registry`. Protect main and release tags. Use the same reviewed main commit throughout promotion.
+Run the checks above and `mcp-publisher validate`.
 
-1. Select **Actions → Release → Run workflow**, choose `main` and leave `target` at `rehearse`. Review both platform jobs, the source archive, both wheels and SHA256SUMS. This dispatch only stores workflow artifacts.
-2. After approval, confirm local HEAD matches the reviewed remote main commit. Set `$tag` in PowerShell to the letter `v` followed by the exact project version. Confirm the tag is unused, then run `git tag -a $tag -m $tag HEAD` and `git push origin "refs/tags/$tag"`. A tag alone does not start publication.
-3. Dispatch **Release** on main with `testpypi` and the exact tag. Check the SHA and candidate hashes before approving. Wait for the upload, download comparison and isolated installation to pass. Copy the numeric ID after `/actions/runs/` in the successful run URL.
-4. Dispatch on the same main commit with `pypi`, the same tag and that ID in `test_run`. The workflow downloads the tested artifact, verifies the public TestPyPI bytes again and checks that the production version is unused. Review the hashes before approving. Production reuses the tested files without rebuilding.
-5. After PyPI verification, the workflow creates a GitHub release subject to environment approvals. Alpha, beta, release candidates and development builds are prereleases. Stable versions and their post-releases are regular releases. The workflow checks the tag, title, classification, draft status and every downloaded asset before publishing to the MCP Registry and checking visibility.
+### Protect release authority
 
-If any step fails, keep the original run and files. Inspect the affected channel and compare names and hashes before retrying. Cancellation cannot retract accepted uploads. Retry only a failed verification when publication already succeeded. Stop on partial uploads or conflicting bytes. Never overwrite files or bypass a version check. If safe completion of the same release is impossible, prepare a new version. Treat public tags as immutable. A correction on another commit requires a new version and tag unless maintainers explicitly approve a coordinated correction of an unused tag after verifying that no release or package exists.
+Keep the default branch main protected. Require reviewed changes to workflows and release scripts. For all four environments (`testpypi`, `pypi`, `github-release`, `mcp-registry`), select deployment branches and tags, allow only the **branch** main and retain required reviews. Bind each Python Trusted Publisher to its own environment and `release.yml`.
+
+Before enabling releases, create two active tag rulesets targeting `refs/tags/v*`. Restrict creation to release maintainers using a creation rule with their bypass. Block updates and deletions in a separate ruleset without bypass. The tag signal requires a protected ref. Only tag trusted commits already on main.
+
+### Ship a version
+
+1. Commit the version changes above and push main. Keep main at that commit until the Release authorization job succeeds. Later pushes can advance main. Collection and promotion use the original run SHA and pinned tag object, including when you re-run failed jobs. Re-running authorization itself requires the original commit to be the protected main tip again. Never move main back to retry. Checks builds one source archive, then runs the full suite and builds a wheel on each platform in parallel. Branch pushes and pull requests have independent checks.
+2. Optionally select **Actions → Release → Run workflow** on main. This rehearses candidate retrieval, metadata, hashes and Twine without publishing.
+3. Confirm the reviewed HEAD equals remote main and the tag is unused. Set `$tag` to the letter v followed by the exact project version. Run `git tag -a $tag -m $tag HEAD` and `git push origin "refs/tags/$tag"`. Push one tag at a time. Lightweight tags also work.
+4. Watch **Release tag**, then **Release** on main. Approve protected environments when prompted. The signal runs without repository permissions. Release verifies its origin and waits up to about 30 minutes for successful main Checks at the same commit. It checks artifact digests, archive identities and SHA256SUMS. Tag pushes run no second suite.
+5. TestPyPI and PyPI receive the same three files in sequence. Each download must match before isolated installation and the headless diagnostic. GitHub publishes those files and SHA256SUMS, marking development and prerelease versions as previews. Asset verification precedes Registry publication and comparison with server.json.
+
+### Recover safely
+
+Inspect the job summaries and the first failing step. Visibility checks start immediately and retry transient failures or missing files for up to five minutes per service. Delays start at 5, 10 and 20 seconds, then stay at 30 seconds unless Retry-After requires more time. Identity, origin and digest errors stop promotion.
+
+Keep the original run and artifacts. Use **Re-run failed jobs** after checking the service. Existing records skip writing and require complete reconciliation. A write intent with an uncertain outcome requires investigation before another attempt. Never retry an upload blindly. Stop on conflicting or partial records, missing evidence, expired artifacts or changed refs. Preserve published versions and tags. Prepare a new version when safe recovery is impossible.
