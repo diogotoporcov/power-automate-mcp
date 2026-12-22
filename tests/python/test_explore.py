@@ -563,6 +563,52 @@ def test_empty_variables() -> None:
     assert Panels.variables(worker, request).total is None
 
 
+@pytest.mark.parametrize("case", ["reload", "empty", "partial", "changed", "filtered", "lost"])
+def test_global_panel(case: str) -> None:
+    """Recover only an unmaterialized selected tab, without consulting variable values."""
+    from power_automate_mcp.automation.panels import Panels
+    from power_automate_mcp.designer import Control
+
+    ui = Mock()
+    tab = Mock()
+    owner = Mock()
+    panel = Mock(CurrentExpandCollapseState=ui.lib.ExpandCollapseState_Expanded)
+    selection = Mock(CurrentIsSelected=case != "lost")
+    ui.one.side_effect = [owner, tab, Mock() if case == "changed" else owner]
+    ui.uia.CompareElements.side_effect = lambda a, b: a is b
+    ui._pattern.side_effect = lambda node, key: panel if node is owner else selection
+    ui._unfiltered.return_value = case != "filtered"
+
+    def locate(key: Control, parent: Mock) -> list[Mock]:
+        if key == Control.GLOBAL_TAB:
+            return [tab]
+
+        if case == "empty" and key == Control.GLOBAL_EMPTY:
+            return [Mock()]
+
+        if key == Control.FLOW_VARIABLES_EXPANDER and (case == "partial" or panel.Expand.called):
+            return [Mock()]
+
+        return []
+
+    def collapse() -> None:
+        panel.CurrentExpandCollapseState = ui.lib.ExpandCollapseState_Collapsed
+
+    panel.Collapse.side_effect = collapse
+    ui.by_id.side_effect = locate
+
+    if case in ("changed", "filtered", "lost"):
+        with pytest.raises(Refused):
+            Panels._materialize_global(ui, tab)
+
+    else:
+        Panels._materialize_global(ui, tab)
+
+    assert panel.Collapse.call_count == int(case in ("reload", "changed", "filtered"))
+    assert panel.Expand.call_count == int(case in ("reload", "filtered"))
+    ui._variable_nodes.assert_not_called()
+
+
 def test_cancel_worker() -> None:
     """Wait for cleanup on cooperative cancellation without publishing late data."""
     from power_automate_mcp.automation.worker import _exchange

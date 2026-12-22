@@ -7,6 +7,7 @@ from enum import StrEnum
 from time import monotonic, sleep
 from typing import Any, Final
 
+from .. import deadlines
 from ..designer import WORKSPACE as LABEL
 from ..designer import Control as C
 from ..designer import DesignerControl, designers
@@ -585,6 +586,51 @@ class Panels(Canvas):
 
         return tab
 
+    def _materialize_global(self, tab: Any) -> None:
+        """Recover an expanded global tab with neither groups nor an empty marker."""
+        if self.by_id(C.GLOBAL_EMPTY, tab) or any(
+            self.by_id(keys[0], tab) for keys in _GROUPS.values()
+        ):
+            return
+
+        if self.by_id(C.VARIABLES_LIST_ITEM, tab):
+            return
+
+        owner = self.one(C.VARIABLES_SIDE_PANEL_ITEM, self.front())
+        panel = self._pattern(owner, "ExpandCollapse")
+        require(panel.CurrentExpandCollapseState == self.lib.ExpandCollapseState_Expanded)
+        require(self.uia.CompareElements(tab, self.one(C.GLOBAL_TAB)))
+        require(self._pattern(tab, "SelectionItem").CurrentIsSelected)
+        require(not deadlines.expired(), "PANEL_UNAVAILABLE")
+
+        dispatch(panel.Collapse)
+        wait(lambda: panel.CurrentExpandCollapseState == self.lib.ExpandCollapseState_Collapsed)
+
+        current = self.one(C.VARIABLES_SIDE_PANEL_ITEM, self.front())
+        require(self.uia.CompareElements(owner, current))
+        fresh = self._pattern(current, "ExpandCollapse")
+        require(fresh.CurrentExpandCollapseState == self.lib.ExpandCollapseState_Collapsed)
+
+        # Restore the original open panel even if the admission budget ran out.
+        dispatch(fresh.Expand)
+
+        def ready() -> bool:
+            tabs = self.by_id(C.GLOBAL_TAB, self.front())
+
+            if not tabs:
+                return False
+
+            (visible,) = tabs
+            require(self._pattern(visible, "SelectionItem").CurrentIsSelected)
+
+            return bool(
+                self.by_id(C.GLOBAL_EMPTY, visible)
+                or self.by_id(C.FLOW_VARIABLES_EXPANDER, visible)
+            )
+
+        wait(ready, "PANEL_UNAVAILABLE")
+        require(self._unfiltered(), "PANEL_UNAVAILABLE")
+
     def _unfiltered(self) -> bool:
         self._observe_language()
         query = self._pattern(self.one(C.VARIABLES_PANEL_SEARCH_VARIABLES_SEARCH_BOX), "Value")
@@ -649,6 +695,9 @@ class Panels(Canvas):
         matching = []
 
         if tab == C.GLOBAL_TAB:
+            if complete:
+                self._materialize_global(self.one(tab))
+
             global_tab = self.one(tab)
             empty = self.by_id(C.GLOBAL_EMPTY, global_tab)
 
