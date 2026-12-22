@@ -12,7 +12,7 @@ import pytest
 from test_console import CONTEXT, FLOW, WINDOW
 from test_explore import Clip
 
-from power_automate_mcp import deadlines, debugging, execution
+from power_automate_mcp import deadlines, debugging, execution, regex_tools
 from power_automate_mcp.automation import console, windows, worker
 from power_automate_mcp.automation.panels import Refused
 from power_automate_mcp.console import Blocked, Observation, Open, Operation, Result, Target
@@ -280,6 +280,34 @@ def test_clipboard_expiry() -> None:
     clip.cb.SetClipboardText.assert_not_called()
     clip.gui.DestroyWindow.assert_called_once()
     action.assert_not_called()
+
+
+def test_regex_expiry() -> None:
+    """A synchronous encoder can exhaust the budget before the timer is scheduled."""
+
+    async def run() -> None:
+        runtime = regex_tools.Runtime()
+        child = Mock(returncode=0, wait=AsyncMock())
+        runtime._process = child
+        query = regex_tools.Validate(pattern="a")
+        loop = asyncio.get_running_loop()
+        clock = Mock(return_value=loop.time())
+
+        def encode() -> str:
+            clock.return_value += regex_tools._DEADLINE_S
+            return "{}"
+
+        with (
+            patch.object(loop, "time", clock),
+            patch.object(regex_tools.Validate, "model_dump_json", side_effect=encode),
+        ):
+            result = await runtime.run("desktop_regex_validate", query)
+
+        assert result.status == "TIMEOUT"
+        child.stdin.write.assert_not_called()
+        child.wait.assert_awaited_once()
+
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize(

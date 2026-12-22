@@ -160,7 +160,7 @@ class Runtime:
 
             await process.wait()
 
-    async def _exchange(self, name: str, request: Validate) -> Result:
+    async def _exchange(self, name: str, request: Validate, deadline: float) -> Result:
         if self._process is None:
             creationflags = 0
 
@@ -181,7 +181,12 @@ class Runtime:
 
         process = self._process
         assert process.stdin and process.stdout
-        process.stdin.write(name.encode() + b" " + request.model_dump_json().encode() + b"\n")
+        payload = name.encode() + b" " + request.model_dump_json().encode() + b"\n"
+
+        if asyncio.get_running_loop().time() >= deadline:
+            raise TimeoutError
+
+        process.stdin.write(payload)
         await process.stdin.drain()
         line = await process.stdout.readline()
 
@@ -190,9 +195,20 @@ class Runtime:
     async def run(self, name: str, request: Validate) -> Result:
         """Bound queueing, initialization, execution and result conversion together."""
         try:
-            async with asyncio.timeout(_DEADLINE_S), self._lock:
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + _DEADLINE_S
+
+            async with asyncio.timeout_at(deadline), self._lock:
                 try:
-                    return await self._exchange(name, request)
+                    if loop.time() >= deadline:
+                        raise TimeoutError
+
+                    result = await self._exchange(name, request, deadline)
+
+                    if loop.time() >= deadline:
+                        raise TimeoutError
+
+                    return result
 
                 except BaseException:
                     await self.close()
