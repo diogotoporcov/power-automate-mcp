@@ -33,6 +33,70 @@ def _navigation(job: Command) -> Navigation:
     return Navigation(target=_TARGET, name=None, lifecycle=job, language=Language(observed="en-US"))
 
 
+@pytest.mark.parametrize("replacement", [False, True])
+def test_close_stale_observation(replacement: bool) -> None:
+    """Reconcile a stale post-close scan without closing a replacement window."""
+    d = _desk()
+    d.gui.IsWindow.side_effect = [True, False, False, False]
+    operation = native._Lifecycle(d, _navigation(Command(operation="close")), Mock())
+
+    class Stale(OSError):
+        hresult = UiaError.ELEMENT_NOT_AVAILABLE
+
+    after = Scan(windows=[_WINDOW] if replacement else [])
+
+    with (
+        patch.object(operation, "state", return_value=_CLEAN),
+        patch.object(native, "_inspect", side_effect=[Stale(), after]) as inspect,
+    ):
+        try:
+            result = operation.close()
+
+        except Exception as error:
+            result = operation.failure(error)
+
+    assert result.status == ("EFFECT_UNKNOWN" if replacement else "closed")
+    assert result.dispatched and inspect.call_count == 2
+    d.pattern.return_value.Close.assert_called_once()
+
+
+@pytest.mark.parametrize("case", ["reuse", "incomplete", "late"])
+def test_close_after_disappearance(case: str) -> None:
+    """Do not trust a replacement handle or an incomplete or late scan."""
+    d = _desk()
+    d.gui.IsWindow.side_effect = [True, False, True, False]
+    operation = native._Lifecycle(d, _navigation(Command(operation="close")), Mock())
+
+    def scan(*args: object, **kwargs: object) -> Mock:
+        if case == "reuse":
+
+            class Stale(OSError):
+                hresult = UiaError.ELEMENT_NOT_AVAILABLE
+
+            raise Stale
+
+        if case == "late":
+            d.deadline = monotonic()
+            d.gui.IsWindow.side_effect = None
+            d.gui.IsWindow.return_value = False
+
+        return Mock(failure=case == "incomplete", windows=[])
+
+    with (
+        patch.object(operation, "state", return_value=_CLEAN),
+        patch.object(native, "_inspect", side_effect=scan),
+    ):
+        try:
+            result = operation.close()
+
+        except Exception as error:
+            result = operation.failure(error)
+
+    assert result.status == "EFFECT_UNKNOWN" and result.dispatched
+    d.pattern.return_value.Close.assert_called_once()
+    d.gui.IsWindowEnabled.assert_not_called()
+
+
 @pytest.mark.parametrize("label", ["", "   ", " leading", "trailing ", "x" * 101])
 def test_exact_name(label: str) -> None:
     """Never trim or generate a destination."""

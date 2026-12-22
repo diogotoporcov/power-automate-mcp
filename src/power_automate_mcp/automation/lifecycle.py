@@ -4,6 +4,7 @@ from collections.abc import Callable
 from time import monotonic
 from typing import Any, Final, Literal
 
+from .. import deadlines
 from ..console import Blocked, Job, Operation
 from ..designer import Control, designers
 from ..lifecycle import Command, Persistence, Result
@@ -11,6 +12,7 @@ from ..sessions import Navigation, Scan
 from . import commands
 from .console import Desktop, invoke
 from .library import Library, resolve, visible
+from .uia import UiaError
 from .windows import _inspect, _tab, _view_evidence
 
 _OPERATION_S: Final = 30.0
@@ -150,10 +152,31 @@ class _Lifecycle:
             raise Blocked("CONTEXT_CHANGED")
 
         invoke(d, close, effect=True)
+        until = monotonic() + _CLOSE_S
+        destroyed = False
+
+        def check_budget() -> None:
+            if d.check_cancelled:
+                d.check_cancelled()
+
+            if monotonic() >= min(until, d.deadline) or deadlines.expired():
+                raise Blocked("EFFECT_UNKNOWN")
 
         def outcome() -> Result | None:
+            nonlocal destroyed
+            check_budget()
+
             if not d.gui.IsWindow(hwnd):
-                scan = _inspect(d.uia, d.lib, metadata=False)
+                destroyed = True
+
+                try:
+                    scan = _inspect(d.uia, d.lib, metadata=False)
+
+                except Exception as error:
+                    if getattr(error, "hresult", None) == UiaError.ELEMENT_NOT_AVAILABLE:
+                        return None
+
+                    raise
 
                 if (
                     scan.failure
@@ -166,9 +189,14 @@ class _Lifecycle:
                 ):
                     raise Blocked("EFFECT_UNKNOWN")
 
+                check_budget()
                 return Result(
                     status="closed", dispatched=True, completed_before_close=self.completed
                 )
+
+            if destroyed:
+                # A reused handle cannot authorize a dialog on the replacement.
+                raise Blocked("EFFECT_UNKNOWN")
 
             if not d.gui.IsWindowEnabled(hwnd):
                 dialog = commands._owned(d, hwnd, target.pid, False)

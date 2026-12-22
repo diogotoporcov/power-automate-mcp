@@ -33,6 +33,8 @@ Reference-only fields carry a runtime expectation such as list or datetime. The 
 
 ## Designer persistence
 
+After Close destroys the original handle, a stale UI Automation element during the independent window scan allows another observation within the same budget. A reappearing handle or compatible replacement prevents confirmation. The worker never dispatches Close again to reconcile an uncertain result.
+
 `lifecycle.py` owns the public inputs, result compatibility and private command. A lifecycle route in `Navigation` excludes simultaneous inspection, canvas, view and exploration operands. The persistent worker checks generation, sequence and result route. Only Sessions can issue a destination token after an independent scan. A verified Console context on that connection supplies the environment and account boundary for Save as.
 
 The passive reader reuses the sidebar state and status bar nodes. It looks inside an already selected version panel for local edit evidence. An empty list alone carries no meaning. The tested clean state also needs the visible empty-history message and an appropriate status. Save and Close can therefore be unavailable for layouts with multiple historical versions. Cache only structural controls.
