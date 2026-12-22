@@ -694,6 +694,28 @@ def test_copy_deadline(operation: str, stage: str) -> None:
     clip.cb.EmptyClipboard.assert_not_called()
 
 
+def test_busy_publication_edge() -> None:
+    """Preserve busy attribution as the lock wait exhausts the copy budget."""
+    clip = fake_clipboard()
+    clip.handle = 0
+    clip.cb.OpenClipboard.side_effect = OSError
+    ticks = iter([0.0, 0.0, 0.0, 1.499999])
+
+    with (
+        patch("power_automate_mcp.automation.clipboard.sleep"),
+        patch(
+            "power_automate_mcp.automation.clipboard.monotonic",
+            side_effect=lambda: next(ticks, 1.5),
+        ),
+        pytest.raises(Refused, match="CLIPBOARD_BUSY"),
+        clip._lock(1.5),
+    ):
+        pytest.fail("A busy clipboard must never authorize a read")
+
+    clip.cb.GetClipboardData.assert_not_called()
+    clip.cb.CloseClipboard.assert_not_called()
+
+
 def test_busy_and_timeout() -> None:
     """Fail before modification when busy and avoid replay on a missed copy."""
     clip = fake_clipboard()

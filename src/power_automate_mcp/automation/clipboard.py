@@ -49,8 +49,11 @@ class Clipboard:
             except self.cb.error:
                 require(monotonic() < deadline, "CLIPBOARD_BUSY")
                 sleep(_POLL_S)
+                if publication is not None:
+                    require(not deadlines.expired(), "COPY_TIMEOUT")
+
+                # Use one local time sample for the next lock attempt.
                 require(monotonic() < deadline, "CLIPBOARD_BUSY")
-                self._check_time(publication)
 
         try:
             yield
