@@ -50,6 +50,7 @@ class Response(Correlation):
             key
             for key in (
                 "console",
+                "debug",
                 "execution",
                 "lifecycle",
                 "update",
@@ -66,7 +67,10 @@ class Response(Correlation):
                 expected = {"console"}
 
             elif command is not None and not command.inspect:
-                if command.execution:
+                if command.debug:
+                    expected = {"debug"}
+
+                elif command.execution:
                     expected = {"execution"}
 
                 elif command.lifecycle:
@@ -89,6 +93,10 @@ class Response(Correlation):
 
         if isinstance(command, Job) and not scan.matches_console(command):
             raise ValueError("Unexpected Console response")
+
+        if isinstance(command, Navigation) and command.debug and scan.debug:
+            if not scan.debug.compatible(command.debug):
+                raise ValueError("Unexpected debugging response")
 
         if isinstance(command, Navigation) and command.execution and scan.execution:
             if not scan.execution.compatible(command.execution):

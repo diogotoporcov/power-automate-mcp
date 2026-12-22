@@ -11,7 +11,7 @@ from typing import Annotated, Final, Literal, Protocol, Self
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
-from . import editing, explore
+from . import debugging, editing, explore
 from . import execution as runtime
 from . import lifecycle as life
 from .canvas import (
@@ -155,6 +155,7 @@ class Navigation(Contract):
     exploration: explore.Job | None = None
     preference: str | None = None
     language: Language = Language()
+    debug: debugging.Request | None = None
     execution: runtime.Operation | None = None
     start_from: runtime.Start | None = None
     lifecycle: life.Command | None = None
@@ -166,7 +167,10 @@ class Navigation(Contract):
         if self.start_from and self.execution != "run":
             raise ValueError("Unexpected start position")
 
-        if self.execution and (
+        if self.execution and self.debug:
+            raise ValueError("Conflicting commands")
+
+        if (self.execution or self.debug) and (
             self.lifecycle
             or self.inspect
             or self.exploration
@@ -300,6 +304,7 @@ class Scan(Contract):
     failure: NavigationFailure | None = None
     outcome: Outcome | None = None
     canvas: CanvasOutcome | None = None
+    debug: debugging.Result | None = None
     execution: runtime.Result | None = None
     lifecycle: life.Result | None = None
     save_as_before: list[Identity] | None = None
@@ -311,7 +316,10 @@ class Scan(Contract):
     @model_validator(mode="after")
     def check_inventory(self) -> Self:
         """Only a confirmed copy can carry a private window inventory."""
-        if self.execution and (
+        if self.execution and self.debug:
+            raise ValueError("Conflicting commands")
+
+        if (self.execution or self.debug) and (
             self.failure
             or self.windows
             or self.lifecycle
@@ -341,6 +349,7 @@ class Scan(Contract):
                 self.update,
                 self.lifecycle,
                 self.execution,
+                self.debug,
             )
         ):
             return False
@@ -681,6 +690,68 @@ class Sessions:
             persistence=window.persistence,
             view=window.view,
         )
+
+    def _resolve_variables(self, request: debugging.Variables) -> debugging.Read:
+        selectors = []
+
+        for item in request.variables:
+            if isinstance(item, debugging.Selector):
+                selectors.append(item)
+                continue
+
+            usage = explore.Usages(session_id=request.session_id, variable_ref=item.variable_ref)
+            job, _, _ = self._explore.resolve(usage)
+            variable = job.variable
+
+            if not variable or variable.group != "flow":
+                raise explore.Stale
+
+            selectors.append(
+                debugging.Selector(
+                    name=variable.name, scope=variable.scope, subflow=variable.subflow
+                )
+            )
+
+        return debugging.Read(session_id="internal", variables=selectors)
+
+    async def debug_request(
+        self, request: debugging.Request | debugging.Variables
+    ) -> debugging.Result:
+        """Keep the binding token in the parent and serialize one bounded request."""
+        binding = self._bindings.get(request.session_id)
+
+        if not binding:
+            return debugging.Result(status="INVALID_SESSION", dispatched=False)
+
+        try:
+            job = (
+                self._resolve_variables(request)
+                if isinstance(request, debugging.Variables)
+                else request.model_copy(update={"session_id": "internal"})
+            )
+
+        except explore.Stale:
+            return debugging.Result(status="STALE_REFERENCE", dispatched=False)
+
+        command = Navigation(
+            target=binding.target,
+            name=None,
+            debug=job,
+            preference=binding.preference,
+            language=binding.language,
+        )
+        scan = await self._scan(command, request.session_id)
+
+        if scan.debug and scan.debug.compatible(job):
+            return scan.debug
+
+        if scan.failure in ("INVALID_SESSION", "TARGET_CHANGED", "DESIGNER_BLOCKED"):
+            return debugging.Result(status=scan.failure, dispatched=False)
+
+        if isinstance(job, debugging.Step | debugging.SetBreakpoint):
+            return debugging.Result(status="EFFECT_UNKNOWN", dispatched=None)
+
+        return debugging.Result(status="UNAVAILABLE", dispatched=False)
 
     async def execution_request(
         self, operation: runtime.Operation, request: DesignerStatusRequest

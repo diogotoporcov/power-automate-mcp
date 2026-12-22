@@ -1,0 +1,538 @@
+"""Observe a bound Designer and dispatch at most one native debugging command."""
+
+from collections.abc import Callable
+from contextlib import suppress
+from time import monotonic, sleep
+from typing import Any, Final, Literal
+
+from .. import debugging as api
+from ..designer import ACTION_LABELS, WORKSPACE
+from ..designer import Control as C
+from ..execution import State
+from ..explore import Select
+from ..sessions import Navigation, Scan
+from ..subflows import UnsafeView
+from .console import invoke
+from .execution import Attempt, _bar, _one
+from .panels import require, wait
+from .uia import elements
+from .windows import _execution_status, _inspect, _tab
+from .workspace import Workspace
+
+type Observation = State | Literal["pausing"]
+_CONFIRM_S: Final = 2.0
+_POLL_S: Final = 0.025
+_READ_S: Final = 7.0
+
+
+class _ContextLost(Exception):
+    """Invalidate every preview, including those gathered before a transition."""
+
+
+def _state(ui: Workspace) -> Observation:
+    bar = _bar(ui.uia, ui.lib, ui.root())
+    nodes = elements(bar, ui.lib.TreeScope_Descendants, ui.uia.CreateTrueCondition())
+    state = _execution_status(nodes, ui.lib)
+
+    if state:
+        return state
+
+    markers = [
+        n
+        for n in nodes
+        if not n.CurrentIsOffscreen and (n.CurrentAutomationId or "").startswith("Flow_status_")
+    ]
+
+    if len(markers) == 1:
+        marker = markers[0]
+
+        if (
+            marker.CurrentAutomationId == C.PAUSING
+            and marker.CurrentClassName == "TextBlock"
+            and marker.CurrentControlType == ui.lib.UIA_TextControlTypeId
+        ):
+            return "pausing"
+
+    return "unknown"
+
+
+def _button(ui: Workspace, owner_id: C) -> Any:
+    owner = _one(ui.uia, ui.lib, ui.root(), owner_id)
+    button = _one(ui.uia, ui.lib, owner, C.BUTTON)
+    require(
+        owner.CurrentProcessId == button.CurrentProcessId == ui.pid
+        and button.CurrentControlType == ui.lib.UIA_ButtonControlTypeId
+        and button.CurrentClassName == "Button"
+        and not button.CurrentIsOffscreen
+    )
+
+    return button
+
+
+def _rows(ui: Workspace) -> list[Any]:
+    if ui.key:
+        ui._selected()
+        ui._bind_canvas(ui.strip, ui.tab)
+
+    else:
+        ui._locate()
+
+    rows = ui.find(ui.canvas, "ClassName", "ListBoxItem", direct=True)
+    require(len(rows) <= api.MAX_ROWS)
+
+    for i, row in enumerate(rows, 1):
+        require(
+            not row.CurrentIsOffscreen
+            and ui._property(row, "PositionInSet") == i
+            and ui._property(row, "SizeOfSet") == len(rows)
+        )
+
+    return rows
+
+
+def _location(row: Any, position: int) -> api.Location:
+    label = row.CurrentAutomationId
+    action = label if label in ACTION_LABELS else None
+    name = row.CurrentName
+    flag = None
+
+    if action and name in (action, action + WORKSPACE["breakpoint_suffix"]):
+        flag = name != action
+
+    return api.Location(position=position, action=action, breakpoint=flag)
+
+
+def _occurrence(ui: Workspace) -> tuple[api.Location, tuple[int, ...]] | None:
+    try:
+        markers = [
+            (i, row)
+            for i, row in enumerate(_rows(ui), 1)
+            if row.CurrentItemStatus == WORKSPACE["running_marker"]
+        ]
+        ((ordinal, node),) = markers
+        row = ui._row(node)
+
+        if not row or row.action.position != ordinal:
+            return None
+
+        identity = tuple(node.GetRuntimeId())
+        require(identity)
+
+        return _location(node, ordinal), identity
+
+    except Exception:
+        return None
+
+
+def _marker(ui: Workspace) -> api.Location | None:
+    marked = _occurrence(ui)
+
+    return marked[0] if marked else None
+
+
+def _step(ui: Workspace, job: api.Step, attempt: Attempt, verify: Callable[[], None]) -> api.Result:
+    expected = "ready" if job.target == "new" else "paused"
+
+    if _state(ui) != expected:
+        return api.Result(status="STATE_CONFLICT", dispatched=False)
+
+    origin = ui.name
+    marked = _occurrence(ui) if job.target == "current" else None
+    before = marked[0] if marked else None
+
+    if job.target == "current" and (
+        not before
+        or (job.mode == "out" and ui.name.casefold() == WORKSPACE["main"].casefold())
+        or (job.mode == "over" and before.action != WORKSPACE["run_subflow"])
+    ):
+        return api.Result(status="STATE_CONFLICT", dispatched=False)
+
+    owner = {"next": C.STEP_FLOW, "over": C.STEP_OVER, "out": C.STEP_OUT}[job.mode]
+    button = _button(ui, owner)
+
+    if not button.CurrentIsEnabled:
+        return api.Result(status="COMMAND_DISABLED", dispatched=False)
+
+    action = ui.invoke(button)
+
+    if _state(ui) != expected:
+        return api.Result(status="STATE_CONFLICT", dispatched=False)
+
+    verify()
+
+    if marked and _occurrence(ui) != marked:
+        return api.Result(status="STATE_CONFLICT", dispatched=False)
+
+    current = _button(ui, owner)
+    require(ui.uia.CompareElements(button, current))
+
+    if marked:
+        ui._selected()
+
+    require(current.CurrentIsEnabled and not current.CurrentIsOffscreen)
+    invoke(attempt, action, effect=True)
+    deadline = monotonic() + _CONFIRM_S
+
+    while monotonic() < deadline:
+        state = _state(ui)
+
+        if state == "running":
+            return api.Result(status="activity_observed", dispatched=True, execution_status=state)
+
+        if state == "paused":
+            tab = _tab(ui.uia, ui.lib, ui.root())[0]
+
+            if tab and tab != ui.name:
+                ui.name = tab
+                ui.key = None
+
+            after = _marker(ui)
+
+            if job.target == "new" or (
+                before and after and (before.position != after.position or origin != ui.name)
+            ):
+                require(_state(ui) == state and _marker(ui) == after)
+                return api.Result(
+                    status="pause_observed" if job.target == "new" else "position_changed",
+                    dispatched=True,
+                    execution_status=state,
+                )
+
+        if state in ("runtime_error", "errors"):
+            break
+
+        sleep(_POLL_S)
+
+    return api.Result(status="EFFECT_UNKNOWN", dispatched=True, execution_status=_state(ui))
+
+
+def _inventory(ui: Workspace) -> tuple[list[tuple[int, ...]], list[api.Location]]:
+    rows = _rows(ui)
+    require(ui._action_total(ui.root()) == len(rows))
+    ids = [tuple(row.GetRuntimeId()) for row in rows]
+    require(all(ids) and len(set(ids)) == len(rows))
+    locations = []
+
+    for ordinal, node in enumerate(rows, 1):
+        row = ui._row(node)
+        require(row and row.visible and row.ordinal == row.action.position == ordinal)
+        location = _location(node, ordinal)
+        require(location.breakpoint is not None)
+        locations.append(location)
+
+    return ids, locations
+
+
+def _command(ui: Workspace, root: Any, label: str) -> Any:
+    (item,) = [node for node in ui.find(root, "ClassName", "MenuItem") if node.CurrentName == label]
+    require(item.CurrentProcessId == ui.pid and not item.CurrentIsOffscreen)
+
+    return item
+
+
+def _breakpoints(
+    ui: Workspace, job: api.Breakpoints, attempt: Attempt, verify: Callable[[], None]
+) -> api.Result:
+    require(job.subflow == ui.name and _state(ui) == "ready")
+    ids, rows = _inventory(ui)
+    status: Literal["observed", "changed", "unchanged"] = "observed"
+
+    if isinstance(job, api.SetBreakpoint):
+        row = rows[job.position - 1]
+        status = "unchanged"
+
+        if row.breakpoint != job.enabled:
+            ui.front()
+            ui.flat_only = True
+            wanted = ui.choose(
+                Select(session_id="internal", subflow=ui.name, mode="single", position=job.position)
+            )
+            require(wanted == [job.position] and not ui.uncertain_blocks)
+            revision = ui.fingerprint()
+            label = ui._localized("toggle_breakpoint")
+            debug = ui._localized("debug")
+            parent = _command(ui, ui.root(), debug)
+            menu = ui.menu(debug, label)
+
+            try:
+                action = ui.invoke(menu)
+                require(_state(ui) == "ready")
+                verify()
+                owner = _command(ui, ui.front(), debug)
+                require(ui.uia.CompareElements(parent, owner))
+                current = _command(ui, owner, label)
+                require(ui.uia.CompareElements(menu, current))
+                require(ui.selected() == wanted and ui.fingerprint() == revision)
+                require(_inventory(ui) == (ids, rows))
+                require(
+                    ui.selected() == wanted
+                    and ui.fingerprint() == revision
+                    and ui.selection_ids == {job.position: ids[job.position - 1]}
+                    and not ui.uncertain_blocks
+                )
+                ui._selected()
+                require(
+                    current.CurrentName == label
+                    and current.CurrentControlType == ui.lib.UIA_MenuItemControlTypeId
+                    and not current.CurrentIsOffscreen
+                    and current.CurrentIsEnabled
+                )
+
+                invoke(attempt, action, effect=True)
+
+            finally:
+                if not attempt.sent:
+                    with suppress(Exception):
+                        require(ui.uia.CompareElements(parent, _command(ui, ui.root(), debug)))
+                        ui._pattern(parent, "ExpandCollapse").Collapse()
+
+            rows[job.position - 1] = row.model_copy(update={"breakpoint": job.enabled})
+            wait(lambda: _inventory(ui) == (ids, rows))
+            status = "changed"
+
+    require(_state(ui) == "ready" and _inventory(ui) == (ids, rows))
+    return api.Result(
+        status=status,
+        dispatched=attempt.sent,
+        execution_status="ready",
+        active_subflow=ui.name,
+        breakpoints=[x for x in rows if x.breakpoint],
+    )
+
+
+def _preview(ui: Workspace, item: Any, selector: api.Selector) -> api.Preview:
+    item.SetFocus()
+    check = wait(lambda: ui.by_id(C.SENSITIVE, item) if item.CurrentHasKeyboardFocus else None)
+    (box,) = check
+    require(
+        box.CurrentControlType == ui.lib.UIA_CheckBoxControlTypeId and not box.CurrentIsOffscreen
+    )
+    if ui._pattern(box, "Toggle").CurrentToggleState != ui.lib.ToggleState_Off:
+        return api.Preview(variable=selector, status="protected")
+
+    text = ui.one(C.PREVIEW, item)
+
+    def authorized() -> None:
+        require(
+            item.CurrentProcessId == ui.pid
+            and item.CurrentAutomationId == C.VARIABLES_LIST_ITEM
+            and not item.CurrentIsOffscreen
+            and not ui._pattern(item, "VirtualizedItem")
+            and ui.one(C.VARIABLE_TEXT_BLOCK, item).CurrentName == selector.name
+            and ui.uia.CompareElements(text, ui.one(C.PREVIEW, item))
+            and ui.uia.CompareElements(box, ui.one(C.SENSITIVE, item))
+            and not box.CurrentIsOffscreen
+            and box.CurrentControlType == ui.lib.UIA_CheckBoxControlTypeId
+            and ui._pattern(box, "Toggle").CurrentToggleState == ui.lib.ToggleState_Off
+            and item.CurrentHasKeyboardFocus
+            and text.CurrentClassName == "TextBlock"
+            and not text.CurrentIsOffscreen
+            and not text.CurrentIsPassword
+        )
+
+    authorized()
+    value = text.CurrentName
+    authorized()
+    require(value and text.CurrentName == value)
+    authorized()
+
+    return api.Preview(variable=selector, status="displayed", preview=value[: api.MAX_PREVIEW])
+
+
+def _variables(ui: Workspace, job: api.Read, verify: Callable[[], None]) -> api.Result:
+    deadline = monotonic() + _READ_S
+    state = _state(ui)
+    owner = job.variables[0].subflow
+    require(state in ("paused", "ready", "runtime_error") and owner in (None, ui.name))
+    scope = C.LOCAL_TAB if owner else C.GLOBAL_TAB
+    panel = ui.one(C.VARIABLES_SIDE_PANEL_ITEM)
+    tab = ui.one(scope)
+    group = C.LOCAL_VARIABLES_EXPANDER if owner else C.FLOW_VARIABLES_EXPANDER
+
+    def stable() -> None:
+        try:
+            require(ui.gui.GetForegroundWindow() == ui.hwnd)
+            require(_state(ui) == state and ui._pattern(tab, "SelectionItem").CurrentIsSelected)
+            require(_tab(ui.uia, ui.lib, ui.root())[0] == ui.name)
+
+        except UnsafeView:
+            raise
+
+        except Exception:
+            raise _ContextLost from None
+
+    stable()
+
+    if not ui.by_id(group, tab):
+        # WPF may retain an expanded panel with no tab content after a reload.
+        pattern = ui._pattern(panel, "ExpandCollapse")
+        require(pattern.CurrentExpandCollapseState == ui.lib.ExpandCollapseState_Expanded)
+        stable()
+        pattern.Collapse()
+        wait(lambda: pattern.CurrentExpandCollapseState == ui.lib.ExpandCollapseState_Collapsed)
+        require(_state(ui) == state and ui.gui.GetForegroundWindow() == ui.hwnd)
+        require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM)))
+        pattern.Expand()
+        (tab,) = wait(lambda: ui.by_id(C.LOCAL_TAB if owner else C.GLOBAL_TAB))
+        stable()
+
+    container = ui.one(group, tab)
+    (listing,) = ui.find(container, "ClassName", "ListBox")
+    provider = ui._pattern(listing, "ItemContainer")
+    require(provider)
+
+    def matching(selector: api.Selector) -> Any:
+        prop = ui.lib.UIA_NamePropertyId
+        name = ui.variant(selector.name)
+        match = provider.FindItemByProperty(None, prop, name)
+        require(match and not provider.FindItemByProperty(match, prop, name))
+
+        return match
+
+    def locate(selector: api.Selector) -> Any:
+        node = matching(selector)
+        virtual = ui._pattern(node, "VirtualizedItem")
+
+        if virtual:
+            virtual.Realize()
+            wait(lambda: not ui._pattern(node, "VirtualizedItem"))
+            stable()
+
+        require(
+            node.CurrentAutomationId == C.VARIABLES_LIST_ITEM
+            and node.CurrentProcessId == ui.pid
+            and ui.one(C.VARIABLE_TEXT_BLOCK, node).CurrentName == selector.name
+        )
+
+        if node.CurrentIsOffscreen:
+            ui._pattern(node, "ScrollItem").ScrollIntoView()
+            wait(lambda: not node.CurrentIsOffscreen)
+            stable()
+
+        return node
+
+    results = []
+
+    for selector in job.variables:
+        if monotonic() >= deadline:
+            results.append(api.Preview(variable=selector, status="unavailable"))
+            continue
+
+        stable()
+
+        try:
+            node = locate(selector)
+            item = _preview(ui, node, selector)
+            current = matching(selector)
+            require(ui.uia.CompareElements(node, current))
+
+        except (_ContextLost, UnsafeView):
+            raise
+
+        except Exception:
+            item = api.Preview(variable=selector, status="unavailable")
+
+        results.append(item)
+
+    stable()
+    require(_state(ui) == state)
+    require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM)))
+    require(ui.uia.CompareElements(tab, ui.one(scope)))
+    require(ui._pattern(tab, "SelectionItem").CurrentIsSelected)
+    require(ui.uia.CompareElements(container, ui.one(group, tab)))
+    (current_list,) = ui.find(container, "ClassName", "ListBox")
+    require(ui.uia.CompareElements(listing, current_list))
+    verify()
+    require(ui.gui.GetForegroundWindow() == ui.hwnd)
+
+    return api.Result(
+        status="observed",
+        dispatched=False,
+        execution_status=state,
+        active_subflow=ui.name,
+        variables=results,
+    )
+
+
+def execute(
+    uia: Any, lib: Any, request: Navigation, guard: Callable[[], Any], check: Callable[[], None]
+) -> Scan:
+    """Revalidate the document and discard incompatible observations as a unit."""
+    job = request.debug
+    assert job
+    target = request.target
+    attempt = Attempt(check)
+
+    def verify() -> None:
+        scan = _inspect(uia, lib, metadata=False)
+        matches = [
+            w.identity
+            for w in scan.windows
+            if w.identity.flow == target.flow and w.identity.compatible(target.environment_name)
+        ]
+
+        if scan.failure or not target.environment_name or matches != [target]:
+            raise UnsafeView("VIEW_CHANGED")
+
+        require(_tab(uia, lib, guard())[0] == ui.name)
+
+    try:
+        active = _tab(uia, lib, guard())[0]
+        require(active)
+        ui = Workspace(uia, lib, guard, target.hwnd, target.pid, active or "")
+        ui.environment = target.environment_name
+        ui.preference = request.preference
+        ui.language = request.language
+        verify()
+
+        if isinstance(job, api.Step):
+            result = _step(ui, job, attempt, verify)
+
+        elif isinstance(job, api.Breakpoints):
+            result = _breakpoints(ui, job, attempt, verify)
+
+        elif isinstance(job, api.Read):
+            return Scan(debug=_variables(ui, job, verify))
+
+        else:
+            state = _state(ui)
+
+            def enabled(owner: C) -> bool | None:
+                try:
+                    return bool(_button(ui, owner).CurrentIsEnabled)
+
+                except Exception:
+                    return None
+
+            location = _marker(ui) if state in ("running", "paused") else None
+            result = api.Result(
+                status="observed",
+                dispatched=False,
+                execution_status=state,
+                active_subflow=active,
+                location=location,
+                next_enabled=enabled(C.STEP_FLOW),
+                over_enabled=enabled(C.STEP_OVER),
+                out_enabled=enabled(C.STEP_OUT),
+            )
+
+            require(_state(ui) == state)
+
+            if location:
+                require(_marker(ui) == location)
+
+        verify()
+        return Scan(debug=result)
+
+    except Exception as error:
+        if attempt.sent:
+            return Scan(debug=api.Result(status="EFFECT_UNKNOWN", dispatched=True))
+
+        if isinstance(error, UnsafeView):
+            return Scan(
+                failure="DESIGNER_BLOCKED"
+                if error.reason == "DESIGNER_BLOCKED"
+                else "TARGET_CHANGED"
+            )
+
+        return Scan(debug=api.Result(status="UNAVAILABLE", dispatched=False))

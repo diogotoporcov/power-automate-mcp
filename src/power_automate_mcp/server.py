@@ -8,7 +8,7 @@ from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
-from . import authoring, editing, execution, explore, lifecycle, management, regex_tools
+from . import authoring, debugging, editing, execution, explore, lifecycle, management, regex_tools
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result
@@ -89,6 +89,7 @@ async def session_call(
         | ActionResult
         | DesignerStatus
         | ViewUpdateResult
+        | debugging.Result
         | execution.Result
         | lifecycle.Result
     )
@@ -112,6 +113,10 @@ async def session_call(
 
         elif params.name == STATUS:
             result = await sessions.status(DesignerStatusRequest.model_validate(params.arguments))
+
+        elif params.name in debugging.TOOLS:
+            debug_model, _ = debugging.TOOLS[params.name]
+            result = await sessions.debug_request(debug_model.model_validate(params.arguments))
 
         elif params.name in execution.TOOLS:
             command, schema, _ = execution.TOOLS[params.name]
@@ -212,6 +217,16 @@ def _tools() -> list[types.Tool]:
                 description=description,
                 input_schema=request.model_json_schema(),
                 output_schema=lifecycle.Result.model_json_schema(),
+            )
+        )
+
+    for name, (debug_model, description) in debugging.TOOLS.items():
+        tools.append(
+            types.Tool(
+                name=name,
+                description=description,
+                input_schema=debug_model.model_json_schema(),
+                output_schema=debugging.Result.model_json_schema(),
             )
         )
 

@@ -742,7 +742,7 @@ def _inspect(
                     expected_title = _TITLE_PREFIX + _TITLE_SEPARATOR + target.flow
                     current = (
                         uia.root(window, target.pid, target.created)
-                        if isinstance(uia, Runtime) and not request.execution
+                        if isinstance(uia, Runtime) and not request.execution and not request.debug
                         else uia.ElementFromHandle(window)
                     )
 
@@ -763,18 +763,28 @@ def _inspect(
                     if blocked_window(window, current):
                         raise UnsafeView("DESIGNER_BLOCKED")
 
+                    if request.debug and isinstance(uia, Runtime):
+                        # Keep structural lookups warm only after checking a fresh root.
+                        cached = uia.root(window, target.pid, target.created)
+
+                        if not uia.CompareElements(current, cached):
+                            raise UnsafeView("VIEW_CHANGED")
+
+                        return cached
+
                     return current
 
                 from . import execution
 
                 if (
                     not request.execution
+                    and not request.debug
                     and isinstance(uia, Runtime)
                     and not execution.idle(uia, library, root)
                 ):
                     return Scan(failure="DESIGNER_BLOCKED")
 
-                if request.exploration or request.lifecycle or request.execution:
+                if request.exploration or request.lifecycle or request.execution or request.debug:
                     from .worker import cancellation_name
                     from .workspace import Workspace
 
@@ -792,6 +802,11 @@ def _inspect(
                         return guard()
 
                     try:
+                        if request.debug:
+                            from .debugging import execute as debug
+
+                            return debug(uia, library, request, active_root, check_cancelled)
+
                         if request.execution:
                             return execution.execute(
                                 uia, library, request, active_root, check_cancelled

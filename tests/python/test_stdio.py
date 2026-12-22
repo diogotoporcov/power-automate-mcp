@@ -157,6 +157,7 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
     }
     passive = {DISCOVER, BIND, STATUS}
     additive = {
+        "desktop_variable_read",
         "desktop_designer_save_as",
         "desktop_flow_create",
         "desktop_flow_copy",
@@ -187,7 +188,11 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
 
         for tool in tools:
             name = tool["name"]
-            readonly = name in local | passive | {"desktop_designer_wait"}
+            readonly = name in local | passive | {
+                "desktop_designer_wait",
+                "desktop_designer_debug_status",
+                "desktop_breakpoint_list",
+            }
             hints = {"openWorldHint": name not in local, "readOnlyHint": readonly}
 
             if not readonly:
@@ -330,6 +335,11 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_designer_save_as",
             "desktop_designer_discard_changes",
             "desktop_designer_close",
+            "desktop_designer_debug_status",
+            "desktop_designer_step",
+            "desktop_breakpoint_list",
+            "desktop_breakpoint_set",
+            "desktop_variable_read",
             "desktop_designer_run",
             "desktop_designer_pause",
             "desktop_designer_resume",
@@ -439,6 +449,19 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             assert json.loads(text) == data
 
             return data
+
+        for name, arguments in (
+            ("desktop_designer_debug_status", {}),
+            ("desktop_designer_step", {"target": "current", "mode": "next"}),
+            ("desktop_breakpoint_list", {"subflow": "Main"}),
+            ("desktop_breakpoint_set", {"subflow": "Main", "position": 1, "enabled": True}),
+            ("desktop_variable_read", {"variables": [{"name": "X", "scope": "global"}]}),
+        ):
+            reply = invoke(name, {"session_id": "missing", **arguments})
+            assert reply["status"] == "INVALID_SESSION" and reply["dispatched"] is False
+
+        invalid = {"session_id": "missing", "variables": [{"variable_ref": "v", "name": MARKER}]}
+        assert MARKER not in json.dumps(invoke("desktop_variable_read", invalid, error=True))
 
         serializer = "desktop_action_serialize"
         single = {"action": "set", "variable": "Price", "value": 3}

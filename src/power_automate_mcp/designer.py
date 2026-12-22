@@ -49,6 +49,12 @@ class CanvasControl(StrEnum):
 class Control(StrEnum):
     """Scope Designer workspace controls by their native identifiers."""
 
+    STEP_OVER = "StepOverFlowButton"
+    STEP_OUT = "StepOutFlowButton"
+    STEP_FLOW = "StepFlowButton"
+    PAUSING = "Flow_status_pausing"
+    SENSITIVE = "SensitiveCheckBox"
+    PREVIEW = "VariablePreviewTextBlock"
     STATUS_BAR = "StatusBar"
     HISTORY = "VersionsHistorySidePanelItem"
     VERSIONS = "VersionsListBox"
