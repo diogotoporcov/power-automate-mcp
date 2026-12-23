@@ -9,14 +9,14 @@ from pydantic import Field, model_validator
 
 from .models import Contract
 
-_MAX_PATTERN: Final = 2048
-_MAX_REPLACEMENT: Final = 512
-_DEFAULT_TIMEOUT_MS: Final = 250
-_MAX_TIMEOUT_MS: Final = 1000
-_MAX_TEXT: Final = 32768
-_MAX_RESULTS: Final = 256
-_DEADLINE_S: Final = 5
-_MAX_REPLY_BYTES: Final = 512 * 1024
+_MAX_PATTERN: Final[int] = 2048
+_MAX_REPLACEMENT: Final[int] = 512
+_DEFAULT_TIMEOUT_MS: Final[int] = 250
+_MAX_TIMEOUT_MS: Final[int] = 1000
+_MAX_TEXT: Final[int] = 32768
+_MAX_RESULTS: Final[int] = 256
+_DEADLINE_S: Final[int] = 5
+_MAX_REPLY_BYTES: Final[int] = 512 * 1024
 
 
 class Validate(Contract):

@@ -13,12 +13,12 @@ from .interaction import WindowInteraction
 from .library import visible
 from .uia import NO_SCROLL_PERCENT
 
-_MODAL_MANAGER: Final = "ModalManager"
-_SIDE_PANEL: Final = "SidePanel"
-_PANEL_S: Final = 1.5
-_SCROLL_LIMIT: Final = 32
-_SCROLL_POLL_S: Final = 0.1
-_END_PERCENT: Final = 100.0
+_MODAL_MANAGER: Final[str] = "ModalManager"
+_SIDE_PANEL: Final[str] = "SidePanel"
+_PANEL_S: Final[float] = 1.5
+_SCROLL_LIMIT: Final[int] = 32
+_SCROLL_POLL_S: Final[float] = 0.1
+_END_PERCENT: Final[float] = 100.0
 
 
 def entries(rows: list[tuple[str, bool]], active: str, complete: bool) -> list[EnvironmentItem]:

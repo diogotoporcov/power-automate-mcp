@@ -29,7 +29,7 @@ from .sessions import (
 from .subflows import ListSubflows, SelectSubflow
 from .view import DesignerStatusRequest, UpdateView, ViewUpdateResult
 
-_REPLY_BYTES: Final = 4 * 1024 * 1024
+_REPLY_BYTES: Final[int] = 4 * 1024 * 1024
 SEARCH = "desktop_action_search"
 SERIALIZE = "desktop_action_serialize"
 DESCRIBE = "desktop_action_describe"
@@ -197,7 +197,8 @@ def _tools() -> list[types.Tool]:
         ),
         types.Tool(
             name=STATUS,
-            description="Inspect the bound Designer without changing its view. "
+            description="Inspect the bound Designer and commands without changing its view. "
+            "Ready alone does not authorize Run. "
             "Unknown values are null.",
             input_schema=DesignerStatusRequest.model_json_schema(),
             output_schema=DesignerStatus.model_json_schema(),

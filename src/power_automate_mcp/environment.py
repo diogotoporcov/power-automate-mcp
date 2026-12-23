@@ -20,7 +20,7 @@ type Diagnostic = Literal[
     "UNKNOWN_BUILD",
 ]
 
-_MIN_ANCHORS: Final = 2
+_MIN_ANCHORS: Final[int] = 2
 
 
 class Evidence(Contract):

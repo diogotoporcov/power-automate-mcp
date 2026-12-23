@@ -2,28 +2,34 @@
 
 from collections.abc import Callable
 from contextlib import suppress
+from functools import partial
 from time import monotonic, sleep
 from typing import Any, Final, Literal
 
 from .. import debugging as api
-from ..designer import ACTION_LABELS, WORKSPACE
+from ..designer import ACTION_LABELS, WORKSPACE, CanvasControl
 from ..designer import Control as C
-from ..execution import State
+from ..execution import Availability, Reason, State
 from ..explore import Select
 from ..sessions import Navigation, Scan
 from ..subflows import UnsafeView
+from .canvas import matches_margin
 from .console import invoke
-from .execution import Attempt, _bar, _one
+from .execution import Attempt, Impediment, _bar, dispatch_reason, toolbar_button
 from .inspection import Pending, Viewer
-from .panels import require, wait
-from .uia import elements
+from .panels import Refused, dispatch, require, wait
+from .uia import NO_SCROLL_PERCENT, elements
 from .windows import _execution_status, _inspect, _tab
 from .workspace import Workspace
 
 type Observation = State | Literal["pausing"]
-_CONFIRM_S: Final = 2.0
-_POLL_S: Final = 0.025
-_READ_S: Final = 7.0
+_CONFIRM_S: Final[float] = 2.0
+_POLL_S: Final[float] = 0.025
+_READ_S: Final[float] = 7.0
+_SCAN_S: Final[float] = 30.0
+_PAGE_BYTES: Final[int] = 1024 * 1024
+_PERCENT: Final[float] = 100.0
+_SEEK_CORRECTIONS: Final[int] = 12
 
 
 class _ContextLost(Exception):
@@ -58,19 +64,10 @@ def _state(ui: Workspace, root: Any = None) -> Observation:
 
 
 def _button(ui: Workspace, owner_id: C) -> Any:
-    owner = _one(ui.uia, ui.lib, ui.root(), owner_id)
-    button = _one(ui.uia, ui.lib, owner, C.BUTTON)
-    require(
-        owner.CurrentProcessId == button.CurrentProcessId == ui.pid
-        and button.CurrentControlType == ui.lib.UIA_ButtonControlTypeId
-        and button.CurrentClassName == "Button"
-        and not button.CurrentIsOffscreen
-    )
-
-    return button
+    return toolbar_button(ui.uia, ui.lib, ui.root(), owner_id)
 
 
-def _rows(ui: Workspace) -> list[Any]:
+def _materialized(ui: Workspace) -> list[Any]:
     if ui.key:
         ui._selected()
         ui._bind_canvas(ui.strip, ui.tab)
@@ -78,48 +75,88 @@ def _rows(ui: Workspace) -> list[Any]:
     else:
         ui._locate()
 
-    rows = ui.find(ui.canvas, "ClassName", "ListBoxItem", direct=True)
-    require(len(rows) <= api.MAX_ROWS)
+    return ui.find(ui.canvas, "ClassName", "ListBoxItem", direct=True)
 
-    for i, row in enumerate(rows, 1):
-        require(
-            not row.CurrentIsOffscreen
-            and ui._property(row, "PositionInSet") == i
-            and ui._property(row, "SizeOfSet") == len(rows)
-        )
+
+def _ordered(ui: Workspace, nodes: list[Any], size: int) -> dict[int, Any]:
+    """Check every projected ordinal and size, including cached offscreen peers."""
+    rows = {}
+    previous = 0
+
+    for node in nodes:
+        position = ui._property(node, "PositionInSet")
+        count = ui._property(node, "SizeOfSet")
+
+        if (
+            type(position) is not int
+            or not previous < position <= size
+            or type(count) is not int
+            or count != size
+        ):
+            raise Impediment("POSITION_UNCONFIRMED")
+
+        rows[position] = node
+        previous = position
 
     return rows
 
 
-def _location(row: Any, position: int) -> api.Location:
+def _projection(ui: Workspace, size: int) -> dict[int, Any]:
+    return _ordered(ui, _materialized(ui), size)
+
+
+def _location(row: Any, position: int, template: str | None) -> api.Location:
     label = row.CurrentAutomationId
+    # Comments and control flow can embed private text in the automation ID.
+    # Prefer the agreed title and friendly name. Never publish dynamic labels.
     action = label if label in ACTION_LABELS else None
+
+    if template in ACTION_LABELS:
+        action = template
+
     name = row.CurrentName
     flag = None
 
-    if action and name in (action, action + WORKSPACE["breakpoint_suffix"]):
-        flag = name != action
+    if action and label and name in (label, label + WORKSPACE["breakpoint_suffix"]):
+        flag = name != label
 
     return api.Location(position=position, action=action, breakpoint=flag)
 
 
 def _occurrence(ui: Workspace) -> tuple[api.Location, tuple[int, ...]] | None:
     try:
-        markers = [
-            (i, row)
-            for i, row in enumerate(_rows(ui), 1)
-            if row.CurrentItemStatus == WORKSPACE["running_marker"]
-        ]
-        ((ordinal, node),) = markers
-        row = ui._row(node)
+        rows = _materialized(ui)
+        markers = []
+        size = ui._property(rows[0], "SizeOfSet") if rows else None
 
-        if not row or row.action.position != ordinal:
+        if type(size) is not int or size <= 0:
             return None
 
-        identity = tuple(node.GetRuntimeId())
-        require(identity)
+        for index, item in _ordered(ui, rows, size).items():
+            if item.CurrentItemStatus == WORKSPACE["running_marker"]:
+                markers.append((index, item))
 
-        return _location(node, ordinal), identity
+        ((ordinal, node),) = markers
+        identity = tuple(node.GetRuntimeId())
+        row = ui._row(node)
+
+        if not row or not matches_margin(row, ordinal, size):
+            return None
+
+        require(
+            identity
+            and tuple(node.GetRuntimeId()) == identity
+            and ui._property(node, "PositionInSet") == ordinal
+            and ui._property(node, "SizeOfSet") == size
+            and node.CurrentItemStatus == WORKSPACE["running_marker"]
+        )
+
+        location = _location(node, ordinal, row.action.name)
+
+        if row.visible is False or node.CurrentIsOffscreen is True:
+            location = location.model_copy(update={"breakpoint": None})
+
+        return location, identity
 
     except Exception:
         return None
@@ -131,47 +168,137 @@ def _marker(ui: Workspace) -> api.Location | None:
     return marked[0] if marked else None
 
 
-def _step(ui: Workspace, job: api.Step, attempt: Attempt, verify: Callable[[], None]) -> api.Result:
-    expected = "ready" if job.target == "new" else "paused"
+def _context(mode: str, name: str, location: api.Location | None) -> Reason | None:
+    if not location:
+        return "LOCATION_UNCONFIRMED"
 
-    if _state(ui) != expected:
-        return api.Result(status="STATE_CONFLICT", dispatched=False)
+    if (mode == "out" and name.casefold() == WORKSPACE["main"].casefold()) or (
+        mode == "over" and location.action != WORKSPACE["run_subflow"]
+    ):
+        return "STEP_CONTEXT_REQUIRED"
+
+    return None
+
+
+def _steps(
+    state: Observation,
+    name: str,
+    location: api.Location | None,
+    next_enabled: bool | None,
+    over: bool | None,
+    out: bool | None,
+) -> api.Steps:
+    def capability(mode: str, enabled: bool | None) -> Availability:
+        if enabled is False:
+            return "unavailable"
+
+        if state == "unknown":
+            return "unknown"
+
+        if state == "paused":
+            if _context(mode, name, location):
+                return "unavailable"
+
+        elif state != "ready" or mode != "next":
+            return "unavailable"
+
+        return "available" if enabled else "unknown"
+
+    return api.Steps(
+        next=capability("next", next_enabled),
+        over=capability("over", over),
+        out=capability("out", out),
+    )
+
+
+def _step(ui: Workspace, job: api.Step, attempt: Attempt, verify: Callable[[], None]) -> api.Result:
+    def conflict(observed: Observation, reason: Reason) -> api.Result:
+        return api.Result(
+            status="STATE_CONFLICT",
+            dispatched=False,
+            execution_status=observed,
+            phase="revalidate",
+            reason=reason,
+        )
+
+    expected = "ready" if job.target == "new" else "paused"
+    state = _state(ui)
+
+    if state != expected:
+        return api.Result(
+            status="STATE_CONFLICT",
+            dispatched=False,
+            execution_status=state,
+            phase="observe",
+            reason="STATE_UNCONFIRMED" if state == "unknown" else "STATE_INCOMPATIBLE",
+        )
 
     origin = ui.name
     marked = _occurrence(ui) if job.target == "current" else None
     before = marked[0] if marked else None
 
-    if job.target == "current" and (
-        not before
-        or (job.mode == "out" and ui.name.casefold() == WORKSPACE["main"].casefold())
-        or (job.mode == "over" and before.action != WORKSPACE["run_subflow"])
-    ):
-        return api.Result(status="STATE_CONFLICT", dispatched=False)
+    if job.target == "current":
+        reason = _context(job.mode, origin, before)
+
+        if reason:
+            return api.Result(
+                status="STATE_CONFLICT",
+                dispatched=False,
+                execution_status=state,
+                phase="observe",
+                reason=reason,
+            )
 
     owner = {"next": C.STEP_FLOW, "over": C.STEP_OVER, "out": C.STEP_OUT}[job.mode]
+    attempt.phase = "control"
     button = _button(ui, owner)
 
     if not button.CurrentIsEnabled:
-        return api.Result(status="COMMAND_DISABLED", dispatched=False)
+        return api.Result(
+            status="COMMAND_DISABLED",
+            dispatched=False,
+            execution_status=state,
+            phase="control",
+            reason="COMMAND_DISABLED",
+        )
 
     action = ui.invoke(button)
 
-    if _state(ui) != expected:
-        return api.Result(status="STATE_CONFLICT", dispatched=False)
+    if not callable(action):
+        raise Impediment("CONTROL_UNCONFIRMED")
+
+    attempt.phase = "revalidate"
+    state = _state(ui)
+
+    if state != expected:
+        return conflict(state, "STATE_CHANGED")
 
     verify()
 
     if marked and _occurrence(ui) != marked:
-        return api.Result(status="STATE_CONFLICT", dispatched=False)
+        state = _state(ui)
+
+        return conflict(state, "STATE_CHANGED" if state != expected else "LOCATION_UNCONFIRMED")
 
     current = _button(ui, owner)
-    require(ui.uia.CompareElements(button, current))
+
+    if not ui.uia.CompareElements(button, current):
+        raise Impediment("CONTROL_UNCONFIRMED")
 
     if marked:
         ui._selected()
 
-    require(current.CurrentIsEnabled and not current.CurrentIsOffscreen)
+    if not current.CurrentIsEnabled or current.CurrentIsOffscreen:
+        raise Impediment("CONTROL_UNCONFIRMED")
+
+    state = _state(ui)
+
+    if state != expected:
+        return conflict(state, "STATE_CHANGED")
+
+    attempt.phase = "dispatch"
     invoke(attempt, action, effect=True)
+    attempt.phase = "confirm"
     deadline = monotonic() + _CONFIRM_S
 
     while monotonic() < deadline:
@@ -204,24 +331,348 @@ def _step(ui: Workspace, job: api.Step, attempt: Attempt, verify: Callable[[], N
 
         sleep(_POLL_S)
 
-    return api.Result(status="EFFECT_UNKNOWN", dispatched=True, execution_status=_state(ui))
+    return api.Result(
+        status="EFFECT_UNKNOWN",
+        dispatched=True,
+        execution_status=_state(ui),
+        phase="confirm",
+        reason="TRANSITION_UNCONFIRMED",
+    )
 
 
-def _inventory(ui: Workspace) -> tuple[list[tuple[int, ...]], list[api.Location]]:
-    rows = _rows(ui)
-    require(ui._action_total(ui.root()) == len(rows))
-    ids = [tuple(row.GetRuntimeId()) for row in rows]
-    require(all(ids) and len(set(ids)) == len(rows))
+def _inventory(
+    ui: Workspace, size: int, target: int | None = None
+) -> tuple[list[tuple[int, ...]], list[api.Location]]:
+    """Verify every requested margin, including the row identity after reading its state."""
+    projection = _projection(ui, size)
+
+    if target is not None:
+        if target not in projection or projection[target].CurrentIsOffscreen:
+            raise Impediment("POSITION_UNCONFIRMED")
+
+        projection = {target: projection[target]}
+
+    elif len(projection) != size or any(node.CurrentIsOffscreen for node in projection.values()):
+        raise Impediment("INVENTORY_INCOMPLETE")
+
+    return _read_rows(ui, size, projection)
+
+
+def _read_rows(
+    ui: Workspace, size: int, projection: dict[int, Any]
+) -> tuple[list[tuple[int, ...]], list[api.Location]]:
+    ids = []
     locations = []
 
-    for ordinal, node in enumerate(rows, 1):
+    for ordinal, node in projection.items():
+        identity = tuple(node.GetRuntimeId())
         row = ui._row(node)
-        require(row and row.visible and row.ordinal == row.action.position == ordinal)
-        location = _location(node, ordinal)
-        require(location.breakpoint is not None)
+
+        if not row or not row.visible or not matches_margin(row, ordinal, size):
+            raise Impediment("POSITION_UNCONFIRMED")
+
+        location = _location(node, ordinal, row.action.name)
+
+        if (
+            not identity
+            or node.CurrentIsOffscreen
+            or tuple(node.GetRuntimeId()) != identity
+            or ui._property(node, "PositionInSet") != ordinal
+            or ui._property(node, "SizeOfSet") != size
+        ):
+            raise Impediment("POSITION_UNCONFIRMED")
+
+        if location.breakpoint is None:
+            raise Impediment("BREAKPOINT_UNCONFIRMED")
+
+        ids.append(identity)
         locations.append(location)
 
+    if len(set(ids)) != len(ids):
+        raise Impediment("PROJECTION_CHANGED")
+
     return ids, locations
+
+
+def _visible_projection(ui: Workspace, size: int) -> dict[int, Any]:
+    return {n: node for n, node in _projection(ui, size).items() if not node.CurrentIsOffscreen}
+
+
+def _seek_margin(
+    ui: Workspace,
+    size: int,
+    target: int,
+    move: Callable[[Callable[[], object]], None],
+    scroll: Any,
+    deadline: float,
+) -> dict[int, Any]:
+    """Correct native scroll rounding using verified margins and bounded progress."""
+    visited: set[tuple[int, int]] = set()
+    fine = False
+
+    for correction in range(_SEEK_CORRECTIONS + 1):
+        visible = _visible_projection(ui, size)
+
+        if not visible:
+            raise Impediment("COVERAGE_GAP")
+
+        first, last = min(visible), max(visible)
+
+        if last - first + 1 != len(visible):
+            raise Impediment("COVERAGE_GAP")
+
+        if first <= target <= last:
+            return visible
+
+        if monotonic() >= deadline or correction == _SEEK_CORRECTIONS:
+            raise Impediment("COVERAGE_GAP")
+
+        region = (first, last)
+
+        if region in visited:
+            if fine:
+                raise Impediment("NO_SCROLL_PROGRESS")
+
+            fine = True
+            visited.clear()
+
+        visited.add(region)
+        forward = target > last
+        distance = target - last if forward else first - target
+        small = fine or distance <= len(visible)
+        amount = (
+            (ui.lib.ScrollAmount_SmallIncrement if forward else ui.lib.ScrollAmount_SmallDecrement)
+            if small
+            else (
+                ui.lib.ScrollAmount_LargeIncrement
+                if forward
+                else ui.lib.ScrollAmount_LargeDecrement
+            )
+        )
+        move(partial(scroll.Scroll, ui.lib.ScrollAmount_NoAmount, amount))
+
+    raise Impediment("COVERAGE_GAP")
+
+
+def _resolve_marker(
+    ui: Workspace, marked: tuple[api.Location, tuple[int, ...]], verify: Callable[[], None]
+) -> tuple[api.Location, Reason | None]:
+    """Resolve one paused marker without selecting or dispatching an execution command."""
+    original, identity = marked
+    scroll = ui._pattern(ui.canvas, "Scroll")
+
+    if not scroll or not scroll.CurrentVerticallyScrollable:
+        return original, "BREAKPOINT_UNCONFIRMED"
+
+    initial = position = scroll.CurrentVerticalScrollPercent
+    peers = _materialized(ui)
+    size = ui._property(peers[0], "SizeOfSet") if peers else None
+    resolved = original
+    reason: Reason | None = "BREAKPOINT_UNCONFIRMED"
+
+    def guard() -> None:
+        verify()
+        ui.verify_canvas()
+
+        if _state(ui) != "paused":
+            raise Impediment("STATE_CHANGED")
+
+        if position != scroll.CurrentVerticalScrollPercent:
+            raise Impediment("PROJECTION_CHANGED")
+
+    def current() -> api.Location:
+        guard()
+        sample = _occurrence(ui)
+
+        if not sample or sample[1] != identity or sample[0].position != original.position:
+            raise Impediment("LOCATION_UNCONFIRMED")
+
+        if _state(ui) != "paused":
+            raise Impediment("STATE_CHANGED")
+
+        return sample[0]
+
+    def move(action: Callable[[], object], *, destination: float | None = None) -> None:
+        nonlocal position
+        guard()
+        dispatch(action)
+
+        try:
+            if destination is None:
+                wait(lambda: scroll.CurrentVerticalScrollPercent != position)
+
+            else:
+                wait(lambda: scroll.CurrentVerticalScrollPercent == destination)
+
+        finally:
+            position = scroll.CurrentVerticalScrollPercent
+
+    if type(size) is not int or size < original.position:
+        return original, reason
+
+    try:
+        peer = _projection(ui, size).get(original.position)
+        item = ui._pattern(peer, "ScrollItem") if peer else None
+
+        if item:
+            with suppress(Refused):
+                move(item.ScrollIntoView)
+
+        if current().breakpoint is None:
+            _seek_margin(ui, size, original.position, move, scroll, monotonic() + _CONFIRM_S)
+
+        resolved = current()
+        reason = None if resolved.breakpoint is not None else reason
+
+    except Refused:
+        current()
+
+    except Impediment as error:
+        if error.reason not in ("COVERAGE_GAP", "NO_SCROLL_PROGRESS"):
+            raise
+
+        current()
+
+    finally:
+        if position != initial:
+            try:
+                move(
+                    lambda: scroll.SetScrollPercent(NO_SCROLL_PERCENT, initial),
+                    destination=initial,
+                )
+
+                if position != initial:
+                    reason = "VIEW_RESTORE_UNCONFIRMED"
+
+            except (Refused, Impediment):
+                reason = "VIEW_RESTORE_UNCONFIRMED"
+
+    current()
+    return resolved, reason
+
+
+def _scan_breakpoints(
+    ui: Workspace, first: int, size: int, attempt: Attempt, verify: Callable[[], None]
+) -> api.Result:
+    """Scroll only on explicit request. Never infer flags from virtual peers."""
+    if first > size:
+        raise Impediment("POSITION_UNAVAILABLE")
+
+    deadline = monotonic() + _SCAN_S
+    ui._locate()
+    scroll = ui._pattern(ui.canvas, "Scroll")
+
+    if not scroll:
+        raise Impediment("INVENTORY_INCOMPLETE")
+
+    original = scroll.CurrentVerticalScrollPercent
+    position = original
+    cursor = first
+    items: list[api.Location] = []
+    previous: dict[int, tuple[tuple[int, ...], api.Location]] = {}
+    payload = 0
+    restored = True
+
+    def guard() -> None:
+        if attempt.check_cancelled:
+            attempt.check_cancelled()
+
+        ui.verify_canvas()
+
+        if ui._action_total(ui.root()) != size:
+            raise Impediment("PROJECTION_CHANGED")
+
+        if _state(ui) != "ready":
+            raise Impediment("STATE_CHANGED")
+
+        if scroll.CurrentVerticalScrollPercent != position:
+            raise Impediment("PROJECTION_CHANGED")
+
+    def move(action: Callable[[], object]) -> None:
+        nonlocal position
+        guard()
+        dispatch(action)
+
+        try:
+            wait(lambda: scroll.CurrentVerticalScrollPercent != position)
+
+        except Refused:
+            raise Impediment("NO_SCROLL_PROGRESS") from None
+
+        position = scroll.CurrentVerticalScrollPercent
+
+    try:
+        if scroll.CurrentVerticallyScrollable:
+            # Use the provider's view fraction only to seek. Margins prove coverage.
+            span = size * (_PERCENT - scroll.CurrentVerticalViewSize) / _PERCENT
+            require(span > 0)
+            hint = min(_PERCENT, (first - 1) * _PERCENT / span)
+
+            if hint != original and first not in {
+                n for n, node in _projection(ui, size).items() if not node.CurrentIsOffscreen
+            }:
+                try:
+                    move(lambda: scroll.SetScrollPercent(NO_SCROLL_PERCENT, hint))
+
+                except Impediment as error:
+                    if error.reason != "NO_SCROLL_PROGRESS":
+                        raise
+
+        while cursor <= size:
+            guard()
+            visible = _seek_margin(ui, size, cursor, move, scroll, deadline)
+            guard()
+
+            ids, rows = _read_rows(ui, size, visible)
+            current = {row.position: (key, row) for key, row in zip(ids, rows, strict=True)}
+            guard()
+
+            if any(previous[n] != current[n] for n in previous.keys() & current.keys()):
+                raise Impediment("PROJECTION_CHANGED")
+
+            previous = current
+
+            for row in rows:
+                if row.position >= cursor and row.breakpoint:
+                    items.append(row)
+                    payload += len(row.model_dump_json().encode()) + 1
+
+            cursor = max(visible) + 1
+
+            if cursor > size or monotonic() >= deadline or payload >= _PAGE_BYTES:
+                break
+
+            move(
+                lambda: scroll.Scroll(
+                    ui.lib.ScrollAmount_NoAmount, ui.lib.ScrollAmount_LargeIncrement
+                )
+            )
+
+        verify()
+        guard()
+
+    finally:
+        if position != original:
+            restored = False
+
+            with suppress(Exception):
+                guard()
+                dispatch(lambda: scroll.SetScrollPercent(NO_SCROLL_PERCENT, original))
+                restored = bool(wait(lambda: scroll.CurrentVerticalScrollPercent == original))
+
+    complete = first == 1 and cursor == size + 1
+
+    return api.Result(
+        status="observed" if complete else "partial",
+        dispatched=False,
+        execution_status="ready",
+        active_subflow=ui.name,
+        breakpoints=items if complete else None,
+        breakpoint_page=None
+        if complete
+        else api.BreakpointPage(first=first, last=cursor - 1, total=size, items=items),
+        reason=None if restored else "VIEW_RESTORE_UNCONFIRMED",
+    )
 
 
 def _command(ui: Workspace, root: Any, label: str) -> Any:
@@ -231,31 +682,110 @@ def _command(ui: Workspace, root: Any, label: str) -> Any:
     return item
 
 
+def _verified_selection(ui: Workspace, row: api.Location, size: int) -> bool:
+    """Authorize an expanded loop header without treating it as an editable range."""
+    if not ui.uncertain_blocks:
+        return True
+
+    if row.action != WORKSPACE["loop"] or ui.uncertain_blocks != {row.position}:
+        return False
+
+    selected = ui.selection_rows[row.position]
+    (peer,) = ui.selection_peers
+    toggle = ui._parts(peer)[0].get(CanvasControl.TOGGLE)
+
+    return bool(
+        selected.visible
+        and selected.action.name == row.action
+        and matches_margin(selected, row.position, size)
+        and toggle
+        and ui._property(toggle, "IsOffscreen") is False
+        and ui._property(toggle, "ToggleToggleState") == ui.lib.ToggleState_On
+    )
+
+
 def _breakpoints(
-    ui: Workspace, job: api.Breakpoints, attempt: Attempt, verify: Callable[[], None]
+    ui: Workspace, job: api.BreakpointRequest, attempt: Attempt, verify: Callable[[], None]
 ) -> api.Result:
-    require(job.subflow == ui.name and _state(ui) == "ready")
-    ids, rows = _inventory(ui)
+    if job.subflow != ui.name:
+        raise Impediment("SUBFLOW_CHANGED")
+
+    if _state(ui) != "ready":
+        raise Impediment("STATE_INCOMPATIBLE")
+
+    size = ui._action_total(ui.root())
+
+    if size is None:
+        raise Impediment("POSITION_UNCONFIRMED")
+
+    if isinstance(job, api.Breakpoints) and job.scan_from is not None:
+        if size:
+            return _scan_breakpoints(ui, job.scan_from, size, attempt, verify)
+
+        if job.scan_from != 1:
+            raise Impediment("POSITION_UNAVAILABLE")
+
+    target = None
+
+    if isinstance(job, api.SetBreakpoint):
+        if job.position > size:
+            raise Impediment("POSITION_UNAVAILABLE")
+
+        attempt.phase = "select"
+        projection = _projection(ui, size)
+
+        if len(projection) != size or any(node.CurrentIsOffscreen for node in projection.values()):
+            target = job.position
+            node = projection.get(target)
+
+            if node is None or node.CurrentIsOffscreen:
+                ui.front()
+
+                try:
+                    ui.goto(target)
+
+                except Refused:
+                    raise Impediment("POSITION_UNCONFIRMED") from None
+
+                verify()
+
+                if _state(ui) != "ready":
+                    raise Impediment("STATE_CHANGED")
+
+    def inspect() -> tuple[list[tuple[int, ...]], list[api.Location]]:
+        if ui._action_total(ui.root()) != size:
+            raise Impediment("PROJECTION_CHANGED")
+
+        return _inventory(ui, size, target)
+
+    ids, rows = inspect()
+    selected = None
     status: Literal["observed", "changed", "unchanged"] = "observed"
 
     if isinstance(job, api.SetBreakpoint):
-        row = rows[job.position - 1]
+        index = 0 if target else job.position - 1
+        row = rows[index]
         status = "unchanged"
 
         if row.breakpoint != job.enabled:
+            if row.action in (WORKSPACE["comment"], WORKSPACE["region"], WORKSPACE["end_region"]):
+                raise Impediment("BREAKPOINT_UNSUPPORTED")
+
             ui.front()
-            ui.flat_only = True
             wanted = ui.choose(
                 Select(session_id="internal", subflow=ui.name, mode="single", position=job.position)
             )
-            require(wanted == [job.position] and not ui.uncertain_blocks)
+            if wanted != [job.position] or not _verified_selection(ui, row, size):
+                raise Impediment("SELECTION_UNCONFIRMED")
             revision = ui.fingerprint()
             label = ui._localized("toggle_breakpoint")
             debug = ui._localized("debug")
             parent = _command(ui, ui.root(), debug)
+            attempt.phase = "menu"
             menu = ui.menu(debug, label)
 
             try:
+                attempt.phase = "revalidate"
                 action = ui.invoke(menu)
                 require(_state(ui) == "ready")
                 verify()
@@ -264,12 +794,12 @@ def _breakpoints(
                 current = _command(ui, owner, label)
                 require(ui.uia.CompareElements(menu, current))
                 require(ui.selected() == wanted and ui.fingerprint() == revision)
-                require(_inventory(ui) == (ids, rows))
+                require(inspect() == (ids, rows))
                 require(
                     ui.selected() == wanted
                     and ui.fingerprint() == revision
-                    and ui.selection_ids == {job.position: ids[job.position - 1]}
-                    and not ui.uncertain_blocks
+                    and ui.selection_ids == {job.position: ids[index]}
+                    and _verified_selection(ui, row, size)
                 )
                 ui._selected()
                 require(
@@ -279,7 +809,12 @@ def _breakpoints(
                     and current.CurrentIsEnabled
                 )
 
+                if _state(ui) != "ready":
+                    raise Impediment("STATE_CHANGED")
+
+                attempt.phase = "dispatch"
                 invoke(attempt, action, effect=True)
+                attempt.phase = "confirm"
 
             finally:
                 if not attempt.sent:
@@ -287,17 +822,20 @@ def _breakpoints(
                         require(ui.uia.CompareElements(parent, _command(ui, ui.root(), debug)))
                         ui._pattern(parent, "ExpandCollapse").Collapse()
 
-            rows[job.position - 1] = row.model_copy(update={"breakpoint": job.enabled})
-            wait(lambda: _inventory(ui) == (ids, rows))
+            rows[index] = row.model_copy(update={"breakpoint": job.enabled})
+            require(wait(lambda: inspect() == (ids, rows)))
             status = "changed"
 
-    require(_state(ui) == "ready" and _inventory(ui) == (ids, rows))
+        selected = rows[index]
+
+    require(_state(ui) == "ready" and inspect() == (ids, rows))
     return api.Result(
         status=status,
         dispatched=attempt.sent,
         execution_status="ready",
         active_subflow=ui.name,
-        breakpoints=[x for x in rows if x.breakpoint],
+        breakpoints=None if target else [x for x in rows if x.breakpoint],
+        breakpoint_target=selected,
     )
 
 
@@ -585,7 +1123,8 @@ def execute(
     job = request.debug
     assert job
     target = request.target
-    attempt = Attempt(check)
+    attempt = Attempt(check, positional=isinstance(job, api.SetBreakpoint))
+    resolved_marker = None
 
     def verify() -> None:
         scan = _inspect(uia, lib, metadata=False)
@@ -598,7 +1137,8 @@ def execute(
         if scan.failure or not target.environment_name or matches != [target]:
             raise UnsafeView("VIEW_CHANGED")
 
-        require(_tab(uia, lib, guard())[0] == ui.name)
+        if _tab(uia, lib, guard())[0] != ui.name:
+            raise Impediment("SUBFLOW_CHANGED")
 
     try:
         active = _tab(uia, lib, guard())[0]
@@ -612,7 +1152,7 @@ def execute(
         if isinstance(job, api.Step):
             result = _step(ui, job, attempt, verify)
 
-        elif isinstance(job, api.Breakpoints):
+        elif isinstance(job, api.BreakpointRequest):
             result = _breakpoints(ui, job, attempt, verify)
 
         elif isinstance(job, api.Read | api.Inspection):
@@ -621,31 +1161,76 @@ def execute(
         else:
             state = _state(ui)
 
-            def enabled(owner: C) -> bool | None:
+            def probe(owner: C) -> tuple[bool | None, bool | None]:
+                enabled = None
+
                 try:
-                    return bool(_button(ui, owner).CurrentIsEnabled)
+                    button = _button(ui, owner)
+                    enabled = bool(button.CurrentIsEnabled)
+
+                    if enabled and not callable(ui.invoke(button)):
+                        return enabled, None
 
                 except Exception:
-                    return None
+                    return enabled, None
+
+                return enabled, enabled
 
             location = _marker(ui) if state in ("running", "paused") else None
+            marker_reason: Reason | None = None
+
+            if (
+                job.resolve_breakpoint
+                and state == "paused"
+                and location
+                and location.breakpoint is None
+            ):
+                marked = _occurrence(ui)
+
+                if not marked or marked[0] != location:
+                    raise Impediment("LOCATION_UNCONFIRMED")
+
+                location, marker_reason = _resolve_marker(ui, marked, verify)
+                resolved_marker = marked
+
+            next_enabled, can_step = probe(C.STEP_FLOW)
+            over, can_over = probe(C.STEP_OVER)
+            out, can_out = probe(C.STEP_OUT)
+
             result = api.Result(
                 status="observed",
+                commands=_steps(state, ui.name, location, can_step, can_over, can_out),
+                reason="LOCATION_UNCONFIRMED"
+                if state == "paused" and not location
+                else marker_reason,
+                phase="observe" if marker_reason or (state == "paused" and not location) else None,
                 dispatched=False,
                 execution_status=state,
                 active_subflow=active,
                 location=location,
-                next_enabled=enabled(C.STEP_FLOW),
-                over_enabled=enabled(C.STEP_OVER),
-                out_enabled=enabled(C.STEP_OUT),
+                next_enabled=next_enabled,
+                over_enabled=over,
+                out_enabled=out,
             )
 
             require(_state(ui) == state)
 
-            if location:
+            if location and resolved_marker is None:
                 require(_marker(ui) == location)
 
         verify()
+
+        if resolved_marker is not None:
+            sample = _occurrence(ui)
+            original, identity = resolved_marker
+
+            # Restoring the viewport can hide the flag again without changing the marker.
+            if not sample or sample[1] != identity or sample[0].position != original.position:
+                raise Impediment("LOCATION_UNCONFIRMED")
+
+            if _state(ui) != "paused":
+                raise Impediment("STATE_CHANGED")
+
         return Scan(debug=result)
 
     except Exception as error:
@@ -657,13 +1242,41 @@ def execute(
             )
 
         if attempt.sent:
-            return Scan(debug=api.Result(status="EFFECT_UNKNOWN", dispatched=True))
+            return Scan(
+                debug=api.Result(
+                    status="EFFECT_UNKNOWN",
+                    dispatched=True,
+                    phase="confirm",
+                    reason="TRANSITION_UNCONFIRMED",
+                )
+            )
 
         if isinstance(error, UnsafeView):
             return Scan(
                 failure="DESIGNER_BLOCKED"
                 if error.reason == "DESIGNER_BLOCKED"
                 else "TARGET_CHANGED"
+            )
+
+        if isinstance(job, api.Step | api.BreakpointRequest | api.Context):
+            reason: Reason = "OBSERVATION_FAILED"
+
+            if isinstance(error, Impediment):
+                reason = error.reason
+
+            elif isinstance(error, Refused) and str(error) == "COMMAND_DISABLED":
+                reason = "COMMAND_DISABLED"
+
+            elif attempt.phase == "dispatch":
+                reason = dispatch_reason(error)
+
+            elif attempt.phase == "control":
+                reason = "CONTROL_UNCONFIRMED"
+
+            return Scan(
+                debug=api.Result(
+                    status="UNAVAILABLE", dispatched=False, phase=attempt.phase, reason=reason
+                )
             )
 
         return Scan(debug=api.Result(status="UNAVAILABLE", dispatched=False))

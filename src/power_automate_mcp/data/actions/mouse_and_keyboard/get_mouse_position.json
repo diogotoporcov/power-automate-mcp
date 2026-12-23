@@ -1,0 +1,44 @@
+{
+  "id": "mouse_and_keyboard.get_mouse_position",
+  "automation_id": "MouseAndKeyboard.GetMousePosition",
+  "description": "Retrieves the current position of the mouse cursor on the screen in pixel coordinates.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "relative_to": {
+      "kind": "enum",
+      "native_name": "RelativeTo",
+      "description": "Coordinate reference frame.",
+      "options": {
+        "screen": "Screen",
+        "foreground_window": "ForegroundWindow"
+      },
+      "default": "screen"
+    }
+  },
+  "outputs": {
+    "x": {
+      "native_name": "X",
+      "data_type": "integer",
+      "default_variable": "MousePosX"
+    },
+    "y": {
+      "native_name": "Y",
+      "data_type": "integer",
+      "default_variable": "MousePosY"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "MouseAndKeyboard.GetMousePosition",
+      "when": {},
+      "parameter_order": ["relative_to"],
+      "outputs": ["x", "y"],
+      "emission": {
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "relative_to": "MouseAndKeyboard.MousePositionRelativeTo"
+        }
+      }
+    }
+  }
+}

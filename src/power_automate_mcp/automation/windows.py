@@ -21,14 +21,14 @@ from .navigation import NativeSurface, tab_name, tabs
 from .runtime import Runtime
 from .uia import POPUP_CLASS, UiaError, child_windows, elements
 
-_EXECUTABLE: Final = "pad.designer.exe"
-_WINDOW_CLASS_PREFIX: Final = "HwndWrapper[PAD.Designer;"
-_WINDOW_CLASS: Final = "WinAutomationWindow"
-_TITLE_PREFIX: Final = "Power Automate"
-_TITLE_SEPARATOR: Final = " | "
+_EXECUTABLE: Final[str] = "pad.designer.exe"
+_WINDOW_CLASS_PREFIX: Final[str] = "HwndWrapper[PAD.Designer;"
+_WINDOW_CLASS: Final[str] = "WinAutomationWindow"
+_TITLE_PREFIX: Final[str] = "Power Automate"
+_TITLE_SEPARATOR: Final[str] = " | "
 
 # comtypes reads this flag during its own import, before its constants are available.
-_COINIT_MULTITHREADED: Final = 0
+_COINIT_MULTITHREADED: Final[int] = 0
 
 
 type Counts = tuple[int | None, int | None, int | None]
@@ -880,6 +880,15 @@ def _inspect(
                 else ViewEvidence()
             )
 
+            commands = None
+
+            if status_only and not blocked and request and identity == request.target:
+                from .execution import capabilities
+
+                commands = capabilities(
+                    uia, library, root, view.execution_status, tab, view.total_actions
+                )
+
             current_root = uia.ElementFromHandle(hwnd)
 
             if (
@@ -903,6 +912,7 @@ def _inspect(
                     evidence=evidence,
                     language=languages[0] if languages else Language(),
                     persistence=persistence[0] if persistence else Persistence(),
+                    commands=commands,
                     view=view,
                 )
             )

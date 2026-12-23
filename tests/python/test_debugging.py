@@ -1,6 +1,8 @@
 """Check native debugging guards, privacy, transport and session boundaries."""
 
 import asyncio
+from collections.abc import Callable
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, PropertyMock, patch
 
 import pytest
@@ -11,9 +13,10 @@ from test_execution import _TARGET, _WINDOW
 from power_automate_mcp import debugging as api
 from power_automate_mcp import execution, explore, server
 from power_automate_mcp.automation import debugging as native
-from power_automate_mcp.automation.execution import Attempt
+from power_automate_mcp.automation.execution import Attempt, Impediment
+from power_automate_mcp.automation.panels import Refused
 from power_automate_mcp.automation.worker import Request, Response, frame
-from power_automate_mcp.designer import Control
+from power_automate_mcp.designer import CanvasControl, Control
 from power_automate_mcp.sessions import Navigation, Scan, Session, Sessions
 from power_automate_mcp.subflows import UnsafeView
 
@@ -32,6 +35,7 @@ _ONE = api.Location(position=1, action="Set variable", breakpoint=False)
         _READ,
         api.Context(session_id="s"),
         api.Breakpoints(session_id="s", subflow="Main"),
+        api.Breakpoints(session_id="s", subflow="Main", scan_from=5000),
     ],
 )
 def test_routes(job: api.Request) -> None:
@@ -133,7 +137,7 @@ def test_step(case: str) -> None:
         patch.object(native, "_tab", return_value=("Main", False)),
         patch.object(native, "Workspace", return_value=ui),
         patch.object(native, "_button", return_value=button),
-        patch.object(native, "_state", side_effect=[initial, last, state, state]),
+        patch.object(native, "_state", side_effect=[initial, last, last, state, state]),
         patch.object(native, "_occurrence", return_value=(_ONE, (1,))),
         patch.object(native, "_marker", return_value=after),
         patch.object(native, "sleep"),
@@ -180,7 +184,11 @@ def test_set(case: str) -> None:
     if case == "lost":
         final = []
 
-    def inventory(workspace: object) -> tuple[list[tuple[int, ...]], list[api.Location]]:
+    ui._action_total.return_value = 2
+
+    def inventory(
+        workspace: object, size: int, target: int | None
+    ) -> tuple[list[tuple[int, ...]], list[api.Location]]:
         if ui.invoke.return_value.called:
             return ids, final.copy()
 
@@ -191,6 +199,7 @@ def test_set(case: str) -> None:
         patch.object(native, "_tab", return_value=("Main", False)),
         patch.object(native, "Workspace", return_value=ui),
         patch.object(native, "_command", return_value=ui.menu.return_value),
+        patch.object(native, "_projection", return_value={1: _action(1), 2: _action(2)}),
         patch.object(native, "_inventory", side_effect=inventory),
         patch.object(native, "_state", return_value="ready"),
         patch.object(native, "wait", side_effect=lambda probe: probe()),
@@ -253,24 +262,31 @@ def test_preview(value: str | None) -> None:
         assert item.preview == value[: api.MAX_PREVIEW] and not item.complete
 
 
-@pytest.mark.parametrize("case", ["selected", "marked", "ambiguous", "collapsed"])
+@pytest.mark.parametrize("case", ["selected", "marked", "ambiguous", "collapsed", "offscreen"])
 def test_marker(case: str) -> None:
     """Require a unique Running marker and a matching margin even on selected rows."""
     ui = Mock()
     row = Mock(
         CurrentAutomationId="Set variable",
-        CurrentName="Set variable, Breakpoint",
+        CurrentName="Set variable" if case == "offscreen" else "Set variable, Breakpoint",
         CurrentItemStatus="" if case == "selected" else "Running",
+        CurrentIsOffscreen=case == "offscreen",
     )
     row.GetRuntimeId.return_value = (1,)
+    row.PositionInSet = row.SizeOfSet = 1
+    ui._property.side_effect = getattr
+    ui._row.return_value.ordinal = 1
     ui._row.return_value.action.position = 3 if case == "collapsed" else 1
     rows = [row, row] if case == "ambiguous" else [row]
 
-    with patch.object(native, "_rows", return_value=rows):
+    with patch.object(native, "_materialized", return_value=rows):
         marker = native._marker(ui)
 
     if case == "marked":
         assert marker and marker.position == 1 and marker.breakpoint
+
+    elif case == "offscreen":
+        assert marker and marker.position == 1 and marker.breakpoint is None
 
     else:
         assert marker is None
@@ -289,6 +305,7 @@ def test_step_button(case: str) -> None:
         CurrentIsEnabled=case != "disabled",
         CurrentIsOffscreen=case == "hidden",
     )
+    ui.root.return_value.CurrentProcessId = ui.pid
     owner = Mock(CurrentProcessId=1)
     matches = [button, button] if case == "duplicate" else [button]
     command = Navigation(target=_TARGET, name=None, debug=_STEP)
@@ -299,7 +316,10 @@ def test_step_button(case: str) -> None:
         patch.object(native, "_tab", return_value=("Main", False)),
         patch.object(native, "_state", return_value="paused"),
         patch.object(native, "_occurrence", return_value=(_ONE, (1,))),
-        patch("power_automate_mcp.automation.execution.elements", side_effect=[[owner], matches]),
+        patch(
+            "power_automate_mcp.automation.execution.elements",
+            side_effect=[[owner], [owner], matches],
+        ),
     ):
         result = native.execute(Mock(), Mock(), command, Mock(), Mock()).debug
 
@@ -777,8 +797,8 @@ def _dispatch(mode: str, change: str) -> None:
         patch.object(native, "Workspace", return_value=ui),
         patch.object(
             native,
-            "_one",
-            side_effect=lambda *args: current if args[-1] == Control.BUTTON else owner,
+            "toolbar_button",
+            side_effect=lambda *args: current,
         ),
         patch.object(native, "_state", side_effect=state),
         patch(
@@ -1038,3 +1058,594 @@ def test_privacy_boundary(change: str, caplog: pytest.LogCaptureFixture) -> None
     if change == "individual":
         assert isinstance(scan.debug, api.Result) and scan.debug.variables
         assert [v.status for v in scan.debug.variables] == ["displayed", "unavailable"]
+
+
+@pytest.mark.parametrize(
+    "case", ["visible", "cached", "missing", "recycled", "unknown", "duplicate"]
+)
+def test_virtual_pause(case: str) -> None:
+    """Use the marked absolute margin even when identical neighbors are off screen."""
+    ui = _workspace()
+    rows = [_action(n) for n in (1, 78, 79, 80)]
+
+    for row in rows:
+        row.SizeOfSet = 250
+
+    rows[0].CurrentIsOffscreen = True
+    marked = rows[2]
+    marked.CurrentItemStatus = "Running"
+    marked.CurrentIsOffscreen = case == "cached"
+    ui.find.return_value = rows
+    ui._row.side_effect = lambda x: x.margin
+    ui._property.side_effect = getattr
+
+    if case == "missing":
+        marked.CurrentItemStatus = ""
+
+    elif case == "recycled":
+        marked.GetRuntimeId.side_effect = [(79,), (80,)]
+
+    elif case == "unknown":
+        marked.PositionInSet = None
+
+    elif case == "duplicate":
+        rows[1].CurrentItemStatus = "Running"
+
+    location = native._marker(ui)
+    commands = native._steps("paused", "Main", location, True, True, True)
+    assert commands.out == commands.over == "unavailable"
+
+    if case in ("visible", "cached"):
+        assert location and location.position == 79
+        assert commands.next == "available"
+
+    else:
+        assert location is None
+        assert commands.next == "unavailable"
+
+    ui.choose.assert_not_called()
+
+
+def test_unlocated_step() -> None:
+    """Explain the missing prerequisite separately from the observed pause."""
+    ui = _workspace()
+
+    with (
+        patch.object(native, "_state", return_value="paused"),
+        patch.object(native, "_occurrence", return_value=None),
+    ):
+        result = native._step(ui, _STEP, Attempt(Mock()), Mock())
+
+    assert result.status == "STATE_CONFLICT" and result.dispatched is False
+    assert result.execution_status == "paused" and result.reason == "LOCATION_UNCONFIRMED"
+    ui.invoke.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "target,mode", [("new", "next"), ("current", "next"), ("current", "over"), ("current", "out")]
+)
+def test_step_final_state(target: str, mode: str) -> None:
+    """A document check may cross into a different execution even with the same button."""
+    ui = _workspace()
+    state = "ready" if target == "new" else "paused"
+    changed = "paused" if target == "new" else "ready"
+    button = Mock(CurrentIsEnabled=True, CurrentIsOffscreen=False)
+    job = _STEP.model_copy(update={"target": target, "mode": mode})
+    mark = _ONE.model_copy(update={"action": "Run subflow"})
+    checks = 0
+
+    def inspect(*args: object, **kwargs: object) -> Scan:
+        nonlocal checks, state
+        checks += 1
+
+        if checks == 2:
+            state = changed
+
+        return Scan(windows=[_WINDOW])
+
+    def sample(workspace: object) -> str:
+        return "running" if ui.invoke.return_value.called else state
+
+    with (
+        patch.object(native, "_inspect", side_effect=inspect),
+        patch.object(native, "_tab", return_value=("Child", False)),
+        patch.object(native, "Workspace", return_value=ui),
+        patch.object(native, "_button", return_value=button),
+        patch.object(native, "_state", side_effect=sample),
+        patch.object(native, "_occurrence", return_value=(mark, (1,))),
+    ):
+        result = native.execute(
+            Mock(), Mock(), Navigation(target=_TARGET, name=None, debug=job), Mock(), Mock()
+        ).debug
+
+    assert isinstance(result, api.Result) and result.compatible(job)
+    assert ui.invoke.return_value.call_count == 0
+    assert result.status == "STATE_CONFLICT" and result.dispatched is False
+    assert result.execution_status == changed and result.reason == "STATE_CHANGED"
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "full",
+        "partial",
+        "resume",
+        "empty",
+        "gap",
+        "duplicate",
+        "stalled",
+        "recycled",
+        "changed",
+        "lost",
+        "ambiguous",
+        "remapped",
+        "missing",
+    ],
+)
+def test_progressive_breakpoints(case: str) -> None:
+    """Verify coverage across overlapping viewports, including a large repeated sequence."""
+    ui = _workspace()
+    size = 5000
+    width = 25
+    first = 2501 if case == "resume" else 1
+    request = api.Breakpoints(session_id="s", subflow=ui.name, scan_from=first)
+    scroll = Mock(
+        CurrentVerticalScrollPercent=0.0,
+        CurrentVerticalViewSize=width * 100 / size,
+        CurrentVerticallyScrollable=True,
+    )
+    ui._pattern.return_value = scroll
+    ui._action_total.return_value = size
+    ui._property.side_effect = getattr
+    ui._row.side_effect = lambda node: node.margin
+    marked = set() if case == "empty" else {1, 25, 2501, size, *range(100, 310)}
+    position = 1
+
+    def seek(horizontal: float, percent: float) -> None:
+        nonlocal position
+        position = 1 + round(percent * (size - width) / 100)
+        scroll.CurrentVerticalScrollPercent = percent
+
+    def advance(*args: object) -> None:
+        nonlocal position
+        position += width - 1
+
+        if case == "changed":
+            ui._action_total.return_value = size - 1
+
+        if case == "gap":
+            position += 2
+
+        if case == "stalled":
+            position = 1
+
+        scroll.CurrentVerticalScrollPercent += 0.1
+
+    def materialize(*args: object) -> list[SimpleNamespace]:
+        rows = []
+
+        for n in range(position, min(position + width, size + 1)):
+            label = {1: "Comment", 2: "If", 3: "End"}.get(n, "Set variable")
+            identifier = n + size if case == "recycled" and n == position == width else n
+            row = SimpleNamespace(
+                CurrentAutomationId=label,
+                CurrentName=label + (", Breakpoint" if n in marked else ""),
+                PositionInSet=n,
+                SizeOfSet=size,
+                CurrentIsOffscreen=False,
+                GetRuntimeId=lambda key=identifier: (key,),
+                margin=SimpleNamespace(
+                    visible=True, ordinal=n, action=SimpleNamespace(position=n, name=label)
+                ),
+            )
+            rows.append(row)
+
+        if case == "duplicate":
+            rows.append(rows[-1])
+
+        elif case == "lost":
+            rows[2].SizeOfSet = size - 1
+
+        elif case == "ambiguous":
+            rows[1].CurrentName = "Unknown"
+
+        elif case == "remapped":
+            rows[1].margin.action.position += 1
+
+        elif case == "missing":
+            rows[2].CurrentIsOffscreen = True
+
+        return rows
+
+    scroll.SetScrollPercent.side_effect = seek
+    scroll.Scroll.side_effect = advance
+    command = Navigation(target=_TARGET, name=None, debug=request)
+
+    with (
+        patch.object(native, "_inspect", return_value=Scan(windows=[_WINDOW])),
+        patch.object(native, "_tab", return_value=(ui.name, False)),
+        patch.object(native, "Workspace", return_value=ui),
+        patch.object(native, "_materialized", side_effect=materialize),
+        patch.object(native, "_state", return_value="ready"),
+        patch.object(native, "_SCAN_S", 0 if case == "partial" else 30),
+    ):
+        result = native.execute(Mock(), Mock(), command, Mock(), Mock()).debug
+
+    assert isinstance(result, api.Result) and result.compatible(request)
+    assert result.dispatched is False
+    ui.choose.assert_not_called()
+
+    if case in ("partial", "resume"):
+        assert result.status == "partial" and result.breakpoints is None
+        page = result.breakpoint_page
+        assert page and page.first == first and page.total == size
+        assert page.last == (width if case == "partial" else size)
+        assert [x.position for x in page.items] == sorted(
+            n for n in marked if first <= n <= page.last
+        )
+        assert not result.compatible(request.model_copy(update={"scan_from": first + 1}))
+
+    elif case in ("full", "empty"):
+        assert result.status == "observed" and result.breakpoints is not None
+        assert [x.position for x in result.breakpoints] == sorted(marked)
+        assert scroll.CurrentVerticalScrollPercent == 0
+
+    else:
+        assert result.status == "UNAVAILABLE" and result.breakpoints is None
+        assert scroll.Scroll.call_count <= (13 if case == "gap" else 3)
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_direct_breakpoint(enabled: bool) -> None:
+    """Reacquire only the exact destination without enumerating its predecessors."""
+    ui = _workspace()
+    ui._action_total.return_value = 5000
+    ui._property.side_effect = getattr
+    ui._row.side_effect = lambda item: item.margin
+    target = _action(4000)
+    target.SizeOfSet = 5000
+    initial = _action(1)
+    initial.SizeOfSet = 5000
+
+    if enabled:
+        target.CurrentName += ", Breakpoint"
+
+    ui.find.side_effect = lambda *args, **kw: [target if ui.goto.called else initial]
+    request = _SET.model_copy(update={"position": 4000, "enabled": enabled, "subflow": ui.name})
+
+    with patch.object(native, "_state", return_value="ready"):
+        result = native._breakpoints(ui, request, Attempt(Mock()), Mock())
+
+    assert result.compatible(request) and result.status == "unchanged"
+    assert result.breakpoints is None and result.breakpoint_target
+    assert (
+        result.breakpoint_target.position == 4000 and result.breakpoint_target.breakpoint is enabled
+    )
+    ui.goto.assert_called_once_with(4000)
+    ui.menu.assert_not_called()
+    assert all(call.args[0] is target for call in ui._row.call_args_list)
+
+
+def test_breakpoint_partial_receipt() -> None:
+    """A partial search cannot masquerade as an empty subflow or a Set receipt."""
+    job = api.Breakpoints(session_id="s", subflow="Main", scan_from=1)
+    page = api.BreakpointPage(first=1, last=99, total=5000, items=[])
+    result = api.Result(
+        status="partial",
+        dispatched=False,
+        execution_status="ready",
+        active_subflow="Main",
+        breakpoint_page=page,
+    )
+    request = Request(
+        generation=1, sequence=2, command=Navigation(target=_TARGET, name=None, debug=job)
+    )
+    reply = Response(generation=1, sequence=2, scan=Scan(debug=result))
+    assert Response.model_validate_json(frame(reply)[4:]).checked(request).debug == result
+    assert not result.compatible(_SET)
+    assert not result.compatible(job.model_copy(update={"scan_from": None}))
+
+    with pytest.raises(ValidationError):
+        api.Result.model_validate({**result.model_dump(), "breakpoints": []})
+
+    with pytest.raises(ValidationError):
+        api.BreakpointPage(
+            first=2, last=3, total=8, items=[_ONE.model_copy(update={"breakpoint": True})]
+        )
+
+
+@pytest.mark.parametrize(
+    "reason", ["POSITION_UNAVAILABLE", "POSITION_UNCONFIRMED", "INVENTORY_INCOMPLETE"]
+)
+def test_breakpoint_no_target(reason: str) -> None:
+    """An incomplete passive projection must never scroll or confirm absence."""
+    ui = _workspace()
+    ui._action_total.return_value = 120
+    ui._property.side_effect = getattr
+    row = _action(10)
+    row.SizeOfSet = 120
+    ui.find.return_value = [row]
+    request: api.BreakpointRequest = api.Breakpoints(session_id="s", subflow=ui.name)
+
+    if reason != "INVENTORY_INCOMPLETE":
+        request = _SET.model_copy(
+            update={
+                "subflow": ui.name,
+                "position": 121 if reason == "POSITION_UNAVAILABLE" else 110,
+            }
+        )
+
+    with (
+        patch.object(native, "_state", return_value="ready"),
+        pytest.raises(Impediment) as failed,
+    ):
+        native._breakpoints(ui, request, Attempt(Mock()), Mock())
+
+    assert failed.value.reason == reason
+    assert ui.goto.call_count == int(reason == "POSITION_UNCONFIRMED")
+    ui.menu.assert_not_called()
+    ui._pattern.assert_not_called()
+
+
+@pytest.mark.parametrize("text", ["private-canary", "Run subflow", "secret, Breakpoint"])
+def test_comment_identity(text: str) -> None:
+    """Never publish a comment ID or use its text as an executable template."""
+    ui = _workspace()
+    ui._action_total.return_value = 1
+    ui._property.side_effect = getattr
+    row = _action(1, text)
+    row.SizeOfSet = 1
+    row.margin.action.name = "Comment"
+    ui.find.return_value = [row]
+    ui._row.return_value = row.margin
+    request = _SET.model_copy(update={"subflow": ui.name})
+
+    with patch.object(native, "_state", return_value="ready"):
+        observed = native._breakpoints(
+            ui, request.model_copy(update={"enabled": False}), Attempt(Mock()), Mock()
+        )
+        assert observed.breakpoint_target and observed.breakpoint_target.action == "Comment"
+        assert text not in observed.model_dump_json()
+
+        with pytest.raises(Impediment) as failed:
+            native._breakpoints(ui, request, Attempt(Mock()), Mock())
+
+    assert failed.value.reason == "BREAKPOINT_UNSUPPORTED"
+    ui.menu.assert_not_called()
+
+
+@pytest.mark.parametrize("template", ["Region", "If", "Loop"])
+@pytest.mark.parametrize("enabled", [True, False])
+def test_parameterized_template(template: str, enabled: bool) -> None:
+    """Recognize a materialized occurrence without disclosing its dynamic expression."""
+    ui = _workspace()
+    ui._action_total.return_value = 1000
+    ui._property.side_effect = getattr
+    label = f"{template} private-canary"
+    node = _action(437, label)
+    node.margin.action.name = template
+    node.SizeOfSet = 1000
+
+    if enabled:
+        node.CurrentName += ", Breakpoint"
+
+    ui.find.return_value = [node]
+    ui._row.return_value = node.margin
+    request = _SET.model_copy(update={"subflow": ui.name, "position": 437, "enabled": enabled})
+
+    with patch.object(native, "_state", return_value="ready"):
+        result = native._breakpoints(ui, request, Attempt(Mock()), Mock())
+
+    assert result.compatible(request) and result.breakpoint_target
+    assert result.breakpoint_target.action == template
+    assert "private-canary" not in result.model_dump_json()
+    ui.goto.assert_not_called()
+    ui.menu.assert_not_called()
+
+
+@pytest.mark.parametrize("template", ["Loop", "Region", "End region"])
+@pytest.mark.parametrize("expanded", [True, False])
+def test_structural_breakpoint(template: str, expanded: bool) -> None:
+    """Distinguish a visible expanded loop from an unverified or unsupported opener."""
+    ui = _workspace()
+    ui._action_total.return_value = 500
+    ui.lib.ToggleState_On = 1
+    ui._property.side_effect = getattr
+    node = _action(282, template)
+    node.SizeOfSet = 500
+    node.margin.action.name = template
+    ui.find.return_value = [node]
+    ui._row.return_value = node.margin
+    ui.uncertain_blocks = {282}
+    ui.selection_rows = {282: node.margin}
+    ui.selection_peers = [node]
+    toggle = Mock(IsOffscreen=False, ToggleToggleState=int(expanded))
+    ui._parts.return_value = ({CanvasControl.TOGGLE: toggle}, None)
+    ui.choose.return_value = [282]
+    request = _SET.model_copy(update={"subflow": ui.name, "position": 282})
+
+    if template == "Loop" and expanded:
+        location = api.Location(position=282, action=template, breakpoint=False)
+        assert native._verified_selection(ui, location, 500)
+        node.margin.ordinal = 283
+        assert not native._verified_selection(ui, location, 500)
+        return
+
+    with patch.object(native, "_state", return_value="ready"), pytest.raises(Impediment) as failed:
+        native._breakpoints(ui, request, Attempt(Mock()), Mock())
+
+    assert failed.value.reason == (
+        "SELECTION_UNCONFIRMED" if template == "Loop" else "BREAKPOINT_UNSUPPORTED"
+    )
+    ui.menu.assert_not_called()
+
+
+@pytest.mark.parametrize("offset", [0, 1, 5, -6])
+def test_breakpoint_seek(offset: int) -> None:
+    """Recover the requested margin from the provider's actual viewport."""
+    ui = _workspace()
+    scroll = Mock()
+    target = 392
+    first = target + offset
+    ui.lib.ScrollAmount_SmallIncrement = 1
+    ui.lib.ScrollAmount_SmallDecrement = -1
+
+    def advance(horizontal: int, amount: int) -> None:
+        nonlocal first
+        first += amount
+
+    def visible(*args: object) -> dict[int, object]:
+        return dict.fromkeys(range(first, first + 16), object())
+
+    scroll.Scroll.side_effect = advance
+
+    def move(action: Callable[[], object]) -> None:
+        action()
+
+    with patch.object(native, "_visible_projection", side_effect=visible):
+        result = native._seek_margin(ui, 500, target, move, scroll, float("inf"))
+
+    assert target in result
+    assert scroll.Scroll.call_count == max(0, offset)
+
+
+@pytest.mark.parametrize("case", ["present", "absent", "identity", "state", "blocked", "rounded"])
+def test_resolve_offscreen_marker(case: str) -> None:
+    """Read one occurrence while visible and restore the original scroll percentage."""
+    ui = _workspace()
+    initial = 20.0
+    restored = 21.0 if case == "rounded" else initial
+    scroll = Mock(CurrentVerticallyScrollable=True, CurrentVerticalScrollPercent=initial)
+    row = Mock(SizeOfSet=250)
+    item = Mock()
+    ui._pattern.side_effect = lambda _, key: scroll if key == "Scroll" else item
+    ui._property.side_effect = getattr
+    offscreen = api.Location(position=125, action="Set variable", breakpoint=None)
+
+    def sample(workspace: object) -> tuple[api.Location, tuple[int, ...]]:
+        visible = scroll.CurrentVerticalScrollPercent == 50.0
+        identity = (2,) if visible and case == "identity" else (1,)
+        return offscreen.model_copy(
+            update={"breakpoint": (case in ("present", "rounded")) if visible else None}
+        ), identity
+
+    def reveal() -> None:
+        if case != "blocked":
+            scroll.CurrentVerticalScrollPercent = 50.0
+
+    def state(*args: object) -> str:
+        return (
+            "running"
+            if case == "state" and scroll.CurrentVerticalScrollPercent != initial
+            else "paused"
+        )
+
+    item.ScrollIntoView.side_effect = reveal
+    scroll.SetScrollPercent.side_effect = lambda *_: setattr(
+        scroll, "CurrentVerticalScrollPercent", restored
+    )
+
+    def observe(probe: Callable[[], bool]) -> bool:
+        if probe():
+            return True
+
+        raise Refused
+
+    with (
+        patch.object(native, "_materialized", return_value=[row]),
+        patch.object(native, "_projection", return_value={125: row}),
+        patch.object(native, "_occurrence", side_effect=sample),
+        patch.object(native, "_state", side_effect=state),
+        patch.object(native, "wait", side_effect=observe),
+        patch.object(native, "_seek_margin", side_effect=Impediment("COVERAGE_GAP")),
+    ):
+        if case in ("identity", "state"):
+            with pytest.raises(Impediment) as failed:
+                native._resolve_marker(ui, (offscreen, (1,)), Mock())
+
+            assert failed.value.reason == (
+                "LOCATION_UNCONFIRMED" if case == "identity" else "STATE_CHANGED"
+            )
+
+        else:
+            location, reason = native._resolve_marker(ui, (offscreen, (1,)), Mock())
+            assert location.breakpoint is (None if case == "blocked" else case != "absent")
+
+            if case == "blocked":
+                assert reason == "BREAKPOINT_UNCONFIRMED"
+
+            elif case == "rounded":
+                assert reason == "VIEW_RESTORE_UNCONFIRMED"
+
+            else:
+                assert reason is None
+
+    if case != "state":
+        assert scroll.CurrentVerticalScrollPercent == restored
+
+    if case in ("present", "absent", "rounded", "identity"):
+        scroll.SetScrollPercent.assert_called_once_with(-1.0, initial)
+
+    else:
+        scroll.SetScrollPercent.assert_not_called()
+
+    ui.choose.assert_not_called()
+    ui.invoke.assert_not_called()
+
+
+@pytest.mark.parametrize("case", ["position", "identity", "same", "passive"])
+def test_debug_status_checks_resolved_marker_after_controls(case: str) -> None:
+    """Bind the recovered flag to the occurrence that survives the toolbar probes."""
+    ui = _workspace()
+    button = Mock(CurrentIsEnabled=True)
+    original = api.Location(position=125, action="Set variable", breakpoint=None)
+    marked = (original, (1,))
+    observed = marked
+    request = Navigation(
+        target=_TARGET,
+        name=None,
+        debug=api.Context(session_id="s", resolve_breakpoint=case != "passive"),
+    )
+
+    def probe(*args: object) -> Mock:
+        nonlocal observed
+
+        if case == "position":
+            observed = (original.model_copy(update={"position": 126}), (1,))
+
+        elif case == "identity":
+            observed = (original, (2,))
+
+        return button
+
+    with (
+        patch.object(native, "_inspect", return_value=Scan(windows=[_WINDOW])),
+        patch.object(native, "_tab", return_value=(ui.name, False)),
+        patch.object(native, "Workspace", return_value=ui),
+        patch.object(native, "_state", return_value="paused"),
+        patch.object(native, "_occurrence", side_effect=lambda _: observed),
+        patch.object(native, "_button", side_effect=probe),
+        patch.object(
+            native,
+            "_resolve_marker",
+            return_value=(original.model_copy(update={"breakpoint": True}), None),
+        ) as resolve,
+    ):
+        result = native.execute(Mock(), Mock(), request, Mock(), Mock()).debug
+
+    assert isinstance(result, api.Result)
+    assert result.dispatched is False
+
+    if case == "passive":
+        resolve.assert_not_called()
+        assert result.status == "observed" and result.location == original
+
+    elif case == "same":
+        resolve.assert_called_once()
+        assert result.status == "observed" and result.execution_status == "paused"
+        assert result.location == original.model_copy(update={"breakpoint": True})
+
+    else:
+        resolve.assert_called_once()
+        assert result.status == "UNAVAILABLE"
+        assert result.reason == "LOCATION_UNCONFIRMED" and result.location is None

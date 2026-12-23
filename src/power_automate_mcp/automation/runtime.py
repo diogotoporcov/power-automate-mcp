@@ -7,10 +7,10 @@ from typing import Any, Final
 from ..designer import Control, SubflowControl
 from ..explore import Result
 
-_MAX_WINDOWS: Final = 8
-_MAX_CONDITIONS: Final = 128
-_MAX_ANCESTORS: Final = 12
-_STABLE: Final = frozenset(
+_MAX_WINDOWS: Final[int] = 8
+_MAX_CONDITIONS: Final[int] = 128
+_MAX_ANCESTORS: Final[int] = 12
+_STABLE: Final[frozenset[str]] = frozenset(
     {
         Control.SEARCH_TOOLBAR_TEXT_BOX,
         Control.RIGHT_PANEL,

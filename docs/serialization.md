@@ -720,6 +720,61 @@ Classic PAD 2.74.215.26322 preserved a composite fragment across draft reopening
 
 The expanded description response adds parameter and output families. Consumers with exhaustive enum handling should update before reading new records. The serializer accepts additional nodes and wider numeric inputs. Earlier IDs and warning behavior remain available.
 
+### PDF, mouse and keyboard, cryptography and scripting
+
+The [request and Robin pairs](../tests/fixtures/native_actions.json) cover 62 signatures. Use `desktop_action_serialize` to generate a fragment. Searching, describing and serializing leave the desktop and files untouched. Review scripts and input actions before running a flow.
+
+| Designer group                                                                                                          | Actions | Serializable signatures | Scope                                                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [PDF](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf)                             | 5       | 11                      | Extract embedded text, tables or images from all pages, one page or a range. Split pages with a selection such as `1,3-5`. Merge from a list reference and [verify document order](compatibility.md#pad-005).                     |
+| [Mouse and keyboard](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard) | 12      | 18                      | Mouse position and movement, clicks, keys, keyboard identifiers and waits. Windows OCR supports waiting for text on the entire screen. Sending keys to a captured control is descriptive only. Moving to an image is unavailable. |
+| [Cryptography](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography)           | 8       | 20                      | AES with optional salt and initialization vector, hashes and keyed hashes. Match the encoding to the file contents. Supply keys, salt, initialization vectors and PDF passwords by variable reference.                            |
+| [Scripting](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting)                 | 5       | 13                      | DOS commands with optional working directory and code page, VBScript, JavaScript, PowerShell and Python. Choose a timeout variant to fail on expiry where available.                                                              |
+
+For example, extract the text layer of one PDF page. Scanned pages may require separate OCR.
+
+```json
+{
+  "actions": {
+    "action": "pdf.extract_text_from_pdf",
+    "parameters": {
+      "variant": "extract_text_from_page",
+      "pdf_file": { "var": "Invoice" },
+      "page_number": 1,
+      "detect_layout": true
+    },
+    "outputs": { "extracted_text": "InvoiceText" }
+  }
+}
+```
+
+```text
+Pdf.ExtractTextFromPDF.ExtractTextFromPage PDFFile: Invoice DetectLayout: True PageNumber: 1 ExtractedText=> InvoiceText
+```
+
+For `scripting.run_python_script`, select `ironpython_27`, `ironpython_34` or `cpython`. Only `cpython` takes a required `python_path` pointing to the installation folder. [Desktop release 2607](https://learn.microsoft.com/en-us/power-platform/released-versions/power-automate-desktop/2607) introduced support for CPython 3.7 and later. The engine runs inside the desktop flow independently of the Python environment hosting the MCP server.
+
+```json
+{
+  "actions": {
+    "action": "scripting.run_python_script",
+    "parameters": {
+      "variant": "cpython",
+      "python_path": { "var": "PythonFolder" },
+      "module_folder_paths": { "var": "ModuleFolders" },
+      "python_code": "print(42)"
+    },
+    "outputs": { "script_output": "PythonScriptOutput", "script_error": "ScriptError" }
+  }
+}
+```
+
+```text
+Scripting.RunPythonScript.RunPythonScriptCPython PythonPath: PythonFolder PythonCode: $'''print(42)''' ModuleFolderPaths: ModuleFolders ScriptOutput=> PythonScriptOutput ScriptError=> ScriptError
+```
+
+Omit `module_folder_paths` or supply a reference to a list of folders. Script strings preserve line breaks and literal percent signs. Use `{"var":"Code"}` to supply the entire source from a flow variable. A string containing `%Code%` stays literal.
+
 ## Desktop data and control flow
 
 Use `parameters.variant` when the action defines a variant selector. Supply the active native inputs and output variable names for that variant. A parameter hidden by another variant is invalid even when its value is false. The [signature examples](../tests/fixtures/desktop_actions.json) show complete requests with their native argument order.

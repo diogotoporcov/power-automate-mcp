@@ -1,0 +1,121 @@
+{
+  "id": "pdf.extract_images_from_pdf",
+  "automation_id": "Pdf.ExtractImagesFromPDF",
+  "description": "Extract images from a PDF file.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "extract_images": "ExtractImages",
+        "extract_images_from_page": "ExtractImagesFromPage",
+        "extract_images_from_page_range": "ExtractImagesFromPageRange"
+      }
+    },
+    "pdf_file": {
+      "kind": "file",
+      "native_name": "PDFFile",
+      "description": "Input PDF path or file reference."
+    },
+    "images_name": {
+      "kind": "text",
+      "native_name": "ImagesName",
+      "description": "Base name for extracted images."
+    },
+    "images_folder": {
+      "kind": "folder",
+      "native_name": "ImagesFolder",
+      "description": "Destination folder for extracted images."
+    },
+    "password": {
+      "kind": "variable",
+      "native_name": "Password",
+      "description": "Reference to the password."
+    },
+    "page_number": {
+      "kind": "integer",
+      "native_name": "PageNumber",
+      "description": "Page number."
+    },
+    "to_page_number": {
+      "kind": "integer",
+      "native_name": "ToPageNumber",
+      "description": "To page number."
+    },
+    "from_page_number": {
+      "kind": "integer",
+      "native_name": "FromPageNumber",
+      "description": "From page number."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "extract_images": {
+      "signature": "Pdf.ExtractImagesFromPDF.ExtractImages",
+      "when": {
+        "variant": "extract_images"
+      },
+      "parameter_order": ["pdf_file", "images_name", "images_folder", "password"],
+      "outputs": [],
+      "emission": {
+        "references": ["pdf_file", "images_name", "images_folder", "password"],
+        "optional": ["password"]
+      }
+    },
+    "extract_images_from_page": {
+      "signature": "Pdf.ExtractImagesFromPDF.ExtractImagesFromPage",
+      "when": {
+        "variant": "extract_images_from_page"
+      },
+      "parameter_order": ["password", "pdf_file", "images_folder", "page_number", "images_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["password", "pdf_file", "images_folder", "page_number", "images_name"],
+        "optional": ["password"],
+        "minimum": {
+          "page_number": 1
+        }
+      }
+    },
+    "extract_images_from_page_range": {
+      "signature": "Pdf.ExtractImagesFromPDF.ExtractImagesFromPageRange",
+      "when": {
+        "variant": "extract_images_from_page_range"
+      },
+      "parameter_order": [
+        "password",
+        "to_page_number",
+        "pdf_file",
+        "images_folder",
+        "from_page_number",
+        "images_name"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "password",
+          "to_page_number",
+          "pdf_file",
+          "images_folder",
+          "from_page_number",
+          "images_name"
+        ],
+        "optional": ["password"],
+        "interval": {
+          "lower": "from_page_number",
+          "upper": "to_page_number"
+        },
+        "minimum": {
+          "to_page_number": 1,
+          "from_page_number": 1
+        }
+      }
+    }
+  },
+  "available_in": {
+    "page_number": ["extract_images_from_page"],
+    "to_page_number": ["extract_images_from_page_range"],
+    "from_page_number": ["extract_images_from_page_range"]
+  }
+}

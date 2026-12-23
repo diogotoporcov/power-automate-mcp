@@ -9,8 +9,8 @@ from pydantic import Field, TypeAdapter, model_validator
 
 from .models import Contract
 
-_MAX_PAGES: Final = 64
-_MAX_REFERENCES: Final = 1024
+_MAX_PAGES: Final[int] = 64
+_MAX_REFERENCES: Final[int] = 1024
 
 type Page = Literal["home", "flows", "templates"]
 type Group = Literal["mine", "shared"]
@@ -233,7 +233,9 @@ class FromTemplate(Create):
     template_ref: Token = Field(description="Reference from desktop_template_list.")
 
 
-CREATION: Final = TypeAdapter(Annotated[Blank | FromTemplate, Field(discriminator="source")])
+CREATION: Final[TypeAdapter[Blank | FromTemplate]] = TypeAdapter(
+    Annotated[Blank | FromTemplate, Field(discriminator="source")]
+)
 
 
 class Template(Grouped):
@@ -451,12 +453,19 @@ class Job(Contract):
     power_fx: bool | None = None
 
 
-_FLOW_COMMANDS: Final = frozenset(
+_FLOW_COMMANDS: Final[frozenset[Operation]] = frozenset(
     {Operation.EDIT, Operation.RENAME, Operation.COPY, Operation.RUN, Operation.STOP}
 )
-_LIBRARY_COMMANDS: Final = _FLOW_COMMANDS | {Operation.CREATE, Operation.TEMPLATE}
-_EFFECTS: Final = _LIBRARY_COMMANDS | {Operation.OPEN, Operation.REFRESH, Operation.SWITCH}
-_COMMON_FAILURES: Final = frozenset(
+_LIBRARY_COMMANDS: Final[frozenset[Operation]] = _FLOW_COMMANDS | {
+    Operation.CREATE,
+    Operation.TEMPLATE,
+}
+_EFFECTS: Final[frozenset[Operation]] = _LIBRARY_COMMANDS | {
+    Operation.OPEN,
+    Operation.REFRESH,
+    Operation.SWITCH,
+}
+_COMMON_FAILURES: Final[frozenset[str]] = frozenset(
     {
         "AUTH_REQUIRED",
         "LOADING",

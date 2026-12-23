@@ -1,0 +1,26 @@
+{
+  "cryptography.decrypt_text": {
+    "name": "Decrypt text with AES"
+  },
+  "cryptography.decrypt_to_file": {
+    "name": "Decrypt to file with AES"
+  },
+  "cryptography.encrypt_from_file": {
+    "name": "Encrypt from file with AES"
+  },
+  "cryptography.encrypt_text": {
+    "name": "Encrypt text with AES"
+  },
+  "cryptography.hash_from_file": {
+    "name": "Hash from file"
+  },
+  "cryptography.hash_from_file_with_key": {
+    "name": "Hash from file with key"
+  },
+  "cryptography.hash_text": {
+    "name": "Hash text"
+  },
+  "cryptography.hash_text_with_key": {
+    "name": "Hash text with key"
+  }
+}

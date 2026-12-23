@@ -1,0 +1,217 @@
+{
+  "id": "cryptography.decrypt_text",
+  "automation_id": "Cryptography.DecryptText",
+  "description": "Decrypt a string with AES based on a specified key and an encoding format.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "decrypt_text_with_aes": "DecryptTextWithAES",
+        "decrypt_text_with_aes_use_iv": "DecryptTextWithAESUseIV",
+        "decrypt_text_with_aes_use_salt": "DecryptTextWithAESUseSalt",
+        "decrypt_text_with_aes_use_salt_and_iv": "DecryptTextWithAESUseSaltAndIV"
+      }
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Encoding.",
+      "options": {
+        "default_encoding": "DefaultEncoding",
+        "ansi": "ANSI",
+        "unicode": "Unicode",
+        "big_endian_unicode": "BigEndianUnicode",
+        "utf8": "UTF8"
+      },
+      "default": "unicode"
+    },
+    "text_to_decrypt": {
+      "kind": "text",
+      "native_name": "TextToDecrypt",
+      "description": "Text to decrypt."
+    },
+    "decryption_key": {
+      "kind": "variable",
+      "native_name": "DecryptionKey",
+      "description": "Reference to the decryption key."
+    },
+    "padding": {
+      "kind": "enum",
+      "native_name": "Padding",
+      "description": "Padding.",
+      "options": {
+        "none": "None",
+        "pkcs7": "PKCS7",
+        "zeros": "Zeros",
+        "ansix923": "ANSIX923",
+        "iso10126": "ISO10126"
+      },
+      "default": "pkcs7"
+    },
+    "key_size": {
+      "kind": "enum",
+      "native_name": "KeySize",
+      "description": "AES key size in bits.",
+      "options": {
+        "bits128": "Bits128",
+        "bits192": "Bits192",
+        "bits256": "Bits256"
+      },
+      "default": "bits256"
+    },
+    "initialization_vector": {
+      "kind": "variable",
+      "native_name": "InitializationVector",
+      "description": "Reference to the initialization vector."
+    },
+    "hash_algorithm": {
+      "kind": "enum",
+      "native_name": "HashAlgorithm",
+      "description": "Hash algorithm.",
+      "options": {
+        "sha1": "SHA1",
+        "sha256": "SHA256",
+        "sha384": "SHA384",
+        "sha512": "SHA512"
+      }
+    },
+    "iterations": {
+      "kind": "integer",
+      "native_name": "Iterations",
+      "description": "Number of key derivation iterations."
+    },
+    "salt": {
+      "kind": "variable",
+      "native_name": "Salt",
+      "description": "Reference to the salt."
+    }
+  },
+  "outputs": {
+    "decrypted_text": {
+      "native_name": "DecryptedText",
+      "data_type": "text",
+      "default_variable": "DecryptedText"
+    }
+  },
+  "variants": {
+    "decrypt_text_with_aes": {
+      "signature": "Cryptography.DecryptText.DecryptTextWithAES",
+      "when": {
+        "variant": "decrypt_text_with_aes"
+      },
+      "parameter_order": ["encoding", "text_to_decrypt", "decryption_key", "padding", "key_size"],
+      "outputs": ["decrypted_text"],
+      "emission": {
+        "references": ["text_to_decrypt", "decryption_key"],
+        "optional_outputs": ["decrypted_text"],
+        "option_prefixes": {
+          "encoding": "Cryptography.EncryptionEncoding",
+          "padding": "Cryptography.PaddingMode",
+          "key_size": "Cryptography.AESKeySize"
+        }
+      }
+    },
+    "decrypt_text_with_aes_use_iv": {
+      "signature": "Cryptography.DecryptText.DecryptTextWithAESUseIV",
+      "when": {
+        "variant": "decrypt_text_with_aes_use_iv"
+      },
+      "parameter_order": [
+        "text_to_decrypt",
+        "encoding",
+        "decryption_key",
+        "initialization_vector",
+        "padding",
+        "key_size"
+      ],
+      "outputs": ["decrypted_text"],
+      "emission": {
+        "references": ["text_to_decrypt", "decryption_key", "initialization_vector"],
+        "optional_outputs": ["decrypted_text"],
+        "option_prefixes": {
+          "encoding": "Cryptography.EncryptionEncoding",
+          "padding": "Cryptography.PaddingMode",
+          "key_size": "Cryptography.AESKeySize"
+        }
+      }
+    },
+    "decrypt_text_with_aes_use_salt": {
+      "signature": "Cryptography.DecryptText.DecryptTextWithAESUseSalt",
+      "when": {
+        "variant": "decrypt_text_with_aes_use_salt"
+      },
+      "parameter_order": [
+        "text_to_decrypt",
+        "hash_algorithm",
+        "iterations",
+        "salt",
+        "encoding",
+        "decryption_key",
+        "padding",
+        "key_size"
+      ],
+      "outputs": ["decrypted_text"],
+      "emission": {
+        "references": ["text_to_decrypt", "iterations", "salt", "decryption_key"],
+        "optional_outputs": ["decrypted_text"],
+        "minimum": {
+          "iterations": 1
+        },
+        "option_prefixes": {
+          "hash_algorithm": "Cryptography.EncryptionHashAlgorithm",
+          "encoding": "Cryptography.EncryptionEncoding",
+          "padding": "Cryptography.PaddingMode",
+          "key_size": "Cryptography.AESKeySize"
+        }
+      }
+    },
+    "decrypt_text_with_aes_use_salt_and_iv": {
+      "signature": "Cryptography.DecryptText.DecryptTextWithAESUseSaltAndIV",
+      "when": {
+        "variant": "decrypt_text_with_aes_use_salt_and_iv"
+      },
+      "parameter_order": [
+        "text_to_decrypt",
+        "hash_algorithm",
+        "iterations",
+        "salt",
+        "encoding",
+        "decryption_key",
+        "initialization_vector",
+        "padding",
+        "key_size"
+      ],
+      "outputs": ["decrypted_text"],
+      "emission": {
+        "references": [
+          "text_to_decrypt",
+          "iterations",
+          "salt",
+          "decryption_key",
+          "initialization_vector"
+        ],
+        "optional_outputs": ["decrypted_text"],
+        "minimum": {
+          "iterations": 1
+        },
+        "option_prefixes": {
+          "hash_algorithm": "Cryptography.EncryptionHashAlgorithm",
+          "encoding": "Cryptography.EncryptionEncoding",
+          "padding": "Cryptography.PaddingMode",
+          "key_size": "Cryptography.AESKeySize"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "initialization_vector": [
+      "decrypt_text_with_aes_use_iv",
+      "decrypt_text_with_aes_use_salt_and_iv"
+    ],
+    "hash_algorithm": ["decrypt_text_with_aes_use_salt", "decrypt_text_with_aes_use_salt_and_iv"],
+    "iterations": ["decrypt_text_with_aes_use_salt", "decrypt_text_with_aes_use_salt_and_iv"],
+    "salt": ["decrypt_text_with_aes_use_salt", "decrypt_text_with_aes_use_salt_and_iv"]
+  }
+}

@@ -1,6 +1,6 @@
 # MCP tool reference
 
-The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 106 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
+The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 136 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
 
 ## How to read the arguments
 
@@ -667,7 +667,7 @@ Revalidate a discovered Designer without changing its view. A locale preference 
 
 `full`, `read-only`
 
-Inspect the bound Designer without changing its view. Unknown values are null.
+Inspect the bound Designer and commands without changing its view. Ready alone does not authorize Run. Unknown values are null.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 
@@ -1498,7 +1498,7 @@ Designer. Redo one current native subflow step, possibly a manual edit. No MCP a
 
 `full`
 
-Run the open Designer draft once, including unsaved edits. External effects possible. start_from selects a Main action and uses native defaults. Never retry uncertainty.
+Run the open Designer draft once, including unsaved edits. External effects possible. start_from verifies a Main margin and uses native defaults. Never retry uncertainty.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 - `wait_ms` — integer ≥ `0` ≤ `60000`, default `0`. Optional additional wait for idle after observing activity.
@@ -1555,15 +1555,16 @@ Observe this Designer until running, paused or idle. Idle includes errors and do
 
 `full`
 
-Observe Designer execution and the active Running marker, independent of selection. No values or run identity.
+Observe Designer execution and the Running marker. Optional resolve_breakpoint allows temporary scrolling while paused. Enabled flags describe buttons. Commands include step prerequisites. No values or run identity.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
+- `resolve_breakpoint` — boolean, default `false`. Allow temporary scrolling to verify the paused action's breakpoint.
 
 ### desktop_designer_step
 
 `full`
 
-Step the Designer once. Only Next may start from Ready. Over and Out can run many actions with destructive external effects. Never retry blindly.
+Step the Designer once. Only Next starts from Ready. Current requires a verified pause location. Over and Out can run many actions with destructive external effects. Never retry blindly.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 - `target` — string `"new"` or `"current"`, required. Require Ready or Paused respectively.
@@ -1573,20 +1574,23 @@ Step the Designer once. Only Next may start from Ready. Over and Out can run man
 
 `full`
 
-Read Designer breakpoints on a fully visible canvas of up to 100 rows. Unavailable does not mean empty.
+List Ready Designer breakpoints passively or allow scrolling with scan_from=1. Continue at scan_from=last+1 only while last < total. An empty page covers only its interval. Pages are independent observations. Restart after edits or inconsistency.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 - `subflow` — string length ≥ `1` length ≤ `128`, required. Exact active tab name.
+- `scan_from` — any of (`Position` or null), default `null`. Allow scrolling. Start at 1. Continue at last + 1 only if last < total.
+
+**`Position`** — integer ≥ `1` ≤ `2147483647`.
 
 ### desktop_breakpoint_set
 
 `full`
 
-Set one breakpoint on a Ready Designer canvas. May change selection, focus and menus.
+Set one Ready Designer breakpoint. Check breakpoint_target. May navigate, select and open menus. Never repeat an uncertain toggle.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 - `subflow` — string length ≥ `1` length ≤ `128`, required. Exact active tab name.
-- `position` — `Position`, required. One-based action on the active flat canvas.
+- `position` — `Position`, required. One-based action on the active canvas.
 - `enabled` — boolean, required. Desired breakpoint state.
 
 **`Position`** — integer ≥ `1` ≤ `2147483647`.

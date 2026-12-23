@@ -1,0 +1,25 @@
+{
+  "id": "mouse_and_keyboard.get_keyboard_layout",
+  "automation_id": "MouseAndKeyboard.GetKeyboardLayout",
+  "description": "Retrieves the active keyboard identifier from the machine's registry.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {},
+  "outputs": {
+    "keyboard_layout_id": {
+      "native_name": "KeyboardLayoutId",
+      "data_type": "integer",
+      "default_variable": "KeyboardLayoutId"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "MouseAndKeyboard.GetKeyboardLayout",
+      "when": {},
+      "parameter_order": [],
+      "outputs": ["keyboard_layout_id"],
+      "emission": {
+        "optional_outputs": ["keyboard_layout_id"]
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "mouse_and_keyboard.set_key_state",
+  "automation_id": "MouseAndKeyboard.SetKeyState",
+  "description": "Sets the state (on or off) for the keys Caps Lock, Num Lock or Scroll Lock.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "key": {
+      "kind": "enum",
+      "native_name": "Key",
+      "description": "Key.",
+      "options": {
+        "caps_lock": "CapsLock",
+        "num_lock": "NumLock",
+        "scroll_lock": "ScrollLock"
+      },
+      "default": "caps_lock"
+    },
+    "state": {
+      "kind": "enum",
+      "native_name": "State",
+      "description": "Requested lock key state.",
+      "options": {
+        "mode_off": "ModeOff",
+        "mode_on": "ModeOn"
+      },
+      "default": "mode_on"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "MouseAndKeyboard.SetKeyState",
+      "when": {},
+      "parameter_order": ["key", "state"],
+      "outputs": [],
+      "emission": {
+        "option_prefixes": {
+          "key": "MouseAndKeyboard.MultiStateKey",
+          "state": "MouseAndKeyboard.KeyState"
+        }
+      }
+    }
+  }
+}

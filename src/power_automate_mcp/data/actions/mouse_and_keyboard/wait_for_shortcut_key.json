@@ -1,0 +1,65 @@
+{
+  "id": "mouse_and_keyboard.wait_for_shortcut_key",
+  "automation_id": "MouseAndKeyboard.WaitForShortcutKey",
+  "description": "Wait for a shortcut and return its index, optionally continuing after a timeout.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "wait_for_shortcut_key": "WaitForShortcutKey",
+        "wait_for_shortcut_key_and_proceed_on_timeout": "WaitForShortcutKeyAndProceedOnTimeout"
+      }
+    },
+    "input_keys": {
+      "kind": "list",
+      "native_name": "InputKeys",
+      "description": "Reference to the list of shortcut keys."
+    },
+    "continue_after": {
+      "kind": "integer",
+      "native_name": "ContinueAfter",
+      "description": "Seconds to wait before continuing."
+    }
+  },
+  "outputs": {
+    "index_of_shortcut_key_pressed": {
+      "native_name": "IndexOfShortcutKeyPressed",
+      "data_type": "integer",
+      "default_variable": "IndexOfShortcutKeyPressed"
+    }
+  },
+  "variants": {
+    "wait_for_shortcut_key": {
+      "signature": "MouseAndKeyboard.WaitForShortcutKey.WaitForShortcutKey",
+      "when": {
+        "variant": "wait_for_shortcut_key"
+      },
+      "parameter_order": ["input_keys"],
+      "outputs": ["index_of_shortcut_key_pressed"],
+      "emission": {
+        "references": ["input_keys"],
+        "optional_outputs": ["index_of_shortcut_key_pressed"]
+      }
+    },
+    "wait_for_shortcut_key_and_proceed_on_timeout": {
+      "signature": "MouseAndKeyboard.WaitForShortcutKey.WaitForShortcutKeyAndProceedOnTimeout",
+      "when": {
+        "variant": "wait_for_shortcut_key_and_proceed_on_timeout"
+      },
+      "parameter_order": ["input_keys", "continue_after"],
+      "outputs": ["index_of_shortcut_key_pressed"],
+      "emission": {
+        "references": ["input_keys", "continue_after"],
+        "optional_outputs": ["index_of_shortcut_key_pressed"],
+        "minimum": {
+          "continue_after": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "continue_after": ["wait_for_shortcut_key_and_proceed_on_timeout"]
+  }
+}

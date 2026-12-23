@@ -1,0 +1,17 @@
+{
+  "pdf.extract_images_from_pdf": {
+    "name": "Extract images from PDF"
+  },
+  "pdf.extract_pages": {
+    "name": "Extract PDF file pages to new PDF file"
+  },
+  "pdf.extract_tables_from_pdf": {
+    "name": "Extract tables from PDF"
+  },
+  "pdf.extract_text_from_pdf": {
+    "name": "Extract text from PDF"
+  },
+  "pdf.merge_files": {
+    "name": "Merge PDF files"
+  }
+}

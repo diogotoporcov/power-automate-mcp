@@ -1,0 +1,208 @@
+{
+  "id": "cryptography.encrypt_text",
+  "automation_id": "Cryptography.EncryptText",
+  "description": "Encrypt a string with AES, using a key and a specified encoding format.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "encrypt_text_with_aes": "EncryptTextWithAES",
+        "encrypt_text_with_aes_use_iv": "EncryptTextWithAESUseIV",
+        "encrypt_text_with_aes_use_salt": "EncryptTextWithAESUseSalt",
+        "encrypt_text_with_aes_use_salt_and_iv": "EncryptTextWithAESUseSaltAndIV"
+      }
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Encoding.",
+      "options": {
+        "default_encoding": "DefaultEncoding",
+        "ansi": "ANSI",
+        "unicode": "Unicode",
+        "big_endian_unicode": "BigEndianUnicode",
+        "utf8": "UTF8"
+      },
+      "default": "unicode"
+    },
+    "text_to_encrypt": {
+      "kind": "text",
+      "native_name": "TextToEncrypt",
+      "description": "Text to encrypt."
+    },
+    "encryption_key": {
+      "kind": "variable",
+      "native_name": "EncryptionKey",
+      "description": "Reference to the encryption key."
+    },
+    "padding_mode": {
+      "kind": "enum",
+      "native_name": "PaddingMode",
+      "description": "Padding mode.",
+      "options": {
+        "none": "None",
+        "pkcs7": "PKCS7",
+        "zeros": "Zeros",
+        "ansix923": "ANSIX923",
+        "iso10126": "ISO10126"
+      },
+      "default": "pkcs7"
+    },
+    "key_size": {
+      "kind": "enum",
+      "native_name": "KeySize",
+      "description": "AES key size in bits.",
+      "options": {
+        "bits128": "Bits128",
+        "bits192": "Bits192",
+        "bits256": "Bits256"
+      },
+      "default": "bits256"
+    },
+    "hash_algorithm": {
+      "kind": "enum",
+      "native_name": "HashAlgorithm",
+      "description": "Hash algorithm.",
+      "options": {
+        "sha1": "SHA1",
+        "sha256": "SHA256",
+        "sha384": "SHA384",
+        "sha512": "SHA512"
+      }
+    },
+    "iterations": {
+      "kind": "integer",
+      "native_name": "Iterations",
+      "description": "Number of key derivation iterations."
+    }
+  },
+  "outputs": {
+    "encrypted_text": {
+      "native_name": "EncryptedText",
+      "data_type": "text",
+      "default_variable": "EncryptedText"
+    },
+    "initialization_vector": {
+      "native_name": "InitializationVector",
+      "data_type": "text",
+      "default_variable": "InitializationVector"
+    },
+    "salt": {
+      "native_name": "Salt",
+      "data_type": "text",
+      "default_variable": "Salt"
+    }
+  },
+  "variants": {
+    "encrypt_text_with_aes": {
+      "signature": "Cryptography.EncryptText.EncryptTextWithAES",
+      "when": {
+        "variant": "encrypt_text_with_aes"
+      },
+      "parameter_order": [
+        "encoding",
+        "text_to_encrypt",
+        "encryption_key",
+        "padding_mode",
+        "key_size"
+      ],
+      "outputs": ["encrypted_text"],
+      "emission": {
+        "references": ["text_to_encrypt", "encryption_key"],
+        "optional_outputs": ["encrypted_text"],
+        "option_prefixes": {
+          "encoding": "Cryptography.EncryptionEncoding",
+          "padding_mode": "Cryptography.PaddingMode",
+          "key_size": "Cryptography.AESKeySize"
+        }
+      }
+    },
+    "encrypt_text_with_aes_use_iv": {
+      "signature": "Cryptography.EncryptText.EncryptTextWithAESUseIV",
+      "when": {
+        "variant": "encrypt_text_with_aes_use_iv"
+      },
+      "parameter_order": [
+        "text_to_encrypt",
+        "encryption_key",
+        "encoding",
+        "padding_mode",
+        "key_size"
+      ],
+      "outputs": ["initialization_vector", "encrypted_text"],
+      "emission": {
+        "references": ["text_to_encrypt", "encryption_key"],
+        "optional_outputs": ["initialization_vector", "encrypted_text"],
+        "option_prefixes": {
+          "encoding": "Cryptography.EncryptionEncoding",
+          "padding_mode": "Cryptography.PaddingMode",
+          "key_size": "Cryptography.AESKeySize"
+        }
+      }
+    },
+    "encrypt_text_with_aes_use_salt": {
+      "signature": "Cryptography.EncryptText.EncryptTextWithAESUseSalt",
+      "when": {
+        "variant": "encrypt_text_with_aes_use_salt"
+      },
+      "parameter_order": [
+        "hash_algorithm",
+        "iterations",
+        "text_to_encrypt",
+        "encryption_key",
+        "encoding",
+        "padding_mode",
+        "key_size"
+      ],
+      "outputs": ["salt", "encrypted_text"],
+      "emission": {
+        "references": ["iterations", "text_to_encrypt", "encryption_key"],
+        "optional_outputs": ["salt", "encrypted_text"],
+        "minimum": {
+          "iterations": 1
+        },
+        "option_prefixes": {
+          "hash_algorithm": "Cryptography.EncryptionHashAlgorithm",
+          "encoding": "Cryptography.EncryptionEncoding",
+          "padding_mode": "Cryptography.PaddingMode",
+          "key_size": "Cryptography.AESKeySize"
+        }
+      }
+    },
+    "encrypt_text_with_aes_use_salt_and_iv": {
+      "signature": "Cryptography.EncryptText.EncryptTextWithAESUseSaltAndIV",
+      "when": {
+        "variant": "encrypt_text_with_aes_use_salt_and_iv"
+      },
+      "parameter_order": [
+        "hash_algorithm",
+        "iterations",
+        "text_to_encrypt",
+        "encryption_key",
+        "encoding",
+        "padding_mode",
+        "key_size"
+      ],
+      "outputs": ["salt", "initialization_vector", "encrypted_text"],
+      "emission": {
+        "references": ["iterations", "text_to_encrypt", "encryption_key"],
+        "optional_outputs": ["salt", "initialization_vector", "encrypted_text"],
+        "minimum": {
+          "iterations": 1
+        },
+        "option_prefixes": {
+          "hash_algorithm": "Cryptography.EncryptionHashAlgorithm",
+          "encoding": "Cryptography.EncryptionEncoding",
+          "padding_mode": "Cryptography.PaddingMode",
+          "key_size": "Cryptography.AESKeySize"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "hash_algorithm": ["encrypt_text_with_aes_use_salt", "encrypt_text_with_aes_use_salt_and_iv"],
+    "iterations": ["encrypt_text_with_aes_use_salt", "encrypt_text_with_aes_use_salt_and_iv"]
+  }
+}

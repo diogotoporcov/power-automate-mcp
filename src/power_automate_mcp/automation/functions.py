@@ -17,7 +17,7 @@ from .panels import Refused, dispatch, require, wait
 from .trees import Trees
 
 _MOVES: Final[dict[m.Direction, C]] = {"up": C.UP, "down": C.DOWN, "top": C.TOP, "bottom": C.BOTTOM}
-_SORT: Final = {
+_SORT: Final[dict[str, C]] = {
     "original_order": C.ORIGINAL,
     "name": C.NAME,
     "ascending": C.ASC,

@@ -169,7 +169,7 @@ TOOLS: Final[dict[str, type[Bound]]] = {
 }
 
 
-ALL_TOOLS: Final = TOOLS | m.TOOLS | ed.TOOLS
+ALL_TOOLS: Final[dict[str, type[Bound]]] = TOOLS | m.TOOLS | ed.TOOLS
 
 
 class Variable(Contract):
@@ -235,8 +235,8 @@ class Result(Contract):
     )
 
 
-_REFERENCE_CAPACITY: Final = 1024
-_REFERENCE_BYTES: Final = 24
+_REFERENCE_CAPACITY: Final[int] = 1024
+_REFERENCE_BYTES: Final[int] = 24
 
 
 class Managed(Result):
@@ -380,7 +380,7 @@ class Job(Contract):
         return self
 
 
-_FAILURES: Final = frozenset(
+_FAILURES: Final[frozenset[str]] = frozenset(
     (
         "BACKUP_FAILED CLIPBOARD_BUSY CLIPBOARD_CHANGED COMMAND_DISABLED CONTROL_UNAVAILABLE "
         "COPY_TIMEOUT COPY_UNCONFIRMED COUNT_UNKNOWN DEFINITION_UNCONFIRMED DESIGNER_BLOCKED "
@@ -397,7 +397,7 @@ _FAILURES: Final = frozenset(
 )
 
 
-_EDIT_FAILURES: Final = _FAILURES | frozenset(
+_EDIT_FAILURES: Final[frozenset[str]] = _FAILURES | frozenset(
     "INCOMPLETE_STRUCTURE INVALID_ROBIN UNRESOLVED_BLOCK SOURCE_CHANGED COUNT_CHANGED "
     "COUNT_UNCONFIRMED CONTENT_UNCONFIRMED CLIPBOARD_WRITE_FAILED BUDGET_EXHAUSTED".split()
 )

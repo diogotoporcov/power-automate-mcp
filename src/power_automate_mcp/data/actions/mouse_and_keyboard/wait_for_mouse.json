@@ -1,0 +1,60 @@
+{
+  "id": "wait_mouse_and_keyboard.wait_for_mouse",
+  "automation_id": "Wait.MouseAndKeyboard.WaitForMouse",
+  "description": "Suspends the execution of the flow until the mouse pointer changes, usually to or from the 'wait cursor' or hourglass.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "wait_for_mouse_to_become": "WaitForMouseToBecome",
+        "wait_for_mouse_to_become_different_than": "WaitForMouseToBecomeDifferentThan"
+      }
+    },
+    "mouse_pointer_state": {
+      "kind": "enum",
+      "native_name": "MousePointerState",
+      "description": "Mouse pointer state.",
+      "options": {
+        "arrow": "Arrow",
+        "app_starting": "AppStarting",
+        "cross": "Cross",
+        "hand": "Hand",
+        "help": "Help",
+        "i_beam": "IBeam",
+        "wait_cursor": "WaitCursor"
+      },
+      "default": "arrow"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "wait_for_mouse_to_become": {
+      "signature": "MouseAndKeyboard.WaitForMouse.WaitForMouseToBecome",
+      "when": {
+        "variant": "wait_for_mouse_to_become"
+      },
+      "parameter_order": ["mouse_pointer_state"],
+      "outputs": [],
+      "emission": {
+        "option_prefixes": {
+          "mouse_pointer_state": "MouseAndKeyboard.MousePointerState"
+        }
+      }
+    },
+    "wait_for_mouse_to_become_different_than": {
+      "signature": "MouseAndKeyboard.WaitForMouse.WaitForMouseToBecomeDifferentThan",
+      "when": {
+        "variant": "wait_for_mouse_to_become_different_than"
+      },
+      "parameter_order": ["mouse_pointer_state"],
+      "outputs": [],
+      "emission": {
+        "option_prefixes": {
+          "mouse_pointer_state": "MouseAndKeyboard.MousePointerState"
+        }
+      }
+    }
+  }
+}

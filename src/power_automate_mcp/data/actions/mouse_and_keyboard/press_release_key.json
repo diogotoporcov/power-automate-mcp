@@ -1,0 +1,57 @@
+{
+  "id": "mouse_and_keyboard.press_release_key",
+  "automation_id": "MouseAndKeyboard.PressReleaseKey",
+  "description": "Press or release a combination of Ctrl, Alt, Shift and Windows keys.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "press_key": "PressKey",
+        "release_key": "ReleaseKey"
+      }
+    },
+    "control": {
+      "kind": "boolean",
+      "native_name": "Control",
+      "description": "Use the Ctrl modifier."
+    },
+    "alt": {
+      "kind": "boolean",
+      "native_name": "Alt",
+      "description": "Alt."
+    },
+    "shift": {
+      "kind": "boolean",
+      "native_name": "Shift",
+      "description": "Shift."
+    },
+    "win": {
+      "kind": "boolean",
+      "native_name": "Win",
+      "description": "Win."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "press_key": {
+      "signature": "MouseAndKeyboard.PressReleaseKey.PressKey",
+      "when": {
+        "variant": "press_key"
+      },
+      "parameter_order": ["control", "alt", "shift", "win"],
+      "outputs": [],
+      "emission": {}
+    },
+    "release_key": {
+      "signature": "MouseAndKeyboard.PressReleaseKey.ReleaseKey",
+      "when": {
+        "variant": "release_key"
+      },
+      "parameter_order": ["shift", "win", "alt", "control"],
+      "outputs": [],
+      "emission": {}
+    }
+  }
+}

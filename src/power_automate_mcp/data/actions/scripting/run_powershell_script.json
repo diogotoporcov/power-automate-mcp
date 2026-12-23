@@ -1,0 +1,70 @@
+{
+  "id": "scripting.run_powershell_script",
+  "automation_id": "Scripting.RunPowershellScript",
+  "description": "Run a PowerShell script and collect its output and error text.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "run_script": "RunScript",
+        "run_script_and_fail_on_timeout": "RunScriptAndFailOnTimeout"
+      }
+    },
+    "script": {
+      "kind": "text",
+      "native_name": "Script",
+      "description": "PowerShell source code."
+    },
+    "timeout": {
+      "kind": "integer",
+      "native_name": "Timeout",
+      "description": "Timeout in seconds."
+    }
+  },
+  "outputs": {
+    "script_output": {
+      "native_name": "ScriptOutput",
+      "data_type": "text",
+      "default_variable": "PowershellOutput"
+    },
+    "script_error": {
+      "native_name": "ScriptError",
+      "data_type": "text",
+      "default_variable": "ScriptError"
+    }
+  },
+  "variants": {
+    "run_script": {
+      "signature": "Scripting.RunPowershellScript.RunScript",
+      "when": {
+        "variant": "run_script"
+      },
+      "parameter_order": ["script"],
+      "outputs": ["script_output", "script_error"],
+      "emission": {
+        "references": ["script"],
+        "optional_outputs": ["script_output", "script_error"]
+      }
+    },
+    "run_script_and_fail_on_timeout": {
+      "signature": "Scripting.RunPowershellScript.RunScriptAndFailOnTimeout",
+      "when": {
+        "variant": "run_script_and_fail_on_timeout"
+      },
+      "parameter_order": ["timeout", "script"],
+      "outputs": ["script_output", "script_error"],
+      "emission": {
+        "references": ["timeout", "script"],
+        "optional_outputs": ["script_output", "script_error"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "timeout": ["run_script_and_fail_on_timeout"]
+  }
+}

@@ -4,21 +4,26 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import Field, model_validator
 
-from .execution import State
+from .execution import Availability, Phase, Reason, State
 from .management import Position, Token
 from .models import Contract
 from .view import DesignerStatusRequest
 
-MAX_ROWS: Final = 100
-MAX_VARIABLES: Final = 25
-MAX_PREVIEW: Final = 2048
-MAX_TEXT: Final = 65536
-MAX_PAGE: Final = 25
-_MAX_GRID_ROWS: Final = (1 << 31) - 1  # UI Automation GridPattern uses a signed 32-bit row count.
+MAX_VARIABLES: Final[int] = 25
+MAX_PREVIEW: Final[int] = 2048
+MAX_TEXT: Final[int] = 65536
+MAX_PAGE: Final[int] = 25
+_MAX_GRID_ROWS: Final[int] = (
+    1 << 31
+) - 1  # UI Automation GridPattern uses a signed 32-bit row count.
 
 
 class Context(DesignerStatusRequest):
-    """Observe the active canvas and toolbar without opening menus."""
+    """Observe the active canvas and toolbar."""
+
+    resolve_breakpoint: bool = Field(
+        False, description="Allow temporary scrolling to verify the paused action's breakpoint."
+    )
 
 
 class Step(DesignerStatusRequest):
@@ -38,16 +43,25 @@ class Step(DesignerStatusRequest):
         return self
 
 
-class Breakpoints(DesignerStatusRequest):
-    """List breakpoints on a fully observable active canvas."""
+class BreakpointRequest(DesignerStatusRequest):
+    """List breakpoints on the active canvas."""
 
     subflow: str = Field(min_length=1, max_length=128, description="Exact active tab name.")
 
 
-class SetBreakpoint(Breakpoints):
+class Breakpoints(BreakpointRequest):
+    """Observe passively unless the caller requests a scrolling scan."""
+
+    scan_from: Position | None = Field(
+        None,
+        description="Allow scrolling. Start at 1. Continue at last + 1 only if last < total.",
+    )
+
+
+class SetBreakpoint(BreakpointRequest):
     """Select one verified action and request its desired breakpoint state."""
 
-    position: Position = Field(description="One-based action on the active flat canvas.")
+    position: Position = Field(description="One-based action on the active canvas.")
     enabled: bool = Field(description="Desired breakpoint state.")
 
 
@@ -282,6 +296,31 @@ class Location(Contract):
     breakpoint: bool | None
 
 
+class BreakpointPage(Contract):
+    """One verified contiguous interval, never a global negative result."""
+
+    first: Position
+    last: Position
+    total: Position
+    items: list[Location]
+
+    @model_validator(mode="after")
+    def coverage(self) -> Self:
+        """Exclude gaps in the reported interval and invalid positive evidence."""
+        positions = [row.position for row in self.items]
+
+        if (
+            not self.first <= self.last <= self.total
+            or (self.first == 1 and self.last == self.total)
+            or positions != sorted(set(positions))
+            or any(not self.first <= n <= self.last for n in positions)
+            or not all(row.breakpoint for row in self.items)
+        ):
+            raise ValueError("Invalid partial breakpoint inventory")
+
+        return self
+
+
 class Preview(Contract):
     """Localized display text only. A preview never certifies a complete typed value."""
 
@@ -299,11 +338,20 @@ class Preview(Contract):
         return self
 
 
+class Steps(Contract):
+    """Next from Ready or the current pause. Over and Out require a verified pause."""
+
+    next: Availability
+    over: Availability
+    out: Availability
+
+
 class Result(Contract):
     """Verified observations or a conservative refusal without provider details."""
 
     status: Literal[
         "observed",
+        "partial",
         "unchanged",
         "changed",
         "activity_observed",
@@ -319,6 +367,11 @@ class Result(Contract):
         "EFFECT_UNKNOWN",
     ] = Field(description="Observation or command outcome. Never implies flow success.")
     dispatched: bool | None = Field(description="Effect command attempted. Null if transport lost.")
+    commands: Steps | None = Field(
+        None, description="Step capabilities including marker and context checks."
+    )
+    reason: Reason | None = Field(None, description="Observed impediment to the command.")
+    phase: Phase | None = Field(None, description="Stage of a refusal or inconclusive observation.")
     execution_status: State | Literal["pausing"] = Field(
         "unknown", description="Last verified execution state."
     )
@@ -330,7 +383,13 @@ class Result(Contract):
     over_enabled: bool | None = Field(None, description="Native Step over button, if visible.")
     out_enabled: bool | None = Field(None, description="Native Step out button, not authorization.")
     breakpoints: list[Location] | None = Field(
-        None, max_length=MAX_ROWS, description="Verified rows or null when unavailable."
+        None, description="Complete verified inventory only. Null does not mean empty."
+    )
+    breakpoint_page: BreakpointPage | None = Field(
+        None, description="Partial coverage only. Continue at last + 1 while last is below total."
+    )
+    breakpoint_target: Location | None = Field(
+        None, description="Verified state of the requested occurrence after Set."
     )
     variables: list[Preview] | None = Field(
         None,
@@ -350,6 +409,12 @@ class Result(Contract):
         ):
             raise ValueError("Invalid dispatch evidence")
 
+        if (self.status == "partial") != (self.breakpoint_page is not None):
+            raise ValueError("Missing partial coverage")
+
+        if self.breakpoint_page is not None and self.breakpoints is not None:
+            raise ValueError("Conflicting breakpoint coverage")
+
         if self.breakpoints is not None:
             positions = [row.position for row in self.breakpoints]
 
@@ -364,6 +429,18 @@ class Result(Contract):
         """Check each worker receipt against the submitted operation and targets."""
         if isinstance(request, Inspection) or self.dispatched is None:
             return False
+
+        if self.commands and (not isinstance(request, Context) or self.status != "observed"):
+            return False
+
+        if self.breakpoint_target is not None:
+            if (
+                not isinstance(request, SetBreakpoint)
+                or self.status not in ("changed", "unchanged")
+                or self.breakpoint_target.position != request.position
+                or self.breakpoint_target.breakpoint is not request.enabled
+            ):
+                return False
 
         controls = (self.next_enabled, self.over_enabled, self.out_enabled)
 
@@ -399,11 +476,14 @@ class Result(Contract):
         if self.variables is not None:
             return False
 
-        if isinstance(request, Breakpoints):
-            if self.breakpoints is None or self.active_subflow != request.subflow:
+        if isinstance(request, BreakpointRequest):
+            if self.active_subflow != request.subflow or self.execution_status != "ready":
                 return False
 
             if isinstance(request, SetBreakpoint):
+                if self.breakpoints is None:
+                    return self.breakpoint_target is not None
+
                 present = any(row.position == request.position for row in self.breakpoints)
                 return (
                     self.status in ("changed", "unchanged")
@@ -411,7 +491,17 @@ class Result(Contract):
                     and present == request.enabled
                 )
 
-            return self.status == "observed" and self.execution_status == "ready"
+            if not isinstance(request, Breakpoints):
+                return False
+
+            if self.breakpoint_page:
+                return self.breakpoints is None and request.scan_from == self.breakpoint_page.first
+
+            return (
+                self.status == "observed"
+                and self.breakpoints is not None
+                and request.scan_from in (None, 1)
+            )
 
         if self.breakpoints is not None:
             return False
@@ -432,22 +522,26 @@ class Result(Contract):
 TOOLS: Final[dict[str, tuple[type[Request | Variables | Inspect], str]]] = {
     "desktop_designer_debug_status": (
         Context,
-        "Observe Designer execution and the active Running marker, independent of selection. No "
-        "values or run identity.",
+        "Observe Designer execution and the Running marker. Optional resolve_breakpoint allows "
+        "temporary scrolling while paused. Enabled flags describe buttons. "
+        "Commands include step prerequisites. No values or run identity.",
     ),
     "desktop_designer_step": (
         Step,
-        "Step the Designer once. Only Next may start from Ready. Over and Out can run "
+        "Step the Designer once. Only Next starts from Ready. "
+        "Current requires a verified pause location. Over and Out can run "
         "many actions with destructive external effects. Never retry blindly.",
     ),
     "desktop_breakpoint_list": (
         Breakpoints,
-        "Read Designer breakpoints on a fully visible canvas of up to 100 rows. Unavailable "
-        "does not mean empty.",
+        "List Ready Designer breakpoints passively or allow scrolling with scan_from=1. "
+        "Continue at scan_from=last+1 only while last < total. An empty page covers only "
+        "its interval. Pages are independent observations. Restart after edits or inconsistency.",
     ),
     "desktop_breakpoint_set": (
         SetBreakpoint,
-        "Set one breakpoint on a Ready Designer canvas. May change selection, focus and menus.",
+        "Set one Ready Designer breakpoint. Check breakpoint_target. "
+        "May navigate, select and open menus. Never repeat an uncertain toggle.",
     ),
     "desktop_variable_inspect": (
         Inspect,

@@ -29,7 +29,7 @@ def _warning(path: str) -> CompatibilityWarning:
 def _variants() -> Iterator[tuple[str, dict[str, Any], list[str]]]:
     fixtures = [
         node
-        for source in ("desktop_actions.json", "authoring.json")
+        for source in ("desktop_actions.json", "native_actions.json", "authoring.json")
         for node, _ in json.loads((FIXTURES / source).read_bytes())
     ]
 

@@ -17,9 +17,9 @@ from .selection import Selection
 from .uia import POPUP_CLASS, child_windows
 
 # WPF exposed intermediate (even empty) collections for about 200 ms.
-_SEARCH_SETTLE_S: Final = 0.35
-_MAX_DEPTH: Final = 24
-_MAX_REALIZATIONS: Final = 32
+_SEARCH_SETTLE_S: Final[float] = 0.35
+_MAX_DEPTH: Final[int] = 24
+_MAX_REALIZATIONS: Final[int] = 32
 type Rows = list[tuple[m.Entry, Any]]
 
 

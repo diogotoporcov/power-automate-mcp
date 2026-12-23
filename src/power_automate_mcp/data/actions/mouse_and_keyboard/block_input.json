@@ -1,0 +1,24 @@
+{
+  "id": "mouse_and_keyboard.block_input",
+  "automation_id": "MouseAndKeyboard.BlockInput",
+  "description": "Blocks user mouse and keyboard input, so that the flow can perform mouse and keyboard actions without interference from the user.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "block_it": {
+      "kind": "boolean",
+      "native_name": "BlockIt",
+      "description": "Block input when true and restore it when false.",
+      "default": true
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "MouseAndKeyboard.BlockInput",
+      "when": {},
+      "parameter_order": ["block_it"],
+      "outputs": [],
+      "emission": {}
+    }
+  }
+}

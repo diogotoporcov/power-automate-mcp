@@ -39,7 +39,7 @@ class Effect(Enum):
         )
 
 
-EFFECTS: Final = {
+EFFECTS: Final[dict[str, Effect]] = {
     "desktop_action_search": Effect.LOCAL,
     "desktop_action_describe": Effect.LOCAL,
     "desktop_regex_validate": Effect.LOCAL,
@@ -61,8 +61,8 @@ EFFECTS: Final = {
     "desktop_designer_pause": Effect.CHANGE,
     "desktop_designer_resume": Effect.CHANGE,
     "desktop_designer_stop": Effect.CHANGE,
-    "desktop_designer_debug_status": Effect.WAIT,
-    "desktop_breakpoint_list": Effect.WAIT,
+    "desktop_designer_debug_status": Effect.CHANGE,
+    "desktop_breakpoint_list": Effect.CHANGE,
     "desktop_breakpoint_set": Effect.CHANGE,
     "desktop_designer_step": Effect.CHANGE,
     "desktop_variable_read": Effect.ADD,

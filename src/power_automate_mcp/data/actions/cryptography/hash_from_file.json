@@ -1,0 +1,60 @@
+{
+  "id": "cryptography.hash_from_file",
+  "automation_id": "Cryptography.HashFromFile",
+  "description": "Hash the contents of a file, using a specified algorithm and an encoding format.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography",
+  "parameters": {
+    "hash_algorithm": {
+      "kind": "enum",
+      "native_name": "HashAlgorithm",
+      "description": "Hash algorithm.",
+      "options": {
+        "sha256": "SHA256",
+        "sha384": "SHA384",
+        "sha512": "SHA512"
+      },
+      "default": "sha256"
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Encoding.",
+      "options": {
+        "default_encoding": "DefaultEncoding",
+        "ansi": "ANSI",
+        "unicode": "Unicode",
+        "big_endian_unicode": "BigEndianUnicode",
+        "utf8": "UTF8"
+      },
+      "default": "unicode"
+    },
+    "file": {
+      "kind": "file",
+      "native_name": "File",
+      "description": "File."
+    }
+  },
+  "outputs": {
+    "hashed_text": {
+      "native_name": "HashedText",
+      "data_type": "text",
+      "default_variable": "HashedText"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Cryptography.HashFromFile",
+      "when": {},
+      "parameter_order": ["hash_algorithm", "encoding", "file"],
+      "outputs": ["hashed_text"],
+      "emission": {
+        "references": ["file"],
+        "optional_outputs": ["hashed_text"],
+        "option_prefixes": {
+          "hash_algorithm": "Cryptography.HashAlgorithm",
+          "encoding": "Cryptography.EncryptionEncoding"
+        }
+      }
+    }
+  }
+}

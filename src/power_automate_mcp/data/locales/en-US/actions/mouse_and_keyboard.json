@@ -1,0 +1,38 @@
+{
+  "mouse_and_keyboard.block_input": {
+    "name": "Block Input"
+  },
+  "mouse_and_keyboard.get_keyboard_layout": {
+    "name": "Get keyboard identifier"
+  },
+  "mouse_and_keyboard.get_mouse_position": {
+    "name": "Get mouse position"
+  },
+  "mouse_and_keyboard.move_mouse": {
+    "name": "Move mouse"
+  },
+  "mouse_and_keyboard.move_mouse_to_text_on_screen_with_ocr": {
+    "name": "Move mouse to text on screen (OCR)"
+  },
+  "mouse_and_keyboard.press_release_key": {
+    "name": "Press/release key"
+  },
+  "mouse_and_keyboard.send_keys": {
+    "name": "Send keys"
+  },
+  "mouse_and_keyboard.send_mouse_click": {
+    "name": "Send mouse click"
+  },
+  "mouse_and_keyboard.set_key_state": {
+    "name": "Set key state"
+  },
+  "mouse_and_keyboard.set_keyboard_layout": {
+    "name": "Set keyboard identifier"
+  },
+  "mouse_and_keyboard.wait_for_shortcut_key": {
+    "name": "Wait for shortcut key"
+  },
+  "wait_mouse_and_keyboard.wait_for_mouse": {
+    "name": "Wait for mouse"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "mouse_and_keyboard.move_mouse",
+  "automation_id": "MouseAndKeyboard.MoveMouse",
+  "description": "Moves the mouse to a specific position.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "x": {
+      "kind": "integer",
+      "native_name": "X",
+      "description": "Horizontal coordinate in pixels."
+    },
+    "y": {
+      "kind": "integer",
+      "native_name": "Y",
+      "description": "Vertical coordinate in pixels."
+    },
+    "relative_to": {
+      "kind": "enum",
+      "native_name": "RelativeTo",
+      "description": "Coordinate reference frame.",
+      "options": {
+        "screen": "Screen",
+        "active_window": "ActiveWindow",
+        "current_mouse_position": "CurrentMousePosition"
+      },
+      "default": "screen"
+    },
+    "movement_style": {
+      "kind": "enum",
+      "native_name": "MovementStyle",
+      "description": "Movement style.",
+      "options": {
+        "instant": "Instant",
+        "animate_slow": "AnimateSlow",
+        "animate_normal": "AnimateNormal",
+        "animate_fast": "AnimateFast"
+      },
+      "default": "instant"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "MouseAndKeyboard.MoveMouse",
+      "when": {},
+      "parameter_order": ["x", "y", "relative_to", "movement_style"],
+      "outputs": [],
+      "emission": {
+        "references": ["x", "y"],
+        "option_prefixes": {
+          "relative_to": "MouseAndKeyboard.PositionRelativeTo",
+          "movement_style": "MouseAndKeyboard.MovementStyle"
+        }
+      }
+    }
+  }
+}

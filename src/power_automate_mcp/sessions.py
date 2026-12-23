@@ -32,16 +32,17 @@ from .models import Contract
 from .subflows import Dropdown, ListSubflows, Outcome, Problem, Selection, SelectSubflow, Subflow
 from .view import DesignerStatusRequest, UpdateView, ViewEvidence, ViewUpdateResult
 
-_EXPLORATION_TIMEOUT_S: Final = 45.0
-_COMPOUND_TIMEOUT_S: Final = 240.0
-_SCAN_TIMEOUT_S: Final = 10.0
-_STARTUP_TIMEOUT_S: Final = 35.0
-_SHUTDOWN_TIMEOUT_S: Final = 1.5
-_TOKEN_BYTES: Final = 24
-_SIGNING_KEY_BYTES: Final = 32
-_MAX_ACTION_CURSORS: Final = 64
-_MAX_CURSOR_DIGITS: Final = 10
-_DIGEST: Final = "sha256"
+_EXPLORATION_TIMEOUT_S: Final[float] = 45.0
+_COMPOUND_TIMEOUT_S: Final[float] = 240.0
+_SCAN_TIMEOUT_S: Final[float] = 10.0
+_POSITIONAL_TIMEOUT_S: Final[float] = 17.0
+_STARTUP_TIMEOUT_S: Final[float] = 35.0
+_SHUTDOWN_TIMEOUT_S: Final[float] = 1.5
+_TOKEN_BYTES: Final[int] = 24
+_SIGNING_KEY_BYTES: Final[int] = 32
+_MAX_ACTION_CURSORS: Final[int] = 64
+_MAX_CURSOR_DIGITS: Final[int] = 10
+_DIGEST: Final[str] = "sha256"
 
 type Locale = Annotated[str, Field(pattern=r"^[a-z]{2}(?:-[A-Z]{2})?$")]
 type Failure = Literal[
@@ -142,6 +143,7 @@ class Window(Contract):
     evidence: Evidence
     language: Language = Language()
     persistence: life.Persistence = Field(default_factory=life.Persistence)
+    commands: runtime.Commands | None = None
     view: ViewEvidence = Field(default_factory=ViewEvidence)
 
 
@@ -381,6 +383,11 @@ class DesignerStatus(Contract):
     persistence: life.Persistence | None = Field(
         default=None, description="Passive local draft evidence. Unknown when history is hidden."
     )
+    commands: runtime.Commands | None = Field(
+        None,
+        description="Passive execution capabilities. Unknown without sufficient evidence. "
+        "See debug status for steps.",
+    )
     view: ViewEvidence | None = Field(default=None, description="Available view evidence.")
 
 
@@ -559,6 +566,21 @@ class Sessions:
 
         timeout = self._timeout_s
 
+        if (
+            command
+            and (command.start_from or isinstance(command.debug, debugging.SetBreakpoint))
+            and timeout == _SCAN_TIMEOUT_S
+        ):
+            timeout = _POSITIONAL_TIMEOUT_S
+
+        if (
+            command
+            and isinstance(command.debug, debugging.Breakpoints)
+            and command.debug.scan_from
+            and timeout == _SCAN_TIMEOUT_S
+        ):
+            timeout = _EXPLORATION_TIMEOUT_S
+
         if command and command.lifecycle and timeout == _SCAN_TIMEOUT_S:
             timeout = _STARTUP_TIMEOUT_S
 
@@ -598,7 +620,11 @@ class Sessions:
                 if command.execution:
                     return Scan(
                         execution=runtime.Result(
-                            operation=command.execution, status="UNAVAILABLE", dispatched=False
+                            operation=command.execution,
+                            status="UNAVAILABLE",
+                            dispatched=False,
+                            phase="worker",
+                            reason="WORKER_UNAVAILABLE",
                         )
                     )
 
@@ -606,7 +632,14 @@ class Sessions:
                     return Scan(debug=debugging.Detail(status="UNAVAILABLE"))
 
                 if command.debug:
-                    return Scan(debug=debugging.Result(status="UNAVAILABLE", dispatched=False))
+                    return Scan(
+                        debug=debugging.Result(
+                            status="UNAVAILABLE",
+                            dispatched=False,
+                            phase="worker",
+                            reason="WORKER_UNAVAILABLE",
+                        )
+                    )
 
                 if command.lifecycle:
                     return Scan(lifecycle=life.Result(status="UNAVAILABLE", dispatched=False))
@@ -724,6 +757,7 @@ class Sessions:
             environment_name=window.identity.environment_name,
             active_subflow=window.active_tab,
             persistence=window.persistence,
+            commands=window.commands,
             view=window.view,
         )
 
@@ -834,7 +868,9 @@ class Sessions:
             return debugging.Result(status=scan.failure, dispatched=False)
 
         if isinstance(job, debugging.Step | debugging.SetBreakpoint):
-            return debugging.Result(status="EFFECT_UNKNOWN", dispatched=None)
+            return debugging.Result(
+                status="EFFECT_UNKNOWN", dispatched=None, phase="worker", reason="RECEIPT_LOST"
+            )
 
         return debugging.Result(status="UNAVAILABLE", dispatched=False)
 
@@ -870,7 +906,13 @@ class Sessions:
             if op == "wait":
                 return runtime.Result(operation=op, status="UNAVAILABLE", dispatched=False)
 
-            return runtime.Result(operation=op, status="EFFECT_UNKNOWN", dispatched=None)
+            return runtime.Result(
+                operation=op,
+                status="EFFECT_UNKNOWN",
+                dispatched=None,
+                phase="worker",
+                reason="RECEIPT_LOST",
+            )
 
         first = None if operation == "wait" else await issue(operation)
 

@@ -23,11 +23,11 @@ from .interaction import WindowInteraction
 from .runtime import Runtime
 from .uia import NO_SCROLL_PERCENT, POPUP_CLASS, UiaError, child_windows, elements
 
-_POPUP_TIMEOUT_S: Final = 0.7
-_POPUP_POLL_INTERVAL_S: Final = 0.04
-_MAX_SCROLL_PAGES: Final = 32
-_MESSAGE_TIMEOUT_MS: Final = 200
-_MAX_CLIENT_COORDINATE: Final = 32767  # Mouse messages encode signed 16-bit coordinates.
+_POPUP_TIMEOUT_S: Final[float] = 0.7
+_POPUP_POLL_INTERVAL_S: Final[float] = 0.04
+_MAX_SCROLL_PAGES: Final[int] = 32
+_MESSAGE_TIMEOUT_MS: Final[int] = 200
+_MAX_CLIENT_COORDINATE: Final[int] = 32767  # Mouse messages encode signed 16-bit coordinates.
 
 
 def _one(uia: Any, lib: Any, parent: Any, key: SubflowControl) -> Any:

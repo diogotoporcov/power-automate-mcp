@@ -1,0 +1,122 @@
+{
+  "id": "mouse_and_keyboard.send_mouse_click",
+  "automation_id": "MouseAndKeyboard.SendMouseClick",
+  "description": "Sends a mouse click event.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "click": "Click",
+        "click_at": "ClickAt"
+      }
+    },
+    "click_type": {
+      "kind": "enum",
+      "native_name": "ClickType",
+      "description": "Click type.",
+      "options": {
+        "left_click": "LeftClick",
+        "right_click": "RightClick",
+        "double_click": "DoubleClick",
+        "left_button_down": "LeftButtonDown",
+        "left_button_up": "LeftButtonUp",
+        "right_button_down": "RightButtonDown",
+        "right_button_up": "RightButtonUp",
+        "middle_click": "MiddleClick"
+      },
+      "default": "left_click"
+    },
+    "milliseconds_delay": {
+      "kind": "integer",
+      "native_name": "MillisecondsDelay",
+      "description": "Delay in milliseconds."
+    },
+    "relative_to": {
+      "kind": "enum",
+      "native_name": "RelativeTo",
+      "description": "Coordinate reference frame.",
+      "options": {
+        "screen": "Screen",
+        "active_window": "ActiveWindow",
+        "current_mouse_position": "CurrentMousePosition"
+      },
+      "default": "screen"
+    },
+    "x": {
+      "kind": "integer",
+      "native_name": "X",
+      "description": "Horizontal coordinate in pixels."
+    },
+    "y": {
+      "kind": "integer",
+      "native_name": "Y",
+      "description": "Vertical coordinate in pixels."
+    },
+    "movement_style": {
+      "kind": "enum",
+      "native_name": "MovementStyle",
+      "description": "Movement style.",
+      "options": {
+        "instant": "Instant",
+        "animate_slow": "AnimateSlow",
+        "animate_normal": "AnimateNormal",
+        "animate_fast": "AnimateFast"
+      },
+      "default": "instant"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "click": {
+      "signature": "MouseAndKeyboard.SendMouseClick.Click",
+      "when": {
+        "variant": "click"
+      },
+      "parameter_order": ["click_type", "milliseconds_delay"],
+      "outputs": [],
+      "emission": {
+        "references": ["milliseconds_delay"],
+        "minimum": {
+          "milliseconds_delay": 0
+        },
+        "option_prefixes": {
+          "click_type": "MouseAndKeyboard.MouseClickType"
+        }
+      }
+    },
+    "click_at": {
+      "signature": "MouseAndKeyboard.SendMouseClick.ClickAt",
+      "when": {
+        "variant": "click_at"
+      },
+      "parameter_order": [
+        "relative_to",
+        "x",
+        "y",
+        "click_type",
+        "milliseconds_delay",
+        "movement_style"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["x", "y", "milliseconds_delay"],
+        "minimum": {
+          "milliseconds_delay": 0
+        },
+        "option_prefixes": {
+          "relative_to": "MouseAndKeyboard.PositionRelativeTo",
+          "click_type": "MouseAndKeyboard.MouseClickType",
+          "movement_style": "MouseAndKeyboard.MovementStyle"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "relative_to": ["click_at"],
+    "x": ["click_at"],
+    "y": ["click_at"],
+    "movement_style": ["click_at"]
+  }
+}

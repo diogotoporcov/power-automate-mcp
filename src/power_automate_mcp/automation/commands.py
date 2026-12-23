@@ -64,20 +64,20 @@ class Control(StrEnum):
     CONTENT = "TemplatePickerContentText"
 
 
-_DIRECT: Final = {
+_DIRECT: Final[dict[Operation, tuple[Control, Control]]] = {
     Operation.EDIT: (Control.EDIT, Control.EDIT_BAR),
     Operation.RUN: (Control.RUN, Control.RUN_BAR),
     Operation.STOP: (Control.STOP, Control.STOP_BAR),
 }
-_MENU: Final = {
+_MENU: Final[dict[Operation, tuple[Control, str]]] = {
     Operation.RENAME: (Control.RENAME, "rename"),
     Operation.COPY: (Control.COPY, "copy"),
     Operation.TEMPLATE: (Control.TEMPLATE, "template_from_flow"),
 }
-_DIALOG_S: Final = 2.5
-_SELECTION_S: Final = 1.0
-_COPY_DIALOG_S: Final = 1.0
-_POLL_S: Final = 0.1
+_DIALOG_S: Final[float] = 2.5
+_SELECTION_S: Final[float] = 1.0
+_COPY_DIALOG_S: Final[float] = 1.0
+_POLL_S: Final[float] = 0.1
 
 
 @dataclass
@@ -898,7 +898,7 @@ def _create(library: Library, job: Job) -> Scan:
     return d.result("created", windows=[window], changed=True)
 
 
-_SAVE_AS_OPTION: Final = "Microsoft.Flow.RPA.Desktop.Common.UI.ViewModel.SaveAsTypeOption"
+_SAVE_AS_OPTION: Final[str] = "Microsoft.Flow.RPA.Desktop.Common.UI.ViewModel.SaveAsTypeOption"
 
 
 def _is_template(d: Desktop, option: Any) -> bool:
