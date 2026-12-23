@@ -1,0 +1,266 @@
+{
+  "id": "cryptography.decrypt_to_file",
+  "automation_id": "Cryptography.DecryptToFile",
+  "description": "Decrypt a string to a file with AES based on a specified key and an encoding format.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "decrypt_to_file_with_aes": "DecryptToFileWithAES",
+        "decrypt_to_file_with_aes_use_iv": "DecryptToFileWithAESUseIV",
+        "decrypt_to_file_with_aes_use_salt": "DecryptToFileWithAESUseSalt",
+        "decrypt_to_file_with_aes_use_salt_and_iv": "DecryptToFileWithAESUseSaltAndIV"
+      }
+    },
+    "encoding": {
+      "kind": "enum",
+      "native_name": "Encoding",
+      "description": "Encoding.",
+      "options": {
+        "default_encoding": "DefaultEncoding",
+        "ansi": "ANSI",
+        "unicode": "Unicode",
+        "big_endian_unicode": "BigEndianUnicode",
+        "utf8": "UTF8"
+      },
+      "default": "unicode"
+    },
+    "text_to_decrypt": {
+      "kind": "text",
+      "native_name": "TextToDecrypt",
+      "description": "Text to decrypt."
+    },
+    "decryption_key": {
+      "kind": "variable",
+      "native_name": "DecryptionKey",
+      "description": "Reference to the decryption key."
+    },
+    "decrypt_to_file": {
+      "kind": "file",
+      "native_name": "DecryptToFile",
+      "description": "Decrypt to file."
+    },
+    "if_file_exists": {
+      "kind": "enum",
+      "native_name": "IfFileExists",
+      "description": "Choose how to handle an existing destination.",
+      "options": {
+        "overwrite": "Overwrite",
+        "do_not_modify_files": "DoNotModifyFiles",
+        "add_sequential_suffix": "AddSequentialSuffix"
+      },
+      "default": "add_sequential_suffix"
+    },
+    "padding": {
+      "kind": "enum",
+      "native_name": "Padding",
+      "description": "Padding.",
+      "options": {
+        "none": "None",
+        "pkcs7": "PKCS7",
+        "zeros": "Zeros",
+        "ansix923": "ANSIX923",
+        "iso10126": "ISO10126"
+      },
+      "default": "pkcs7"
+    },
+    "key_size": {
+      "kind": "enum",
+      "native_name": "KeySize",
+      "description": "AES key size in bits.",
+      "options": {
+        "bits128": "Bits128",
+        "bits192": "Bits192",
+        "bits256": "Bits256"
+      },
+      "default": "bits256"
+    },
+    "initialization_vector": {
+      "kind": "variable",
+      "native_name": "InitializationVector",
+      "description": "Reference to the initialization vector."
+    },
+    "salt": {
+      "kind": "variable",
+      "native_name": "Salt",
+      "description": "Reference to the salt."
+    },
+    "hash_algorithm": {
+      "kind": "enum",
+      "native_name": "HashAlgorithm",
+      "description": "Hash algorithm.",
+      "options": {
+        "sha1": "SHA1",
+        "sha256": "SHA256",
+        "sha384": "SHA384",
+        "sha512": "SHA512"
+      }
+    },
+    "iterations": {
+      "kind": "integer",
+      "native_name": "Iterations",
+      "description": "Number of key derivation iterations."
+    }
+  },
+  "outputs": {
+    "decrypted_file": {
+      "native_name": "DecryptedFile",
+      "data_type": "file",
+      "default_variable": "DecryptedFile"
+    }
+  },
+  "variants": {
+    "decrypt_to_file_with_aes": {
+      "signature": "Cryptography.DecryptToFile.DecryptToFileWithAES",
+      "when": {
+        "variant": "decrypt_to_file_with_aes"
+      },
+      "parameter_order": [
+        "encoding",
+        "text_to_decrypt",
+        "decryption_key",
+        "decrypt_to_file",
+        "if_file_exists",
+        "padding",
+        "key_size"
+      ],
+      "outputs": ["decrypted_file"],
+      "emission": {
+        "references": ["text_to_decrypt", "decryption_key", "decrypt_to_file"],
+        "optional_outputs": ["decrypted_file"],
+        "option_prefixes": {
+          "encoding": "Cryptography.EncryptionEncoding",
+          "if_file_exists": "Cryptography.IfFileExists",
+          "padding": "Cryptography.PaddingMode",
+          "key_size": "Cryptography.AESKeySize"
+        }
+      }
+    },
+    "decrypt_to_file_with_aes_use_iv": {
+      "signature": "Cryptography.DecryptToFile.DecryptToFileWithAESUseIV",
+      "when": {
+        "variant": "decrypt_to_file_with_aes_use_iv"
+      },
+      "parameter_order": [
+        "text_to_decrypt",
+        "padding",
+        "encoding",
+        "decrypt_to_file",
+        "decryption_key",
+        "key_size",
+        "initialization_vector",
+        "if_file_exists"
+      ],
+      "outputs": ["decrypted_file"],
+      "emission": {
+        "references": [
+          "text_to_decrypt",
+          "decrypt_to_file",
+          "decryption_key",
+          "initialization_vector"
+        ],
+        "optional_outputs": ["decrypted_file"],
+        "option_prefixes": {
+          "padding": "Cryptography.PaddingMode",
+          "encoding": "Cryptography.EncryptionEncoding",
+          "key_size": "Cryptography.AESKeySize",
+          "if_file_exists": "Cryptography.IfFileExists"
+        }
+      }
+    },
+    "decrypt_to_file_with_aes_use_salt": {
+      "signature": "Cryptography.DecryptToFile.DecryptToFileWithAESUseSalt",
+      "when": {
+        "variant": "decrypt_to_file_with_aes_use_salt"
+      },
+      "parameter_order": [
+        "text_to_decrypt",
+        "salt",
+        "hash_algorithm",
+        "iterations",
+        "padding",
+        "encoding",
+        "decrypt_to_file",
+        "decryption_key",
+        "key_size",
+        "if_file_exists"
+      ],
+      "outputs": ["decrypted_file"],
+      "emission": {
+        "references": [
+          "text_to_decrypt",
+          "salt",
+          "iterations",
+          "decrypt_to_file",
+          "decryption_key"
+        ],
+        "optional_outputs": ["decrypted_file"],
+        "minimum": {
+          "iterations": 1
+        },
+        "option_prefixes": {
+          "hash_algorithm": "Cryptography.EncryptionHashAlgorithm",
+          "padding": "Cryptography.PaddingMode",
+          "encoding": "Cryptography.EncryptionEncoding",
+          "key_size": "Cryptography.AESKeySize",
+          "if_file_exists": "Cryptography.IfFileExists"
+        }
+      }
+    },
+    "decrypt_to_file_with_aes_use_salt_and_iv": {
+      "signature": "Cryptography.DecryptToFile.DecryptToFileWithAESUseSaltAndIV",
+      "when": {
+        "variant": "decrypt_to_file_with_aes_use_salt_and_iv"
+      },
+      "parameter_order": [
+        "text_to_decrypt",
+        "salt",
+        "hash_algorithm",
+        "iterations",
+        "padding",
+        "encoding",
+        "decrypt_to_file",
+        "decryption_key",
+        "key_size",
+        "initialization_vector",
+        "if_file_exists"
+      ],
+      "outputs": ["decrypted_file"],
+      "emission": {
+        "references": [
+          "text_to_decrypt",
+          "salt",
+          "iterations",
+          "decrypt_to_file",
+          "decryption_key",
+          "initialization_vector"
+        ],
+        "optional_outputs": ["decrypted_file"],
+        "minimum": {
+          "iterations": 1
+        },
+        "option_prefixes": {
+          "hash_algorithm": "Cryptography.EncryptionHashAlgorithm",
+          "padding": "Cryptography.PaddingMode",
+          "encoding": "Cryptography.EncryptionEncoding",
+          "key_size": "Cryptography.AESKeySize",
+          "if_file_exists": "Cryptography.IfFileExists"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "initialization_vector": [
+      "decrypt_to_file_with_aes_use_iv",
+      "decrypt_to_file_with_aes_use_salt_and_iv"
+    ],
+    "salt": ["decrypt_to_file_with_aes_use_salt", "decrypt_to_file_with_aes_use_salt_and_iv"],
+    "hash_algorithm": [
+      "decrypt_to_file_with_aes_use_salt",
+      "decrypt_to_file_with_aes_use_salt_and_iv"
+    ],
+    "iterations": ["decrypt_to_file_with_aes_use_salt", "decrypt_to_file_with_aes_use_salt_and_iv"]
+  }
+}

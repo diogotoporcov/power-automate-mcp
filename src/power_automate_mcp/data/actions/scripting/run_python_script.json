@@ -1,0 +1,88 @@
+{
+  "id": "scripting.run_python_script",
+  "automation_id": "Scripting.RunPythonScript",
+  "description": "Executes Python script code and retrieves its output.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "ironpython_27": "IronPython 2.7 (built-in)",
+        "ironpython_34": "IronPython 3.4 (built-in)",
+        "cpython": "CPython (3.7+)"
+      }
+    },
+    "python_code": {
+      "kind": "text",
+      "native_name": "PythonCode",
+      "description": "Python code."
+    },
+    "module_folder_paths": {
+      "kind": "list",
+      "native_name": "ModuleFolderPaths",
+      "description": "Reference to a list of module folders."
+    },
+    "python_path": {
+      "kind": "folder",
+      "native_name": "PythonPath",
+      "description": "CPython installation folder containing python.exe."
+    }
+  },
+  "outputs": {
+    "script_output": {
+      "native_name": "ScriptOutput",
+      "data_type": "text",
+      "default_variable": "PythonScriptOutput"
+    },
+    "script_error": {
+      "native_name": "ScriptError",
+      "data_type": "text",
+      "default_variable": "ScriptError"
+    }
+  },
+  "variants": {
+    "ironpython_27": {
+      "signature": "Scripting.RunPythonScript.RunPythonScript",
+      "when": {
+        "variant": "ironpython_27"
+      },
+      "parameter_order": ["python_code", "module_folder_paths"],
+      "outputs": ["script_output", "script_error"],
+      "emission": {
+        "references": ["python_code", "module_folder_paths"],
+        "optional": ["module_folder_paths"],
+        "optional_outputs": ["script_output", "script_error"]
+      }
+    },
+    "ironpython_34": {
+      "signature": "Scripting.RunPythonScript.RunPythonScript34",
+      "when": {
+        "variant": "ironpython_34"
+      },
+      "parameter_order": ["python_code", "module_folder_paths"],
+      "outputs": ["script_output", "script_error"],
+      "emission": {
+        "references": ["python_code", "module_folder_paths"],
+        "optional": ["module_folder_paths"],
+        "optional_outputs": ["script_output", "script_error"]
+      }
+    },
+    "cpython": {
+      "signature": "Scripting.RunPythonScript.RunPythonScriptCPython",
+      "when": {
+        "variant": "cpython"
+      },
+      "parameter_order": ["python_path", "python_code", "module_folder_paths"],
+      "outputs": ["script_output", "script_error"],
+      "emission": {
+        "references": ["python_path", "python_code", "module_folder_paths"],
+        "optional": ["module_folder_paths"],
+        "optional_outputs": ["script_output", "script_error"]
+      }
+    }
+  },
+  "available_in": {
+    "python_path": ["cpython"]
+  }
+}

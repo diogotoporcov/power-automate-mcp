@@ -1,0 +1,17 @@
+{
+  "scripting.run_dos_command": {
+    "name": "Run DOS command"
+  },
+  "scripting.run_javascript": {
+    "name": "Run JavaScript"
+  },
+  "scripting.run_powershell_script": {
+    "name": "Run PowerShell script"
+  },
+  "scripting.run_python_script": {
+    "name": "Run Python script"
+  },
+  "scripting.run_vb_script": {
+    "name": "Run VBScript"
+  }
+}

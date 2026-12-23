@@ -1,0 +1,118 @@
+{
+  "id": "pdf.extract_text_from_pdf",
+  "automation_id": "Pdf.ExtractTextFromPDF",
+  "description": "Extract text from a PDF file.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "extract_text": "ExtractText",
+        "extract_text_from_page": "ExtractTextFromPage",
+        "extract_text_from_page_range": "ExtractTextFromPageRange"
+      }
+    },
+    "pdf_file": {
+      "kind": "file",
+      "native_name": "PDFFile",
+      "description": "Input PDF path or file reference."
+    },
+    "detect_layout": {
+      "kind": "boolean",
+      "native_name": "DetectLayout",
+      "description": "Optimize the extracted text for structured data.",
+      "default": false
+    },
+    "password": {
+      "kind": "variable",
+      "native_name": "Password",
+      "description": "Reference to the password."
+    },
+    "page_number": {
+      "kind": "integer",
+      "native_name": "PageNumber",
+      "description": "Page number."
+    },
+    "to_page_number": {
+      "kind": "integer",
+      "native_name": "ToPageNumber",
+      "description": "To page number."
+    },
+    "from_page_number": {
+      "kind": "integer",
+      "native_name": "FromPageNumber",
+      "description": "From page number."
+    }
+  },
+  "outputs": {
+    "extracted_text": {
+      "native_name": "ExtractedText",
+      "data_type": "text",
+      "default_variable": "ExtractedPDFText"
+    }
+  },
+  "variants": {
+    "extract_text": {
+      "signature": "Pdf.ExtractTextFromPDF.ExtractText",
+      "when": {
+        "variant": "extract_text"
+      },
+      "parameter_order": ["pdf_file", "detect_layout", "password"],
+      "outputs": ["extracted_text"],
+      "emission": {
+        "references": ["pdf_file", "password"],
+        "optional": ["password"],
+        "optional_outputs": ["extracted_text"]
+      }
+    },
+    "extract_text_from_page": {
+      "signature": "Pdf.ExtractTextFromPDF.ExtractTextFromPage",
+      "when": {
+        "variant": "extract_text_from_page"
+      },
+      "parameter_order": ["pdf_file", "detect_layout", "password", "page_number"],
+      "outputs": ["extracted_text"],
+      "emission": {
+        "references": ["pdf_file", "password", "page_number"],
+        "optional": ["password"],
+        "optional_outputs": ["extracted_text"],
+        "minimum": {
+          "page_number": 1
+        }
+      }
+    },
+    "extract_text_from_page_range": {
+      "signature": "Pdf.ExtractTextFromPDF.ExtractTextFromPageRange",
+      "when": {
+        "variant": "extract_text_from_page_range"
+      },
+      "parameter_order": [
+        "pdf_file",
+        "to_page_number",
+        "detect_layout",
+        "password",
+        "from_page_number"
+      ],
+      "outputs": ["extracted_text"],
+      "emission": {
+        "references": ["pdf_file", "to_page_number", "password", "from_page_number"],
+        "optional": ["password"],
+        "optional_outputs": ["extracted_text"],
+        "interval": {
+          "lower": "from_page_number",
+          "upper": "to_page_number"
+        },
+        "minimum": {
+          "to_page_number": 1,
+          "from_page_number": 1
+        }
+      }
+    }
+  },
+  "available_in": {
+    "page_number": ["extract_text_from_page"],
+    "to_page_number": ["extract_text_from_page_range"],
+    "from_page_number": ["extract_text_from_page_range"]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "pdf.extract_pages",
+  "automation_id": "Pdf.ExtractPages",
+  "description": "Extract pages from a PDF file to a new PDF file.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "parameters": {
+    "pdf_file": {
+      "kind": "file",
+      "native_name": "PDFFile",
+      "description": "Input PDF path or file reference."
+    },
+    "page_selection": {
+      "kind": "text",
+      "native_name": "PageSelection",
+      "description": "Page numbers and ranges, for example 1,3-5."
+    },
+    "extracted_pdf_path": {
+      "kind": "file",
+      "native_name": "ExtractedPDFPath",
+      "description": "Destination PDF path."
+    },
+    "if_file_exists": {
+      "kind": "enum",
+      "native_name": "IfFileExists",
+      "description": "Choose how to handle an existing destination.",
+      "options": {
+        "overwrite": "Overwrite",
+        "do_not_modify_files": "DoNotModifyFiles",
+        "add_sequential_suffix": "AddSequentialSuffix"
+      },
+      "default": "add_sequential_suffix"
+    },
+    "password": {
+      "kind": "variable",
+      "native_name": "Password",
+      "description": "Reference to the password."
+    }
+  },
+  "outputs": {
+    "extracted_pdf_file": {
+      "native_name": "ExtractedPDFFile",
+      "data_type": "file",
+      "default_variable": "ExtractedPDF"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Pdf.ExtractPages",
+      "when": {},
+      "parameter_order": [
+        "pdf_file",
+        "page_selection",
+        "extracted_pdf_path",
+        "if_file_exists",
+        "password"
+      ],
+      "outputs": ["extracted_pdf_file"],
+      "emission": {
+        "references": ["pdf_file", "page_selection", "extracted_pdf_path", "password"],
+        "optional": ["password"],
+        "optional_outputs": ["extracted_pdf_file"],
+        "option_prefixes": {
+          "if_file_exists": "Pdf.IfFileExists"
+        }
+      }
+    }
+  }
+}

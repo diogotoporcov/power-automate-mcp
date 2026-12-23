@@ -1,0 +1,129 @@
+{
+  "id": "mouse_and_keyboard.send_keys",
+  "automation_id": "MouseAndKeyboard.SendKeys",
+  "description": "Send text or key combinations to the foreground window or a specified window.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "focus_and_send_keys": "FocusAndSendKeys",
+        "focus_and_send_keys_by_control": "FocusAndSendKeysByControl",
+        "focus_and_send_keys_by_instance_or_handle": "FocusAndSendKeysByInstanceOrHandle",
+        "focus_and_send_keys_by_title_class": "FocusAndSendKeysByTitleClass"
+      }
+    },
+    "text_to_send": {
+      "kind": "text",
+      "native_name": "TextToSend",
+      "description": "Text or native key notation."
+    },
+    "delay_between_keystrokes": {
+      "kind": "integer",
+      "native_name": "DelayBetweenKeystrokes",
+      "description": "Delay between keystrokes in milliseconds."
+    },
+    "send_text_as_hardware_keys": {
+      "kind": "boolean",
+      "native_name": "SendTextAsHardwareKeys",
+      "description": "Send text as hardware keys.",
+      "default": false
+    },
+    "control": {
+      "kind": "variable",
+      "native_name": "Control",
+      "description": "Target UI element."
+    },
+    "window_instance": {
+      "kind": "integer",
+      "native_name": "WindowInstance",
+      "description": "Window instance."
+    },
+    "title": {
+      "kind": "text",
+      "native_name": "Title",
+      "description": "Title."
+    },
+    "class": {
+      "kind": "text",
+      "native_name": "Class",
+      "description": "Class."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "focus_and_send_keys": {
+      "signature": "MouseAndKeyboard.SendKeys.FocusAndSendKeys",
+      "when": {
+        "variant": "focus_and_send_keys"
+      },
+      "parameter_order": ["text_to_send", "delay_between_keystrokes", "send_text_as_hardware_keys"],
+      "outputs": [],
+      "emission": {
+        "references": ["text_to_send", "delay_between_keystrokes"],
+        "minimum": {
+          "delay_between_keystrokes": 0
+        }
+      }
+    },
+    "focus_and_send_keys_by_control": {
+      "signature": "MouseAndKeyboard.SendKeys.FocusAndSendKeysByControl",
+      "when": {
+        "variant": "focus_and_send_keys_by_control"
+      },
+      "parameter_order": [
+        "text_to_send",
+        "send_text_as_hardware_keys",
+        "control",
+        "delay_between_keystrokes"
+      ],
+      "outputs": []
+    },
+    "focus_and_send_keys_by_instance_or_handle": {
+      "signature": "MouseAndKeyboard.SendKeys.FocusAndSendKeysByInstanceOrHandle",
+      "when": {
+        "variant": "focus_and_send_keys_by_instance_or_handle"
+      },
+      "parameter_order": [
+        "text_to_send",
+        "send_text_as_hardware_keys",
+        "window_instance",
+        "delay_between_keystrokes"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["text_to_send", "window_instance", "delay_between_keystrokes"],
+        "minimum": {
+          "delay_between_keystrokes": 0
+        }
+      }
+    },
+    "focus_and_send_keys_by_title_class": {
+      "signature": "MouseAndKeyboard.SendKeys.FocusAndSendKeysByTitleClass",
+      "when": {
+        "variant": "focus_and_send_keys_by_title_class"
+      },
+      "parameter_order": [
+        "text_to_send",
+        "send_text_as_hardware_keys",
+        "title",
+        "class",
+        "delay_between_keystrokes"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["text_to_send", "title", "class", "delay_between_keystrokes"],
+        "minimum": {
+          "delay_between_keystrokes": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "control": ["focus_and_send_keys_by_control"],
+    "window_instance": ["focus_and_send_keys_by_instance_or_handle"],
+    "title": ["focus_and_send_keys_by_title_class"],
+    "class": ["focus_and_send_keys_by_title_class"]
+  }
+}

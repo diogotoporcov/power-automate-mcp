@@ -1,0 +1,1075 @@
+[
+  [
+    {
+      "action": "scripting.run_powershell_script",
+      "parameters": {
+        "variant": "run_script",
+        "script": "Write-Output \"PAD_TEST_OK\""
+      },
+      "outputs": {
+        "script_output": "PowershellOutput",
+        "script_error": "ScriptError"
+      }
+    },
+    "Scripting.RunPowershellScript.RunScript Script: $'''Write-Output \\\"PAD_TEST_OK\\\"''' ScriptOutput=> PowershellOutput ScriptError=> ScriptError"
+  ],
+  [
+    {
+      "action": "scripting.run_powershell_script",
+      "parameters": {
+        "variant": "run_script_and_fail_on_timeout",
+        "timeout": 10,
+        "script": "Write-Output \"PAD_TEST_OK\""
+      },
+      "outputs": {
+        "script_output": "PowershellOutput",
+        "script_error": "ScriptError"
+      }
+    },
+    "Scripting.RunPowershellScript.RunScriptAndFailOnTimeout Timeout: 10 Script: $'''Write-Output \\\"PAD_TEST_OK\\\"''' ScriptOutput=> PowershellOutput ScriptError=> ScriptError"
+  ],
+  [
+    {
+      "action": "cryptography.decrypt_text",
+      "parameters": {
+        "variant": "decrypt_text_with_aes",
+        "encoding": "unicode",
+        "text_to_decrypt": "sample",
+        "decryption_key": {
+          "var": "TestKey"
+        },
+        "padding": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "decrypted_text": "DecryptedText"
+      }
+    },
+    "Cryptography.DecryptText.DecryptTextWithAES Encoding: Cryptography.EncryptionEncoding.Unicode TextToDecrypt: $'''sample''' DecryptionKey: TestKey Padding: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 DecryptedText=> DecryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.decrypt_text",
+      "parameters": {
+        "variant": "decrypt_text_with_aes_use_iv",
+        "text_to_decrypt": "sample",
+        "encoding": "unicode",
+        "decryption_key": {
+          "var": "TestKey"
+        },
+        "initialization_vector": {
+          "var": "InitializationVector"
+        },
+        "padding": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "decrypted_text": "DecryptedText"
+      }
+    },
+    "Cryptography.DecryptText.DecryptTextWithAESUseIV TextToDecrypt: $'''sample''' Encoding: Cryptography.EncryptionEncoding.Unicode DecryptionKey: TestKey InitializationVector: InitializationVector Padding: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 DecryptedText=> DecryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.decrypt_text",
+      "parameters": {
+        "variant": "decrypt_text_with_aes_use_salt",
+        "text_to_decrypt": "sample",
+        "hash_algorithm": "sha256",
+        "iterations": 100000,
+        "salt": {
+          "var": "Salt"
+        },
+        "encoding": "unicode",
+        "decryption_key": {
+          "var": "TestKey"
+        },
+        "padding": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "decrypted_text": "DecryptedText"
+      }
+    },
+    "Cryptography.DecryptText.DecryptTextWithAESUseSalt TextToDecrypt: $'''sample''' HashAlgorithm: Cryptography.EncryptionHashAlgorithm.SHA256 Iterations: 100000 Salt: Salt Encoding: Cryptography.EncryptionEncoding.Unicode DecryptionKey: TestKey Padding: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 DecryptedText=> DecryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.decrypt_text",
+      "parameters": {
+        "variant": "decrypt_text_with_aes_use_salt_and_iv",
+        "text_to_decrypt": "sample",
+        "hash_algorithm": "sha256",
+        "iterations": 100000,
+        "salt": {
+          "var": "Salt"
+        },
+        "encoding": "unicode",
+        "decryption_key": {
+          "var": "TestKey"
+        },
+        "initialization_vector": {
+          "var": "InitializationVector"
+        },
+        "padding": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "decrypted_text": "DecryptedText"
+      }
+    },
+    "Cryptography.DecryptText.DecryptTextWithAESUseSaltAndIV TextToDecrypt: $'''sample''' HashAlgorithm: Cryptography.EncryptionHashAlgorithm.SHA256 Iterations: 100000 Salt: Salt Encoding: Cryptography.EncryptionEncoding.Unicode DecryptionKey: TestKey InitializationVector: InitializationVector Padding: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 DecryptedText=> DecryptedText"
+  ],
+  [
+    {
+      "action": "scripting.run_vb_script",
+      "parameters": {
+        "variant": "run_vb_script",
+        "vb_script_code": "WScript.Echo \"PAD_TEST_OK\""
+      },
+      "outputs": {
+        "script_output": "VBScriptOutput",
+        "script_error": "ScriptError"
+      }
+    },
+    "Scripting.RunVBScript.RunVBScript VBScriptCode: $'''WScript.Echo \\\"PAD_TEST_OK\\\"''' ScriptOutput=> VBScriptOutput ScriptError=> ScriptError"
+  ],
+  [
+    {
+      "action": "scripting.run_vb_script",
+      "parameters": {
+        "variant": "run_vb_script_and_fail_on_timeout",
+        "timeout": 10,
+        "vb_script_code": "WScript.Echo \"PAD_TEST_OK\""
+      },
+      "outputs": {
+        "script_output": "VBScriptOutput",
+        "script_error": "ScriptError"
+      }
+    },
+    "Scripting.RunVBScript.RunVBScriptAndFailOnTimeout Timeout: 10 VBScriptCode: $'''WScript.Echo \\\"PAD_TEST_OK\\\"''' ScriptOutput=> VBScriptOutput ScriptError=> ScriptError"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.send_mouse_click",
+      "parameters": {
+        "variant": "click",
+        "click_type": "left_click",
+        "milliseconds_delay": 0
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.SendMouseClick.Click ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.send_mouse_click",
+      "parameters": {
+        "variant": "click_at",
+        "relative_to": "screen",
+        "x": 1,
+        "y": 2,
+        "click_type": "left_click",
+        "milliseconds_delay": 0,
+        "movement_style": "instant"
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.SendMouseClick.ClickAt RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen X: 1 Y: 2 ClickType: MouseAndKeyboard.MouseClickType.LeftClick MillisecondsDelay: 0 MovementStyle: MouseAndKeyboard.MovementStyle.Instant"
+  ],
+  [
+    {
+      "action": "cryptography.encrypt_text",
+      "parameters": {
+        "variant": "encrypt_text_with_aes",
+        "encoding": "unicode",
+        "text_to_encrypt": "sample",
+        "encryption_key": {
+          "var": "TestKey"
+        },
+        "padding_mode": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "encrypted_text": "EncryptedText"
+      }
+    },
+    "Cryptography.EncryptText.EncryptTextWithAES Encoding: Cryptography.EncryptionEncoding.Unicode TextToEncrypt: $'''sample''' EncryptionKey: TestKey PaddingMode: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 EncryptedText=> EncryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.encrypt_text",
+      "parameters": {
+        "variant": "encrypt_text_with_aes_use_iv",
+        "text_to_encrypt": "sample",
+        "encryption_key": {
+          "var": "TestKey"
+        },
+        "encoding": "unicode",
+        "padding_mode": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "initialization_vector": "InitializationVector",
+        "encrypted_text": "EncryptedText"
+      }
+    },
+    "Cryptography.EncryptText.EncryptTextWithAESUseIV TextToEncrypt: $'''sample''' EncryptionKey: TestKey Encoding: Cryptography.EncryptionEncoding.Unicode PaddingMode: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 InitializationVector=> InitializationVector EncryptedText=> EncryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.encrypt_text",
+      "parameters": {
+        "variant": "encrypt_text_with_aes_use_salt",
+        "hash_algorithm": "sha256",
+        "iterations": 100000,
+        "text_to_encrypt": "sample",
+        "encryption_key": {
+          "var": "TestKey"
+        },
+        "encoding": "unicode",
+        "padding_mode": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "salt": "Salt",
+        "encrypted_text": "EncryptedText"
+      }
+    },
+    "Cryptography.EncryptText.EncryptTextWithAESUseSalt HashAlgorithm: Cryptography.EncryptionHashAlgorithm.SHA256 Iterations: 100000 TextToEncrypt: $'''sample''' EncryptionKey: TestKey Encoding: Cryptography.EncryptionEncoding.Unicode PaddingMode: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 Salt=> Salt EncryptedText=> EncryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.encrypt_text",
+      "parameters": {
+        "variant": "encrypt_text_with_aes_use_salt_and_iv",
+        "hash_algorithm": "sha256",
+        "iterations": 100000,
+        "text_to_encrypt": "sample",
+        "encryption_key": {
+          "var": "TestKey"
+        },
+        "encoding": "unicode",
+        "padding_mode": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "salt": "Salt",
+        "initialization_vector": "InitializationVector",
+        "encrypted_text": "EncryptedText"
+      }
+    },
+    "Cryptography.EncryptText.EncryptTextWithAESUseSaltAndIV HashAlgorithm: Cryptography.EncryptionHashAlgorithm.SHA256 Iterations: 100000 TextToEncrypt: $'''sample''' EncryptionKey: TestKey Encoding: Cryptography.EncryptionEncoding.Unicode PaddingMode: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 Salt=> Salt InitializationVector=> InitializationVector EncryptedText=> EncryptedText"
+  ],
+  [
+    {
+      "action": "pdf.extract_text_from_pdf",
+      "parameters": {
+        "variant": "extract_text",
+        "pdf_file": "sample",
+        "detect_layout": false,
+        "password": {
+          "var": "TestKey"
+        }
+      },
+      "outputs": {
+        "extracted_text": "ExtractedPDFText"
+      }
+    },
+    "Pdf.ExtractTextFromPDF.ExtractText PDFFile: $'''sample''' DetectLayout: False Password: TestKey ExtractedText=> ExtractedPDFText"
+  ],
+  [
+    {
+      "action": "pdf.extract_text_from_pdf",
+      "parameters": {
+        "variant": "extract_text_from_page",
+        "pdf_file": "sample",
+        "detect_layout": false,
+        "password": {
+          "var": "TestKey"
+        },
+        "page_number": 1
+      },
+      "outputs": {
+        "extracted_text": "ExtractedPDFText"
+      }
+    },
+    "Pdf.ExtractTextFromPDF.ExtractTextFromPage PDFFile: $'''sample''' DetectLayout: False Password: TestKey PageNumber: 1 ExtractedText=> ExtractedPDFText"
+  ],
+  [
+    {
+      "action": "pdf.extract_text_from_pdf",
+      "parameters": {
+        "variant": "extract_text_from_page_range",
+        "pdf_file": "sample",
+        "to_page_number": 2,
+        "detect_layout": false,
+        "password": {
+          "var": "TestKey"
+        },
+        "from_page_number": 1
+      },
+      "outputs": {
+        "extracted_text": "ExtractedPDFText"
+      }
+    },
+    "Pdf.ExtractTextFromPDF.ExtractTextFromPageRange PDFFile: $'''sample''' ToPageNumber: 2 DetectLayout: False Password: TestKey FromPageNumber: 1 ExtractedText=> ExtractedPDFText"
+  ],
+  [
+    {
+      "action": "cryptography.hash_from_file_with_key",
+      "parameters": {
+        "keyed_hash_algorithm": "hmacsha256",
+        "encoding": "unicode",
+        "file_to_hash": "sample",
+        "hash_key": {
+          "var": "TestKey"
+        }
+      },
+      "outputs": {
+        "hashed_text": "HashedText"
+      }
+    },
+    "Cryptography.HashFromFileWithKey KeyedHashAlgorithm: Cryptography.KeyedHashAlgorithm.HMACSHA256 Encoding: Cryptography.EncryptionEncoding.Unicode FileToHash: $'''sample''' HashKey: TestKey HashedText=> HashedText"
+  ],
+  [
+    {
+      "action": "scripting.run_dos_command",
+      "parameters": {
+        "variant": "run_dos_command",
+        "dos_command_or_application": "echo PAD_TEST_OK",
+        "working_directory": "sample"
+      },
+      "outputs": {
+        "standard_output": "CommandOutput",
+        "standard_error": "CommandErrorOutput",
+        "exit_code": "CommandExitCode"
+      }
+    },
+    "Scripting.RunDOSCommand.RunDOSCommand DOSCommandOrApplication: $'''echo PAD_TEST_OK''' WorkingDirectory: $'''sample''' StandardOutput=> CommandOutput StandardError=> CommandErrorOutput ExitCode=> CommandExitCode"
+  ],
+  [
+    {
+      "action": "scripting.run_dos_command",
+      "parameters": {
+        "variant": "run_dos_command_and_fail_on_timeout",
+        "working_directory": "sample",
+        "timeout": 10,
+        "dos_command_or_application": "echo PAD_TEST_OK"
+      },
+      "outputs": {
+        "standard_output": "CommandOutput",
+        "standard_error": "CommandErrorOutput",
+        "exit_code": "CommandExitCode"
+      }
+    },
+    "Scripting.RunDOSCommand.RunDOSCommandAndFailOnTimeout WorkingDirectory: $'''sample''' Timeout: 10 DOSCommandOrApplication: $'''echo PAD_TEST_OK''' StandardOutput=> CommandOutput StandardError=> CommandErrorOutput ExitCode=> CommandExitCode"
+  ],
+  [
+    {
+      "action": "scripting.run_dos_command",
+      "parameters": {
+        "variant": "run_dos_command_with_code_page",
+        "working_directory": "sample",
+        "dos_command_or_application": "echo PAD_TEST_OK",
+        "encoding": "utf_8"
+      },
+      "outputs": {
+        "standard_output": "CommandOutput",
+        "standard_error": "CommandErrorOutput",
+        "exit_code": "CommandExitCode"
+      }
+    },
+    "Scripting.RunDOSCommand.RunDOSCommandWithCodePage WorkingDirectory: $'''sample''' DOSCommandOrApplication: $'''echo PAD_TEST_OK''' Encoding: System.Encoding.utf_8 StandardOutput=> CommandOutput StandardError=> CommandErrorOutput ExitCode=> CommandExitCode"
+  ],
+  [
+    {
+      "action": "scripting.run_dos_command",
+      "parameters": {
+        "variant": "run_dos_command_with_code_page_and_fail_on_timeout",
+        "working_directory": "sample",
+        "timeout": 10,
+        "dos_command_or_application": "echo PAD_TEST_OK",
+        "encoding": "utf_8"
+      },
+      "outputs": {
+        "standard_output": "CommandOutput",
+        "standard_error": "CommandErrorOutput",
+        "exit_code": "CommandExitCode"
+      }
+    },
+    "Scripting.RunDOSCommand.RunDOSCommandWithCodePageAndFailOnTimeout WorkingDirectory: $'''sample''' Timeout: 10 DOSCommandOrApplication: $'''echo PAD_TEST_OK''' Encoding: System.Encoding.utf_8 StandardOutput=> CommandOutput StandardError=> CommandErrorOutput ExitCode=> CommandExitCode"
+  ],
+  [
+    {
+      "action": "pdf.extract_tables_from_pdf",
+      "parameters": {
+        "variant": "extract_tables",
+        "pdf_file": "sample",
+        "multi_page_tables": true,
+        "set_first_row_as_header": true,
+        "password": {
+          "var": "TestKey"
+        }
+      },
+      "outputs": {
+        "extracted_pdf_tables": "ExtractedPDFTables"
+      }
+    },
+    "Pdf.ExtractTablesFromPDF.ExtractTables PDFFile: $'''sample''' MultiPageTables: True SetFirstRowAsHeader: True Password: TestKey ExtractedPDFTables=> ExtractedPDFTables"
+  ],
+  [
+    {
+      "action": "pdf.extract_tables_from_pdf",
+      "parameters": {
+        "variant": "extract_tables_from_page",
+        "pdf_file": "sample",
+        "password": {
+          "var": "TestKey"
+        },
+        "set_first_row_as_header": true,
+        "multi_page_tables": true,
+        "page_number": 1
+      },
+      "outputs": {
+        "extracted_pdf_tables": "ExtractedPDFTables"
+      }
+    },
+    "Pdf.ExtractTablesFromPDF.ExtractTablesFromPage PDFFile: $'''sample''' Password: TestKey SetFirstRowAsHeader: True MultiPageTables: True PageNumber: 1 ExtractedPDFTables=> ExtractedPDFTables"
+  ],
+  [
+    {
+      "action": "pdf.extract_tables_from_pdf",
+      "parameters": {
+        "variant": "extract_tables_from_page_range",
+        "pdf_file": "sample",
+        "password": {
+          "var": "TestKey"
+        },
+        "to_page_number": 2,
+        "set_first_row_as_header": true,
+        "multi_page_tables": true,
+        "from_page_number": 1
+      },
+      "outputs": {
+        "extracted_pdf_tables": "ExtractedPDFTables"
+      }
+    },
+    "Pdf.ExtractTablesFromPDF.ExtractTablesFromPageRange PDFFile: $'''sample''' Password: TestKey ToPageNumber: 2 SetFirstRowAsHeader: True MultiPageTables: True FromPageNumber: 1 ExtractedPDFTables=> ExtractedPDFTables"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.set_key_state",
+      "parameters": {
+        "key": "caps_lock",
+        "state": "mode_on"
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.SetKeyState Key: MouseAndKeyboard.MultiStateKey.CapsLock State: MouseAndKeyboard.KeyState.ModeOn"
+  ],
+  [
+    {
+      "action": "scripting.run_javascript",
+      "parameters": {
+        "variant": "run_javascript",
+        "javascript_code": "WScript.Echo(\"PAD_TEST_OK\");"
+      },
+      "outputs": {
+        "script_output": "JavascriptOutput",
+        "script_error": "ScriptError"
+      }
+    },
+    "Scripting.RunJavascript.RunJavascript JavascriptCode: $'''WScript.Echo(\\\"PAD_TEST_OK\\\");''' ScriptOutput=> JavascriptOutput ScriptError=> ScriptError"
+  ],
+  [
+    {
+      "action": "scripting.run_javascript",
+      "parameters": {
+        "variant": "run_javascript_and_fail_on_timeout",
+        "timeout": 10,
+        "javascript_code": "WScript.Echo(\"PAD_TEST_OK\");"
+      },
+      "outputs": {
+        "script_output": "JavascriptOutput",
+        "script_error": "ScriptError"
+      }
+    },
+    "Scripting.RunJavascript.RunJavascriptAndFailOnTimeout Timeout: 10 JavascriptCode: $'''WScript.Echo(\\\"PAD_TEST_OK\\\");''' ScriptOutput=> JavascriptOutput ScriptError=> ScriptError"
+  ],
+  [
+    {
+      "action": "scripting.run_python_script",
+      "parameters": {
+        "variant": "ironpython_27",
+        "python_code": "print(\"PAD_TEST_OK\")",
+        "module_folder_paths": {
+          "var": "Folders"
+        }
+      },
+      "outputs": {
+        "script_output": "PythonScriptOutput",
+        "script_error": "ScriptError"
+      }
+    },
+    "Scripting.RunPythonScript.RunPythonScript PythonCode: $'''print(\\\"PAD_TEST_OK\\\")''' ModuleFolderPaths: Folders ScriptOutput=> PythonScriptOutput ScriptError=> ScriptError"
+  ],
+  [
+    {
+      "action": "scripting.run_python_script",
+      "parameters": {
+        "variant": "ironpython_34",
+        "python_code": "print(\"PAD_TEST_OK\")",
+        "module_folder_paths": {
+          "var": "Folders"
+        }
+      },
+      "outputs": {
+        "script_output": "PythonScriptOutput",
+        "script_error": "ScriptError"
+      }
+    },
+    "Scripting.RunPythonScript.RunPythonScript34 PythonCode: $'''print(\\\"PAD_TEST_OK\\\")''' ModuleFolderPaths: Folders ScriptOutput=> PythonScriptOutput ScriptError=> ScriptError"
+  ],
+  [
+    {
+      "action": "scripting.run_python_script",
+      "parameters": {
+        "variant": "cpython",
+        "python_path": "sample",
+        "python_code": "print(\"PAD_TEST_OK\")",
+        "module_folder_paths": {
+          "var": "Folders"
+        }
+      },
+      "outputs": {
+        "script_output": "PythonScriptOutput",
+        "script_error": "ScriptError"
+      }
+    },
+    "Scripting.RunPythonScript.RunPythonScriptCPython PythonPath: $'''sample''' PythonCode: $'''print(\\\"PAD_TEST_OK\\\")''' ModuleFolderPaths: Folders ScriptOutput=> PythonScriptOutput ScriptError=> ScriptError"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.move_mouse",
+      "parameters": {
+        "x": 1,
+        "y": 2,
+        "relative_to": "screen",
+        "movement_style": "instant"
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.MoveMouse X: 1 Y: 2 RelativeTo: MouseAndKeyboard.PositionRelativeTo.Screen MovementStyle: MouseAndKeyboard.MovementStyle.Instant"
+  ],
+  [
+    {
+      "action": "cryptography.hash_from_file",
+      "parameters": {
+        "hash_algorithm": "sha256",
+        "encoding": "unicode",
+        "file": "sample"
+      },
+      "outputs": {
+        "hashed_text": "HashedText"
+      }
+    },
+    "Cryptography.HashFromFile HashAlgorithm: Cryptography.HashAlgorithm.SHA256 Encoding: Cryptography.EncryptionEncoding.Unicode File: $'''sample''' HashedText=> HashedText"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.block_input",
+      "parameters": {
+        "block_it": true
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.BlockInput BlockIt: True"
+  ],
+  [
+    {
+      "action": "pdf.merge_files",
+      "parameters": {
+        "pdf_files": {
+          "var": "Files"
+        },
+        "merged_pdf_path": "sample",
+        "if_file_exists": "add_sequential_suffix",
+        "password_delimiter": ",",
+        "passwords": {
+          "var": "TestKey"
+        }
+      },
+      "outputs": {
+        "merged_pdf": "MergedPDF"
+      }
+    },
+    "Pdf.MergeFiles PDFFiles: Files MergedPDFPath: $'''sample''' IfFileExists: Pdf.IfFileExists.AddSequentialSuffix PasswordDelimiter: $''',''' Passwords: TestKey MergedPDF=> MergedPDF"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.get_keyboard_layout",
+      "parameters": {},
+      "outputs": {
+        "keyboard_layout_id": "KeyboardLayoutId"
+      }
+    },
+    "MouseAndKeyboard.GetKeyboardLayout KeyboardLayoutId=> KeyboardLayoutId"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.get_mouse_position",
+      "parameters": {
+        "relative_to": "screen"
+      },
+      "outputs": {
+        "x": "MousePosX",
+        "y": "MousePosY"
+      }
+    },
+    "MouseAndKeyboard.GetMousePosition RelativeTo: MouseAndKeyboard.MousePositionRelativeTo.Screen X=> MousePosX Y=> MousePosY"
+  ],
+  [
+    {
+      "action": "cryptography.decrypt_to_file",
+      "parameters": {
+        "variant": "decrypt_to_file_with_aes",
+        "encoding": "unicode",
+        "text_to_decrypt": "sample",
+        "decryption_key": {
+          "var": "TestKey"
+        },
+        "decrypt_to_file": "sample",
+        "if_file_exists": "add_sequential_suffix",
+        "padding": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "decrypted_file": "DecryptedFile"
+      }
+    },
+    "Cryptography.DecryptToFile.DecryptToFileWithAES Encoding: Cryptography.EncryptionEncoding.Unicode TextToDecrypt: $'''sample''' DecryptionKey: TestKey DecryptToFile: $'''sample''' IfFileExists: Cryptography.IfFileExists.AddSequentialSuffix Padding: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 DecryptedFile=> DecryptedFile"
+  ],
+  [
+    {
+      "action": "cryptography.decrypt_to_file",
+      "parameters": {
+        "variant": "decrypt_to_file_with_aes_use_iv",
+        "text_to_decrypt": "sample",
+        "padding": "pkcs7",
+        "encoding": "unicode",
+        "decrypt_to_file": "sample",
+        "decryption_key": {
+          "var": "TestKey"
+        },
+        "key_size": "bits256",
+        "initialization_vector": {
+          "var": "InitializationVector"
+        },
+        "if_file_exists": "add_sequential_suffix"
+      },
+      "outputs": {
+        "decrypted_file": "DecryptedFile"
+      }
+    },
+    "Cryptography.DecryptToFile.DecryptToFileWithAESUseIV TextToDecrypt: $'''sample''' Padding: Cryptography.PaddingMode.PKCS7 Encoding: Cryptography.EncryptionEncoding.Unicode DecryptToFile: $'''sample''' DecryptionKey: TestKey KeySize: Cryptography.AESKeySize.Bits256 InitializationVector: InitializationVector IfFileExists: Cryptography.IfFileExists.AddSequentialSuffix DecryptedFile=> DecryptedFile"
+  ],
+  [
+    {
+      "action": "cryptography.decrypt_to_file",
+      "parameters": {
+        "variant": "decrypt_to_file_with_aes_use_salt",
+        "text_to_decrypt": "sample",
+        "salt": {
+          "var": "Salt"
+        },
+        "hash_algorithm": "sha256",
+        "iterations": 100000,
+        "padding": "pkcs7",
+        "encoding": "unicode",
+        "decrypt_to_file": "sample",
+        "decryption_key": {
+          "var": "TestKey"
+        },
+        "key_size": "bits256",
+        "if_file_exists": "add_sequential_suffix"
+      },
+      "outputs": {
+        "decrypted_file": "DecryptedFile"
+      }
+    },
+    "Cryptography.DecryptToFile.DecryptToFileWithAESUseSalt TextToDecrypt: $'''sample''' Salt: Salt HashAlgorithm: Cryptography.EncryptionHashAlgorithm.SHA256 Iterations: 100000 Padding: Cryptography.PaddingMode.PKCS7 Encoding: Cryptography.EncryptionEncoding.Unicode DecryptToFile: $'''sample''' DecryptionKey: TestKey KeySize: Cryptography.AESKeySize.Bits256 IfFileExists: Cryptography.IfFileExists.AddSequentialSuffix DecryptedFile=> DecryptedFile"
+  ],
+  [
+    {
+      "action": "cryptography.decrypt_to_file",
+      "parameters": {
+        "variant": "decrypt_to_file_with_aes_use_salt_and_iv",
+        "text_to_decrypt": "sample",
+        "salt": {
+          "var": "Salt"
+        },
+        "hash_algorithm": "sha256",
+        "iterations": 100000,
+        "padding": "pkcs7",
+        "encoding": "unicode",
+        "decrypt_to_file": "sample",
+        "decryption_key": {
+          "var": "TestKey"
+        },
+        "key_size": "bits256",
+        "initialization_vector": {
+          "var": "InitializationVector"
+        },
+        "if_file_exists": "add_sequential_suffix"
+      },
+      "outputs": {
+        "decrypted_file": "DecryptedFile"
+      }
+    },
+    "Cryptography.DecryptToFile.DecryptToFileWithAESUseSaltAndIV TextToDecrypt: $'''sample''' Salt: Salt HashAlgorithm: Cryptography.EncryptionHashAlgorithm.SHA256 Iterations: 100000 Padding: Cryptography.PaddingMode.PKCS7 Encoding: Cryptography.EncryptionEncoding.Unicode DecryptToFile: $'''sample''' DecryptionKey: TestKey KeySize: Cryptography.AESKeySize.Bits256 InitializationVector: InitializationVector IfFileExists: Cryptography.IfFileExists.AddSequentialSuffix DecryptedFile=> DecryptedFile"
+  ],
+  [
+    {
+      "action": "wait_mouse_and_keyboard.wait_for_mouse",
+      "parameters": {
+        "variant": "wait_for_mouse_to_become",
+        "mouse_pointer_state": "arrow"
+      },
+      "outputs": {}
+    },
+    "WAIT (MouseAndKeyboard.WaitForMouse.WaitForMouseToBecome MousePointerState: MouseAndKeyboard.MousePointerState.Arrow)"
+  ],
+  [
+    {
+      "action": "wait_mouse_and_keyboard.wait_for_mouse",
+      "parameters": {
+        "variant": "wait_for_mouse_to_become_different_than",
+        "mouse_pointer_state": "arrow"
+      },
+      "outputs": {}
+    },
+    "WAIT (MouseAndKeyboard.WaitForMouse.WaitForMouseToBecomeDifferentThan MousePointerState: MouseAndKeyboard.MousePointerState.Arrow)"
+  ],
+  [
+    {
+      "action": "cryptography.hash_text",
+      "parameters": {
+        "hash_algorithm": "sha256",
+        "encoding": "unicode",
+        "text_to_hash": "sample"
+      },
+      "outputs": {
+        "hashed_text": "HashedText"
+      }
+    },
+    "Cryptography.HashText HashAlgorithm: Cryptography.HashAlgorithm.SHA256 Encoding: Cryptography.EncryptionEncoding.Unicode TextToHash: $'''sample''' HashedText=> HashedText"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.send_keys",
+      "parameters": {
+        "variant": "focus_and_send_keys",
+        "text_to_send": "sample",
+        "delay_between_keystrokes": 10,
+        "send_text_as_hardware_keys": false
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.SendKeys.FocusAndSendKeys TextToSend: $'''sample''' DelayBetweenKeystrokes: 10 SendTextAsHardwareKeys: False"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.send_keys",
+      "parameters": {
+        "variant": "focus_and_send_keys_by_instance_or_handle",
+        "text_to_send": "sample",
+        "send_text_as_hardware_keys": false,
+        "window_instance": 123,
+        "delay_between_keystrokes": 10
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.SendKeys.FocusAndSendKeysByInstanceOrHandle TextToSend: $'''sample''' SendTextAsHardwareKeys: False WindowInstance: 123 DelayBetweenKeystrokes: 10"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.send_keys",
+      "parameters": {
+        "variant": "focus_and_send_keys_by_title_class",
+        "text_to_send": "sample",
+        "send_text_as_hardware_keys": false,
+        "title": "sample",
+        "class": "sample",
+        "delay_between_keystrokes": 10
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.SendKeys.FocusAndSendKeysByTitleClass TextToSend: $'''sample''' SendTextAsHardwareKeys: False Title: $'''sample''' Class: $'''sample''' DelayBetweenKeystrokes: 10"
+  ],
+  [
+    {
+      "action": "cryptography.encrypt_from_file",
+      "parameters": {
+        "variant": "encrypt_from_file_with_aes",
+        "encoding": "unicode",
+        "file_to_encrypt": "sample",
+        "encryption_key": {
+          "var": "TestKey"
+        },
+        "padding_mode": "pkcs7",
+        "key_size": "bits256"
+      },
+      "outputs": {
+        "encrypted_text": "EncryptedText"
+      }
+    },
+    "Cryptography.EncryptFromFile.EncryptFromFileWithAES Encoding: Cryptography.EncryptionEncoding.Unicode FileToEncrypt: $'''sample''' EncryptionKey: TestKey PaddingMode: Cryptography.PaddingMode.PKCS7 KeySize: Cryptography.AESKeySize.Bits256 EncryptedText=> EncryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.encrypt_from_file",
+      "parameters": {
+        "variant": "encrypt_from_file_with_aes_use_iv",
+        "padding_mode": "pkcs7",
+        "encryption_key": {
+          "var": "TestKey"
+        },
+        "encoding": "unicode",
+        "key_size": "bits256",
+        "file_to_encrypt": "sample"
+      },
+      "outputs": {
+        "initialization_vector": "InitializationVector",
+        "encrypted_text": "EncryptedText"
+      }
+    },
+    "Cryptography.EncryptFromFile.EncryptFromFileWithAESUseIV PaddingMode: Cryptography.PaddingMode.PKCS7 EncryptionKey: TestKey Encoding: Cryptography.EncryptionEncoding.Unicode KeySize: Cryptography.AESKeySize.Bits256 FileToEncrypt: $'''sample''' InitializationVector=> InitializationVector EncryptedText=> EncryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.encrypt_from_file",
+      "parameters": {
+        "variant": "encrypt_from_file_with_aes_use_salt",
+        "hash_algorithm": "sha256",
+        "iterations": 100000,
+        "padding_mode": "pkcs7",
+        "encryption_key": {
+          "var": "TestKey"
+        },
+        "encoding": "unicode",
+        "key_size": "bits256",
+        "file_to_encrypt": "sample"
+      },
+      "outputs": {
+        "salt": "Salt",
+        "encrypted_text": "EncryptedText"
+      }
+    },
+    "Cryptography.EncryptFromFile.EncryptFromFileWithAESUseSalt HashAlgorithm: Cryptography.EncryptionHashAlgorithm.SHA256 Iterations: 100000 PaddingMode: Cryptography.PaddingMode.PKCS7 EncryptionKey: TestKey Encoding: Cryptography.EncryptionEncoding.Unicode KeySize: Cryptography.AESKeySize.Bits256 FileToEncrypt: $'''sample''' Salt=> Salt EncryptedText=> EncryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.encrypt_from_file",
+      "parameters": {
+        "variant": "encrypt_from_file_with_aes_use_salt_and_iv",
+        "hash_algorithm": "sha256",
+        "iterations": 100000,
+        "padding_mode": "pkcs7",
+        "encryption_key": {
+          "var": "TestKey"
+        },
+        "encoding": "unicode",
+        "key_size": "bits256",
+        "file_to_encrypt": "sample"
+      },
+      "outputs": {
+        "salt": "Salt",
+        "initialization_vector": "InitializationVector",
+        "encrypted_text": "EncryptedText"
+      }
+    },
+    "Cryptography.EncryptFromFile.EncryptFromFileWithAESUseSaltAndIV HashAlgorithm: Cryptography.EncryptionHashAlgorithm.SHA256 Iterations: 100000 PaddingMode: Cryptography.PaddingMode.PKCS7 EncryptionKey: TestKey Encoding: Cryptography.EncryptionEncoding.Unicode KeySize: Cryptography.AESKeySize.Bits256 FileToEncrypt: $'''sample''' Salt=> Salt InitializationVector=> InitializationVector EncryptedText=> EncryptedText"
+  ],
+  [
+    {
+      "action": "cryptography.hash_text_with_key",
+      "parameters": {
+        "hash_algorithm": "hmacsha256",
+        "encoding": "unicode",
+        "text_to_hash": "sample",
+        "hash_key": {
+          "var": "TestKey"
+        }
+      },
+      "outputs": {
+        "hashed_text": "HashedText"
+      }
+    },
+    "Cryptography.HashTextWithKey HashAlgorithm: Cryptography.KeyedHashAlgorithm.HMACSHA256 Encoding: Cryptography.EncryptionEncoding.Unicode TextToHash: $'''sample''' HashKey: TestKey HashedText=> HashedText"
+  ],
+  [
+    {
+      "action": "pdf.extract_images_from_pdf",
+      "parameters": {
+        "variant": "extract_images",
+        "pdf_file": "sample",
+        "images_name": "sample",
+        "images_folder": "sample",
+        "password": {
+          "var": "TestKey"
+        }
+      },
+      "outputs": {}
+    },
+    "Pdf.ExtractImagesFromPDF.ExtractImages PDFFile: $'''sample''' ImagesName: $'''sample''' ImagesFolder: $'''sample''' Password: TestKey"
+  ],
+  [
+    {
+      "action": "pdf.extract_images_from_pdf",
+      "parameters": {
+        "variant": "extract_images_from_page",
+        "password": {
+          "var": "TestKey"
+        },
+        "pdf_file": "sample",
+        "images_folder": "sample",
+        "page_number": 1,
+        "images_name": "sample"
+      },
+      "outputs": {}
+    },
+    "Pdf.ExtractImagesFromPDF.ExtractImagesFromPage Password: TestKey PDFFile: $'''sample''' ImagesFolder: $'''sample''' PageNumber: 1 ImagesName: $'''sample'''"
+  ],
+  [
+    {
+      "action": "pdf.extract_images_from_pdf",
+      "parameters": {
+        "variant": "extract_images_from_page_range",
+        "password": {
+          "var": "TestKey"
+        },
+        "to_page_number": 2,
+        "pdf_file": "sample",
+        "images_folder": "sample",
+        "from_page_number": 1,
+        "images_name": "sample"
+      },
+      "outputs": {}
+    },
+    "Pdf.ExtractImagesFromPDF.ExtractImagesFromPageRange Password: TestKey ToPageNumber: 2 PDFFile: $'''sample''' ImagesFolder: $'''sample''' FromPageNumber: 1 ImagesName: $'''sample'''"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.move_mouse_to_text_on_screen_with_ocr",
+      "parameters": {
+        "text_to_find": "sample",
+        "is_regex": false,
+        "windows_ocr_language": "english",
+        "occurrence": 1,
+        "search_for_text_on": "entire_screen",
+        "image_width_multiplier": 1,
+        "image_height_multiplier": 1,
+        "movement_style": "instant",
+        "timeout": 5,
+        "position_relative_to_text": "middle_center",
+        "offset_x": 0,
+        "offset_y": 0
+      },
+      "outputs": {
+        "x": "LocationOfTextFoundX",
+        "y": "LocationOfTextFoundY",
+        "width": "WidthOfTextFound",
+        "height": "HeightOfTextFound"
+      }
+    },
+    "MouseAndKeyboard.MoveMouseToTextOnScreenWithOCR.WaitForTextToAppearAndMoveMouseToTextOnScreenWithWindowsOcr TextToFind: $'''sample''' IsRegEx: False WindowsOcrLanguage: MouseAndKeyboard.WindowsOcrLanguage.English Occurence: 1 SearchForTextOn: MouseAndKeyboard.SearchTarget.EntireScreen ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 MovementStyle: MouseAndKeyboard.MovementStyle.Instant Timeout: 5 PositionRelativeToText: MouseAndKeyboard.PositionOnImage.MiddleCenter OffsetX: 0 OffsetY: 0 X=> LocationOfTextFoundX Y=> LocationOfTextFoundY Width=> WidthOfTextFound Height=> HeightOfTextFound"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.set_keyboard_layout",
+      "parameters": {
+        "keyboard_layout_id": 1033
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.SetKeyboardLayout KeyboardLayoutId: 1033"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.press_release_key",
+      "parameters": {
+        "variant": "press_key",
+        "control": true,
+        "alt": false,
+        "shift": false,
+        "win": false
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.PressReleaseKey.PressKey Control: True Alt: False Shift: False Win: False"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.press_release_key",
+      "parameters": {
+        "variant": "release_key",
+        "shift": false,
+        "win": false,
+        "alt": false,
+        "control": true
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.PressReleaseKey.ReleaseKey Shift: False Win: False Alt: False Control: True"
+  ],
+  [
+    {
+      "action": "pdf.extract_pages",
+      "parameters": {
+        "pdf_file": "sample",
+        "page_selection": "1-2",
+        "extracted_pdf_path": "sample",
+        "if_file_exists": "add_sequential_suffix",
+        "password": {
+          "var": "TestKey"
+        }
+      },
+      "outputs": {
+        "extracted_pdf_file": "ExtractedPDF"
+      }
+    },
+    "Pdf.ExtractPages PDFFile: $'''sample''' PageSelection: $'''1-2''' ExtractedPDFPath: $'''sample''' IfFileExists: Pdf.IfFileExists.AddSequentialSuffix Password: TestKey ExtractedPDFFile=> ExtractedPDF"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.wait_for_shortcut_key",
+      "parameters": {
+        "variant": "wait_for_shortcut_key",
+        "input_keys": {
+          "var": "Shortcuts"
+        }
+      },
+      "outputs": {
+        "index_of_shortcut_key_pressed": "IndexOfShortcutKeyPressed"
+      }
+    },
+    "MouseAndKeyboard.WaitForShortcutKey.WaitForShortcutKey InputKeys: Shortcuts IndexOfShortcutKeyPressed=> IndexOfShortcutKeyPressed"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.wait_for_shortcut_key",
+      "parameters": {
+        "variant": "wait_for_shortcut_key_and_proceed_on_timeout",
+        "input_keys": {
+          "var": "Shortcuts"
+        },
+        "continue_after": 10
+      },
+      "outputs": {
+        "index_of_shortcut_key_pressed": "IndexOfShortcutKeyPressed"
+      }
+    },
+    "MouseAndKeyboard.WaitForShortcutKey.WaitForShortcutKeyAndProceedOnTimeout InputKeys: Shortcuts ContinueAfter: 10 IndexOfShortcutKeyPressed=> IndexOfShortcutKeyPressed"
+  ]
+]

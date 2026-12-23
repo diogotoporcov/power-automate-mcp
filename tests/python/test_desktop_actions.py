@@ -16,6 +16,9 @@ CATALOG = load_catalog()
 SCHEMA = Draft202012Validator(authoring.Request.model_json_schema())
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "desktop_actions.json"
 CASES: list[tuple[dict[str, Any], str]] = json.loads(FIXTURES.read_bytes())
+NATIVE_CASES: list[tuple[dict[str, Any], str]] = json.loads(
+    FIXTURES.with_name("native_actions.json").read_bytes()
+)
 SET = {"action": "set", "variable": "X", "value": 1}
 READ = {"action": "set", "variable": "Y", "value": {"var": "X"}}
 JUMP = {"action": "go_to", "label": "Continue"}
@@ -73,7 +76,7 @@ def test_output_suggestions(
     assert result.dependencies.produced == ["ChosenName"]
 
 
-@pytest.mark.parametrize(("node", "native"), CASES)
+@pytest.mark.parametrize(("node", "native"), CASES + NATIVE_CASES)
 def test_native_order(node: dict[str, Any], native: str) -> None:
     """Exercise each new signature and verify active fields, bindings and failure atomicity."""
     request = {"actions": node, "separator": "lf"}
@@ -98,14 +101,15 @@ def test_native_order(node: dict[str, Any], native: str) -> None:
 def test_inventory() -> None:
     """Count distinct native signatures separately from structured delimiters."""
     actions = CATALOG.native_identities()
-    assert len(actions) == 106
+    assert len(actions) == 136
     signatures = [
         v.signature
         for key in actions.values()
         for v in CATALOG.describe(Describe(action=key)).variants.values()
     ]
-    assert len(signatures) == len(set(signatures)) == 216
+    assert len(signatures) == len(set(signatures)) == 279
     assert len(CASES) == 140
+    assert len(NATIVE_CASES) == 62
     assert sum(sig.startswith("Web.") for sig in signatures) == 42
     assert CATALOG.search(Search(query="Filter list")).matches[0].id == "variables.filter_list"
 
@@ -506,7 +510,7 @@ def test_upload_reference() -> None:
 def test_category_search() -> None:
     """Keep category results ahead of incidental token hits even on the default page."""
     page = CATALOG.search(Search(query="Text"))
-    assert page.total == 23
+    assert page.total == 29
     assert all(hit.id.startswith("text.") for hit in page.matches[:19])
 
     for category, count in (("HTTP", 2), ("Message boxes", 7), ("Windows services", 6)):
@@ -535,3 +539,117 @@ def test_explicit_empty_policy(action: str) -> None:
     node, expected = case
     result = serialize(CATALOG, {"actions": node, "separator": "lf"})
     assert result.status == "complete" and result.robin == expected
+
+
+def test_script_literals_and_references() -> None:
+    """Preserve native source escaping and track only explicit PAD references."""
+    action = "scripting.run_powershell_script"
+    source = "Write-Output \"ação 100%\"\nWrite-Output 'C:\\test\\%Marker%'"
+    parameters = {"variant": "run_script", "script": source}
+    literal = {"action": action, "parameters": parameters}
+    reference = {"action": action, "parameters": parameters | {"script": {"var": "Code"}}}
+
+    result = serialize(CATALOG, {"actions": [literal, reference], "separator": "lf"})
+    assert result.dependencies.used == ["Code"]
+    assert result.robin == (
+        "Scripting.RunPowershellScript.RunScript Script: $'''Write-Output \\\"ação 100%%\\\"\n"
+        r"Write-Output \'C:\\test\\%%Marker%%\''''"
+        "\nScripting.RunPowershellScript.RunScript Script: Code"
+    )
+
+
+@pytest.mark.parametrize(
+    ("action", "parameters", "code"),
+    [
+        (
+            "mouse_and_keyboard.send_keys",
+            {"variant": "focus_and_send_keys_by_control"},
+            "UNSUPPORTED_VARIANT",
+        ),
+        (
+            "scripting.run_python_script",
+            {"variant": "cpython", "python_code": "print(1)"},
+            "MISSING_PARAMETER",
+        ),
+        (
+            "scripting.run_python_script",
+            {"variant": "ironpython_34", "python_path": "runtime"},
+            "INACTIVE_PARAMETER",
+        ),
+        ("cryptography.hash_text_with_key", {"hash_key": "literal"}, "INVALID_TYPE"),
+        (
+            "pdf.extract_text_from_pdf",
+            {"variant": "extract_text", "page_number": 1},
+            "INACTIVE_PARAMETER",
+        ),
+    ],
+)
+def test_native_boundaries(action: str, parameters: Values, code: str) -> None:
+    """Reject unsupported targets, inactive fields and literal keys before emission."""
+    node = {"action": action, "parameters": parameters}
+    result = serialize(CATALOG, {"actions": [SET, node]})
+
+    assert result.robin is None
+    assert result.diagnostics[0].code == code
+
+
+@pytest.mark.parametrize(
+    "node",
+    [
+        node
+        for node, _ in NATIVE_CASES
+        if node["action"].startswith("pdf.") and "from_page_number" in node["parameters"]
+    ],
+    ids=lambda node: node["action"],
+)
+@pytest.mark.parametrize(
+    ("lower", "upper", "invalid_field"),
+    [
+        (2, 8, None),
+        (2, 2, None),
+        (8, 2, "to_page_number"),
+        (0, 2, "from_page_number"),
+        ({"var": "StartPage"}, 2, None),
+        (8, {"var": "EndPage"}, None),
+    ],
+)
+def test_pdf_page_range(
+    node: dict[str, Any],
+    lower: int | dict[str, str],
+    upper: int | dict[str, str],
+    invalid_field: str | None,
+) -> None:
+    """Check inclusive page limits without comparing unresolved references."""
+    parameters = node["parameters"] | {"from_page_number": lower, "to_page_number": upper}
+    result = serialize(CATALOG, {"actions": [SET, node | {"parameters": parameters}]})
+
+    if invalid_field:
+        assert result.status == "invalid" and result.robin is None
+        assert not result.dependencies.used and not result.dependencies.produced
+
+        (diagnostic,) = result.diagnostics
+        assert diagnostic.code == "INVALID_RANGE"
+        assert diagnostic.path == f"/actions/1/parameters/{invalid_field}"
+        return
+
+    assert result.status == "complete" and result.robin
+
+    for argument, value in (("FromPageNumber", lower), ("ToPageNumber", upper)):
+        expected = value["var"] if isinstance(value, dict) else value
+        assert f"{argument}: {expected}" in result.robin
+
+
+def test_pdf_merge_order_warning() -> None:
+    """Keep the supplied list reference and warn only on successful serialization."""
+    ((merge, expected),) = [pair for pair in NATIVE_CASES if pair[0]["action"] == "pdf.merge_files"]
+    result = serialize(CATALOG, {"actions": [SET, merge], "separator": "lf"})
+
+    assert result.status == "complete" and result.robin == f"SET X TO 1\n{expected}"
+    assert result.dependencies.used == ["Files", "TestKey"]
+
+    (warning,) = result.warnings
+    assert warning.code == "PDF_MERGE_DOCUMENT_ORDER"
+    assert warning.path == "/actions/1"
+
+    failed = serialize(CATALOG, {"actions": [merge, JUMP]})
+    assert failed.robin is None and not failed.warnings

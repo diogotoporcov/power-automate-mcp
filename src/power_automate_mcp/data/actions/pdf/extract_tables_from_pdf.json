@@ -1,0 +1,131 @@
+{
+  "id": "pdf.extract_tables_from_pdf",
+  "automation_id": "Pdf.ExtractTablesFromPDF",
+  "description": "Extract tables from a PDF as a list of table information records.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "extract_tables": "ExtractTables",
+        "extract_tables_from_page": "ExtractTablesFromPage",
+        "extract_tables_from_page_range": "ExtractTablesFromPageRange"
+      }
+    },
+    "pdf_file": {
+      "kind": "file",
+      "native_name": "PDFFile",
+      "description": "Input PDF path or file reference."
+    },
+    "multi_page_tables": {
+      "kind": "boolean",
+      "native_name": "MultiPageTables",
+      "description": "Merge tables that cross page boundaries.",
+      "default": true
+    },
+    "set_first_row_as_header": {
+      "kind": "boolean",
+      "native_name": "SetFirstRowAsHeader",
+      "description": "Use the first row as column names.",
+      "default": true
+    },
+    "password": {
+      "kind": "variable",
+      "native_name": "Password",
+      "description": "Reference to the password."
+    },
+    "page_number": {
+      "kind": "integer",
+      "native_name": "PageNumber",
+      "description": "Page number."
+    },
+    "to_page_number": {
+      "kind": "integer",
+      "native_name": "ToPageNumber",
+      "description": "To page number."
+    },
+    "from_page_number": {
+      "kind": "integer",
+      "native_name": "FromPageNumber",
+      "description": "From page number."
+    }
+  },
+  "outputs": {
+    "extracted_pdf_tables": {
+      "native_name": "ExtractedPDFTables",
+      "data_type": "list",
+      "default_variable": "ExtractedPDFTables"
+    }
+  },
+  "variants": {
+    "extract_tables": {
+      "signature": "Pdf.ExtractTablesFromPDF.ExtractTables",
+      "when": {
+        "variant": "extract_tables"
+      },
+      "parameter_order": ["pdf_file", "multi_page_tables", "set_first_row_as_header", "password"],
+      "outputs": ["extracted_pdf_tables"],
+      "emission": {
+        "references": ["pdf_file", "password"],
+        "optional": ["password"],
+        "optional_outputs": ["extracted_pdf_tables"]
+      }
+    },
+    "extract_tables_from_page": {
+      "signature": "Pdf.ExtractTablesFromPDF.ExtractTablesFromPage",
+      "when": {
+        "variant": "extract_tables_from_page"
+      },
+      "parameter_order": [
+        "pdf_file",
+        "password",
+        "set_first_row_as_header",
+        "multi_page_tables",
+        "page_number"
+      ],
+      "outputs": ["extracted_pdf_tables"],
+      "emission": {
+        "references": ["pdf_file", "password", "page_number"],
+        "optional": ["password"],
+        "optional_outputs": ["extracted_pdf_tables"],
+        "minimum": {
+          "page_number": 1
+        }
+      }
+    },
+    "extract_tables_from_page_range": {
+      "signature": "Pdf.ExtractTablesFromPDF.ExtractTablesFromPageRange",
+      "when": {
+        "variant": "extract_tables_from_page_range"
+      },
+      "parameter_order": [
+        "pdf_file",
+        "password",
+        "to_page_number",
+        "set_first_row_as_header",
+        "multi_page_tables",
+        "from_page_number"
+      ],
+      "outputs": ["extracted_pdf_tables"],
+      "emission": {
+        "references": ["pdf_file", "password", "to_page_number", "from_page_number"],
+        "optional": ["password"],
+        "optional_outputs": ["extracted_pdf_tables"],
+        "interval": {
+          "lower": "from_page_number",
+          "upper": "to_page_number"
+        },
+        "minimum": {
+          "to_page_number": 1,
+          "from_page_number": 1
+        }
+      }
+    }
+  },
+  "available_in": {
+    "page_number": ["extract_tables_from_page"],
+    "to_page_number": ["extract_tables_from_page_range"],
+    "from_page_number": ["extract_tables_from_page_range"]
+  }
+}

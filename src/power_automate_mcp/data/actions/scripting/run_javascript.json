@@ -1,0 +1,70 @@
+{
+  "id": "scripting.run_javascript",
+  "automation_id": "Scripting.RunJavascript",
+  "description": "Executes some custom JavaScript code and retrieves its output into a variable.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "run_javascript": "RunJavascript",
+        "run_javascript_and_fail_on_timeout": "RunJavascriptAndFailOnTimeout"
+      }
+    },
+    "javascript_code": {
+      "kind": "text",
+      "native_name": "JavascriptCode",
+      "description": "JavaScript source for Windows Script Host."
+    },
+    "timeout": {
+      "kind": "integer",
+      "native_name": "Timeout",
+      "description": "Timeout in seconds."
+    }
+  },
+  "outputs": {
+    "script_output": {
+      "native_name": "ScriptOutput",
+      "data_type": "text",
+      "default_variable": "JavascriptOutput"
+    },
+    "script_error": {
+      "native_name": "ScriptError",
+      "data_type": "text",
+      "default_variable": "ScriptError"
+    }
+  },
+  "variants": {
+    "run_javascript": {
+      "signature": "Scripting.RunJavascript.RunJavascript",
+      "when": {
+        "variant": "run_javascript"
+      },
+      "parameter_order": ["javascript_code"],
+      "outputs": ["script_output", "script_error"],
+      "emission": {
+        "references": ["javascript_code"],
+        "optional_outputs": ["script_output", "script_error"]
+      }
+    },
+    "run_javascript_and_fail_on_timeout": {
+      "signature": "Scripting.RunJavascript.RunJavascriptAndFailOnTimeout",
+      "when": {
+        "variant": "run_javascript_and_fail_on_timeout"
+      },
+      "parameter_order": ["timeout", "javascript_code"],
+      "outputs": ["script_output", "script_error"],
+      "emission": {
+        "references": ["timeout", "javascript_code"],
+        "optional_outputs": ["script_output", "script_error"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "timeout": ["run_javascript_and_fail_on_timeout"]
+  }
+}

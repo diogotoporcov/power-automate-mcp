@@ -1,0 +1,72 @@
+{
+  "id": "pdf.merge_files",
+  "automation_id": "Pdf.MergeFiles",
+  "description": "Combine a list of PDF files into one document.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "parameters": {
+    "pdf_files": {
+      "kind": "list",
+      "native_name": "PDFFiles",
+      "description": "Reference to a list of PDF files. Verify document order in the merged file."
+    },
+    "merged_pdf_path": {
+      "kind": "file",
+      "native_name": "MergedPDFPath",
+      "description": "Destination PDF path."
+    },
+    "if_file_exists": {
+      "kind": "enum",
+      "native_name": "IfFileExists",
+      "description": "Choose how to handle an existing destination.",
+      "options": {
+        "overwrite": "Overwrite",
+        "do_not_modify_files": "DoNotModifyFiles",
+        "add_sequential_suffix": "AddSequentialSuffix"
+      },
+      "default": "add_sequential_suffix"
+    },
+    "password_delimiter": {
+      "kind": "text",
+      "native_name": "PasswordDelimiter",
+      "description": "Password delimiter."
+    },
+    "passwords": {
+      "kind": "variable",
+      "native_name": "Passwords",
+      "description": "Reference to the passwords."
+    }
+  },
+  "outputs": {
+    "merged_pdf": {
+      "native_name": "MergedPDF",
+      "data_type": "file",
+      "default_variable": "MergedPDF"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Pdf.MergeFiles",
+      "when": {},
+      "parameter_order": [
+        "pdf_files",
+        "merged_pdf_path",
+        "if_file_exists",
+        "password_delimiter",
+        "passwords"
+      ],
+      "outputs": ["merged_pdf"],
+      "emission": {
+        "references": ["pdf_files", "merged_pdf_path", "password_delimiter", "passwords"],
+        "optional": ["password_delimiter", "passwords"],
+        "optional_outputs": ["merged_pdf"],
+        "compatibility_warning": {
+          "code": "PDF_MERGE_DOCUMENT_ORDER",
+          "message": "PAD 2.75.152.26342 merged two documents in reverse list order. Verify the page sequence in the merged PDF."
+        },
+        "option_prefixes": {
+          "if_file_exists": "Pdf.IfFileExists"
+        }
+      }
+    }
+  }
+}

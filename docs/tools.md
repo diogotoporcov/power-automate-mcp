@@ -1,6 +1,6 @@
 # MCP tool reference
 
-The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 106 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
+The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 136 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
 
 ## How to read the arguments
 

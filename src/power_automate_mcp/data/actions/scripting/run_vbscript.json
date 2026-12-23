@@ -1,0 +1,70 @@
+{
+  "id": "scripting.run_vb_script",
+  "automation_id": "Scripting.RunVBScript",
+  "description": "Executes some custom VBScript code and retrieves its output into a variable.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting",
+  "parameters": {
+    "variant": {
+      "kind": "enum",
+      "description": "Select the operation and its active fields.",
+      "options": {
+        "run_vb_script": "RunVBScript",
+        "run_vb_script_and_fail_on_timeout": "RunVBScriptAndFailOnTimeout"
+      }
+    },
+    "vb_script_code": {
+      "kind": "text",
+      "native_name": "VBScriptCode",
+      "description": "VBScript source for Windows Script Host."
+    },
+    "timeout": {
+      "kind": "integer",
+      "native_name": "Timeout",
+      "description": "Timeout in seconds."
+    }
+  },
+  "outputs": {
+    "script_output": {
+      "native_name": "ScriptOutput",
+      "data_type": "text",
+      "default_variable": "VBScriptOutput"
+    },
+    "script_error": {
+      "native_name": "ScriptError",
+      "data_type": "text",
+      "default_variable": "ScriptError"
+    }
+  },
+  "variants": {
+    "run_vb_script": {
+      "signature": "Scripting.RunVBScript.RunVBScript",
+      "when": {
+        "variant": "run_vb_script"
+      },
+      "parameter_order": ["vb_script_code"],
+      "outputs": ["script_output", "script_error"],
+      "emission": {
+        "references": ["vb_script_code"],
+        "optional_outputs": ["script_output", "script_error"]
+      }
+    },
+    "run_vb_script_and_fail_on_timeout": {
+      "signature": "Scripting.RunVBScript.RunVBScriptAndFailOnTimeout",
+      "when": {
+        "variant": "run_vb_script_and_fail_on_timeout"
+      },
+      "parameter_order": ["timeout", "vb_script_code"],
+      "outputs": ["script_output", "script_error"],
+      "emission": {
+        "references": ["timeout", "vb_script_code"],
+        "optional_outputs": ["script_output", "script_error"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "timeout": ["run_vb_script_and_fail_on_timeout"]
+  }
+}

@@ -30,6 +30,7 @@ These records concern classic Sequence flows with English UI on Windows. The bui
 | [PAD-002](#pad-002) | 2.74.215.26322 | Observed               | A GET body did not reach the server                    | `HTTP_GET_REQUEST_BODY_MAY_BE_IGNORED` |
 | [PAD-003](#pad-003) | 2.74.215.26322 | Observed               | Saving an empty Replace with field prevented execution | Empty literal rejected                 |
 | [PAD-004](#pad-004) | 2.74.215.26322 | Documented by Designer | Specific time zone is marked for future removal        | `SPECIFIC_TIME_ZONE_DEPRECATION`       |
+| [PAD-005](#pad-005) | 2.75.152.26342 | Observed               | Merged PDFs reversed document order                    | `PDF_MERGE_DOCUMENT_ORDER`             |
 
 ### PAD-001
 
@@ -72,6 +73,16 @@ For a controlled comparison, check the argument before and after form save, the 
 **Specific time zone deprecation** · Date time · Get current date and time · `date_time.get_current_date_time` · AutomationId `DateTime.GetCurrentDateTime` · signature `DateTime.GetCurrentDateTime.Current`.
 
 Selecting Specific time zone in the tested Designer produced a diagnostic announcing future removal. The option remained selectable. The evidence establishes a deprecation notice, with no demonstrated incorrect clock result or confirmed removal date. Inspect the native diagnostic for the `current` variant and compare it with `windows`. Consider the Windows time zone option after checking the intended zone and offset behavior. Only `current` receives the compatibility warning. Native validation date unavailable.
+
+### PAD-005
+
+**Document order in Merge PDF files** · PDF · `pdf.merge_files` · AutomationId and signature `Pdf.MergeFiles`.
+
+On December 22, 2026, a classic Sequence flow with the English Designer merged two PDFs with distinct page labels. The input list contained two text paths, two File objects or one of each in either type order. Each combination ran with both document orders. The flow recorded both indexed entries immediately before each merge. The copied Robin matched the inserted source and each form referenced the same list variable.
+
+With A followed by B, the expected pages were A1, A2, B1, B2, B3. An independent PDF reader found B1, B2, B3, A1, A2. Reversing the inputs produced A1, A2, B1, B2, B3. All eight runs preserved page order within each document. These results cover two-document lists on this build. Longer lists and other builds remain unverified.
+
+The serializer emits `PDF_MERGE_DOCUMENT_ORDER` and preserves the list reference. Before relying on the output, repeat the two orders with labeled pages and compare the indexed inputs with the page sequence in the resulting PDF.
 
 ## Warning policy and revalidation
 

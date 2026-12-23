@@ -1,0 +1,189 @@
+{
+  "id": "mouse_and_keyboard.move_mouse_to_text_on_screen_with_ocr",
+  "automation_id": "MouseAndKeyboard.MoveMouseToTextOnScreenWithOCR",
+  "description": "Wait for text anywhere on the screen using Windows OCR and move the pointer to the match.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "text_to_find": {
+      "kind": "text",
+      "native_name": "TextToFind",
+      "description": "Text to find."
+    },
+    "is_regex": {
+      "kind": "boolean",
+      "native_name": "IsRegEx",
+      "description": "Interpret the search text as a regular expression.",
+      "default": false
+    },
+    "windows_ocr_language": {
+      "kind": "enum",
+      "native_name": "WindowsOcrLanguage",
+      "description": "Recognition language for Windows OCR.",
+      "options": {
+        "chinese_simplified": "ChineseSimplified",
+        "chinese_traditional": "ChineseTraditional",
+        "czech": "Czech",
+        "danish": "Danish",
+        "dutch": "Dutch",
+        "english": "English",
+        "finnish": "Finnish",
+        "french": "French",
+        "german": "German",
+        "greek": "Greek",
+        "hungarian": "Hungarian",
+        "italian": "Italian",
+        "japanese": "Japanese",
+        "korean": "Korean",
+        "norwegian": "Norwegian",
+        "polish": "Polish",
+        "portuguese": "Portuguese",
+        "romanian": "Romanian",
+        "russian": "Russian",
+        "serbian_cyrillic": "SerbianCyrillic",
+        "serbian_latin": "SerbianLatin",
+        "slovak": "Slovak",
+        "spanish": "Spanish",
+        "swedish": "Swedish",
+        "turkish": "Turkish"
+      }
+    },
+    "occurrence": {
+      "kind": "integer",
+      "native_name": "Occurence",
+      "description": "One-based occurrence of the text to find."
+    },
+    "search_for_text_on": {
+      "kind": "enum",
+      "native_name": "SearchForTextOn",
+      "description": "Search area. Only the entire screen supports emission.",
+      "options": {
+        "entire_screen": "EntireScreen",
+        "foreground_window": "ForegroundWindow"
+      },
+      "default": "entire_screen"
+    },
+    "image_width_multiplier": {
+      "kind": "integer",
+      "native_name": "ImageWidthMultiplier",
+      "description": "Image width multiplier."
+    },
+    "image_height_multiplier": {
+      "kind": "integer",
+      "native_name": "ImageHeightMultiplier",
+      "description": "Image height multiplier."
+    },
+    "movement_style": {
+      "kind": "enum",
+      "native_name": "MovementStyle",
+      "description": "Movement style.",
+      "options": {
+        "instant": "Instant",
+        "animate_slow": "AnimateSlow",
+        "animate_normal": "AnimateNormal",
+        "animate_fast": "AnimateFast"
+      },
+      "default": "instant"
+    },
+    "timeout": {
+      "kind": "integer",
+      "native_name": "Timeout",
+      "description": "Timeout in seconds."
+    },
+    "position_relative_to_text": {
+      "kind": "enum",
+      "native_name": "PositionRelativeToText",
+      "description": "Position relative to text.",
+      "options": {
+        "top_left": "TopLeft",
+        "top_center": "TopCenter",
+        "top_right": "TopRight",
+        "middle_left": "MiddleLeft",
+        "middle_center": "MiddleCenter",
+        "middle_right": "MiddleRight",
+        "bottom_left": "BottomLeft",
+        "bottom_center": "BottomCenter",
+        "bottom_right": "BottomRight"
+      }
+    },
+    "offset_x": {
+      "kind": "integer",
+      "native_name": "OffsetX",
+      "description": "Offset x."
+    },
+    "offset_y": {
+      "kind": "integer",
+      "native_name": "OffsetY",
+      "description": "Offset y."
+    }
+  },
+  "outputs": {
+    "x": {
+      "native_name": "X",
+      "data_type": "integer",
+      "default_variable": "LocationOfTextFoundX"
+    },
+    "y": {
+      "native_name": "Y",
+      "data_type": "integer",
+      "default_variable": "LocationOfTextFoundY"
+    },
+    "width": {
+      "native_name": "Width",
+      "data_type": "integer",
+      "default_variable": "WidthOfTextFound"
+    },
+    "height": {
+      "native_name": "Height",
+      "data_type": "integer",
+      "default_variable": "HeightOfTextFound"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "MouseAndKeyboard.MoveMouseToTextOnScreenWithOCR.WaitForTextToAppearAndMoveMouseToTextOnScreenWithWindowsOcr",
+      "when": {},
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "windows_ocr_language",
+        "occurrence",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "image_height_multiplier",
+        "movement_style",
+        "timeout",
+        "position_relative_to_text",
+        "offset_x",
+        "offset_y"
+      ],
+      "outputs": ["x", "y", "width", "height"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "occurrence",
+          "image_width_multiplier",
+          "image_height_multiplier",
+          "timeout",
+          "offset_x",
+          "offset_y"
+        ],
+        "optional_outputs": ["x", "y", "width", "height"],
+        "minimum": {
+          "occurrence": 1,
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1,
+          "timeout": 0
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "MouseAndKeyboard.WindowsOcrLanguage",
+          "search_for_text_on": "MouseAndKeyboard.SearchTarget",
+          "movement_style": "MouseAndKeyboard.MovementStyle",
+          "position_relative_to_text": "MouseAndKeyboard.PositionOnImage"
+        },
+        "fixed": {
+          "search_for_text_on": "entire_screen"
+        }
+      }
+    }
+  }
+}

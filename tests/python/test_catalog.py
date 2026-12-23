@@ -567,5 +567,5 @@ def test_single_read(monkeypatch: pytest.MonkeyPatch) -> None:
     paths = [entry.args[0] for entry in reader.call_args_list]
 
     assert len(paths) == len(set(paths))
-    assert len(paths) == len(loaded.native_identities()) + 13
+    assert len(paths) == len(loaded.native_identities()) + 17
     assert not {"console.json", "designer.json"}.intersection(path.name for path in paths)

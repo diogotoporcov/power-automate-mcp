@@ -575,7 +575,7 @@ class Document:
 
         statement = " ".join(tokens)
 
-        if node.action == "wait_system.wait_for_process":
+        if node.action.startswith("wait_"):
             return f"WAIT ({statement})"
 
         return statement
@@ -913,7 +913,7 @@ class Document:
 
         elif isinstance(node, a.EventWait):
             event = a.Conventional(action=node.action, parameters=node.parameters)
-            statement = "WAIT (" + self._conventional(event, path, scope) + ")"
+            statement = self._conventional(event, path, scope)
 
             if node.timeout_seconds is not None:
                 statement += " FOR " + self._value(

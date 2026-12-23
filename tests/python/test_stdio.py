@@ -536,12 +536,22 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         fixtures = Path(__file__).parents[1] / "fixtures"
 
-        for filename in ("authoring.json", "desktop_actions.json"):
+        for filename in ("authoring.json", "desktop_actions.json", "native_actions.json"):
             for node, expected in json.loads((fixtures / filename).read_bytes()):
                 request = {"actions": node, "separator": "lf"}
                 request_schema.validate(request)
                 result = invoke(serializer, request)
                 assert result["status"] == "complete" and result["robin"] == expected
+
+        actions = {
+            node["action"]
+            for node, _ in json.loads((fixtures / "native_actions.json").read_bytes())
+        }
+
+        for action in sorted(actions):
+            hit = invoke(SEARCH, {"query": action})["matches"][0]
+            assert hit["id"] == action
+            assert invoke(DESCRIBE, {"action": action})["id"] == action
 
         increment = {
             "action": "variables.increase_variable",
@@ -791,7 +801,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         assert invoke(SEARCH, {"query": "absent"}) == {"matches": [], "total": 0}
 
         page = invoke(SEARCH, {"query": "TEXT", "limit": 100})
-        assert page["total"] == len(page["matches"]) == 23
+        assert page["total"] == len(page["matches"]) == 29
         assert sum(m["id"].startswith("text.") for m in page["matches"]) == 19
 
         for match in page["matches"]:

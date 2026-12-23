@@ -1,0 +1,25 @@
+{
+  "id": "mouse_and_keyboard.set_keyboard_layout",
+  "automation_id": "MouseAndKeyboard.SetKeyboardLayout",
+  "description": "Sets the active keyboard identifier on the machine.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "parameters": {
+    "keyboard_layout_id": {
+      "kind": "integer",
+      "native_name": "KeyboardLayoutId",
+      "description": "Numeric keyboard layout identifier."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "MouseAndKeyboard.SetKeyboardLayout",
+      "when": {},
+      "parameter_order": ["keyboard_layout_id"],
+      "outputs": [],
+      "emission": {
+        "references": ["keyboard_layout_id"]
+      }
+    }
+  }
+}
