@@ -8,13 +8,13 @@ These commands target the planned release. Until it is available on PyPI, use a 
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --only-binary=:all: power-automate-mcp==0.1.0a1
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: power-automate-mcp==0.1.0a2
 .\.venv\Scripts\power-automate-mcp.exe --mode headless doctor
 (Resolve-Path .\.venv\Scripts\power-automate-mcp.exe).Path
 ```
 
 Use the printed absolute path as the [client command](configuration.md). GUI clients may inherit a different PATH. For a one-off check use
-`uvx --python 3.12 --from power-automate-mcp==0.1.0a1 power-automate-mcp --mode headless doctor`.
+`uvx --python 3.12 --from power-automate-mcp==0.1.0a2 power-automate-mcp --mode headless doctor`.
 For stdio use the absolute path from `(Get-Command uvx.exe).Source` and the same arguments without `doctor`. Keep `--mode headless` for catalog, serialization and regex work. Linux requires a compatible glibc x86-64 wheel and system ICU.
 
 ## Build from source
