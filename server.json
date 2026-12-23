@@ -7,12 +7,12 @@
     "url": "https://github.com/diogotoporcov/power-automate-mcp",
     "source": "github"
   },
-  "version": "0.1.0a2",
+  "version": "0.1.0a3",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "power-automate-mcp",
-      "version": "0.1.0a2",
+      "version": "0.1.0a3",
       "transport": {
         "type": "stdio"
       }

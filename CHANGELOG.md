@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.0a3
+
+### Data tables
+
+- Create classic desktop data tables, insert and remove rows and columns, rename columns, update cells, retrieve columns as lists, and clear tables or remove empty or duplicate rows.
+- Find and replace cell values, filter and sort rows, merge or join tables, and convert between tables and CSV text.
+
+### Structured authoring
+
+- Supply table literals, row values, filter rules, and join conditions as structured JSON. Use typed property and index access to read cells, and variable references to select columns and indices at runtime.
+- Preserve quotes and literal percent signs in cells and column names. Send explicit empty text to clear a cell or remove matching text with a plain-text replacement across the table. The classic Designer can normalize the empty literal when the individual action form is saved.
+
+### Catalog and compatibility
+
+- Add 17 action definitions, 31 native Robin signatures, and 31 emission policies. The catalog now contains 153 definitions, 310 signatures, and 309 policies.
+- Extend the input schema of `desktop_action_serialize` and the output schema of `desktop_action_describe`. Existing requests remain valid.
+
+See [structured authoring](docs/serialization.md#data-tables), [installation](docs/installation.md), and [compatibility notes](docs/compatibility.md).
+
 ## 0.1.0a2
 
 ### Action catalog

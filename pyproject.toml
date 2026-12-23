@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "power-automate-mcp"
-version = "0.1.0a2"
+version = "0.1.0a3"
 description = "Unofficial MCP catalog, Console automation and Designer sessions for Power Automate for desktop"
 readme = "README.md"
 license = "GPL-3.0-only"
