@@ -191,8 +191,6 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
             name = tool["name"]
             readonly = name in local | passive | {
                 "desktop_designer_wait",
-                "desktop_designer_debug_status",
-                "desktop_breakpoint_list",
             }
             hints = {"openWorldHint": name not in local, "readOnlyHint": readonly}
 
@@ -476,6 +474,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             ("desktop_designer_debug_status", {}),
             ("desktop_designer_step", {"target": "current", "mode": "next"}),
             ("desktop_breakpoint_list", {"subflow": "Main"}),
+            ("desktop_breakpoint_list", {"subflow": "Main", "scan_from": 1201}),
             ("desktop_breakpoint_set", {"subflow": "Main", "position": 1, "enabled": True}),
             ("desktop_variable_read", {"variables": [{"name": "X", "scope": "global"}]}),
         ):

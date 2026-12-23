@@ -566,8 +566,20 @@ class Sessions:
 
         timeout = self._timeout_s
 
-        if command and command.start_from and timeout == _SCAN_TIMEOUT_S:
+        if (
+            command
+            and (command.start_from or isinstance(command.debug, debugging.SetBreakpoint))
+            and timeout == _SCAN_TIMEOUT_S
+        ):
             timeout = _POSITIONAL_TIMEOUT_S
+
+        if (
+            command
+            and isinstance(command.debug, debugging.Breakpoints)
+            and command.debug.scan_from
+            and timeout == _SCAN_TIMEOUT_S
+        ):
+            timeout = _EXPLORATION_TIMEOUT_S
 
         if command and command.lifecycle and timeout == _SCAN_TIMEOUT_S:
             timeout = _STARTUP_TIMEOUT_S
