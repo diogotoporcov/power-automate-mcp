@@ -9,6 +9,7 @@ from test_console import CONTEXT, WINDOW
 
 from power_automate_mcp import execution as api
 from power_automate_mcp.automation import execution as native
+from power_automate_mcp.automation.canvas import Canvas
 from power_automate_mcp.automation.worker import Request, Response
 from power_automate_mcp.designer import Control
 from power_automate_mcp.sessions import Navigation, Scan, Session, Sessions
@@ -76,6 +77,7 @@ def test_boundary(op: api.Operation, initial: str, after: str, case: str) -> Non
         CurrentIsEnabled=initial == "paused",
     )
     root = Mock()
+    stop.CurrentProcessId = stop_owner.CurrentProcessId = root.CurrentProcessId
     button.CurrentProcessId = bar.CurrentProcessId = root.CurrentProcessId
     guard = Mock(return_value=root)
 
@@ -117,7 +119,14 @@ def test_boundary(op: api.Operation, initial: str, after: str, case: str) -> Non
     assert invoked == int(case in ("normal", "accepted"))
     assert result.dispatched == bool(invoked)
 
+    if case == "disabled":
+        assert result.reason == "COMMAND_DISABLED" and result.phase == "control"
+
+    if case == "missing":
+        assert result.reason == "CONTROL_UNCONFIRMED" and not result.dispatched
+
     if case == "changed":
+        assert result.reason == "STATE_CHANGED"
         assert result.status == "STATE_CONFLICT"
         assert result.before == initial
         assert result.state == ("running" if op == "run" else "ready")
@@ -337,6 +346,8 @@ def test_limits(bad: object) -> None:
         "block",
         "selection",
         "late_index",
+        "subflow",
+        "deadline",
         "revision",
         "disabled",
         "closed",
@@ -432,6 +443,7 @@ def test_positional_dispatch(position: int, fault: str) -> None:
 
         return "ready"
 
+    window = _WINDOW.model_copy(update={"active_tab": "Other"}) if fault == "subflow" else _WINDOW
     request = Navigation(
         target=_TARGET,
         name=None,
@@ -440,20 +452,30 @@ def test_positional_dispatch(position: int, fault: str) -> None:
     )
     with (
         patch.object(native, "Workspace", return_value=ui),
-        patch.object(native, "_inspect", return_value=Scan(windows=[_WINDOW])),
+        patch.object(native, "_inspect", return_value=Scan(windows=[window])),
         patch.object(native, "_bar", return_value=Mock()),
         patch.object(native, "_button", return_value=stop),
+        patch(
+            "power_automate_mcp.automation.console.monotonic",
+            return_value=float("inf") if fault == "deadline" else 0,
+        ),
         patch.object(native, "enabled_state", return_value=fault != "action_disabled"),
         patch.object(native, "read", side_effect=sample),
     ):
         result = native.execute(ui.uia, ui.lib, request, guard, check).execution
 
     assert result
-    print(position, fault, action.call_count, result.status)
     assert action.call_count == int(fault in ("none", "accepted"))
     assert result.dispatched == bool(action.call_count)
     assert result.activity_observed == bool(action.call_count)
     stop.GetCurrentPattern.assert_not_called()
+
+    if fault == "subflow":
+        assert result.reason == "SUBFLOW_CHANGED"
+        ui.choose.assert_not_called()
+
+    if fault == "deadline":
+        assert result.reason == "PREPARATION_EXPIRED" and result.phase == "dispatch"
 
 
 @pytest.mark.parametrize(
@@ -547,7 +569,6 @@ def test_identity_during_read(op: api.Operation, phase: str) -> None:
 
     assert result
     sent = phase in ("confirmation", "after")
-    print(op, phase, provider.Invoke.call_count, result.status, result.state)
     assert provider.Invoke.call_count == int(sent)
     assert result.dispatched == sent
     assert (
@@ -745,3 +766,172 @@ def test_private_evidence() -> None:
         api.Result(operation="wait", status="UNAVAILABLE", state="ready", dispatched=False),
     ):
         assert not result.compatible(result.operation)
+
+
+@pytest.mark.parametrize("state", ["ready", "paused", "running", "unknown"])
+@pytest.mark.parametrize("control", ["enabled", "disabled", "missing", "conflict", "transition"])
+def test_capabilities(state: api.State, control: str) -> None:
+    """A status query never invokes a control or mistakes Start for Resume."""
+    root = Mock()
+    button = Mock(CurrentIsEnabled=control != "disabled")
+    stop = Mock(CurrentIsEnabled=(state != "ready") != (control == "conflict"))
+
+    def find(uia: object, lib: object, parent: object, op: str) -> Mock:
+        if control == "missing":
+            raise native.Impediment("CONTROL_NOT_FOUND")
+
+        return stop if op == "stop" else button
+
+    with (
+        patch.object(native, "_bar"),
+        patch.object(
+            native, "read", side_effect=[state, "unknown" if control == "transition" else state]
+        ),
+        patch.object(native, "_button", side_effect=find),
+    ):
+        result = native.capabilities(Mock(), Mock(), root, state, "Main", 100)
+
+    button.GetCurrentPattern.return_value.QueryInterface.return_value.Invoke.assert_not_called()
+    stop.GetCurrentPattern.return_value.QueryInterface.return_value.Invoke.assert_not_called()
+    root.SetFocus.assert_not_called()
+
+    if state == "unknown" or control == "transition":
+        assert set(result.model_dump().values()) == {"unknown"}
+        return
+
+    assert result.run_from_here == ("unknown" if state == "ready" else "unavailable")
+    assert (result.run == "available") == (state == "ready" and control == "enabled")
+    assert (result.resume == "available") == (state == "paused" and control == "enabled")
+    assert (result.pause == "available") == (
+        state == "running" and control in ("enabled", "conflict")
+    )
+
+    if control == "missing":
+        assert result.stop == ("unavailable" if state == "ready" else "unknown")
+
+
+@pytest.mark.parametrize(
+    "fault", ["none", "hidden", "recycled", "missing", "unknown", "outside", "gap", "size"]
+)
+def test_virtual_start(fault: str) -> None:
+    """Verify a logical margin with an unrelated cached row and no terminal evidence."""
+    ui = Mock()
+    ui.total.return_value = 100
+    ui.choose.return_value = ui.selected.return_value = [55]
+    ui.uncertain_blocks = set()
+    ui.fingerprint.return_value = "revision"
+
+    rows = {
+        n: Mock(ordinal=n, visible=n != 1, action=Mock(position=n, block=None))
+        for n in (1, 54, 55, 56)
+    }
+    frame = Mock(indexed=True, size=100, total=None, foreground=True, rows=rows)
+    ui.observe.return_value = ui.bound_frame.return_value = frame
+
+    if fault == "hidden":
+        rows[55].visible = False
+
+    elif fault == "missing":
+        del rows[55]
+
+    elif fault == "unknown":
+        rows[55].ordinal = None
+
+    elif fault == "outside":
+        ui.total.return_value = 54
+
+    elif fault == "gap":
+        rows[1].visible = True
+
+    menu = Mock(CurrentIsOffscreen=False)
+    ui.context_popup.return_value = ui.current_menu.return_value = menu
+    ui.uia.GetFocusedElement.return_value = menu
+    ui.uia.CompareElements.side_effect = lambda a, b: a is b
+    item = Mock(
+        CurrentControlType=ui.lib.UIA_MenuItemControlTypeId,
+        CurrentIsEnabled=True,
+        CurrentIsOffscreen=False,
+        CurrentClassName="MenuItem",
+    )
+    ui.by_id.return_value = [item]
+    submit = ui.invoke.return_value
+    job = Navigation(
+        target=_TARGET,
+        name=None,
+        execution="run",
+        start_from=api.Start(subflow="Main", position=55),
+    )
+
+    def recheck() -> None:
+        if fault == "recycled":
+            rows[55].ordinal = 56
+
+        if fault == "size":
+            canvas = object.__new__(Canvas)
+            items = [Mock(size=99 if n == 55 else 100, row=row) for n, row in rows.items()]
+
+            with (
+                patch.object(canvas, "_property", side_effect=lambda item, key: item.size),
+                patch.object(canvas, "_row", side_effect=lambda item: item.row),
+            ):
+                frame.rows, frame.size = canvas._index(items)
+
+    with patch.object(native, "enabled_state", return_value=True):
+        if fault == "none":
+            native._from_here(ui, job, recheck)()
+            submit.assert_called_once_with()
+
+        else:
+            with pytest.raises(native.Impediment) as failed:
+                native._from_here(ui, job, recheck)
+
+            assert failed.value.reason == (
+                "POSITION_UNAVAILABLE" if fault == "outside" else "POSITION_UNCONFIRMED"
+            )
+            submit.assert_not_called()
+
+    if fault == "outside":
+        ui.choose.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "op,initial,changed",
+    [
+        ("run", "ready", "paused"),
+        ("resume", "paused", "ready"),
+        ("stop", "running", "ready"),
+        ("pause", "running", "paused"),
+    ],
+)
+def test_toolbar_final_state(op: api.Operation, initial: str, changed: str) -> None:
+    """The last button lookup may outlive the verified execution state."""
+    button = Mock(CurrentIsEnabled=True)
+    provider = button.GetCurrentPattern.return_value.QueryInterface.return_value
+    state = initial
+    lookups = 0
+
+    def resolve(uia: object, lib: object, root: object, key: str) -> Mock:
+        nonlocal lookups, state
+
+        if key != op:
+            return Mock(CurrentIsEnabled=op == "resume")
+
+        lookups += 1
+
+        if lookups == 2:
+            state = changed
+
+        return button
+
+    command = Navigation(target=_TARGET, name=None, execution=op)
+
+    with (
+        patch.object(native, "_inspect", return_value=Scan(windows=[_WINDOW])),
+        patch.object(native, "_bar", return_value=Mock()),
+        patch.object(native, "_button", side_effect=resolve),
+        patch.object(native, "read", side_effect=lambda *args: state),
+    ):
+        result = native.execute(Mock(), Mock(), command, Mock(), Mock()).execution
+
+    assert result and result.status == "STATE_CONFLICT" and result.dispatched is False
+    assert result.reason == "STATE_CHANGED" and provider.Invoke.call_count == 0

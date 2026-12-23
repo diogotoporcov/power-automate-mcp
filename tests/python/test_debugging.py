@@ -133,7 +133,7 @@ def test_step(case: str) -> None:
         patch.object(native, "_tab", return_value=("Main", False)),
         patch.object(native, "Workspace", return_value=ui),
         patch.object(native, "_button", return_value=button),
-        patch.object(native, "_state", side_effect=[initial, last, state, state]),
+        patch.object(native, "_state", side_effect=[initial, last, last, state, state]),
         patch.object(native, "_occurrence", return_value=(_ONE, (1,))),
         patch.object(native, "_marker", return_value=after),
         patch.object(native, "sleep"),
@@ -263,10 +263,13 @@ def test_marker(case: str) -> None:
         CurrentItemStatus="" if case == "selected" else "Running",
     )
     row.GetRuntimeId.return_value = (1,)
+    row.PositionInSet = row.SizeOfSet = 1
+    ui._property.side_effect = getattr
+    ui._row.return_value.ordinal = 1
     ui._row.return_value.action.position = 3 if case == "collapsed" else 1
     rows = [row, row] if case == "ambiguous" else [row]
 
-    with patch.object(native, "_rows", return_value=rows):
+    with patch.object(native, "_materialized", return_value=rows):
         marker = native._marker(ui)
 
     if case == "marked":
@@ -289,6 +292,7 @@ def test_step_button(case: str) -> None:
         CurrentIsEnabled=case != "disabled",
         CurrentIsOffscreen=case == "hidden",
     )
+    ui.root.return_value.CurrentProcessId = ui.pid
     owner = Mock(CurrentProcessId=1)
     matches = [button, button] if case == "duplicate" else [button]
     command = Navigation(target=_TARGET, name=None, debug=_STEP)
@@ -299,7 +303,10 @@ def test_step_button(case: str) -> None:
         patch.object(native, "_tab", return_value=("Main", False)),
         patch.object(native, "_state", return_value="paused"),
         patch.object(native, "_occurrence", return_value=(_ONE, (1,))),
-        patch("power_automate_mcp.automation.execution.elements", side_effect=[[owner], matches]),
+        patch(
+            "power_automate_mcp.automation.execution.elements",
+            side_effect=[[owner], [owner], matches],
+        ),
     ):
         result = native.execute(Mock(), Mock(), command, Mock(), Mock()).debug
 
@@ -777,8 +784,8 @@ def _dispatch(mode: str, change: str) -> None:
         patch.object(native, "Workspace", return_value=ui),
         patch.object(
             native,
-            "_one",
-            side_effect=lambda *args: current if args[-1] == Control.BUTTON else owner,
+            "toolbar_button",
+            side_effect=lambda *args: current,
         ),
         patch.object(native, "_state", side_effect=state),
         patch(
@@ -1038,3 +1045,107 @@ def test_privacy_boundary(change: str, caplog: pytest.LogCaptureFixture) -> None
     if change == "individual":
         assert isinstance(scan.debug, api.Result) and scan.debug.variables
         assert [v.status for v in scan.debug.variables] == ["displayed", "unavailable"]
+
+
+@pytest.mark.parametrize(
+    "case", ["visible", "cached", "missing", "recycled", "unknown", "duplicate"]
+)
+def test_virtual_pause(case: str) -> None:
+    """Use the marked absolute margin even when identical neighbors are off screen."""
+    ui = _workspace()
+    rows = [_action(n) for n in (1, 78, 79, 80)]
+
+    for row in rows:
+        row.SizeOfSet = 250
+
+    rows[0].CurrentIsOffscreen = True
+    marked = rows[2]
+    marked.CurrentItemStatus = "Running"
+    marked.CurrentIsOffscreen = case == "cached"
+    ui.find.return_value = rows
+    ui._row.side_effect = lambda x: x.margin
+    ui._property.side_effect = getattr
+
+    if case == "missing":
+        marked.CurrentItemStatus = ""
+
+    elif case == "recycled":
+        marked.GetRuntimeId.side_effect = [(79,), (80,)]
+
+    elif case == "unknown":
+        marked.PositionInSet = None
+
+    elif case == "duplicate":
+        rows[1].CurrentItemStatus = "Running"
+
+    location = native._marker(ui)
+    commands = native._steps("paused", "Main", location, True, True, True)
+    assert commands.out == commands.over == "unavailable"
+
+    if case in ("visible", "cached"):
+        assert location and location.position == 79
+        assert commands.next == "available"
+
+    else:
+        assert location is None
+        assert commands.next == "unavailable"
+
+    ui.choose.assert_not_called()
+
+
+def test_unlocated_step() -> None:
+    """Explain the missing prerequisite separately from the observed pause."""
+    ui = _workspace()
+
+    with (
+        patch.object(native, "_state", return_value="paused"),
+        patch.object(native, "_occurrence", return_value=None),
+    ):
+        result = native._step(ui, _STEP, Attempt(Mock()), Mock())
+
+    assert result.status == "STATE_CONFLICT" and result.dispatched is False
+    assert result.execution_status == "paused" and result.reason == "LOCATION_UNCONFIRMED"
+    ui.invoke.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "target,mode", [("new", "next"), ("current", "next"), ("current", "over"), ("current", "out")]
+)
+def test_step_final_state(target: str, mode: str) -> None:
+    """A document check may cross into a different execution even with the same button."""
+    ui = _workspace()
+    state = "ready" if target == "new" else "paused"
+    changed = "paused" if target == "new" else "ready"
+    button = Mock(CurrentIsEnabled=True, CurrentIsOffscreen=False)
+    job = _STEP.model_copy(update={"target": target, "mode": mode})
+    mark = _ONE.model_copy(update={"action": "Run subflow"})
+    checks = 0
+
+    def inspect(*args: object, **kwargs: object) -> Scan:
+        nonlocal checks, state
+        checks += 1
+
+        if checks == 2:
+            state = changed
+
+        return Scan(windows=[_WINDOW])
+
+    def sample(workspace: object) -> str:
+        return "running" if ui.invoke.return_value.called else state
+
+    with (
+        patch.object(native, "_inspect", side_effect=inspect),
+        patch.object(native, "_tab", return_value=("Child", False)),
+        patch.object(native, "Workspace", return_value=ui),
+        patch.object(native, "_button", return_value=button),
+        patch.object(native, "_state", side_effect=sample),
+        patch.object(native, "_occurrence", return_value=(mark, (1,))),
+    ):
+        result = native.execute(
+            Mock(), Mock(), Navigation(target=_TARGET, name=None, debug=job), Mock(), Mock()
+        ).debug
+
+    assert isinstance(result, api.Result) and result.compatible(job)
+    assert ui.invoke.return_value.call_count == 0
+    assert result.status == "STATE_CONFLICT" and result.dispatched is False
+    assert result.execution_status == changed and result.reason == "STATE_CHANGED"

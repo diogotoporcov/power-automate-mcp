@@ -30,6 +30,17 @@ def _positive(value: object) -> int | None:
     return value if type(value) is int and value > 0 else None
 
 
+def matches_margin(row: Row, position: int, size: int) -> bool:
+    """An ordinal alone cannot prove the logical margin of a projected action."""
+    return (
+        type(position) is int
+        and type(size) is int
+        and 1 <= position <= size
+        and row.action.position == position
+        and row.ordinal == position
+    )
+
+
 def delimit(rows: dict[int, Row]) -> dict[int, Row]:
     """Only publish an endpoint when the expected delimiter is independently numbered."""
     result = rows.copy()
@@ -222,12 +233,9 @@ class Canvas:
 
         # An unrecognized title alone cannot distinguish a leaf from a block.
         # Only a visible row with its expansion toggle hidden proves a flat template.
-        if self.flat_only:
+        if self.flat_only and visible:
             _require(
-                visible
-                and button
-                and name not in BLOCKS
-                and self._property(button, "IsOffscreen") is True
+                button and name not in BLOCKS and self._property(button, "IsOffscreen") is True
             )
 
         block = None
@@ -292,12 +300,11 @@ class Canvas:
             raise ValueError("Materialized row limit exceeded")
 
         rows: dict[int, Row] = {}
-        size = None
+        sizes = set()
 
         for item in items:
             try:
-                if size is None:
-                    size = _positive(self._property(item, "SizeOfSet"))
+                sizes.add(_positive(self._property(item, "SizeOfSet")))
 
                 row = self._row(item)
 
@@ -311,6 +318,14 @@ class Canvas:
             if row is not None:
                 _require(row.action.position not in rows)
                 rows[row.action.position] = row
+
+        # A partial margin map is still useful even when projection is unproven.
+        size = sizes.pop() if len(sizes) == 1 else None
+
+        if size and any(
+            row.ordinal is None or not 1 <= row.ordinal <= size for row in rows.values()
+        ):
+            size = None
 
         return rows, size
 

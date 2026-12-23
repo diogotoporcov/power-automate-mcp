@@ -197,7 +197,8 @@ def _tools() -> list[types.Tool]:
         ),
         types.Tool(
             name=STATUS,
-            description="Inspect the bound Designer without changing its view. "
+            description="Inspect the bound Designer and commands without changing its view. "
+            "Ready alone does not authorize Run. "
             "Unknown values are null.",
             input_schema=DesignerStatusRequest.model_json_schema(),
             output_schema=DesignerStatus.model_json_schema(),

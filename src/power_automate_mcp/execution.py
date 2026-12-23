@@ -40,7 +40,7 @@ class Timed(DesignerStatusRequest):
 
 
 class Run(Timed):
-    """Run normally or select an enabled margin in the active flat Main canvas."""
+    """Run normally or select an enabled margin in the active Main canvas."""
 
     start_from: Start | None = Field(
         None, description="Select a margin and skip earlier actions using native defaults."
@@ -81,6 +81,50 @@ type Status = Literal[
 ]
 
 
+type Reason = Literal[
+    "DESIGNER_UNCONFIRMED",
+    "STATE_UNCONFIRMED",
+    "STATE_CHANGED",
+    "STATE_INCOMPATIBLE",
+    "CONTROL_NOT_FOUND",
+    "CONTROL_AMBIGUOUS",
+    "CONTROL_OFFSCREEN",
+    "CONTROL_UNCONFIRMED",
+    "COMMAND_DISABLED",
+    "START_ROLE_CONFLICT",
+    "POSITION_UNAVAILABLE",
+    "POSITION_UNCONFIRMED",
+    "SELECTION_UNCONFIRMED",
+    "LOCATION_UNCONFIRMED",
+    "STEP_CONTEXT_REQUIRED",
+    "SUBFLOW_CHANGED",
+    "MENU_UNCONFIRMED",
+    "PREPARATION_EXPIRED",
+    "OBSERVATION_FAILED",
+    "DISPATCH_UNCONFIRMED",
+    "ACTIVITY_UNCONFIRMED",
+    "TRANSITION_UNCONFIRMED",
+    "RECEIPT_LOST",
+    "WORKER_UNAVAILABLE",
+]
+type Phase = Literal[
+    "worker", "observe", "select", "menu", "control", "revalidate", "dispatch", "confirm"
+]
+type Availability = Literal["available", "unavailable", "unknown"]
+
+
+class Commands(Contract):
+    """Passive estimates for toolbar commands. Rechecked at dispatch."""
+
+    run: Availability
+    resume: Availability
+    pause: Availability
+    stop: Availability
+    run_from_here: Availability = Field(
+        description="Unknown until the requested Main margin and menu are verified."
+    )
+
+
 class Result(Contract):
     """Observations do not establish the cause of idle or successful completion."""
 
@@ -88,6 +132,10 @@ class Result(Contract):
     status: Status = Field(description="Request outcome, independent of flow success.")
     dispatched: bool | None = Field(
         description="Invocation attempted. Null means transport uncertainty."
+    )
+    phase: Phase | None = Field(None, description="Stage of a refusal or inconclusive observation.")
+    reason: Reason | None = Field(
+        None, description="Observed impediment. Never retry an uncertain effect automatically."
     )
     before: State = Field("unknown", description="State before a control request.")
     state: State = Field("unknown", description="Latest available Designer observation.")
@@ -240,7 +288,7 @@ TOOLS: Final[dict[str, tuple[Operation, type[DesignerStatusRequest], str]]] = {
         "run",
         Run,
         "Run the open Designer draft once, including unsaved edits. External effects possible."
-        " start_from selects a Main action and uses native defaults. Never retry uncertainty.",
+        " start_from verifies a Main margin and uses native defaults. Never retry uncertainty.",
     ),
     "desktop_designer_pause": (
         "pause",

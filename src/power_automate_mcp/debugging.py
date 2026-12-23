@@ -4,7 +4,7 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import Field, model_validator
 
-from .execution import State
+from .execution import Availability, Phase, Reason, State
 from .management import Position, Token
 from .models import Contract
 from .view import DesignerStatusRequest
@@ -299,6 +299,14 @@ class Preview(Contract):
         return self
 
 
+class Steps(Contract):
+    """Next from Ready or the current pause. Over and Out require a verified pause."""
+
+    next: Availability
+    over: Availability
+    out: Availability
+
+
 class Result(Contract):
     """Verified observations or a conservative refusal without provider details."""
 
@@ -319,6 +327,11 @@ class Result(Contract):
         "EFFECT_UNKNOWN",
     ] = Field(description="Observation or command outcome. Never implies flow success.")
     dispatched: bool | None = Field(description="Effect command attempted. Null if transport lost.")
+    commands: Steps | None = Field(
+        None, description="Step capabilities including marker and context checks."
+    )
+    reason: Reason | None = Field(None, description="Observed impediment to the command.")
+    phase: Phase | None = Field(None, description="Stage of a refusal or inconclusive observation.")
     execution_status: State | Literal["pausing"] = Field(
         "unknown", description="Last verified execution state."
     )
@@ -363,6 +376,9 @@ class Result(Contract):
     def compatible(self, request: Request) -> bool:
         """Check each worker receipt against the submitted operation and targets."""
         if isinstance(request, Inspection) or self.dispatched is None:
+            return False
+
+        if self.commands and (not isinstance(request, Context) or self.status != "observed"):
             return False
 
         controls = (self.next_enabled, self.over_enabled, self.out_enabled)
@@ -432,12 +448,13 @@ class Result(Contract):
 TOOLS: Final[dict[str, tuple[type[Request | Variables | Inspect], str]]] = {
     "desktop_designer_debug_status": (
         Context,
-        "Observe Designer execution and the active Running marker, independent of selection. No "
-        "values or run identity.",
+        "Observe Designer execution and the Running marker. Enabled flags describe buttons. "
+        "Commands include step prerequisites. No values or run identity.",
     ),
     "desktop_designer_step": (
         Step,
-        "Step the Designer once. Only Next may start from Ready. Over and Out can run "
+        "Step the Designer once. Only Next starts from Ready. "
+        "Current requires a verified pause location. Over and Out can run "
         "many actions with destructive external effects. Never retry blindly.",
     ),
     "desktop_breakpoint_list": (

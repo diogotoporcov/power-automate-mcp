@@ -880,6 +880,15 @@ def _inspect(
                 else ViewEvidence()
             )
 
+            commands = None
+
+            if status_only and not blocked and request and identity == request.target:
+                from .execution import capabilities
+
+                commands = capabilities(
+                    uia, library, root, view.execution_status, tab, view.total_actions
+                )
+
             current_root = uia.ElementFromHandle(hwnd)
 
             if (
@@ -903,6 +912,7 @@ def _inspect(
                     evidence=evidence,
                     language=languages[0] if languages else Language(),
                     persistence=persistence[0] if persistence else Persistence(),
+                    commands=commands,
                     view=view,
                 )
             )

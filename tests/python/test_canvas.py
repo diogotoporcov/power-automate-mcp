@@ -1155,3 +1155,24 @@ def test_native_preparation_binds_without_dispatch() -> None:
         (NO_SCROLL_PERCENT, 100.0),
         (NO_SCROLL_PERCENT, 0.0),
     ]
+
+
+@pytest.mark.parametrize("index", [0, 1, 2])
+@pytest.mark.parametrize("size", [None, 99, 0, True])
+def test_projection_size(index: int, size: int | None) -> None:
+    """A readable margin is not authority to dispatch after a conflicting projection."""
+    canvas = object.__new__(Canvas)
+    items = [Mock(size=100, margin=_row(n, n)) for n in (54, 55, 56)]
+
+    with (
+        patch.object(canvas, "_property", side_effect=lambda item, key: item.size),
+        patch.object(canvas, "_row", side_effect=lambda item: item.margin),
+    ):
+        assert canvas._index(items)[1] == 100
+        items[index].size = size
+        rows, observed = canvas._index(items)
+        assert list(rows) == [54, 55, 56] and observed is None
+
+        items[index].size = 100
+        items[1].margin = _row(55, 101)
+        assert canvas._index(items)[1] is None

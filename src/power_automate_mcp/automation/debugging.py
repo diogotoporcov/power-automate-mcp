@@ -8,12 +8,13 @@ from typing import Any, Final, Literal
 from .. import debugging as api
 from ..designer import ACTION_LABELS, WORKSPACE
 from ..designer import Control as C
-from ..execution import State
+from ..execution import Availability, Reason, State
 from ..explore import Select
 from ..sessions import Navigation, Scan
 from ..subflows import UnsafeView
+from .canvas import matches_margin
 from .console import invoke
-from .execution import Attempt, _bar, _one
+from .execution import Attempt, Impediment, _bar, dispatch_reason, toolbar_button
 from .inspection import Pending, Viewer
 from .panels import require, wait
 from .uia import elements
@@ -58,19 +59,10 @@ def _state(ui: Workspace, root: Any = None) -> Observation:
 
 
 def _button(ui: Workspace, owner_id: C) -> Any:
-    owner = _one(ui.uia, ui.lib, ui.root(), owner_id)
-    button = _one(ui.uia, ui.lib, owner, C.BUTTON)
-    require(
-        owner.CurrentProcessId == button.CurrentProcessId == ui.pid
-        and button.CurrentControlType == ui.lib.UIA_ButtonControlTypeId
-        and button.CurrentClassName == "Button"
-        and not button.CurrentIsOffscreen
-    )
-
-    return button
+    return toolbar_button(ui.uia, ui.lib, ui.root(), owner_id)
 
 
-def _rows(ui: Workspace) -> list[Any]:
+def _materialized(ui: Workspace) -> list[Any]:
     if ui.key:
         ui._selected()
         ui._bind_canvas(ui.strip, ui.tab)
@@ -78,7 +70,12 @@ def _rows(ui: Workspace) -> list[Any]:
     else:
         ui._locate()
 
-    rows = ui.find(ui.canvas, "ClassName", "ListBoxItem", direct=True)
+    return ui.find(ui.canvas, "ClassName", "ListBoxItem", direct=True)
+
+
+def _rows(ui: Workspace) -> list[Any]:
+    """A breakpoint inventory still requires every logical action."""
+    rows = _materialized(ui)
     require(len(rows) <= api.MAX_ROWS)
 
     for i, row in enumerate(rows, 1):
@@ -105,19 +102,37 @@ def _location(row: Any, position: int) -> api.Location:
 
 def _occurrence(ui: Workspace) -> tuple[api.Location, tuple[int, ...]] | None:
     try:
-        markers = [
-            (i, row)
-            for i, row in enumerate(_rows(ui), 1)
-            if row.CurrentItemStatus == WORKSPACE["running_marker"]
-        ]
-        ((ordinal, node),) = markers
-        row = ui._row(node)
+        rows = _materialized(ui)
+        previous = 0
+        markers = []
+        size = ui._property(rows[0], "SizeOfSet") if rows else None
 
-        if not row or row.action.position != ordinal:
+        if type(size) is not int or size <= 0:
             return None
 
+        for item in rows:
+            index = ui._property(item, "PositionInSet")
+            require(type(index) is int and previous < index <= size)
+            require(ui._property(item, "SizeOfSet") == size)
+            previous = index
+
+            if item.CurrentItemStatus == WORKSPACE["running_marker"]:
+                markers.append((index, item))
+
+        ((ordinal, node),) = markers
         identity = tuple(node.GetRuntimeId())
-        require(identity)
+        row = ui._row(node)
+
+        if not row or not matches_margin(row, ordinal, size):
+            return None
+
+        require(
+            identity
+            and tuple(node.GetRuntimeId()) == identity
+            and ui._property(node, "PositionInSet") == ordinal
+            and ui._property(node, "SizeOfSet") == size
+            and node.CurrentItemStatus == WORKSPACE["running_marker"]
+        )
 
         return _location(node, ordinal), identity
 
@@ -131,47 +146,137 @@ def _marker(ui: Workspace) -> api.Location | None:
     return marked[0] if marked else None
 
 
-def _step(ui: Workspace, job: api.Step, attempt: Attempt, verify: Callable[[], None]) -> api.Result:
-    expected = "ready" if job.target == "new" else "paused"
+def _context(mode: str, name: str, location: api.Location | None) -> Reason | None:
+    if not location:
+        return "LOCATION_UNCONFIRMED"
 
-    if _state(ui) != expected:
-        return api.Result(status="STATE_CONFLICT", dispatched=False)
+    if (mode == "out" and name.casefold() == WORKSPACE["main"].casefold()) or (
+        mode == "over" and location.action != WORKSPACE["run_subflow"]
+    ):
+        return "STEP_CONTEXT_REQUIRED"
+
+    return None
+
+
+def _steps(
+    state: Observation,
+    name: str,
+    location: api.Location | None,
+    next_enabled: bool | None,
+    over: bool | None,
+    out: bool | None,
+) -> api.Steps:
+    def capability(mode: str, enabled: bool | None) -> Availability:
+        if enabled is False:
+            return "unavailable"
+
+        if state == "unknown":
+            return "unknown"
+
+        if state == "paused":
+            if _context(mode, name, location):
+                return "unavailable"
+
+        elif state != "ready" or mode != "next":
+            return "unavailable"
+
+        return "available" if enabled else "unknown"
+
+    return api.Steps(
+        next=capability("next", next_enabled),
+        over=capability("over", over),
+        out=capability("out", out),
+    )
+
+
+def _step(ui: Workspace, job: api.Step, attempt: Attempt, verify: Callable[[], None]) -> api.Result:
+    def conflict(observed: Observation, reason: Reason) -> api.Result:
+        return api.Result(
+            status="STATE_CONFLICT",
+            dispatched=False,
+            execution_status=observed,
+            phase="revalidate",
+            reason=reason,
+        )
+
+    expected = "ready" if job.target == "new" else "paused"
+    state = _state(ui)
+
+    if state != expected:
+        return api.Result(
+            status="STATE_CONFLICT",
+            dispatched=False,
+            execution_status=state,
+            phase="observe",
+            reason="STATE_UNCONFIRMED" if state == "unknown" else "STATE_INCOMPATIBLE",
+        )
 
     origin = ui.name
     marked = _occurrence(ui) if job.target == "current" else None
     before = marked[0] if marked else None
 
-    if job.target == "current" and (
-        not before
-        or (job.mode == "out" and ui.name.casefold() == WORKSPACE["main"].casefold())
-        or (job.mode == "over" and before.action != WORKSPACE["run_subflow"])
-    ):
-        return api.Result(status="STATE_CONFLICT", dispatched=False)
+    if job.target == "current":
+        reason = _context(job.mode, origin, before)
+
+        if reason:
+            return api.Result(
+                status="STATE_CONFLICT",
+                dispatched=False,
+                execution_status=state,
+                phase="observe",
+                reason=reason,
+            )
 
     owner = {"next": C.STEP_FLOW, "over": C.STEP_OVER, "out": C.STEP_OUT}[job.mode]
+    attempt.phase = "control"
     button = _button(ui, owner)
 
     if not button.CurrentIsEnabled:
-        return api.Result(status="COMMAND_DISABLED", dispatched=False)
+        return api.Result(
+            status="COMMAND_DISABLED",
+            dispatched=False,
+            execution_status=state,
+            phase="control",
+            reason="COMMAND_DISABLED",
+        )
 
     action = ui.invoke(button)
 
-    if _state(ui) != expected:
-        return api.Result(status="STATE_CONFLICT", dispatched=False)
+    if not callable(action):
+        raise Impediment("CONTROL_UNCONFIRMED")
+
+    attempt.phase = "revalidate"
+    state = _state(ui)
+
+    if state != expected:
+        return conflict(state, "STATE_CHANGED")
 
     verify()
 
     if marked and _occurrence(ui) != marked:
-        return api.Result(status="STATE_CONFLICT", dispatched=False)
+        state = _state(ui)
+
+        return conflict(state, "STATE_CHANGED" if state != expected else "LOCATION_UNCONFIRMED")
 
     current = _button(ui, owner)
-    require(ui.uia.CompareElements(button, current))
+
+    if not ui.uia.CompareElements(button, current):
+        raise Impediment("CONTROL_UNCONFIRMED")
 
     if marked:
         ui._selected()
 
-    require(current.CurrentIsEnabled and not current.CurrentIsOffscreen)
+    if not current.CurrentIsEnabled or current.CurrentIsOffscreen:
+        raise Impediment("CONTROL_UNCONFIRMED")
+
+    state = _state(ui)
+
+    if state != expected:
+        return conflict(state, "STATE_CHANGED")
+
+    attempt.phase = "dispatch"
     invoke(attempt, action, effect=True)
+    attempt.phase = "confirm"
     deadline = monotonic() + _CONFIRM_S
 
     while monotonic() < deadline:
@@ -204,7 +309,13 @@ def _step(ui: Workspace, job: api.Step, attempt: Attempt, verify: Callable[[], N
 
         sleep(_POLL_S)
 
-    return api.Result(status="EFFECT_UNKNOWN", dispatched=True, execution_status=_state(ui))
+    return api.Result(
+        status="EFFECT_UNKNOWN",
+        dispatched=True,
+        execution_status=_state(ui),
+        phase="confirm",
+        reason="TRANSITION_UNCONFIRMED",
+    )
 
 
 def _inventory(ui: Workspace) -> tuple[list[tuple[int, ...]], list[api.Location]]:
@@ -598,7 +709,8 @@ def execute(
         if scan.failure or not target.environment_name or matches != [target]:
             raise UnsafeView("VIEW_CHANGED")
 
-        require(_tab(uia, lib, guard())[0] == ui.name)
+        if _tab(uia, lib, guard())[0] != ui.name:
+            raise Impediment("SUBFLOW_CHANGED")
 
     try:
         active = _tab(uia, lib, guard())[0]
@@ -621,23 +733,38 @@ def execute(
         else:
             state = _state(ui)
 
-            def enabled(owner: C) -> bool | None:
+            def probe(owner: C) -> tuple[bool | None, bool | None]:
+                enabled = None
+
                 try:
-                    return bool(_button(ui, owner).CurrentIsEnabled)
+                    button = _button(ui, owner)
+                    enabled = bool(button.CurrentIsEnabled)
+
+                    if enabled and not callable(ui.invoke(button)):
+                        return enabled, None
 
                 except Exception:
-                    return None
+                    return enabled, None
+
+                return enabled, enabled
 
             location = _marker(ui) if state in ("running", "paused") else None
+            next_enabled, can_step = probe(C.STEP_FLOW)
+            over, can_over = probe(C.STEP_OVER)
+            out, can_out = probe(C.STEP_OUT)
+
             result = api.Result(
                 status="observed",
+                commands=_steps(state, ui.name, location, can_step, can_over, can_out),
+                reason="LOCATION_UNCONFIRMED" if state == "paused" and not location else None,
+                phase="observe" if state == "paused" and not location else None,
                 dispatched=False,
                 execution_status=state,
                 active_subflow=active,
                 location=location,
-                next_enabled=enabled(C.STEP_FLOW),
-                over_enabled=enabled(C.STEP_OVER),
-                out_enabled=enabled(C.STEP_OUT),
+                next_enabled=next_enabled,
+                over_enabled=over,
+                out_enabled=out,
             )
 
             require(_state(ui) == state)
@@ -657,13 +784,38 @@ def execute(
             )
 
         if attempt.sent:
-            return Scan(debug=api.Result(status="EFFECT_UNKNOWN", dispatched=True))
+            return Scan(
+                debug=api.Result(
+                    status="EFFECT_UNKNOWN",
+                    dispatched=True,
+                    phase="confirm",
+                    reason="TRANSITION_UNCONFIRMED",
+                )
+            )
 
         if isinstance(error, UnsafeView):
             return Scan(
                 failure="DESIGNER_BLOCKED"
                 if error.reason == "DESIGNER_BLOCKED"
                 else "TARGET_CHANGED"
+            )
+
+        if isinstance(job, api.Step):
+            reason: Reason = "OBSERVATION_FAILED"
+
+            if isinstance(error, Impediment):
+                reason = error.reason
+
+            elif attempt.phase == "dispatch":
+                reason = dispatch_reason(error)
+
+            elif attempt.phase == "control":
+                reason = "CONTROL_UNCONFIRMED"
+
+            return Scan(
+                debug=api.Result(
+                    status="UNAVAILABLE", dispatched=False, phase=attempt.phase, reason=reason
+                )
             )
 
         return Scan(debug=api.Result(status="UNAVAILABLE", dispatched=False))

@@ -321,6 +321,19 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         tools = send("tools/list", {})["result"]["tools"]
         assert tools == send("tools/list", {})["result"]["tools"]
+        outputs = {tool["name"]: tool["outputSchema"]["properties"] for tool in tools}
+
+        for name in (STATUS, "desktop_designer_debug_status"):
+            assert "commands" in outputs[name]
+
+        for name in (
+            "desktop_designer_run",
+            "desktop_designer_resume",
+            "desktop_designer_stop",
+            "desktop_designer_step",
+        ):
+            assert {"reason", "phase", "dispatched"} <= outputs[name].keys()
+
         assert '"emission"' not in json.dumps(tools)
         assert [t["name"] for t in tools] == [
             SEARCH,

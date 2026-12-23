@@ -140,7 +140,8 @@ Check `processed`, `gaps` and `restoration` on every page. A missing position st
 ## Inspect or change the Designer view
 
 For a bound Designer, `desktop_designer_status` accepts `{"session_id":"S"}` and returns
-observed view information. Unknown values are `null`. The bottom panel is not yet established by
+observed view information and a passive [command assessment](debugging.md#run-an-open-designer).
+Unknown view values are `null`. Command availability uses `available`, `unavailable` or `unknown`. The bottom panel is not yet established by
 this implementation. The English status-bar action count was observed to follow the active subflow
 and include actions inside a collapsed block. `desktop_designer_update_view` accepts partial changes such as
 `{"session_id":"S","panels":{"actions":false}}` or

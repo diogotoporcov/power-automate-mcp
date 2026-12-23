@@ -667,7 +667,7 @@ Revalidate a discovered Designer without changing its view. A locale preference 
 
 `full`, `read-only`
 
-Inspect the bound Designer without changing its view. Unknown values are null.
+Inspect the bound Designer and commands without changing its view. Ready alone does not authorize Run. Unknown values are null.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 
@@ -1498,7 +1498,7 @@ Designer. Redo one current native subflow step, possibly a manual edit. No MCP a
 
 `full`
 
-Run the open Designer draft once, including unsaved edits. External effects possible. start_from selects a Main action and uses native defaults. Never retry uncertainty.
+Run the open Designer draft once, including unsaved edits. External effects possible. start_from verifies a Main margin and uses native defaults. Never retry uncertainty.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 - `wait_ms` — integer ≥ `0` ≤ `60000`, default `0`. Optional additional wait for idle after observing activity.
@@ -1555,7 +1555,7 @@ Observe this Designer until running, paused or idle. Idle includes errors and do
 
 `full`
 
-Observe Designer execution and the active Running marker, independent of selection. No values or run identity.
+Observe Designer execution and the Running marker. Enabled flags describe buttons. Commands include step prerequisites. No values or run identity.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 
@@ -1563,7 +1563,7 @@ Observe Designer execution and the active Running marker, independent of selecti
 
 `full`
 
-Step the Designer once. Only Next may start from Ready. Over and Out can run many actions with destructive external effects. Never retry blindly.
+Step the Designer once. Only Next starts from Ready. Current requires a verified pause location. Over and Out can run many actions with destructive external effects. Never retry blindly.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 - `target` — string `"new"` or `"current"`, required. Require Ready or Paused respectively.
