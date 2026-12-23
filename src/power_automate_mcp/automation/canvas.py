@@ -14,11 +14,11 @@ from .navigation import _pattern, tab_name, tabs
 from .reading import Changed, Frame, Inactive, Row, read
 from .uia import NO_SCROLL_PERCENT, UiaError, child_windows, elements
 
-_MAX_ROWS: Final = 256
-_MAX_CHILDREN: Final = 80
-_MAX_LOOKUP: Final = 512
-_LOOKUP_S: Final = 0.5
-_BOTTOM_PERCENT: Final = 100.0
+_MAX_ROWS: Final[int] = 256
+_MAX_CHILDREN: Final[int] = 80
+_MAX_LOOKUP: Final[int] = 512
+_LOOKUP_S: Final[float] = 0.5
+_BOTTOM_PERCENT: Final[float] = 100.0
 
 
 def _require(condition: object) -> None:

@@ -20,12 +20,12 @@ from .reading import Inactive
 from .runtime import Runtime
 from .uia import POPUP_CLASS, child_windows, elements
 
-_PANEL_DEPTH: Final = 12
-_PAGE_BYTES: Final = 1024 * 1024
-_WAIT_S: Final = 1.4
-_POLL_S: Final = 0.06
-_CLEAR_DEBOUNCE_S: Final = 0.32
-_MESSAGE_TIMEOUT_MS: Final = 400
+_PANEL_DEPTH: Final[int] = 12
+_PAGE_BYTES: Final[int] = 1024 * 1024
+_WAIT_S: Final[float] = 1.4
+_POLL_S: Final[float] = 0.06
+_CLEAR_DEBOUNCE_S: Final[float] = 0.32
+_MESSAGE_TIMEOUT_MS: Final[int] = 400
 _GROUPS: Final[dict[Group, tuple[C, C]]] = {
     "input": (C.INPUT_ARGUMENTS_EXPANDER, C.LOCAL_INPUT_ARGUMENTS_EXPANDER),
     "output": (C.OUTPUT_ARGUMENTS_EXPANDER, C.LOCAL_OUTPUT_ARGUMENTS_EXPANDER),

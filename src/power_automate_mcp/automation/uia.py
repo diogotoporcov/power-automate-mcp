@@ -3,8 +3,8 @@
 from enum import IntEnum
 from typing import Any, Final
 
-NO_SCROLL_PERCENT: Final = -1.0
-POPUP_CLASS: Final = "Popup"
+NO_SCROLL_PERCENT: Final[float] = -1.0
+POPUP_CLASS: Final[str] = "Popup"
 
 
 class UiaError(IntEnum):

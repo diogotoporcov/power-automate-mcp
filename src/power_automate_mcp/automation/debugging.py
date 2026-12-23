@@ -23,13 +23,13 @@ from .windows import _execution_status, _inspect, _tab
 from .workspace import Workspace
 
 type Observation = State | Literal["pausing"]
-_CONFIRM_S: Final = 2.0
-_POLL_S: Final = 0.025
-_READ_S: Final = 7.0
-_SCAN_S: Final = 30.0
-_PAGE_BYTES: Final = 1024 * 1024
-_PERCENT: Final = 100.0
-_SEEK_CORRECTIONS: Final = 12
+_CONFIRM_S: Final[float] = 2.0
+_POLL_S: Final[float] = 0.025
+_READ_S: Final[float] = 7.0
+_SCAN_S: Final[float] = 30.0
+_PAGE_BYTES: Final[int] = 1024 * 1024
+_PERCENT: Final[float] = 100.0
+_SEEK_CORRECTIONS: Final[int] = 12
 
 
 class _ContextLost(Exception):

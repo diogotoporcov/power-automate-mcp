@@ -9,7 +9,7 @@ from importlib.resources.abc import Traversable
 from types import MappingProxyType
 from typing import Final, Literal
 
-ENGLISH_LOCALE: Final = "en-US"
+ENGLISH_LOCALE: Final[str] = "en-US"
 
 
 def unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:

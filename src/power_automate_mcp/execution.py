@@ -17,8 +17,8 @@ type State = Literal[
     "ready", "errors", "runtime_error", "starting", "running", "paused", "stopping", "unknown"
 ]
 type Condition = Literal["running", "paused", "idle"]
-_MAX_WAIT_MS: Final = 60000
-_INTERVAL_S: Final = 0.2
+_MAX_WAIT_MS: Final[int] = 60000
+_INTERVAL_S: Final[float] = 0.2
 
 
 class Start(Contract):

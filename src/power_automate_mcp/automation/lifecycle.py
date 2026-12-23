@@ -15,9 +15,9 @@ from .library import Library, resolve, visible
 from .uia import UiaError
 from .windows import _inspect, _tab, _view_evidence
 
-_OPERATION_S: Final = 30.0
-_HISTORY_S: Final = 4.0
-_CLOSE_S: Final = 8.0
+_OPERATION_S: Final[float] = 30.0
+_HISTORY_S: Final[float] = 4.0
+_CLOSE_S: Final[float] = 8.0
 
 
 class _Lifecycle:

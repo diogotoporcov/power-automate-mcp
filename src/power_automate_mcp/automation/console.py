@@ -33,18 +33,18 @@ from .runtime import Runtime
 from .uia import POPUP_CLASS, child_windows, elements
 from .windows import desktop_session
 
-_CLASS_PREFIX: Final = "HwndWrapper[PAD.Console.Host;"
-_WINDOW_CLASS: Final = "WinAutomationWindow"
-_CONSOLE: Final = "pad.console.host.exe"
-_STORE_FAMILY: Final = "Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe"
-_STORE_KEY: Final = (
+_CLASS_PREFIX: Final[str] = "HwndWrapper[PAD.Console.Host;"
+_WINDOW_CLASS: Final[str] = "WinAutomationWindow"
+_CONSOLE: Final[str] = "pad.console.host.exe"
+_STORE_FAMILY: Final[str] = "Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe"
+_STORE_KEY: Final[str] = (
     r"Software\Classes\Local Settings\Software\Microsoft"
     r"\Windows\CurrentVersion\AppModel\Repository\Packages"
 )
-_STARTUP_S: Final = 30.0
-_MESSAGE_TIMEOUT_MS: Final = 500
-_OPERATION_S: Final = 8.5
-_POLL_S: Final = 0.1
+_STARTUP_S: Final[float] = 30.0
+_MESSAGE_TIMEOUT_MS: Final[int] = 500
+_OPERATION_S: Final[float] = 8.5
+_POLL_S: Final[float] = 0.1
 _STATES: Final[tuple[State, ...]] = ("running", "editing", "stopped", "paused", "stopping")
 
 

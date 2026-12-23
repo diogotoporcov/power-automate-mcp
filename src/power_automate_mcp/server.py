@@ -29,7 +29,7 @@ from .sessions import (
 from .subflows import ListSubflows, SelectSubflow
 from .view import DesignerStatusRequest, UpdateView, ViewUpdateResult
 
-_REPLY_BYTES: Final = 4 * 1024 * 1024
+_REPLY_BYTES: Final[int] = 4 * 1024 * 1024
 SEARCH = "desktop_action_search"
 SERIALIZE = "desktop_action_serialize"
 DESCRIBE = "desktop_action_describe"

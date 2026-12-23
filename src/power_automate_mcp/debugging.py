@@ -9,11 +9,13 @@ from .management import Position, Token
 from .models import Contract
 from .view import DesignerStatusRequest
 
-MAX_VARIABLES: Final = 25
-MAX_PREVIEW: Final = 2048
-MAX_TEXT: Final = 65536
-MAX_PAGE: Final = 25
-_MAX_GRID_ROWS: Final = (1 << 31) - 1  # UI Automation GridPattern uses a signed 32-bit row count.
+MAX_VARIABLES: Final[int] = 25
+MAX_PREVIEW: Final[int] = 2048
+MAX_TEXT: Final[int] = 65536
+MAX_PAGE: Final[int] = 25
+_MAX_GRID_ROWS: Final[int] = (
+    1 << 31
+) - 1  # UI Automation GridPattern uses a signed 32-bit row count.
 
 
 class Context(DesignerStatusRequest):

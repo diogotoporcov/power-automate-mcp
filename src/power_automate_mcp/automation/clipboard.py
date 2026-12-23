@@ -11,8 +11,8 @@ from .. import deadlines
 from ..explore import Result
 from .panels import Refused, dispatch, require
 
-_TIMEOUT_S: Final = 1.5
-_POLL_S: Final = 0.02
+_TIMEOUT_S: Final[float] = 1.5
+_POLL_S: Final[float] = 0.02
 
 
 class Clipboard:

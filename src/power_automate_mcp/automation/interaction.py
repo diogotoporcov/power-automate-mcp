@@ -7,8 +7,8 @@ from typing import Any, Final
 from ..subflows import UnsafeView
 from .uia import POPUP_CLASS, elements
 
-_TRANSITION_TIMEOUT_S: Final = 0.7
-_TRANSITION_POLL_S: Final = 0.04
+_TRANSITION_TIMEOUT_S: Final[float] = 0.7
+_TRANSITION_POLL_S: Final[float] = 0.04
 
 
 class WindowInteraction:

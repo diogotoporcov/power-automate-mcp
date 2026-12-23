@@ -12,12 +12,12 @@ from pydantic import Field
 from .models import Contract
 from .regex_tools import _MAX_REPLY_BYTES, TOOLS, Diagnostic, Match, Replace, Result, Validate
 
-_ABI: Final = 1
-_CONTRACT_VERSION: Final = 1
-_BUFFER_TOO_SMALL: Final = 2
+_ABI: Final[int] = 1
+_CONTRACT_VERSION: Final[int] = 1
+_BUFFER_TOO_SMALL: Final[int] = 2
 
 # The native encoder may escape non-ASCII text. Apply the pipe budget after normalization.
-_BUFFER_BYTES: Final = 4 * _MAX_REPLY_BYTES
+_BUFFER_BYTES: Final[int] = 4 * _MAX_REPLY_BYTES
 
 
 class _Reply(Contract):

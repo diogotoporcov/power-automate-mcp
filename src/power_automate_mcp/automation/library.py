@@ -10,17 +10,17 @@ from ..console import Blocked, Group, Row, State
 from .console import Desktop, LibraryControl, Shell, labels, state_index, state_languages
 from .uia import NO_SCROLL_PERCENT
 
-_GROUPS: Final = {
+_GROUPS: Final[dict[tuple[bool, str], tuple[LibraryControl, LibraryControl]]] = {
     (False, "mine"): (LibraryControl.FLOWS, LibraryControl.FLOW_GRID),
     (False, "shared"): (LibraryControl.SHARED, LibraryControl.SHARED_GRID),
     (True, "mine"): (LibraryControl.TEMPLATES, LibraryControl.CARDS),
     (True, "shared"): (LibraryControl.SHARED_TEMPLATES, LibraryControl.SHARED_CARDS),
 }
-_FILTER_SETTLE_S: Final = 0.75
-_SCROLL_POLL_S: Final = 0.08
-_FILTER_POLL_S: Final = 0.12
-_PAGE_LIMIT: Final = 24
-_END_PERCENT: Final = 100.0
+_FILTER_SETTLE_S: Final[float] = 0.75
+_SCROLL_POLL_S: Final[float] = 0.08
+_FILTER_POLL_S: Final[float] = 0.12
+_PAGE_LIMIT: Final[int] = 24
+_END_PERCENT: Final[float] = 100.0
 
 
 @dataclass

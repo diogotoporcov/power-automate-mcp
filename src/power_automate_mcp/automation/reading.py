@@ -17,12 +17,12 @@ from ..canvas import (
 from ..designer import BLOCKS
 from .uia import NO_SCROLL_PERCENT
 
-_MAX_EXPANSIONS: Final = 2
-_MAX_ADVANCE: Final = 15
-_VERIFY_S: Final = 3.0
-_EXIT_S: Final = 0.5
-_SETTLE_S: Final = 0.7
-_POLL_S: Final = 0.04
+_MAX_EXPANSIONS: Final[int] = 2
+_MAX_ADVANCE: Final[int] = 15
+_VERIFY_S: Final[float] = 3.0
+_EXIT_S: Final[float] = 0.5
+_SETTLE_S: Final[float] = 0.7
+_POLL_S: Final[float] = 0.04
 
 
 class Changed(Exception):

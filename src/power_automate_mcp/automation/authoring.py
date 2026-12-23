@@ -18,10 +18,10 @@ from .properties import inspect_or_update
 from .reading import Row
 from .selection import exact
 
-_BLOCK_WINDOW: Final = 8
-_DISPATCH_BUDGET_S: Final = 34.0
-_COMPOUND_DISPATCH_BUDGET_S: Final = 195.0
-_COMPOUND_RESERVE_S: Final = 45.0
+_BLOCK_WINDOW: Final[int] = 8
+_DISPATCH_BUDGET_S: Final[float] = 34.0
+_COMPOUND_DISPATCH_BUDGET_S: Final[float] = 195.0
+_COMPOUND_RESERVE_S: Final[float] = 45.0
 
 
 def compare(

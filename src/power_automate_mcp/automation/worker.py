@@ -16,10 +16,10 @@ from ..console import Job
 from ..models import Contract
 from ..sessions import Navigation, Scan
 
-_CHILD_EXIT_TIMEOUT_S: Final = 1.0
-_CLEANUP_TIMEOUT_S: Final = 2.5
-_MAX_FRAME_BYTES: Final = 16 * 1024 * 1024
-_LENGTH: Final = Struct("!I")
+_CHILD_EXIT_TIMEOUT_S: Final[float] = 1.0
+_CLEANUP_TIMEOUT_S: Final[float] = 2.5
+_MAX_FRAME_BYTES: Final[int] = 16 * 1024 * 1024
+_LENGTH: Final[Struct] = Struct("!I")
 
 
 class Correlation(Contract):

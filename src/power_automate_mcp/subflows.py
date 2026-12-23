@@ -8,8 +8,8 @@ from pydantic import Field
 
 from .models import Contract
 
-_VIEW_TIMEOUT_S: Final = 0.8
-_VIEW_POLL_INTERVAL_S: Final = 0.05
+_VIEW_TIMEOUT_S: Final[float] = 0.8
+_VIEW_POLL_INTERVAL_S: Final[float] = 0.05
 
 type Problem = Literal[
     "MULTIPLE_ACTIVE_SUBFLOWS",

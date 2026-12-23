@@ -30,10 +30,10 @@ from .uia import elements
 from .windows import _execution_status, _inspect
 from .workspace import Workspace
 
-_PREPARATION_S: Final = 5.0
-_POSITIONAL_PREPARATION_S: Final = 12.0
-_CONFIRM_S: Final = 2.0
-_SAMPLE_S: Final = 0.025
+_PREPARATION_S: Final[float] = 5.0
+_POSITIONAL_PREPARATION_S: Final[float] = 12.0
+_CONFIRM_S: Final[float] = 2.0
+_SAMPLE_S: Final[float] = 0.025
 
 
 class Impediment(ValueError):

@@ -15,8 +15,8 @@ from .canvas import delimit
 from .panels import Panels, Refused, dispatch, require, wait
 from .reading import Row
 
-_INPUT_SETTLE_S: Final = 0.04
-_MESSAGE_TIMEOUT_MS: Final = 400
+_INPUT_SETTLE_S: Final[float] = 0.04
+_MESSAGE_TIMEOUT_MS: Final[int] = 400
 
 
 def exact(actual: list[int], expected: list[int]) -> None:

@@ -32,17 +32,17 @@ from .models import Contract
 from .subflows import Dropdown, ListSubflows, Outcome, Problem, Selection, SelectSubflow, Subflow
 from .view import DesignerStatusRequest, UpdateView, ViewEvidence, ViewUpdateResult
 
-_EXPLORATION_TIMEOUT_S: Final = 45.0
-_COMPOUND_TIMEOUT_S: Final = 240.0
-_SCAN_TIMEOUT_S: Final = 10.0
-_POSITIONAL_TIMEOUT_S: Final = 17.0
-_STARTUP_TIMEOUT_S: Final = 35.0
-_SHUTDOWN_TIMEOUT_S: Final = 1.5
-_TOKEN_BYTES: Final = 24
-_SIGNING_KEY_BYTES: Final = 32
-_MAX_ACTION_CURSORS: Final = 64
-_MAX_CURSOR_DIGITS: Final = 10
-_DIGEST: Final = "sha256"
+_EXPLORATION_TIMEOUT_S: Final[float] = 45.0
+_COMPOUND_TIMEOUT_S: Final[float] = 240.0
+_SCAN_TIMEOUT_S: Final[float] = 10.0
+_POSITIONAL_TIMEOUT_S: Final[float] = 17.0
+_STARTUP_TIMEOUT_S: Final[float] = 35.0
+_SHUTDOWN_TIMEOUT_S: Final[float] = 1.5
+_TOKEN_BYTES: Final[int] = 24
+_SIGNING_KEY_BYTES: Final[int] = 32
+_MAX_ACTION_CURSORS: Final[int] = 64
+_MAX_CURSOR_DIGITS: Final[int] = 10
+_DIGEST: Final[str] = "sha256"
 
 type Locale = Annotated[str, Field(pattern=r"^[a-z]{2}(?:-[A-Z]{2})?$")]
 type Failure = Literal[

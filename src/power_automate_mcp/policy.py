@@ -39,7 +39,7 @@ class Effect(Enum):
         )
 
 
-EFFECTS: Final = {
+EFFECTS: Final[dict[str, Effect]] = {
     "desktop_action_search": Effect.LOCAL,
     "desktop_action_describe": Effect.LOCAL,
     "desktop_regex_validate": Effect.LOCAL,

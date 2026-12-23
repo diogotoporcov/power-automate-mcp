@@ -19,8 +19,8 @@ from .modes import Mode, Settings
 if TYPE_CHECKING:
     from packaging.requirements import Requirement
 
-_PACKAGE: Final = "power-automate-mcp"
-_MODULES: Final = {
+_PACKAGE: Final[str] = "power-automate-mcp"
+_MODULES: Final[dict[str, tuple[str, ...]]] = {
     "packaging": ("packaging.requirements", "packaging.version"),
     "mcp": ("mcp", "mcp.server.stdio"),
     "pydantic": ("pydantic",),
@@ -38,8 +38,8 @@ _MODULES: Final = {
         "win32clipboard",
     ),
 }
-_REINSTALL: Final = "Reinstall the matching x64 wheel and its dependencies."
-_DESKTOP: Final = "Use an interactive Windows desktop or select --mode headless."
+_REINSTALL: Final[str] = "Reinstall the matching x64 wheel and its dependencies."
+_DESKTOP: Final[str] = "Use an interactive Windows desktop or select --mode headless."
 type Status = Literal[
     "pass", "fail", "info", "warning", "disabled", "not_applicable", "inconclusive"
 ]

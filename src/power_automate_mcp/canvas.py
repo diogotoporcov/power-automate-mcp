@@ -7,7 +7,7 @@ from pydantic import Field, field_validator, model_validator
 from .designer import ACTION_LABELS
 from .models import Contract
 
-PAGE_SIZE: Final = 25
+PAGE_SIZE: Final[int] = 25
 
 type Restoration = Literal["unnecessary", "restored", "partial", "unknown", "not_restored"]
 type ReadProblem = Literal[
