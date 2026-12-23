@@ -15,6 +15,7 @@ type Text = Annotated[str, Field(max_length=32768)]
 _INT_MIN = -(2**31)
 _INT_MAX = 2**31 - 1
 type Integer = Annotated[int, Field(ge=_INT_MIN, le=_INT_MAX)]
+type Index = Annotated[Integer, Field(ge=0)]
 
 
 def _check_integral_float(value: float) -> float:
@@ -37,12 +38,31 @@ class Expression(Contract):
     expr: str = Field(min_length=1, max_length=512)
 
 
+class Property(Contract):
+    """Select a named property instead of a text key."""
+
+    property: Name
+
+
+class Access(Contract):
+    """Read a property or indexed value from a variable."""
+
+    root: Name
+    path: Annotated[list[Text | Index | Variable | Property], Field(min_length=1, max_length=8)]
+
+
 def _value_tag(value: object) -> str:
     if isinstance(value, dict):
+        if "root" in value:
+            return "access"
+
         if "var" not in value and "expr" not in value:
             return "unsupported"
 
         return "reference" if "var" in value else "arithmetic"
+
+    if isinstance(value, Access):
+        return "access"
 
     if isinstance(value, Variable | Expression):
         return "reference" if isinstance(value, Variable) else "arithmetic"
@@ -62,7 +82,8 @@ type Value = Annotated[
     ]
     | Annotated[bool, Tag("bool")]
     | Annotated[Variable, Tag("reference")]
-    | Annotated[Expression, Tag("arithmetic")],
+    | Annotated[Expression, Tag("arithmetic")]
+    | Annotated[Access, Tag("access")],
     Discriminator(_value_tag),
 ]
 
@@ -355,6 +376,91 @@ class CustomDialog(Contract):
     outputs: CardOutput
 
 
+class TableLiteral(Contract):
+    """Create a table with ordered headers and rows of equal width."""
+
+    kind: Literal["table"]
+    columns: list[Text]
+    rows: list[list[Value]]
+
+
+class TableRow(Contract):
+    """Supply cells for a single inserted row."""
+
+    kind: Literal["row"]
+    cells: list[Value]
+
+
+type ColumnSelector = Annotated[Text, Field(min_length=1)] | Index | Variable
+
+
+class TableFilterRule(Contract):
+    """Compare one column and connect subsequent rules with AND or OR."""
+
+    column: ColumnSelector
+    operator: (
+        Comparison
+        | Literal[
+            "contains",
+            "not_contains",
+            "starts_with",
+            "not_starts_with",
+            "ends_with",
+            "not_ends_with",
+            "is_empty",
+            "is_not_empty",
+            "is_blank",
+            "is_not_blank",
+        ]
+    )
+    value: Value | None = None
+    join: Literal["and", "or"] | None = None
+
+
+class TableFilters(Contract):
+    """Supply the ordered rules for filtering a data table."""
+
+    kind: Literal["table_filters"]
+    rules: Annotated[list[TableFilterRule], Field(min_length=1)]
+
+
+class TableJoinRule(Contract):
+    """Compare one column from each input table."""
+
+    left: ColumnSelector
+    operator: Comparison
+    right: ColumnSelector
+
+
+class TableJoin(Contract):
+    """Supply the ordered column comparisons for joining two data tables."""
+
+    kind: Literal["table_join"]
+    rules: Annotated[list[TableJoinRule], Field(min_length=1)]
+
+
+type Compound = Annotated[
+    TableLiteral | TableRow | TableFilters | TableJoin, Field(discriminator="kind")
+]
+
+
+def _argument_tag(value: object) -> str:
+    if isinstance(value, dict) and "kind" in value:
+        return "compound_argument"
+
+    return (
+        "compound_argument"
+        if isinstance(value, TableLiteral | TableRow | TableFilters | TableJoin)
+        else "scalar_argument"
+    )
+
+
+type Argument = Annotated[
+    Annotated[Value, Tag("scalar_argument")] | Annotated[Compound, Tag("compound_argument")],
+    Discriminator(_argument_tag),
+]
+
+
 class Conventional(Contract):
     """Bind canonical parameter and output IDs using a reviewed catalog variant."""
 
@@ -376,7 +482,7 @@ class Conventional(Contract):
             }
         },
     )
-    parameters: dict[str, Value] = Field(default_factory=dict, max_length=64)
+    parameters: dict[str, Argument] = Field(default_factory=dict, max_length=64)
     outputs: dict[str, Name] = Field(default_factory=dict, max_length=64)
 
 

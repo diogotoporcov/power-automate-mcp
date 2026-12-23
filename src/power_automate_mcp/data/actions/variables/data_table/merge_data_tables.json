@@ -1,0 +1,49 @@
+{
+  "id": "variables.merge_data_tables",
+  "automation_id": "Variables.MergeDataTables",
+  "description": "Append rows from the second table into the first.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#merge-data-tables",
+  "parameters": {
+    "first_data_table": {
+      "kind": "data_table",
+      "description": "Reference to the first input table.",
+      "native_name": "FirstDataTable"
+    },
+    "second_data_table": {
+      "kind": "data_table",
+      "description": "Reference to the second input table.",
+      "native_name": "SecondDataTable"
+    },
+    "merge_mode": {
+      "kind": "enum",
+      "description": "Choose merge mode.",
+      "native_name": "MergeMode",
+      "default": "add_extra_columns",
+      "options": {
+        "add_extra_columns": "Add extra columns.",
+        "ignore_extra_columns": "Ignore extra columns.",
+        "error_on_extra_columns": "Error on extra columns."
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.MergeDataTables",
+      "when": {},
+      "parameter_order": ["first_data_table", "second_data_table", "merge_mode"],
+      "outputs": [],
+      "emission": {
+        "references": ["first_data_table", "second_data_table"],
+        "modifies": ["first_data_table"],
+        "enums": {
+          "merge_mode": {
+            "add_extra_columns": "Variables.MergeMode.AddExtraColumns",
+            "ignore_extra_columns": "Variables.MergeMode.IgnoreExtraColumns",
+            "error_on_extra_columns": "Variables.MergeMode.ErrorOnExtraColumns"
+          }
+        }
+      }
+    }
+  }
+}

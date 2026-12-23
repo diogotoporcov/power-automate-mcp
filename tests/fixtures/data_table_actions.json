@@ -1,0 +1,1031 @@
+[
+  {
+    "name": "variables.create_new_data_table_default",
+    "request": {
+      "actions": {
+        "action": "variables.create_new_data_table",
+        "parameters": {
+          "input_table": {
+            "kind": "table",
+            "columns": [],
+            "rows": []
+          }
+        },
+        "outputs": {
+          "data_table": "DataTable"
+        }
+      }
+    },
+    "robin": "Variables.CreateNewDatatable InputTable: { } DataTable=> DataTable"
+  },
+  {
+    "name": "variables.create_new_data_table_grid",
+    "request": {
+      "actions": {
+        "action": "variables.create_new_data_table",
+        "parameters": {
+          "input_table": {
+            "kind": "table",
+            "columns": ["Column1", "Column2"],
+            "rows": [[2, ""]]
+          }
+        },
+        "outputs": {
+          "data_table": "DataTable"
+        }
+      }
+    },
+    "robin": "Variables.CreateNewDatatable InputTable: { ^['Column1', 'Column2'], [2, $''''''] } DataTable=> DataTable"
+  },
+  {
+    "name": "variables.create_new_data_table_custom_header",
+    "request": {
+      "actions": {
+        "action": "variables.create_new_data_table",
+        "parameters": {
+          "input_table": {
+            "kind": "table",
+            "columns": ["Nome do cliente", "Column2"],
+            "rows": [["", ""]]
+          }
+        },
+        "outputs": {
+          "data_table": "DataTable"
+        }
+      }
+    },
+    "robin": "Variables.CreateNewDatatable InputTable: { ^['Nome do cliente', 'Column2'], [$'''''', $''''''] } DataTable=> DataTable"
+  },
+  {
+    "name": "variables.add_row_to_data_table_append",
+    "request": {
+      "actions": {
+        "action": "variables.add_row_to_data_table",
+        "parameters": {
+          "location": "end",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "row": {
+            "kind": "row",
+            "cells": ["One", "Two"]
+          }
+        }
+      }
+    },
+    "robin": "Variables.AddRowToDataTable.AppendRowToDataTable DataTable: DataTable RowToAdd: ['One', 'Two']"
+  },
+  {
+    "name": "variables.add_row_to_data_table_insert",
+    "request": {
+      "actions": {
+        "action": "variables.add_row_to_data_table",
+        "parameters": {
+          "location": "before_index",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "row_index": 0,
+          "row": {
+            "kind": "row",
+            "cells": ["One", "Two"]
+          }
+        }
+      }
+    },
+    "robin": "Variables.AddRowToDataTable.InsertItemToDataTable DataTable: DataTable RowIndex: 0 RowToAdd: ['One', 'Two']"
+  },
+  {
+    "name": "variables.delete_row_from_data_table_default",
+    "request": {
+      "actions": {
+        "action": "variables.delete_row_from_data_table",
+        "parameters": {
+          "data_table": {
+            "var": "DataTable"
+          },
+          "row_index": 0
+        }
+      }
+    },
+    "robin": "Variables.DeleteRowFromDataTable DataTable: DataTable RowIndex: 0"
+  },
+  {
+    "name": "variables.modify_data_table_item_default",
+    "request": {
+      "actions": {
+        "action": "variables.modify_data_table_item",
+        "parameters": {
+          "data_table": {
+            "var": "DataTable"
+          },
+          "column": 0,
+          "row_index": 0,
+          "value": "changed"
+        }
+      }
+    },
+    "robin": "Variables.ModifyDataTableItem DataTable: DataTable ColumnNameOrIndex: 0 RowIndex: 0 Value: $'''changed'''"
+  },
+  {
+    "name": "variables.find_or_replace_in_data_table_find_all",
+    "request": {
+      "actions": {
+        "action": "variables.find_or_replace_in_data_table",
+        "parameters": {
+          "mode": "find",
+          "scope": "all",
+          "use_regex": false,
+          "data_table": {
+            "var": "DataTable"
+          },
+          "all_matches": true,
+          "text_to_find": "One",
+          "match_case": false,
+          "match_entire_cell": false
+        },
+        "outputs": {
+          "matches": "DataTableMatches"
+        }
+      }
+    },
+    "robin": "Variables.FindOrReplaceInDataTable.FindItemInDataTableEverywhere DataTable: DataTable AllMatches: True ValueToFind: $'''One''' MatchCase: False MatchEntireCellContents: False DataTableMatches=> DataTableMatches"
+  },
+  {
+    "name": "variables.find_or_replace_in_data_table_find_all_regex",
+    "request": {
+      "actions": {
+        "action": "variables.find_or_replace_in_data_table",
+        "parameters": {
+          "mode": "find",
+          "scope": "all",
+          "use_regex": true,
+          "data_table": {
+            "var": "DataTable"
+          },
+          "all_matches": true,
+          "text_to_find": "One"
+        },
+        "outputs": {
+          "matches": "DataTableMatches"
+        }
+      }
+    },
+    "robin": "Variables.FindOrReplaceInDataTable.FindItemInDataTableWithRegexEverywhere DataTable: DataTable AllMatches: True ValueToFind: $'''One''' DataTableMatches=> DataTableMatches"
+  },
+  {
+    "name": "variables.find_or_replace_in_data_table_find_column",
+    "request": {
+      "actions": {
+        "action": "variables.find_or_replace_in_data_table",
+        "parameters": {
+          "mode": "find",
+          "scope": "column",
+          "use_regex": false,
+          "data_table": {
+            "var": "DataTable"
+          },
+          "all_matches": true,
+          "text_to_find": "One",
+          "match_case": false,
+          "match_entire_cell": false,
+          "column": 0
+        },
+        "outputs": {
+          "matches": "DataTableMatches"
+        }
+      }
+    },
+    "robin": "Variables.FindOrReplaceInDataTable.FindItemInDataTableByColumnIndex DataTable: DataTable AllMatches: True ValueToFind: $'''One''' MatchCase: False MatchEntireCellContents: False ColumnNameOrIndex: 0 DataTableMatches=> DataTableMatches"
+  },
+  {
+    "name": "variables.find_or_replace_in_data_table_find_column_regex",
+    "request": {
+      "actions": {
+        "action": "variables.find_or_replace_in_data_table",
+        "parameters": {
+          "mode": "find",
+          "scope": "column",
+          "use_regex": true,
+          "data_table": {
+            "var": "DataTable"
+          },
+          "all_matches": true,
+          "text_to_find": "One",
+          "column": 0
+        },
+        "outputs": {
+          "matches": "DataTableMatches"
+        }
+      }
+    },
+    "robin": "Variables.FindOrReplaceInDataTable.FindItemInDataTableWithRegexByColumnIndex DataTable: DataTable AllMatches: True ValueToFind: $'''One''' ColumnNameOrIndex: 0 DataTableMatches=> DataTableMatches"
+  },
+  {
+    "name": "variables.find_or_replace_in_data_table_replace_all",
+    "request": {
+      "actions": {
+        "action": "variables.find_or_replace_in_data_table",
+        "parameters": {
+          "mode": "replace",
+          "scope": "all",
+          "use_regex": false,
+          "data_table": {
+            "var": "DataTable"
+          },
+          "all_matches": true,
+          "text_to_find": "One",
+          "match_case": false,
+          "match_entire_cell": false,
+          "replacement": "Other"
+        },
+        "outputs": {
+          "matches": "DataTableMatches"
+        }
+      }
+    },
+    "robin": "Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableEverywhere DataTable: DataTable AllMatches: True ValueToFind: $'''One''' MatchCase: False MatchEntireCellContents: False TextToReplaceWith: $'''Other''' DataTableMatches=> DataTableMatches"
+  },
+  {
+    "name": "variables.find_or_replace_in_data_table_replace_all_regex",
+    "request": {
+      "actions": {
+        "action": "variables.find_or_replace_in_data_table",
+        "parameters": {
+          "mode": "replace",
+          "scope": "all",
+          "use_regex": true,
+          "data_table": {
+            "var": "DataTable"
+          },
+          "all_matches": true,
+          "text_to_find": "One",
+          "replacement": "Other"
+        },
+        "outputs": {
+          "matches": "DataTableMatches"
+        }
+      }
+    },
+    "robin": "Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableWithRegexEverywhere DataTable: DataTable AllMatches: True ValueToFind: $'''One''' TextToReplaceWith: $'''Other''' DataTableMatches=> DataTableMatches"
+  },
+  {
+    "name": "variables.find_or_replace_in_data_table_replace_column",
+    "request": {
+      "actions": {
+        "action": "variables.find_or_replace_in_data_table",
+        "parameters": {
+          "mode": "replace",
+          "scope": "column",
+          "use_regex": false,
+          "data_table": {
+            "var": "DataTable"
+          },
+          "all_matches": true,
+          "text_to_find": "One",
+          "match_case": false,
+          "match_entire_cell": false,
+          "replacement": "Other",
+          "column": 0
+        },
+        "outputs": {
+          "matches": "DataTableMatches"
+        }
+      }
+    },
+    "robin": "Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableByColumnIndex DataTable: DataTable AllMatches: True ValueToFind: $'''One''' MatchCase: False MatchEntireCellContents: False TextToReplaceWith: $'''Other''' ColumnNameOrIndex: 0 DataTableMatches=> DataTableMatches"
+  },
+  {
+    "name": "variables.find_or_replace_in_data_table_replace_column_regex",
+    "request": {
+      "actions": {
+        "action": "variables.find_or_replace_in_data_table",
+        "parameters": {
+          "mode": "replace",
+          "scope": "column",
+          "use_regex": true,
+          "data_table": {
+            "var": "DataTable"
+          },
+          "all_matches": true,
+          "text_to_find": "One",
+          "replacement": "Other",
+          "column": 0
+        },
+        "outputs": {
+          "matches": "DataTableMatches"
+        }
+      }
+    },
+    "robin": "Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableWithRegexByColumnIndex DataTable: DataTable AllMatches: True ValueToFind: $'''One''' TextToReplaceWith: $'''Other''' ColumnNameOrIndex: 0 DataTableMatches=> DataTableMatches"
+  },
+  {
+    "name": "variables.add_column_to_data_table_append",
+    "request": {
+      "actions": {
+        "action": "variables.add_column_to_data_table",
+        "parameters": {
+          "location": "end",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "column_name": "Column1"
+        }
+      }
+    },
+    "robin": "Variables.AddColumnToDataTable.AppendColumnToDataTable DataTable: DataTable ColumnName: $'''Column1'''"
+  },
+  {
+    "name": "variables.add_column_to_data_table_insert",
+    "request": {
+      "actions": {
+        "action": "variables.add_column_to_data_table",
+        "parameters": {
+          "location": "before_index",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "column_name": "NewCol",
+          "column_index": 0
+        }
+      }
+    },
+    "robin": "Variables.AddColumnToDataTable.InsertColumnToDataTable DataTable: DataTable ColumnName: $'''NewCol''' ColumnIndex: 0"
+  },
+  {
+    "name": "variables.delete_column_from_data_table_by_name",
+    "request": {
+      "actions": {
+        "action": "variables.delete_column_from_data_table",
+        "parameters": {
+          "column_by": "name",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "column_name": "Column1"
+        }
+      }
+    },
+    "robin": "Variables.DeleteColumnFromDataTable.DeleteColumnWithName DataTable: DataTable ColumnName: $'''Column1'''"
+  },
+  {
+    "name": "variables.delete_column_from_data_table_by_index",
+    "request": {
+      "actions": {
+        "action": "variables.delete_column_from_data_table",
+        "parameters": {
+          "column_by": "index",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "column_index": 0
+        }
+      }
+    },
+    "robin": "Variables.DeleteColumnFromDataTable.DeleteColumnWithIndex DataTable: DataTable ColumnIndex: 0"
+  },
+  {
+    "name": "variables.delete_empty_rows_from_data_table_default",
+    "request": {
+      "actions": {
+        "action": "variables.delete_empty_rows_from_data_table",
+        "parameters": {
+          "data_table": {
+            "var": "DataTable"
+          }
+        }
+      }
+    },
+    "robin": "Variables.DeleteEmptyRowsFromDataTable DataTable: DataTable"
+  },
+  {
+    "name": "variables.delete_duplicate_rows_from_data_table_default",
+    "request": {
+      "actions": {
+        "action": "variables.delete_duplicate_rows_from_data_table",
+        "parameters": {
+          "data_table": {
+            "var": "DataTable"
+          }
+        }
+      }
+    },
+    "robin": "Variables.DeleteDuplicateRowsFromDataTable DataTable: DataTable"
+  },
+  {
+    "name": "variables.clear_data_table_default",
+    "request": {
+      "actions": {
+        "action": "variables.clear_data_table",
+        "parameters": {
+          "data_table": {
+            "var": "DataTable"
+          }
+        }
+      }
+    },
+    "robin": "Variables.ClearDataTable DataTable: DataTable"
+  },
+  {
+    "name": "variables.sort_data_table_by_name",
+    "request": {
+      "actions": {
+        "action": "variables.sort_data_table",
+        "parameters": {
+          "column_by": "name",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "column_name": "Column1",
+          "order": "ascending"
+        }
+      }
+    },
+    "robin": "Variables.SortDataTable.SortWithColumnName DataTable: DataTable ColumnName: $'''Column1''' Order: Variables.SortDirection.Ascending"
+  },
+  {
+    "name": "variables.sort_data_table_by_index",
+    "request": {
+      "actions": {
+        "action": "variables.sort_data_table",
+        "parameters": {
+          "column_by": "index",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "column_index": 0,
+          "order": "ascending"
+        }
+      }
+    },
+    "robin": "Variables.SortDataTable.SortWithColumnIndex DataTable: DataTable ColumnIndex: 0 Order: Variables.SortDirection.Ascending"
+  },
+  {
+    "name": "variables.sort_data_table_descending",
+    "request": {
+      "actions": {
+        "action": "variables.sort_data_table",
+        "parameters": {
+          "column_by": "name",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "column_name": "Column1",
+          "order": "descending"
+        }
+      }
+    },
+    "robin": "Variables.SortDataTable.SortWithColumnName DataTable: DataTable ColumnName: $'''Column1''' Order: Variables.SortDirection.Descending"
+  },
+  {
+    "name": "variables.filter_data_table_default",
+    "request": {
+      "actions": {
+        "action": "variables.filter_data_table",
+        "parameters": {
+          "data_table": {
+            "var": "DataTable"
+          },
+          "filters": {
+            "kind": "table_filters",
+            "rules": [
+              {
+                "column": "Id",
+                "operator": "=",
+                "value": 10
+              }
+            ]
+          },
+          "match_case": true
+        },
+        "outputs": {
+          "filtered_data_table": "FilteredDataTable"
+        }
+      }
+    },
+    "robin": "Variables.FilterDataTable DataTable: DataTable FilterParameters: { ^['RULE', 'COLUMN', 'OPERATOR', 'VALUE'], [$'''''', $'''Id''', $'''Equal''', 10] } MatchCase: True FilteredDataTable=> FilteredDataTable"
+  },
+  {
+    "name": "variables.filter_data_table_multiple",
+    "request": {
+      "actions": {
+        "action": "variables.filter_data_table",
+        "parameters": {
+          "data_table": {
+            "var": "DataTable"
+          },
+          "filters": {
+            "kind": "table_filters",
+            "rules": [
+              {
+                "column": "Id",
+                "operator": ">",
+                "value": 2
+              },
+              {
+                "column": "Name",
+                "operator": "is_not_empty",
+                "join": "and"
+              },
+              {
+                "column": "Name",
+                "operator": "not_ends_with",
+                "value": "x",
+                "join": "and"
+              }
+            ]
+          },
+          "match_case": true
+        },
+        "outputs": {
+          "filtered_data_table": "FilteredDataTable"
+        }
+      }
+    },
+    "robin": "Variables.FilterDataTable DataTable: DataTable FilterParameters: { ^['RULE', 'COLUMN', 'OPERATOR', 'VALUE'], [$'''''', $'''Id''', $'''GreaterThan''', 2], [$'''And''', $'''Name''', $'''IsNotEmpty''', $''''''], [$'''And''', $'''Name''', $'''NotEndsWith''', $'''x'''] } MatchCase: True FilteredDataTable=> FilteredDataTable"
+  },
+  {
+    "name": "variables.merge_data_tables_default",
+    "request": {
+      "actions": {
+        "action": "variables.merge_data_tables",
+        "parameters": {
+          "first_data_table": {
+            "var": "DataTable"
+          },
+          "second_data_table": {
+            "var": "DataTable2"
+          },
+          "merge_mode": "add_extra_columns"
+        }
+      }
+    },
+    "robin": "Variables.MergeDataTables FirstDataTable: DataTable SecondDataTable: DataTable2 MergeMode: Variables.MergeMode.AddExtraColumns"
+  },
+  {
+    "name": "variables.merge_data_tables_ignore",
+    "request": {
+      "actions": {
+        "action": "variables.merge_data_tables",
+        "parameters": {
+          "first_data_table": {
+            "var": "DataTable"
+          },
+          "second_data_table": {
+            "var": "DataTable"
+          },
+          "merge_mode": "ignore_extra_columns"
+        }
+      }
+    },
+    "robin": "Variables.MergeDataTables FirstDataTable: DataTable SecondDataTable: DataTable MergeMode: Variables.MergeMode.IgnoreExtraColumns"
+  },
+  {
+    "name": "variables.merge_data_tables_error",
+    "request": {
+      "actions": {
+        "action": "variables.merge_data_tables",
+        "parameters": {
+          "first_data_table": {
+            "var": "DataTable"
+          },
+          "second_data_table": {
+            "var": "DataTable"
+          },
+          "merge_mode": "error_on_extra_columns"
+        }
+      }
+    },
+    "robin": "Variables.MergeDataTables FirstDataTable: DataTable SecondDataTable: DataTable MergeMode: Variables.MergeMode.ErrorOnExtraColumns"
+  },
+  {
+    "name": "variables.join_data_table_default",
+    "request": {
+      "actions": {
+        "action": "variables.join_data_table",
+        "parameters": {
+          "first_data_table": {
+            "var": "DataTable"
+          },
+          "second_data_table": {
+            "var": "DataTable2"
+          },
+          "join_operation": "inner",
+          "rules": {
+            "kind": "table_join",
+            "rules": [
+              {
+                "left": "Id",
+                "operator": "=",
+                "right": "CustomerId"
+              }
+            ]
+          }
+        },
+        "outputs": {
+          "joined_data_table": "JoinedDataTable"
+        }
+      }
+    },
+    "robin": "Variables.JoinDataTable FirstDataTable: DataTable SecondDataTable: DataTable2 JoinOperation: Variables.JoinOperationType.Inner JoinParameters: { ^['COLUMN 1', 'OPERATOR', 'COLUMN 2'], [$'''Id''', $'''Equal''', $'''CustomerId'''] } JoinedDataTable=> JoinedDataTable"
+  },
+  {
+    "name": "variables.join_data_table_left",
+    "request": {
+      "actions": {
+        "action": "variables.join_data_table",
+        "parameters": {
+          "first_data_table": {
+            "var": "DataTable"
+          },
+          "second_data_table": {
+            "var": "DataTable"
+          },
+          "join_operation": "left",
+          "rules": {
+            "kind": "table_join",
+            "rules": [
+              {
+                "left": "Id",
+                "operator": "=",
+                "right": "Id"
+              }
+            ]
+          }
+        },
+        "outputs": {
+          "joined_data_table": "JoinedDataTable"
+        }
+      }
+    },
+    "robin": "Variables.JoinDataTable FirstDataTable: DataTable SecondDataTable: DataTable JoinOperation: Variables.JoinOperationType.Left JoinParameters: { ^['COLUMN 1', 'OPERATOR', 'COLUMN 2'], [$'''Id''', $'''Equal''', $'''Id'''] } JoinedDataTable=> JoinedDataTable"
+  },
+  {
+    "name": "variables.join_data_table_full",
+    "request": {
+      "actions": {
+        "action": "variables.join_data_table",
+        "parameters": {
+          "first_data_table": {
+            "var": "DataTable"
+          },
+          "second_data_table": {
+            "var": "DataTable"
+          },
+          "join_operation": "full",
+          "rules": {
+            "kind": "table_join",
+            "rules": [
+              {
+                "left": "Id",
+                "operator": "=",
+                "right": "Id"
+              }
+            ]
+          }
+        },
+        "outputs": {
+          "joined_data_table": "JoinedDataTable"
+        }
+      }
+    },
+    "robin": "Variables.JoinDataTable FirstDataTable: DataTable SecondDataTable: DataTable JoinOperation: Variables.JoinOperationType.Full JoinParameters: { ^['COLUMN 1', 'OPERATOR', 'COLUMN 2'], [$'''Id''', $'''Equal''', $'''Id'''] } JoinedDataTable=> JoinedDataTable"
+  },
+  {
+    "name": "variables.generate_data_table_from_csv_predefined",
+    "request": {
+      "actions": {
+        "action": "variables.generate_data_table_from_csv",
+        "parameters": {
+          "separator_mode": "predefined",
+          "csv_text": "1,2",
+          "trim_fields": true,
+          "has_headers": false,
+          "read_as_text": false,
+          "columns_separator": "system_default"
+        },
+        "outputs": {
+          "csv_table": "CSVTable"
+        }
+      }
+    },
+    "robin": "Variables.GenerateDataTableFromCSV.ReadPredefinedSeparator CSVText: $'''1,2''' TrimFields: True FirstLineContainsColumnNames: False ReadFieldsAsText: False ColumnsSeparator: Variables.CSVColumnsSeparator.SystemDefault CSVTable=> CSVTable"
+  },
+  {
+    "name": "variables.generate_data_table_from_csv_custom",
+    "request": {
+      "actions": {
+        "action": "variables.generate_data_table_from_csv",
+        "parameters": {
+          "separator_mode": "custom",
+          "csv_text": "1,2",
+          "trim_fields": true,
+          "has_headers": false,
+          "read_as_text": false,
+          "custom_separator": "|"
+        },
+        "outputs": {
+          "csv_table": "CSVTable"
+        }
+      }
+    },
+    "robin": "Variables.GenerateDataTableFromCSV.ReadCustomSeparator CSVText: $'''1,2''' TrimFields: True FirstLineContainsColumnNames: False ReadFieldsAsText: False CustomColumnsSeparator: $'''|''' CSVTable=> CSVTable"
+  },
+  {
+    "name": "variables.generate_data_table_from_csv_fixed_width",
+    "request": {
+      "actions": {
+        "action": "variables.generate_data_table_from_csv",
+        "parameters": {
+          "separator_mode": "fixed_width",
+          "csv_text": "ABCD",
+          "trim_fields": true,
+          "has_headers": false,
+          "read_as_text": false,
+          "fixed_column_widths": "2,2"
+        },
+        "outputs": {
+          "csv_table": "CSVTable"
+        }
+      }
+    },
+    "robin": "Variables.GenerateDataTableFromCSV.ReadFixedColumnWidths CSVText: $'''ABCD''' TrimFields: True FirstLineContainsColumnNames: False ReadFieldsAsText: False FixedColumnWidths: $'''2,2''' CSVTable=> CSVTable"
+  },
+  {
+    "name": "variables.convert_data_table_to_csv_predefined",
+    "request": {
+      "actions": {
+        "action": "variables.convert_data_table_to_csv",
+        "parameters": {
+          "separator_mode": "predefined",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "include_headers": false,
+          "columns_separator": "system_default"
+        },
+        "outputs": {
+          "csv_text": "CSVText"
+        }
+      }
+    },
+    "robin": "Variables.ConvertDataTableToCSV.DataTableToCSVCommonSeparator DataTable: DataTable IncludeColumnNames: False ColumnsSeparator: Variables.CSVColumnsSeparator.SystemDefault CSVText=> CSVText"
+  },
+  {
+    "name": "variables.convert_data_table_to_csv_custom",
+    "request": {
+      "actions": {
+        "action": "variables.convert_data_table_to_csv",
+        "parameters": {
+          "separator_mode": "custom",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "include_headers": false,
+          "custom_separator": "|"
+        },
+        "outputs": {
+          "csv_text": "CSVText"
+        }
+      }
+    },
+    "robin": "Variables.ConvertDataTableToCSV.DataTableToCSVCustomSeparator DataTable: DataTable IncludeColumnNames: False CustomColumnsSeparator: $'''|''' CSVText=> CSVText"
+  },
+  {
+    "name": "variables.convert_data_table_to_csv_comma",
+    "request": {
+      "actions": {
+        "action": "variables.convert_data_table_to_csv",
+        "parameters": {
+          "separator_mode": "predefined",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "include_headers": false,
+          "columns_separator": "comma"
+        },
+        "outputs": {
+          "csv_text": "CSVText"
+        }
+      }
+    },
+    "robin": "Variables.ConvertDataTableToCSV.DataTableToCSVCommonSeparator DataTable: DataTable IncludeColumnNames: False ColumnsSeparator: Variables.CSVColumnsSeparator.Comma CSVText=> CSVText"
+  },
+  {
+    "name": "variables.convert_data_table_to_csv_semicolon",
+    "request": {
+      "actions": {
+        "action": "variables.convert_data_table_to_csv",
+        "parameters": {
+          "separator_mode": "predefined",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "include_headers": false,
+          "columns_separator": "semicolon"
+        },
+        "outputs": {
+          "csv_text": "CSVText"
+        }
+      }
+    },
+    "robin": "Variables.ConvertDataTableToCSV.DataTableToCSVCommonSeparator DataTable: DataTable IncludeColumnNames: False ColumnsSeparator: Variables.CSVColumnsSeparator.Semicolon CSVText=> CSVText"
+  },
+  {
+    "name": "variables.convert_data_table_to_csv_tab",
+    "request": {
+      "actions": {
+        "action": "variables.convert_data_table_to_csv",
+        "parameters": {
+          "separator_mode": "predefined",
+          "data_table": {
+            "var": "DataTable"
+          },
+          "include_headers": false,
+          "columns_separator": "tab"
+        },
+        "outputs": {
+          "csv_text": "CSVText"
+        }
+      }
+    },
+    "robin": "Variables.ConvertDataTableToCSV.DataTableToCSVCommonSeparator DataTable: DataTable IncludeColumnNames: False ColumnsSeparator: Variables.CSVColumnsSeparator.Tab CSVText=> CSVText"
+  },
+  {
+    "name": "variables.retrieve_data_table_column_into_list_default",
+    "request": {
+      "actions": {
+        "action": "variables.retrieve_data_table_column_into_list",
+        "parameters": {
+          "data_table": {
+            "var": "DataTable"
+          },
+          "column": 0
+        },
+        "outputs": {
+          "column_as_list": "ColumnAsList"
+        }
+      }
+    },
+    "robin": "Variables.RetrieveDataTableColumnIntoList DataTable: DataTable ColumnNameOrIndex: 0 ColumnAsList=> ColumnAsList"
+  },
+  {
+    "name": "variables.add_row_to_data_table_escaped_cells",
+    "request": {
+      "separator": "lf",
+      "actions": {
+        "action": "variables.add_row_to_data_table",
+        "parameters": {
+          "data_table": {
+            "var": "Sample"
+          },
+          "row": {
+            "kind": "row",
+            "cells": ["O'Brien", "50%", "a\nb"]
+          }
+        }
+      }
+    },
+    "robin": "Variables.AddRowToDataTable.AppendRowToDataTable DataTable: Sample RowToAdd: [$'''O\\'Brien''', $'''50%%''', $'''a\nb''']"
+  },
+  {
+    "name": "variables.add_row_to_data_table_insert_escaped_cells",
+    "request": {
+      "actions": {
+        "action": "variables.add_row_to_data_table",
+        "parameters": {
+          "data_table": {
+            "var": "Sample"
+          },
+          "location": "before_index",
+          "row_index": 0,
+          "row": {
+            "kind": "row",
+            "cells": ["O'Brien", "50%", "a\nb"]
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Variables.AddRowToDataTable.InsertItemToDataTable DataTable: Sample RowIndex: 0 RowToAdd: [$'''O\\'Brien''', $'''50%%''', $'''a\nb''']"
+  },
+  {
+    "name": "variables.modify_data_table_item_empty_text",
+    "request": {
+      "actions": {
+        "action": "variables.modify_data_table_item",
+        "parameters": {
+          "data_table": {
+            "var": "Sample"
+          },
+          "column": 0,
+          "row_index": 0,
+          "value": ""
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Variables.ModifyDataTableItem DataTable: Sample ColumnNameOrIndex: 0 RowIndex: 0 Value: $''''''"
+  },
+  {
+    "name": "variables.find_or_replace_in_data_table_empty_text",
+    "request": {
+      "actions": {
+        "action": "variables.find_or_replace_in_data_table",
+        "parameters": {
+          "data_table": {
+            "var": "Sample"
+          },
+          "mode": "replace",
+          "text_to_find": "prefix ",
+          "replacement": ""
+        },
+        "outputs": {
+          "matches": "Result"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableEverywhere DataTable: Sample AllMatches: True ValueToFind: $'''prefix ''' MatchCase: False MatchEntireCellContents: False TextToReplaceWith: $'''''' DataTableMatches=> Result"
+  },
+  {
+    "name": "variables.create_new_data_table_quoted_header_1",
+    "request": {
+      "actions": {
+        "action": "variables.create_new_data_table",
+        "parameters": {
+          "input_table": {
+            "kind": "table",
+            "columns": ["O'Brien", "Column2"],
+            "rows": [["check", "other"]]
+          }
+        },
+        "outputs": {
+          "data_table": "Sample"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Variables.CreateNewDatatable InputTable: { ^['O\\'Brien', 'Column2'], [$'''check''', $'''other'''] } DataTable=> Sample"
+  },
+  {
+    "name": "variables.create_new_data_table_quoted_header_2",
+    "request": {
+      "actions": {
+        "action": "variables.create_new_data_table",
+        "parameters": {
+          "input_table": {
+            "kind": "table",
+            "columns": ["Customer \"Name\"", "Column2"],
+            "rows": [["check", "other"]]
+          }
+        },
+        "outputs": {
+          "data_table": "Sample"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Variables.CreateNewDatatable InputTable: { ^['Customer \\\"Name\\\"', 'Column2'], [$'''check''', $'''other'''] } DataTable=> Sample"
+  },
+  {
+    "name": "variables.create_new_data_table_quoted_header_3",
+    "request": {
+      "actions": {
+        "action": "variables.create_new_data_table",
+        "parameters": {
+          "input_table": {
+            "kind": "table",
+            "columns": ["50%", "Column2"],
+            "rows": [["check", "other"]]
+          }
+        },
+        "outputs": {
+          "data_table": "Sample"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Variables.CreateNewDatatable InputTable: { ^['50%', 'Column2'], [$'''check''', $'''other'''] } DataTable=> Sample"
+  },
+  {
+    "name": "variables.create_new_data_table_quoted_header_4",
+    "request": {
+      "actions": {
+        "action": "variables.create_new_data_table",
+        "parameters": {
+          "input_table": {
+            "kind": "table",
+            "columns": ["%Customer%", "Column2"],
+            "rows": [["check", "other"]]
+          }
+        },
+        "outputs": {
+          "data_table": "Sample"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Variables.CreateNewDatatable InputTable: { ^['%Customer%', 'Column2'], [$'''check''', $'''other'''] } DataTable=> Sample"
+  }
+]

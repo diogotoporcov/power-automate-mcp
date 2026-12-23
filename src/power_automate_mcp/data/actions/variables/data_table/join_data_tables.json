@@ -1,0 +1,59 @@
+{
+  "id": "variables.join_data_table",
+  "automation_id": "Variables.JoinDataTable",
+  "description": "Combine rows from two tables using column comparisons and a join mode.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#join-data-tables",
+  "parameters": {
+    "first_data_table": {
+      "kind": "data_table",
+      "description": "Reference to the first input table.",
+      "native_name": "FirstDataTable"
+    },
+    "second_data_table": {
+      "kind": "data_table",
+      "description": "Reference to the second input table.",
+      "native_name": "SecondDataTable"
+    },
+    "join_operation": {
+      "kind": "enum",
+      "description": "Choose join operation.",
+      "native_name": "JoinOperation",
+      "default": "inner",
+      "options": {
+        "inner": "Keep only matching rows.",
+        "left": "Keep matches and rows without a match from the first table.",
+        "full": "Keep matches and rows without a match from either table."
+      }
+    },
+    "rules": {
+      "kind": "table_join_rules",
+      "description": "Ordered comparisons between columns in the two tables.",
+      "native_name": "JoinParameters"
+    }
+  },
+  "outputs": {
+    "joined_data_table": {
+      "native_name": "JoinedDataTable",
+      "data_type": "data_table",
+      "default_variable": "JoinedDataTable"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Variables.JoinDataTable",
+      "when": {},
+      "parameter_order": ["first_data_table", "second_data_table", "join_operation", "rules"],
+      "outputs": ["joined_data_table"],
+      "emission": {
+        "references": ["first_data_table", "second_data_table"],
+        "enums": {
+          "join_operation": {
+            "inner": "Variables.JoinOperationType.Inner",
+            "left": "Variables.JoinOperationType.Left",
+            "full": "Variables.JoinOperationType.Full"
+          }
+        }
+      }
+    }
+  }
+}

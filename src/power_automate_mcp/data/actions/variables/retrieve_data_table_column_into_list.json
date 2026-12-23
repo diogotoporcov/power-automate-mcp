@@ -1,0 +1,39 @@
+{
+  "id": "variables.retrieve_data_table_column_into_list",
+  "automation_id": "Variables.RetrieveDataTableColumnIntoList",
+  "description": "Copy the values of a selected column into a list.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#retrieve-data-table-column-into-list",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    },
+    "column": {
+      "kind": "column_selector",
+      "description": "Column header or zero-based numeric index.",
+      "native_name": "ColumnNameOrIndex"
+    }
+  },
+  "outputs": {
+    "column_as_list": {
+      "native_name": "ColumnAsList",
+      "data_type": "list",
+      "default_variable": "ColumnAsList"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Variables.RetrieveDataTableColumnIntoList",
+      "when": {},
+      "parameter_order": ["data_table", "column"],
+      "outputs": ["column_as_list"],
+      "emission": {
+        "references": ["data_table", "column"],
+        "minimum": {
+          "column": 0
+        }
+      }
+    }
+  }
+}

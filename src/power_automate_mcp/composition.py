@@ -111,7 +111,12 @@ _COMPARISONS = {
 }
 
 
-def filter_operator(rule: a.FilterRule, index: int, path: str) -> str:
+def comparison_token(operator: a.Comparison) -> str:
+    """Return the native token for a comparison."""
+    return _COMPARISONS[operator]
+
+
+def filter_operator(rule: a.FilterRule | a.TableFilterRule, index: int, path: str) -> str:
     """Check rule arity and the placement of logical connectors."""
     if (not index and "join" in rule.model_fields_set) or (index and not rule.join):
         raise Invalid("INVALID_STRUCTURE", path + "/join", "Join each rule after the first.")

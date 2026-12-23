@@ -1,0 +1,65 @@
+{
+  "id": "variables.add_row_to_data_table",
+  "automation_id": "Variables.AddRowToDataTable",
+  "description": "Insert a row in place at the end or before a selected row.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#insert-row-into-data-table",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    },
+    "row": {
+      "kind": "table_row",
+      "description": "Provide a row literal or a reference to a list or data row.",
+      "native_name": "RowToAdd"
+    },
+    "location": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "default": "end",
+      "options": {
+        "end": "End of the table.",
+        "before_index": "Before the supplied index."
+      }
+    },
+    "row_index": {
+      "kind": "integer",
+      "description": "Zero-based row index.",
+      "native_name": "RowIndex"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "append": {
+      "signature": "Variables.AddRowToDataTable.AppendRowToDataTable",
+      "when": {
+        "location": "end"
+      },
+      "parameter_order": ["data_table", "row"],
+      "outputs": [],
+      "emission": {
+        "references": ["data_table", "row"],
+        "modifies": ["data_table"]
+      }
+    },
+    "insert": {
+      "signature": "Variables.AddRowToDataTable.InsertItemToDataTable",
+      "when": {
+        "location": "before_index"
+      },
+      "parameter_order": ["data_table", "row_index", "row"],
+      "outputs": [],
+      "emission": {
+        "references": ["data_table", "row_index", "row"],
+        "modifies": ["data_table"],
+        "minimum": {
+          "row_index": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "row_index": ["insert"]
+  }
+}

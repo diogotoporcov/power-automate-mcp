@@ -1233,3 +1233,74 @@ ERROR => Caught Reset: True
 SET Handled TO True
 LABEL Finish
 ```
+
+## Data tables
+
+Search for `data table` or an operation such as `update cell`. Use the returned canonical ID with `desktop_action_describe`. Supply selectors such as `location`, `column_by`, `mode`, `scope` and `use_regex` to narrow the result. The [catalog](catalog.md#look-up-an-action) lists the applicable parameters and output bindings.
+
+Use a literal with `kind: "table"`, an ordered `columns` array and an ordered `rows` array. Each row must have exactly one cell per header. Both arrays can be empty. An empty rows array with named columns creates a table with a schema and no records. Use ordinary JSON strings, numbers and Booleans for cells. An empty string supplies empty text. A reference such as `{"var":"Amount"}` reads a value from the flow. Supply the desired headers when creating the table.
+
+Use nonempty, distinct headers. Header literals and indexed text keys support spaces, quotes, literal percent signs and Unicode. Backslashes and line breaks in those keys are outside the supported encoding. Cell text uses Robin text literal escaping. JSON null is outside the cell contract. To read back a table, project the properties and cells you need into scalar variables, then inspect those variables.
+
+### Filter customer orders
+
+This program keeps orders above 100 and sorts the result in ascending amount order. The filtered table contains two rows with amounts 125 and 200. The input table retains its three original rows.
+
+```json
+{
+  "actions": [
+    {
+      "action": "variables.create_new_data_table",
+      "parameters": {
+        "input_table": {
+          "kind": "table",
+          "columns": ["OrderId", "Amount"],
+          "rows": [[101, 200], [102, 50], [103, 125]]
+        }
+      },
+      "outputs": { "data_table": "Orders" }
+    },
+    {
+      "action": "variables.filter_data_table",
+      "parameters": {
+        "data_table": { "var": "Orders" },
+        "filters": {
+          "kind": "table_filters",
+          "rules": [{ "column": "Amount", "operator": ">", "value": 100 }]
+        }
+      },
+      "outputs": { "filtered_data_table": "Selected" }
+    },
+    {
+      "action": "variables.sort_data_table",
+      "parameters": {
+        "data_table": { "var": "Selected" },
+        "column_name": "Amount",
+        "order": "ascending"
+      }
+    }
+  ]
+}
+```
+
+```text
+Variables.CreateNewDatatable InputTable: { ^['OrderId', 'Amount'], [101, 200], [102, 50], [103, 125] } DataTable=> Orders
+Variables.FilterDataTable DataTable: Orders FilterParameters: { ^['RULE', 'COLUMN', 'OPERATOR', 'VALUE'], [$'''''', $'''Amount''', $'''GreaterThan''', 100] } MatchCase: True FilteredDataTable=> Selected
+Variables.SortDataTable.SortWithColumnName DataTable: Selected ColumnName: $'''Amount''' Order: Variables.SortDirection.Ascending
+```
+
+A filter rule takes a column header, a zero-based index or a variable reference. Add a `join` value of `"and"` or `"or"` to each rule after the first. The Designer evaluates AND before OR. Use a `value` for binary operators and omit it for `is_empty`, `is_not_empty`, `is_blank` and `is_not_blank`. The filtered result uses the output binding even when no rows match.
+
+For Join, pass the first and second table references, select `join_operation` (`inner`, `left` or `full`), and pass `rules` as an object such as `{"kind":"table_join","rules":[{"left":"CustomerId","operator":"=","right":"CustomerId"}]}`. Each rule compares a column from each input. Join returns a new table. If both inputs have a `CustomerId` column, the Designer can name the second one `CustomerId (2)`. Inspect the output schema before using a generated column name.
+
+Merge appends rows to the first table. It aligns columns by name even when their order differs. `add_extra_columns` adds columns found in the second table and leaves cells with no corresponding value blank. Use `ignore_extra_columns` to retain the first table's schema or `error_on_extra_columns` to require compatible input columns.
+
+Row insertion accepts `{"kind":"row","cells":[101,"O'Brien","50%"]}` or a reference to a List or DataRow. Row cells accept apostrophes, backslashes, literal percent signs, LF and CRLF. Tabs and an isolated carriage return are rejected by the text codec. The restrictions on headers and indexed text keys apply separately.
+
+Row and column insertion, deletion, cell updates, sort, clear and replacement modify the input table. Find and replace can also bind a result table containing zero-based match coordinates. To clear a cell, supply `"value": ""` in Update data table item. To remove a matching substring with a plain-text replacement across the table, supply `"replacement": ""`. Both parameters are required for their respective operations. Read from CSV text and Convert data table to text use their own delimiter settings. Retrieving a column binds a new list.
+
+The classic Designer tested here preserves these empty literals when you insert the Robin and save the draft. Saving the individual Update or Replace form can rewrite the literal as an unconfigured field. Check the copied Robin after saving either form.
+
+An indexed read such as `{"root":"Orders","path":[0,"Amount"]}` emits `Orders[0]['Amount']`. A path segment may also be a variable reference for a dynamic selector or `{"property":"RowsCount"}` for a property. Use these reads in assignments and supported action inputs. A mutation target still requires a direct variable reference. The Designer checks actual table shapes, variable types, column membership and index bounds during evaluation.
+
+Use JSON integers such as `0` for literal indices. The server's strict input model treats decimal spellings such as `0.0` as numbers even when a JSON Schema validator classifies them as mathematical integers. Update data table item can interpret numeric text such as `"0"` as an index, including when that text comes from a variable. Use an explicit name selector when the action offers one, or supply the position of a numeric column header. In a structured read, `{"root":"Orders","path":[0,"0"]}` selects the column named `0` in the first row.

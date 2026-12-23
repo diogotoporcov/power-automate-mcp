@@ -813,7 +813,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         assert invoke(SEARCH, {"query": "absent"}) == {"matches": [], "total": 0}
 
         page = invoke(SEARCH, {"query": "TEXT", "limit": 100})
-        assert page["total"] == len(page["matches"]) == 29
+        assert page["total"] == len(page["matches"]) == 31
         assert sum(m["id"].startswith("text.") for m in page["matches"]) == 19
 
         for match in page["matches"]:
@@ -935,6 +935,29 @@ def test_guide_examples(tmp_path: Path) -> None:
 
     assert regex["variants"]["regex"]["signature"] == "Text.Replace.ReplaceTextWithRegex"
     assert "comparison_type" not in regex["parameters"]
+
+
+def test_data_table_fixtures_over_stdio(tmp_path: Path) -> None:
+    """Exercise the independent Designer samples through the executable."""
+    path = Path(__file__).parents[1] / "fixtures" / "data_table_actions.json"
+    cases = json.loads(path.read_bytes())
+    name = "desktop_action_serialize"
+
+    with _client(tmp_path, mode="headless") as send:
+        tools = send("tools/list", {})["result"]["tools"]
+        tool = next(item for item in tools if item["name"] == name)
+        inputs = Draft202012Validator(tool["inputSchema"])
+        outputs = Draft202012Validator(tool["outputSchema"])
+
+        for case in cases:
+            inputs.validate(case["request"])
+            result = send("tools/call", {"name": name, "arguments": case["request"]})["result"]
+            structured = result["structuredContent"]
+            outputs.validate(structured)
+
+            assert not result.get("isError")
+            assert json.loads(result["content"][0]["text"]) == structured
+            assert structured["robin"] == case["robin"]
 
 
 def test_unsupported_version(tmp_path: Path) -> None:

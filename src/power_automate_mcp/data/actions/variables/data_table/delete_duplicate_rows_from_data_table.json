@@ -1,0 +1,26 @@
+{
+  "id": "variables.delete_duplicate_rows_from_data_table",
+  "automation_id": "Variables.DeleteDuplicateRowsFromDataTable",
+  "description": "Remove duplicate full rows from the input table.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#delete-duplicate-rows-from-data-table",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.DeleteDuplicateRowsFromDataTable",
+      "when": {},
+      "parameter_order": ["data_table"],
+      "outputs": [],
+      "emission": {
+        "references": ["data_table"],
+        "modifies": ["data_table"]
+      }
+    }
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "id": "variables.find_or_replace_in_data_table",
+  "automation_id": "Variables.FindOrReplaceInDataTable",
+  "description": "Find matching cells or replace matching text and return coordinates.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#find-or-replace-in-data-table",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    },
+    "all_matches": {
+      "kind": "boolean",
+      "description": "Process all matches instead of only the first match.",
+      "native_name": "AllMatches",
+      "default": true
+    },
+    "text_to_find": {
+      "kind": "text",
+      "description": "Text or regular expression to find.",
+      "native_name": "ValueToFind"
+    },
+    "match_case": {
+      "kind": "boolean",
+      "description": "Compare text using case distinctions.",
+      "native_name": "MatchCase",
+      "default": false
+    },
+    "match_entire_cell": {
+      "kind": "boolean",
+      "description": "Match the complete cell value.",
+      "native_name": "MatchEntireCellContents",
+      "default": false
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "default": "find",
+      "options": {
+        "find": "Find matching cells.",
+        "replace": "Replace matching text."
+      }
+    },
+    "scope": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "default": "all",
+      "options": {
+        "all": "Search every column.",
+        "column": "Search one column."
+      }
+    },
+    "use_regex": {
+      "kind": "boolean",
+      "description": "Interpret the search text as a regular expression.",
+      "default": false
+    },
+    "column": {
+      "kind": "column_selector",
+      "description": "Column header or zero-based numeric index.",
+      "native_name": "ColumnNameOrIndex"
+    },
+    "replacement": {
+      "kind": "text",
+      "description": "Replacement text.",
+      "native_name": "TextToReplaceWith"
+    }
+  },
+  "outputs": {
+    "matches": {
+      "native_name": "DataTableMatches",
+      "data_type": "data_table",
+      "default_variable": "DataTableMatches"
+    }
+  },
+  "variants": {
+    "find_all": {
+      "signature": "Variables.FindOrReplaceInDataTable.FindItemInDataTableEverywhere",
+      "when": {
+        "mode": "find",
+        "scope": "all",
+        "use_regex": false
+      },
+      "parameter_order": [
+        "data_table",
+        "all_matches",
+        "text_to_find",
+        "match_case",
+        "match_entire_cell"
+      ],
+      "outputs": ["matches"],
+      "emission": {
+        "references": ["data_table", "text_to_find"]
+      }
+    },
+    "find_all_regex": {
+      "signature": "Variables.FindOrReplaceInDataTable.FindItemInDataTableWithRegexEverywhere",
+      "when": {
+        "mode": "find",
+        "scope": "all",
+        "use_regex": true
+      },
+      "parameter_order": ["data_table", "all_matches", "text_to_find"],
+      "outputs": ["matches"],
+      "emission": {
+        "references": ["data_table", "text_to_find"]
+      }
+    },
+    "find_column": {
+      "signature": "Variables.FindOrReplaceInDataTable.FindItemInDataTableByColumnIndex",
+      "when": {
+        "mode": "find",
+        "scope": "column",
+        "use_regex": false
+      },
+      "parameter_order": [
+        "data_table",
+        "all_matches",
+        "text_to_find",
+        "match_case",
+        "match_entire_cell",
+        "column"
+      ],
+      "outputs": ["matches"],
+      "emission": {
+        "references": ["data_table", "text_to_find", "column"],
+        "minimum": {
+          "column": 0
+        }
+      }
+    },
+    "find_column_regex": {
+      "signature": "Variables.FindOrReplaceInDataTable.FindItemInDataTableWithRegexByColumnIndex",
+      "when": {
+        "mode": "find",
+        "scope": "column",
+        "use_regex": true
+      },
+      "parameter_order": ["data_table", "all_matches", "text_to_find", "column"],
+      "outputs": ["matches"],
+      "emission": {
+        "references": ["data_table", "text_to_find", "column"],
+        "minimum": {
+          "column": 0
+        }
+      }
+    },
+    "replace_all": {
+      "signature": "Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableEverywhere",
+      "when": {
+        "mode": "replace",
+        "scope": "all",
+        "use_regex": false
+      },
+      "parameter_order": [
+        "data_table",
+        "all_matches",
+        "text_to_find",
+        "match_case",
+        "match_entire_cell",
+        "replacement"
+      ],
+      "outputs": ["matches"],
+      "emission": {
+        "references": ["data_table", "text_to_find", "replacement"],
+        "allow_empty": ["replacement"],
+        "modifies": ["data_table"]
+      }
+    },
+    "replace_all_regex": {
+      "signature": "Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableWithRegexEverywhere",
+      "when": {
+        "mode": "replace",
+        "scope": "all",
+        "use_regex": true
+      },
+      "parameter_order": ["data_table", "all_matches", "text_to_find", "replacement"],
+      "outputs": ["matches"],
+      "emission": {
+        "references": ["data_table", "text_to_find", "replacement"],
+        "modifies": ["data_table"]
+      }
+    },
+    "replace_column": {
+      "signature": "Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableByColumnIndex",
+      "when": {
+        "mode": "replace",
+        "scope": "column",
+        "use_regex": false
+      },
+      "parameter_order": [
+        "data_table",
+        "all_matches",
+        "text_to_find",
+        "match_case",
+        "match_entire_cell",
+        "replacement",
+        "column"
+      ],
+      "outputs": ["matches"],
+      "emission": {
+        "references": ["data_table", "text_to_find", "replacement", "column"],
+        "modifies": ["data_table"],
+        "minimum": {
+          "column": 0
+        }
+      }
+    },
+    "replace_column_regex": {
+      "signature": "Variables.FindOrReplaceInDataTable.ReplaceItemInDataTableWithRegexByColumnIndex",
+      "when": {
+        "mode": "replace",
+        "scope": "column",
+        "use_regex": true
+      },
+      "parameter_order": ["data_table", "all_matches", "text_to_find", "replacement", "column"],
+      "outputs": ["matches"],
+      "emission": {
+        "references": ["data_table", "text_to_find", "replacement", "column"],
+        "modifies": ["data_table"],
+        "minimum": {
+          "column": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "match_case": ["find_all", "find_column", "replace_all", "replace_column"],
+    "match_entire_cell": ["find_all", "find_column", "replace_all", "replace_column"],
+    "column": ["find_column", "find_column_regex", "replace_column", "replace_column_regex"],
+    "replacement": ["replace_all", "replace_all_regex", "replace_column", "replace_column_regex"]
+  }
+}

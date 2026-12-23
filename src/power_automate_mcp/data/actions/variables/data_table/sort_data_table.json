@@ -1,0 +1,88 @@
+{
+  "id": "variables.sort_data_table",
+  "automation_id": "Variables.SortDataTable",
+  "description": "Order the rows in place by a selected column.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#sort-data-table",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    },
+    "column_name": {
+      "kind": "text",
+      "description": "Column header.",
+      "native_name": "ColumnName"
+    },
+    "order": {
+      "kind": "enum",
+      "description": "Choose order.",
+      "native_name": "Order",
+      "default": "ascending",
+      "options": {
+        "ascending": "Ascending.",
+        "descending": "Descending."
+      }
+    },
+    "column_by": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "default": "name",
+      "options": {
+        "name": "Use a column header.",
+        "index": "Use a zero-based column index."
+      }
+    },
+    "column_index": {
+      "kind": "integer",
+      "description": "Zero-based column index.",
+      "native_name": "ColumnIndex"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "by_name": {
+      "signature": "Variables.SortDataTable.SortWithColumnName",
+      "when": {
+        "column_by": "name"
+      },
+      "parameter_order": ["data_table", "column_name", "order"],
+      "outputs": [],
+      "emission": {
+        "references": ["data_table", "column_name"],
+        "modifies": ["data_table"],
+        "enums": {
+          "order": {
+            "ascending": "Variables.SortDirection.Ascending",
+            "descending": "Variables.SortDirection.Descending"
+          }
+        }
+      }
+    },
+    "by_index": {
+      "signature": "Variables.SortDataTable.SortWithColumnIndex",
+      "when": {
+        "column_by": "index"
+      },
+      "parameter_order": ["data_table", "column_index", "order"],
+      "outputs": [],
+      "emission": {
+        "references": ["data_table", "column_index"],
+        "modifies": ["data_table"],
+        "enums": {
+          "order": {
+            "ascending": "Variables.SortDirection.Ascending",
+            "descending": "Variables.SortDirection.Descending"
+          }
+        },
+        "minimum": {
+          "column_index": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "column_name": ["by_name"],
+    "column_index": ["by_index"]
+  }
+}

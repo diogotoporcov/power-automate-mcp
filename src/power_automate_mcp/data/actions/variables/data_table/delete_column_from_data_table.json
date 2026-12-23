@@ -1,0 +1,66 @@
+{
+  "id": "variables.delete_column_from_data_table",
+  "automation_id": "Variables.DeleteColumnFromDataTable",
+  "description": "Remove one column by header or index.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#delete-column-from-data-table",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    },
+    "column_name": {
+      "kind": "text",
+      "description": "Column header.",
+      "native_name": "ColumnName"
+    },
+    "column_by": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "default": "name",
+      "options": {
+        "name": "Use a column header.",
+        "index": "Use a zero-based column index."
+      }
+    },
+    "column_index": {
+      "kind": "integer",
+      "description": "Zero-based column index.",
+      "native_name": "ColumnIndex"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "by_name": {
+      "signature": "Variables.DeleteColumnFromDataTable.DeleteColumnWithName",
+      "when": {
+        "column_by": "name"
+      },
+      "parameter_order": ["data_table", "column_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["data_table", "column_name"],
+        "modifies": ["data_table"]
+      }
+    },
+    "by_index": {
+      "signature": "Variables.DeleteColumnFromDataTable.DeleteColumnWithIndex",
+      "when": {
+        "column_by": "index"
+      },
+      "parameter_order": ["data_table", "column_index"],
+      "outputs": [],
+      "emission": {
+        "references": ["data_table", "column_index"],
+        "modifies": ["data_table"],
+        "minimum": {
+          "column_index": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "column_name": ["by_name"],
+    "column_index": ["by_index"]
+  }
+}

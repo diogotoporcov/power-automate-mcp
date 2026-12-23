@@ -1,0 +1,42 @@
+{
+  "id": "variables.filter_data_table",
+  "automation_id": "Variables.FilterDataTable",
+  "description": "Return the rows that satisfy the configured rules.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#filter-data-table",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    },
+    "filters": {
+      "kind": "table_filter_rules",
+      "description": "Ordered table filters with explicit connectors.",
+      "native_name": "FilterParameters"
+    },
+    "match_case": {
+      "kind": "boolean",
+      "description": "Compare text using case distinctions.",
+      "native_name": "MatchCase",
+      "default": true
+    }
+  },
+  "outputs": {
+    "filtered_data_table": {
+      "native_name": "FilteredDataTable",
+      "data_type": "data_table",
+      "default_variable": "FilteredDataTable"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Variables.FilterDataTable",
+      "when": {},
+      "parameter_order": ["data_table", "filters", "match_case"],
+      "outputs": ["filtered_data_table"],
+      "emission": {
+        "references": ["data_table"]
+      }
+    }
+  }
+}

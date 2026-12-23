@@ -135,6 +135,11 @@ class ParameterDefinition(Contract):
         "date_value",
         "custom_form",
         "filter_rules",
+        "table_literal",
+        "table_row",
+        "table_filter_rules",
+        "table_join_rules",
+        "column_selector",
     ] = Field(description="Accepted value family.")
     native_name: str | None = Field(
         default=None, description="Native argument, absent for selectors."
@@ -155,6 +160,9 @@ class ParameterDefinition(Contract):
 
         if self.kind == "integer":
             return type(value) is int
+
+        if self.kind == "column_selector":
+            return isinstance(value, str) and bool(value) or type(value) is int and value >= 0
 
         if self.kind == "number":
             return type(value) in (int, float)
