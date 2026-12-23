@@ -1,0 +1,88 @@
+{
+  "id": "variables.convert_data_table_to_csv",
+  "automation_id": "Variables.ConvertDataTableToCSV",
+  "description": "Write the data table in delimited text form.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#convert-data-table-to-text",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    },
+    "include_headers": {
+      "kind": "boolean",
+      "description": "Write headers before the data rows.",
+      "native_name": "IncludeColumnNames",
+      "default": false
+    },
+    "columns_separator": {
+      "kind": "enum",
+      "description": "Choose columns separator.",
+      "native_name": "ColumnsSeparator",
+      "default": "system_default",
+      "options": {
+        "system_default": "System default.",
+        "comma": "Comma.",
+        "semicolon": "Semicolon.",
+        "tab": "Tab."
+      }
+    },
+    "separator_mode": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "default": "predefined",
+      "options": {
+        "predefined": "Use a predefined separator.",
+        "custom": "Use custom separator text."
+      }
+    },
+    "custom_separator": {
+      "kind": "text",
+      "description": "Custom delimiter between fields.",
+      "native_name": "CustomColumnsSeparator"
+    }
+  },
+  "outputs": {
+    "csv_text": {
+      "native_name": "CSVText",
+      "data_type": "text",
+      "default_variable": "CSVText"
+    }
+  },
+  "variants": {
+    "predefined": {
+      "signature": "Variables.ConvertDataTableToCSV.DataTableToCSVCommonSeparator",
+      "when": {
+        "separator_mode": "predefined"
+      },
+      "parameter_order": ["data_table", "include_headers", "columns_separator"],
+      "outputs": ["csv_text"],
+      "emission": {
+        "references": ["data_table"],
+        "enums": {
+          "columns_separator": {
+            "system_default": "Variables.CSVColumnsSeparator.SystemDefault",
+            "comma": "Variables.CSVColumnsSeparator.Comma",
+            "semicolon": "Variables.CSVColumnsSeparator.Semicolon",
+            "tab": "Variables.CSVColumnsSeparator.Tab"
+          }
+        }
+      }
+    },
+    "custom": {
+      "signature": "Variables.ConvertDataTableToCSV.DataTableToCSVCustomSeparator",
+      "when": {
+        "separator_mode": "custom"
+      },
+      "parameter_order": ["data_table", "include_headers", "custom_separator"],
+      "outputs": ["csv_text"],
+      "emission": {
+        "references": ["data_table", "custom_separator"]
+      }
+    }
+  },
+  "available_in": {
+    "columns_separator": ["predefined"],
+    "custom_separator": ["custom"]
+  }
+}

@@ -1,6 +1,21 @@
 {
+  "variables.add_column_to_data_table": {
+    "name": "Insert column into data table",
+    "aliases": ["add column", "insert column"],
+    "keywords": ["data table", "datatable"]
+  },
   "variables.add_item_to_list": {
     "name": "Add item to list"
+  },
+  "variables.add_row_to_data_table": {
+    "name": "Insert row into data table",
+    "aliases": ["add row", "insert row", "data row", "datarow"],
+    "keywords": ["data table", "datatable"]
+  },
+  "variables.clear_data_table": {
+    "name": "Clear data table",
+    "aliases": ["clear table", "empty table"],
+    "keywords": ["data table", "datatable"]
   },
   "variables.clear_list": {
     "name": "Clear list"
@@ -8,8 +23,23 @@
   "variables.convert_custom_object_to_json": {
     "name": "Convert custom object to JSON"
   },
+  "variables.convert_data_table_to_csv": {
+    "name": "Convert data table to text",
+    "aliases": ["table to csv", "convert table to text"],
+    "keywords": ["data table", "datatable"]
+  },
   "variables.convert_json_to_custom_object": {
     "name": "Convert JSON to custom object"
+  },
+  "variables.create_new_data_table": {
+    "name": "Create new data table",
+    "aliases": [
+      "create table",
+      "create datatable",
+      "table headers",
+      "rename column during creation"
+    ],
+    "keywords": ["data table", "datatable"]
   },
   "variables.create_new_list": {
     "name": "Create new list"
@@ -17,8 +47,46 @@
   "variables.decrease_variable": {
     "name": "Decrease variable"
   },
+  "variables.delete_column_from_data_table": {
+    "name": "Delete column from data table",
+    "aliases": ["remove column", "delete column"],
+    "keywords": ["data table", "datatable"]
+  },
+  "variables.delete_duplicate_rows_from_data_table": {
+    "name": "Delete duplicate rows from data table",
+    "aliases": ["remove duplicates", "deduplicate table"],
+    "keywords": ["data table", "datatable"]
+  },
+  "variables.delete_empty_rows_from_data_table": {
+    "name": "Delete empty rows from data table",
+    "aliases": ["remove empty rows"],
+    "keywords": ["data table", "datatable"]
+  },
+  "variables.delete_row_from_data_table": {
+    "name": "Delete row from data table",
+    "aliases": ["delete row", "remove row"],
+    "keywords": ["data table", "datatable"]
+  },
+  "variables.filter_data_table": {
+    "name": "Filter data table",
+    "aliases": ["filter table", "filter rows"],
+    "keywords": ["data table", "datatable"]
+  },
+  "variables.filter_list": {
+    "name": "Filter list"
+  },
   "variables.find_common_list_items": {
     "name": "Find common list items"
+  },
+  "variables.find_or_replace_in_data_table": {
+    "name": "Find or replace in data table",
+    "aliases": ["find in table", "replace in table"],
+    "keywords": ["data table", "datatable"]
+  },
+  "variables.generate_data_table_from_csv": {
+    "name": "Read from CSV text variable",
+    "aliases": ["read csv text", "parse csv"],
+    "keywords": ["data table", "datatable"]
   },
   "variables.generate_random_number": {
     "name": "Generate random number"
@@ -26,8 +94,23 @@
   "variables.increase_variable": {
     "name": "Increase variable"
   },
+  "variables.join_data_table": {
+    "name": "Join data tables",
+    "aliases": ["join tables", "join rows"],
+    "keywords": ["data table", "datatable"]
+  },
+  "variables.merge_data_tables": {
+    "name": "Merge data tables",
+    "aliases": ["merge tables", "append table"],
+    "keywords": ["data table", "datatable"]
+  },
   "variables.merge_lists": {
     "name": "Merge lists"
+  },
+  "variables.modify_data_table_item": {
+    "name": "Update data table item",
+    "aliases": ["update cell", "set table cell"],
+    "keywords": ["data table", "datatable"]
   },
   "variables.remove_duplicate_items_from_list": {
     "name": "Remove duplicate items from list"
@@ -35,11 +118,21 @@
   "variables.remove_item_from_list": {
     "name": "Remove item from list"
   },
+  "variables.retrieve_data_table_column_into_list": {
+    "name": "Retrieve data table column into list",
+    "aliases": ["get column", "extract column"],
+    "keywords": ["data table", "datatable"]
+  },
   "variables.reverse_list": {
     "name": "Reverse list"
   },
   "variables.shuffle_list": {
     "name": "Shuffle list"
+  },
+  "variables.sort_data_table": {
+    "name": "Sort data table",
+    "aliases": ["sort table"],
+    "keywords": ["data table", "datatable"]
   },
   "variables.sort_list": {
     "name": "Sort list"
@@ -49,8 +142,5 @@
   },
   "variables.truncate_number": {
     "name": "Truncate number"
-  },
-  "variables.filter_list": {
-    "name": "Filter list"
   }
 }

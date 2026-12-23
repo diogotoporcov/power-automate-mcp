@@ -4,18 +4,29 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
-from typing import NoReturn
+from typing import Final, NoReturn
 
 from pydantic import ValidationError
 
 from . import authoring as a
 from . import robin
 from .catalog import Catalog
-from .composition import Invalid, Scope, Transfers, card_template, filter_operator, retry_line
+from .composition import (
+    Invalid,
+    Scope,
+    Transfers,
+    card_template,
+    comparison_token,
+    filter_operator,
+    retry_line,
+)
 from .emission import Emission
 from .models import ActionDefinition, ActionVariant
 
 _CONTROL = re.compile(r"[\x00-\x09\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]|\r(?!\n)")
+_SHORT_ROW_ESCAPES = re.compile(r"['\\%\r\n]")
+_UNSUPPORTED_KEY_CHARACTERS = re.compile(r"[\\\r\n]")
+_MAX_STRUCTURE_ITEMS: Final[int] = 20000
 _TERM = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,127}|0|[1-9][0-9]{0,9}")
 _RESERVED = {"true", "false", "null", "and", "or", "not"}
 _FIELDS = set(
@@ -23,8 +34,15 @@ _FIELDS = set(
     "enabled logging name note text seconds subflow body condition left right operator then "
     "cases default ignore_case else_if else index from to step item values handler "
     "parameters outputs var expr label reset message go_to timeout_seconds retry minimum maximum "
-    "wait count exponential join title field_id submit_id".split()
+    "wait count exponential join title field_id submit_id kind columns rows rules cells "
+    "root path property column".split()
 )
+_COMPOUND_KINDS: dict[type[object], str] = {
+    a.TableLiteral: "table_literal",
+    a.TableRow: "table_row",
+    a.TableFilters: "table_filter_rules",
+    a.TableJoin: "table_join_rules",
+}
 
 
 def _limit(path: str) -> NoReturn:
@@ -98,28 +116,35 @@ def _shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Inval
 
 def _bound(raw: object) -> None:
     # Stop oversized recursive inputs before model construction and error expansion.
-    pending = [(raw, 0)]
-    count = 0
+    pending = [(raw, 0, False)]
+    count = 1
     size = 0
 
     while pending:
-        value, level = pending.pop()
-        count += 1
-
-        if level > 4 * a.MAX_DEPTH or count > 20000:
+        value, level, table_rows = pending.pop()
+        if level > 4 * a.MAX_DEPTH:
             _limit("")
+
+        if isinstance(value, dict | list):
+            count += len(value)
+
+            if count > _MAX_STRUCTURE_ITEMS:
+                _limit("")
 
         if isinstance(value, dict):
             if len(value) > 64:
                 _limit("")
 
-            pending.extend((v, level + 1) for v in value.values())
+            pending.extend(
+                (v, level + 1, key == "rows" and value.get("kind") == "table")
+                for key, v in value.items()
+            )
 
         elif isinstance(value, list):
-            if len(value) > a.MAX_ACTIONS:
+            if not table_rows and len(value) > a.MAX_ACTIONS:
                 _limit("")
 
-            pending.extend((v, level + 1) for v in value)
+            pending.extend((v, level + 1, False) for v in value)
 
         elif isinstance(value, str):
             size += len(value)
@@ -135,10 +160,32 @@ def _text(value: str, path: str) -> str:
     return value
 
 
+def _escape_quotes(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')
+
+
 def _literal(value: str, path: str) -> str:
-    text = _text(value, path).replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')
+    text = _escape_quotes(_text(value, path))
 
     return "$'''" + text.replace("%", "%%") + "'''"
+
+
+def _key_literal(value: str, path: str) -> str:
+    if _UNSUPPORTED_KEY_CHARACTERS.search(value):
+        raise Invalid(
+            "UNSUPPORTED_VALUE", path, "Use a text key without backslashes or line breaks."
+        )
+
+    return "'" + _escape_quotes(_text(value, path)) + "'"
+
+
+def _table(columns: list[str], rows: list[str]) -> str:
+    if not columns:
+        return "{ }"
+
+    header = "^[" + ", ".join(columns) + "]"
+
+    return "{ " + ", ".join([header, *rows]) + " }"
 
 
 def _identifier(name: str, path: str) -> str:
@@ -202,7 +249,7 @@ class Resolved:
     definition: ActionDefinition
     variant: ActionVariant
     policy: Emission
-    inputs: dict[str, a.Value]
+    inputs: dict[str, a.Argument]
 
 
 type Lookup = Callable[[str], tuple[ActionDefinition, dict[str, Emission]] | None]
@@ -237,12 +284,30 @@ def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
 
         value = values[key]
 
+        if _COMPOUND_KINDS.get(type(value)) == field.kind:
+            continue
+
+        if isinstance(value, a.Access) and field.kind in (
+            "column_selector",
+            "integer",
+            "value",
+            "text",
+        ):
+            continue
+
         if (
             isinstance(value, a.Variable)
             and field.kind not in ("enum", "boolean")
             and field.native_name
         ):
             continue
+
+        if field.kind == "column_selector":
+            if type(value) is int and value < 0:
+                raise Invalid("INVALID_RANGE", base + "/" + key, "Use a nonnegative column index.")
+
+            if isinstance(value, str) and not value:
+                raise Invalid("UNSUPPORTED_VALUE", base + "/" + key, "Supply a column name.")
 
         if not isinstance(value, str | bool | int | float) or not field.accepts(value):
             if field.kind == "enum" and isinstance(value, str):
@@ -301,10 +366,13 @@ def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
         if isinstance(value, a.Variable) and key not in policy.references:
             raise Invalid("INVALID_REFERENCE", location, "Use a literal at this position.")
 
+        if isinstance(value, a.Access) and (key not in policy.references or key in policy.modifies):
+            raise Invalid("INVALID_REFERENCE", location, "Use a supported input reference.")
+
         if key in policy.minimum and isinstance(value, int | float) and value < policy.minimum[key]:
             raise Invalid("INVALID_RANGE", location, "Value below the supported minimum.")
 
-        if (value == "" and key not in policy.optional) or (
+        if (value == "" and key not in policy.optional and key not in policy.allow_empty) or (
             key in policy.fixed and value != policy.fixed[key]
         ):
             raise Invalid(
@@ -495,10 +563,106 @@ class Document:
         if isinstance(value, a.Expression):
             return self._expression(value.expr, path + "/expr", scope)
 
+        if isinstance(value, a.Access):
+            parts = [self._read(value.root, path + "/root", scope)]
+
+            for position, selector in enumerate(value.path):
+                location = f"{path}/path/{position}"
+
+                if isinstance(selector, a.Property):
+                    parts.append("." + _identifier(selector.property, location))
+                    continue
+
+                if isinstance(selector, str):
+                    index = _key_literal(selector, location)
+                else:
+                    index = self._value(selector, location, scope)
+
+                parts.append("[" + index + "]")
+
+            return "".join(parts)
+
         if isinstance(value, float) and "e" in str(value):
             raise Invalid("UNSUPPORTED_VALUE", path, "Use a number in fixed notation.")
 
         return str(value)
+
+    def _argument(self, value: a.Argument, path: str, scope: Scope) -> str:
+        if isinstance(value, a.TableLiteral):
+            if any(not column for column in value.columns) or len(set(value.columns)) != len(
+                value.columns
+            ):
+                raise Invalid(
+                    "INVALID_STRUCTURE", path + "/columns", "Use distinct, nonempty headers."
+                )
+
+            if value.rows and not value.columns:
+                raise Invalid(
+                    "INVALID_STRUCTURE", path + "/rows", "Supply a header for each column."
+                )
+
+            columns = [
+                _key_literal(column, f"{path}/columns/{i}")
+                for i, column in enumerate(value.columns)
+            ]
+            rows = []
+
+            for i, row in enumerate(value.rows):
+                if len(row) != len(columns):
+                    raise Invalid(
+                        "INVALID_STRUCTURE", f"{path}/rows/{i}", "Match the header count."
+                    )
+
+                cells = [
+                    self._value(cell, f"{path}/rows/{i}/{j}", scope) for j, cell in enumerate(row)
+                ]
+                rows.append("[" + ", ".join(cells) + "]")
+
+            return _table(columns, rows)
+
+        if isinstance(value, a.TableRow):
+            cells = []
+
+            for i, cell in enumerate(value.cells):
+                location = f"{path}/cells/{i}"
+
+                if isinstance(cell, str) and not _SHORT_ROW_ESCAPES.search(cell):
+                    cells.append("'" + _text(cell, location) + "'")
+                else:
+                    cells.append(self._value(cell, location, scope))
+
+            return "[" + ", ".join(cells) + "]"
+
+        if isinstance(value, a.TableFilters):
+            rows = []
+
+            for i, rule in enumerate(value.rules):
+                location = f"{path}/rules/{i}"
+                operator = filter_operator(rule, i, location)
+                connector = _literal(rule.join.title() if rule.join else "", location)
+                column = self._value(rule.column, location + "/column", scope)
+                value_token = self._value(
+                    rule.value if rule.value is not None else "", location + "/value", scope
+                )
+                rows.append(
+                    f"[{connector}, {column}, {_literal(operator, location)}, {value_token}]"
+                )
+
+            return _table(["'RULE'", "'COLUMN'", "'OPERATOR'", "'VALUE'"], rows)
+
+        if isinstance(value, a.TableJoin):
+            rows = []
+
+            for i, condition in enumerate(value.rules):
+                location = f"{path}/rules/{i}"
+                operator = comparison_token(condition.operator)
+                left = self._value(condition.left, location + "/left", scope)
+                right = self._value(condition.right, location + "/right", scope)
+                rows.append(f"[{left}, {_literal(operator, location)}, {right}]")
+
+            return _table(["'COLUMN 1'", "'OPERATOR'", "'COLUMN 2'"], rows)
+
+        return self._value(value, path, scope)
 
     def _conventional(self, node: a.Conventional, path: str, scope: Scope) -> str:
         result = resolve(self.lookup, node, path)
@@ -552,7 +716,7 @@ class Document:
                 encoded = policy.enums[key][value]
 
             else:
-                encoded = self._value(value, location, scope)
+                encoded = self._argument(value, location, scope)
 
             tokens.append(f"{field.native_name}: {encoded}")
 
@@ -870,7 +1034,7 @@ class Document:
             self._switch(node, path, scope, depth, level)
 
         elif isinstance(node, a.Process):
-            predicate = a.Conventional(action=node.action, parameters=node.parameters)
+            predicate = a.Conventional(action=node.action, parameters=dict(node.parameters))
             statement = self._conventional(predicate, path, scope)
             self._line(depth, f"IF ({statement}) THEN")
             branch = scope.copy()
@@ -912,7 +1076,7 @@ class Document:
                 self._card(node, path, scope, depth)
 
         elif isinstance(node, a.EventWait):
-            event = a.Conventional(action=node.action, parameters=node.parameters)
+            event = a.Conventional(action=node.action, parameters=dict(node.parameters))
             statement = self._conventional(event, path, scope)
 
             if node.timeout_seconds is not None:

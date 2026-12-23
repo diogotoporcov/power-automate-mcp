@@ -1,0 +1,46 @@
+{
+  "id": "variables.modify_data_table_item",
+  "automation_id": "Variables.ModifyDataTableItem",
+  "description": "Write a value to one cell in the input table.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#update-data-table-item",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    },
+    "column": {
+      "kind": "column_selector",
+      "description": "Column header or zero-based numeric index.",
+      "native_name": "ColumnNameOrIndex"
+    },
+    "row_index": {
+      "kind": "integer",
+      "description": "Zero-based row index.",
+      "native_name": "RowIndex"
+    },
+    "value": {
+      "kind": "value",
+      "description": "New cell value.",
+      "native_name": "Value"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.ModifyDataTableItem",
+      "when": {},
+      "parameter_order": ["data_table", "column", "row_index", "value"],
+      "outputs": [],
+      "emission": {
+        "references": ["data_table", "column", "row_index", "value"],
+        "allow_empty": ["value"],
+        "modifies": ["data_table"],
+        "minimum": {
+          "column": 0,
+          "row_index": 0
+        }
+      }
+    }
+  }
+}

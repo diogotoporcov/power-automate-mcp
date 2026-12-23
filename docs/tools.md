@@ -1,6 +1,6 @@
 # MCP tool reference
 
-The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 136 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
+The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 153 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
 
 ## How to read the arguments
 
@@ -70,7 +70,14 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 - `context` — `Context`, default `{}`. Known names and optional closed-world checking.
 - `separator` — string `"crlf"` or `"lf"`, default `"crlf"`. Generated line separator, without a trailing newline.
 
+**`Access`** — object. Read a property or indexed value from a variable.
+
+- `root` — `Name`, required.
+- `path` — array of (any of (`power_automate_mcp__authoring__Text__1` or `Index` or `Variable` or `Property`)) items ≥ `1` items ≤ `8`, required.
+
 **`ActionId`** — string length ≤ `501` pattern `^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`.
+
+**`Argument`** — exactly one of (`Value` or `Compound`).
 
 **`Assignment`** — object. Assign a literal, variable or restricted arithmetic expression.
 
@@ -102,10 +109,10 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 **`Card`** — object. Describe one text field and its submit button.
 
 - `field_id` — `Name`, required.
-- `label` — any of (`Text` or `Variable`), required.
-- `value` — any of (`Text` or `Variable`), required.
+- `label` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
+- `value` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
 - `submit_id` — `Name`, required.
-- `title` — any of (`Text` or `Variable`), required.
+- `title` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
 
 **`CardFields`** — object. Supply a structured card without accepting a raw template.
 
@@ -123,12 +130,16 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 - `ignore_case` — boolean, default `false`.
 - `body` — `Body`, required.
 
+**`ColumnSelector`** — any of (`power_automate_mcp__authoring__Text__2` or `Index` or `Variable`).
+
 **`Comment`** — object. Choose comment delimiters from the text.
 
 - `action` — string `"comment"`, required.
-- `text` — `Text`, required.
+- `text` — `power_automate_mcp__authoring__Text__1`, required.
 
 **`Comparison`** — string `"="` or `"<>"` or `"<"` or `">"` or `"<="` or `">="`.
+
+**`Compound`** — exactly one of (`TableLiteral` or `TableRow` or `TableFilters` or `TableJoin`).
 
 **`Condition`** — object. Test a value or compare two operands.
 
@@ -154,7 +165,7 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 **`Conventional`** — object. Bind canonical parameter and output IDs using a reviewed catalog variant.
 
 - `action` — `ActionId` excluding (`"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"`), required.
-- `parameters` — object values `Value` keys ≤ `64`, default `{}`.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
 - `outputs` — object values `Name` keys ≤ `64`, default `{}`.
 
 **`CustomDialog`** — object. Collect one text input using the reviewed Adaptive Card shape.
@@ -167,7 +178,7 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 - `action` — string `"for_each"`, required.
 - `item` — `Name`, required.
-- `values` — exactly one of (array of (any of (`Integer` or `Text`)) items ≥ `1` items ≤ `500` or `Variable`), required.
+- `values` — exactly one of (array of (any of (`Integer` or `power_automate_mcp__authoring__Text__1`)) items ≥ `1` items ≤ `500` or `Variable`), required.
 - `body` — `Body`, required.
 
 **`EventWait`** — object. Wait for a file or service event with an optional timeout in seconds.
@@ -206,6 +217,8 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 - `action` — string `"go_to"`, required.
 - `label` — `Name`, required.
+
+**`Index`** — integer ≥ `0` ≤ `2147483647`.
 
 **`Integer`** — integer ≥ `-2147483648` ≤ `2147483647`.
 
@@ -257,6 +270,10 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 - `then` — `Body`, required.
 - `else` — `Body`, default `[]`.
 
+**`Property`** — object. Select a named property instead of a text key.
+
+- `property` — `Name`, required.
+
 **`Region`** — object. Group actions without adding indentation.
 
 - `action` — string `"region"`, required.
@@ -278,7 +295,7 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 **`Stop`** — object. Finish the flow, optionally reporting an error.
 
 - `action` — string `"stop_flow"`, required.
-- `message` — any of (`Text` or `Variable` or null), default `null`.
+- `message` — any of (`power_automate_mcp__authoring__Text__1` or `Variable` or null), default `null`.
 
 **`Switch`** — object. Select a branch with an optional fallback.
 
@@ -287,11 +304,43 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 - `cases` — array of (`Case`) items ≥ `1` items ≤ `500`, required.
 - `default` — `Body`, default `[]`.
 
-**`Text`** — string length ≤ `32768`.
+**`TableFilterRule`** — object. Compare one column and connect subsequent rules with AND or OR.
+
+- `column` — `ColumnSelector`, required.
+- `operator` — any of (`Comparison` or string `"contains"` or `"not_contains"` or `"starts_with"` or `"not_starts_with"` or `"ends_with"` or `"not_ends_with"` or `"is_empty"` or `"is_not_empty"` or `"is_blank"` or `"is_not_blank"`), required.
+- `value` — any of (`Value` or null), default `null`.
+- `join` — any of (string `"and"` or `"or"` or null), default `null`.
+
+**`TableFilters`** — object. Supply the ordered rules for filtering a data table.
+
+- `kind` — string `"table_filters"`, required.
+- `rules` — array of (`TableFilterRule`) items ≥ `1`, required.
+
+**`TableJoin`** — object. Supply the ordered column comparisons for joining two data tables.
+
+- `kind` — string `"table_join"`, required.
+- `rules` — array of (`TableJoinRule`) items ≥ `1`, required.
+
+**`TableJoinRule`** — object. Compare one column from each input table.
+
+- `left` — `ColumnSelector`, required.
+- `operator` — `Comparison`, required.
+- `right` — `ColumnSelector`, required.
+
+**`TableLiteral`** — object. Create a table with ordered headers and rows of equal width.
+
+- `kind` — string `"table"`, required.
+- `columns` — array of (`power_automate_mcp__authoring__Text__1`), required.
+- `rows` — array of (array of (`Value`)), required.
+
+**`TableRow`** — object. Supply cells for a single inserted row.
+
+- `kind` — string `"row"`, required.
+- `cells` — array of (`Value`), required.
 
 **`Unary`** — string `"is_empty"` or `"is_not_empty"` or `"is_blank"` or `"is_not_blank"`.
 
-**`Value`** — exactly one of (`Text` or `Integer` or number excluding (integer) or boolean or `Variable` or `Expression`).
+**`Value`** — exactly one of (`power_automate_mcp__authoring__Text__1` or `Integer` or number excluding (integer) or boolean or `Variable` or `Expression` or `Access`).
 
 **`Variable`** — object. Read a variable by identifier.
 
@@ -307,6 +356,10 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 - `action` — string `"loop_condition"`, required.
 - `condition` — `Condition`, required.
 - `body` — `Body`, required.
+
+**`power_automate_mcp__authoring__Text__1`** — string length ≤ `32768`.
+
+**`power_automate_mcp__authoring__Text__2`** — string length ≥ `1` length ≤ `32768`.
 
 ## Regular expressions
 

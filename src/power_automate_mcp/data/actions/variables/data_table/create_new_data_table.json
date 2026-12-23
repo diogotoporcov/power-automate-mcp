@@ -1,0 +1,29 @@
+{
+  "id": "variables.create_new_data_table",
+  "automation_id": "Variables.CreateNewDatatable",
+  "description": "Build a table from ordered column headers and rows.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#create-new-data-table",
+  "parameters": {
+    "input_table": {
+      "kind": "table_literal",
+      "description": "Table literal with ordered columns and rows.",
+      "native_name": "InputTable"
+    }
+  },
+  "outputs": {
+    "data_table": {
+      "native_name": "DataTable",
+      "data_type": "data_table",
+      "default_variable": "DataTable"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Variables.CreateNewDatatable",
+      "when": {},
+      "parameter_order": ["input_table"],
+      "outputs": ["data_table"],
+      "emission": {}
+    }
+  }
+}

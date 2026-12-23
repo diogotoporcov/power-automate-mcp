@@ -54,6 +54,7 @@ class Emission(Contract):
 
     order: list[Key] | None = None
     optional: list[Key] = Field(default_factory=list)
+    allow_empty: list[Key] = Field(default_factory=list)
     optional_outputs: list[Key] = Field(default_factory=list)
     modifies: list[Key] = Field(default_factory=list)
     interval: InclusiveRange | None = None
@@ -90,6 +91,9 @@ class Emission(Contract):
         if not referenced_fields.union(self.optional) <= set(order):
             raise ValueError("Unknown emission field")
 
+        if any(key not in order or not fields[key].accepts("") for key in self.allow_empty):
+            raise ValueError("Invalid empty text field")
+
         if not set(self.optional_outputs) <= set(variant.outputs):
             raise ValueError("Unknown optional output")
 
@@ -116,12 +120,15 @@ class Emission(Contract):
         if any(
             k not in self.references
             or k in self.optional
-            or fields[k].kind not in ("list", "variable", "xml_node", "xml_document")
+            or fields[k].kind not in ("data_table", "list", "variable", "xml_node", "xml_document")
             for k in self.modifies
         ):
             raise ValueError("Invalid mutation target")
 
-        if any(k not in order or fields[k].kind not in ("integer", "number") for k in self.minimum):
+        if any(
+            k not in order or fields[k].kind not in ("integer", "number", "column_selector")
+            for k in self.minimum
+        ):
             raise ValueError("Invalid numeric bound")
 
         if any(fields[k].kind != "text" for k in self.supplementary_unicode):

@@ -1,0 +1,136 @@
+{
+  "id": "variables.generate_data_table_from_csv",
+  "automation_id": "Variables.GenerateDataTableFromCSV",
+  "description": "Parse delimited text into a new table.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#read-from-csv-text-variable",
+  "parameters": {
+    "csv_text": {
+      "kind": "text",
+      "description": "CSV text or a reference containing CSV text.",
+      "native_name": "CSVText"
+    },
+    "trim_fields": {
+      "kind": "boolean",
+      "description": "Trim whitespace around each input field.",
+      "native_name": "TrimFields",
+      "default": true
+    },
+    "has_headers": {
+      "kind": "boolean",
+      "description": "Read the first line as column names.",
+      "native_name": "FirstLineContainsColumnNames",
+      "default": false
+    },
+    "read_as_text": {
+      "kind": "boolean",
+      "description": "Keep parsed fields as text.",
+      "native_name": "ReadFieldsAsText",
+      "default": false
+    },
+    "columns_separator": {
+      "kind": "enum",
+      "description": "Choose columns separator.",
+      "native_name": "ColumnsSeparator",
+      "default": "system_default",
+      "options": {
+        "system_default": "System default.",
+        "comma": "Comma.",
+        "semicolon": "Semicolon.",
+        "tab": "Tab."
+      }
+    },
+    "separator_mode": {
+      "kind": "enum",
+      "description": "Choose the native operation.",
+      "default": "predefined",
+      "options": {
+        "predefined": "Use a predefined separator.",
+        "custom": "Use custom separator text.",
+        "fixed_width": "Read fixed-width columns."
+      }
+    },
+    "custom_separator": {
+      "kind": "text",
+      "description": "Custom delimiter between fields.",
+      "native_name": "CustomColumnsSeparator"
+    },
+    "fixed_column_widths": {
+      "kind": "text",
+      "description": "Widths of the fixed-width columns.",
+      "native_name": "FixedColumnWidths"
+    }
+  },
+  "outputs": {
+    "csv_table": {
+      "native_name": "CSVTable",
+      "data_type": "data_table",
+      "default_variable": "CSVTable"
+    }
+  },
+  "variants": {
+    "predefined": {
+      "signature": "Variables.GenerateDataTableFromCSV.ReadPredefinedSeparator",
+      "when": {
+        "separator_mode": "predefined"
+      },
+      "parameter_order": [
+        "csv_text",
+        "trim_fields",
+        "has_headers",
+        "read_as_text",
+        "columns_separator"
+      ],
+      "outputs": ["csv_table"],
+      "emission": {
+        "references": ["csv_text"],
+        "enums": {
+          "columns_separator": {
+            "system_default": "Variables.CSVColumnsSeparator.SystemDefault",
+            "comma": "Variables.CSVColumnsSeparator.Comma",
+            "semicolon": "Variables.CSVColumnsSeparator.Semicolon",
+            "tab": "Variables.CSVColumnsSeparator.Tab"
+          }
+        }
+      }
+    },
+    "custom": {
+      "signature": "Variables.GenerateDataTableFromCSV.ReadCustomSeparator",
+      "when": {
+        "separator_mode": "custom"
+      },
+      "parameter_order": [
+        "csv_text",
+        "trim_fields",
+        "has_headers",
+        "read_as_text",
+        "custom_separator"
+      ],
+      "outputs": ["csv_table"],
+      "emission": {
+        "references": ["csv_text", "custom_separator"]
+      }
+    },
+    "fixed_width": {
+      "signature": "Variables.GenerateDataTableFromCSV.ReadFixedColumnWidths",
+      "when": {
+        "separator_mode": "fixed_width"
+      },
+      "parameter_order": [
+        "csv_text",
+        "trim_fields",
+        "has_headers",
+        "read_as_text",
+        "fixed_column_widths"
+      ],
+      "outputs": ["csv_table"],
+      "emission": {
+        "references": ["csv_text", "fixed_column_widths"]
+      }
+    }
+  },
+  "available_in": {
+    "columns_separator": ["predefined"],
+    "custom_separator": ["custom"],
+    "fixed_column_widths": ["fixed_width"]
+  }
+}

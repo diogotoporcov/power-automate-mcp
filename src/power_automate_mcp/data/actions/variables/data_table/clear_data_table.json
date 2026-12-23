@@ -1,0 +1,26 @@
+{
+  "id": "variables.clear_data_table",
+  "automation_id": "Variables.ClearDataTable",
+  "description": "Remove all rows while retaining the columns.",
+  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#clear-data-table",
+  "parameters": {
+    "data_table": {
+      "kind": "data_table",
+      "description": "Reference to the table to work with.",
+      "native_name": "DataTable"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Variables.ClearDataTable",
+      "when": {},
+      "parameter_order": ["data_table"],
+      "outputs": [],
+      "emission": {
+        "references": ["data_table"],
+        "modifies": ["data_table"]
+      }
+    }
+  }
+}
