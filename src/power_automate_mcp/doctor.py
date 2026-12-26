@@ -24,6 +24,7 @@ _MODULES: Final[dict[str, tuple[str, ...]]] = {
     "packaging": ("packaging.requirements", "packaging.version"),
     "mcp": ("mcp", "mcp.server.stdio"),
     "pydantic": ("pydantic",),
+    "tomli-w": ("tomli_w",),
     "comtypes": ("comtypes", "comtypes.typeinfo"),
     "pywin32": (
         "win32api",
@@ -339,6 +340,12 @@ def _pad() -> Check:
 
 
 def _desktop(settings: Settings) -> list[Check]:
+    if settings.mode == Mode.HEADLESS:
+        return [
+            Check(name, "not_applicable", "Headless mode")
+            for name in ("Desktop automation", "UI Automation", "Power Automate Desktop")
+        ]
+
     if not settings.desktop:
         return [
             Check("Desktop automation", "disabled", "Disabled by configuration"),
@@ -390,9 +397,63 @@ def _desktop(settings: Settings) -> list[Check]:
     return checks
 
 
+def _launcher_checks() -> list[Check]:
+    from .installation import InstallationError, matches_launcher, path_launcher, resolve_executable
+    from .path_setup import PathState, path_state
+
+    where = "Run 'python -m power_automate_mcp where' for the absolute path."
+
+    try:
+        executable = resolve_executable()
+
+    except InstallationError as error:
+        return [Check("Installed launcher", "warning", str(error))]
+
+    checks = [Check("Installed launcher", "pass", "Verified for this installation", where)]
+    found = path_launcher()
+
+    if found:
+        if matches_launcher(found, executable):
+            checks.append(Check("Launcher on PATH", "pass", "Matches this installation"))
+
+        else:
+            checks.append(
+                Check("Launcher on PATH", "warning", "A different launcher takes precedence", where)
+            )
+
+        return checks
+
+    state = path_state(executable, check_current=True)
+    detail, remedy = {
+        PathState.READY: (
+            "Configured PATH has not reached this process",
+            "Restart your terminal to reload the configured PATH.",
+        ),
+        PathState.MISSING: (
+            "Dedicated launcher is missing or broken",
+            "Remove any broken launcher link, then run 'python -m power_automate_mcp ensurepath'.",
+        ),
+        PathState.CONFLICT: (
+            "Persisted PATH or dedicated launcher conflicts with this installation",
+            "Resolve the launcher conflict before running ensurepath.",
+        ),
+        PathState.UNCONFIGURED: (
+            "No managed PATH configuration detected",
+            "Run 'python -m power_automate_mcp ensurepath' to set up your user PATH.",
+        ),
+        PathState.MANUAL: (
+            "PATH setup needs manual review",
+            "Check your shell startup or user PATH settings. " + where,
+        ),
+    }[state]
+    status: Status = "info" if state in {PathState.READY, PathState.UNCONFIGURED} else "warning"
+    checks.append(Check("Launcher on PATH", status, detail, remedy))
+    return checks
+
+
 def diagnose(settings: Settings) -> list[Check]:
     """Continue independent probes even after a broken package import."""
-    checks = [Check("Operational mode", "info", settings.mode)]
+    checks = [Check("Operational mode", "info", settings.mode), *_launcher_checks()]
 
     try:
         from packaging.version import Version

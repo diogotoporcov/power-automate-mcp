@@ -1,6 +1,7 @@
 """Resolve immutable startup settings without importing optional components."""
 
 import re
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -23,7 +24,9 @@ class Settings:
     locale: str | None
 
     @classmethod
-    def resolve(cls, modes: list[str], env: Mapping[str, str]) -> "Settings":
+    def resolve(
+        cls, modes: list[str], env: Mapping[str, str], *, windows: bool | None = None
+    ) -> "Settings":
         """Reject conflicting sources and never echo environment values."""
         requested = set(modes)
 
@@ -33,10 +36,36 @@ class Settings:
         if not requested.issubset(Mode):
             raise ValueError("Invalid POWER_AUTOMATE_MCP_MODE. Use full, read-only or headless.")
 
-        if len(requested) > 1:
-            raise ValueError("Conflicting modes. Use the same --mode and POWER_AUTOMATE_MCP_MODE.")
+        if windows is None:
+            windows = sys.platform == "win32"
 
-        mode = Mode(requested.pop()) if requested else Mode.FULL
+        env_remedy = "Unset POWER_AUTOMATE_MCP_MODE or set it to 'headless'."
+
+        if len(requested) > 1:
+            message = "Conflicting modes. Use the same --mode and POWER_AUTOMATE_MCP_MODE."
+
+            if not windows:
+                message += " Use '--mode headless'. " + env_remedy
+
+            raise ValueError(message)
+
+        default = Mode.FULL if windows else Mode.HEADLESS
+        mode = Mode(requested.pop()) if requested else default
+
+        if not windows and mode != Mode.HEADLESS:
+            remedy = "Run 'power-automate-mcp --mode headless' instead."
+
+            if "POWER_AUTOMATE_MCP_MODE" in env:
+                remedy = env_remedy
+
+                if modes:
+                    remedy += " Remove --mode or use '--mode headless'."
+
+            raise ValueError(
+                f"Mode '{mode.value}' is only supported on Windows.\n\n"
+                f"Available modes: headless.\n\n{remedy}"
+            )
+
         desktop = env.get("POWER_AUTOMATE_MCP_DESKTOP", "enabled")
         locale = env.get("POWER_AUTOMATE_MCP_LOCALE")
 

@@ -16,6 +16,7 @@ Start with the [architecture map](../architecture.md) for current behavior. Use 
 | 0010 | [Group localized resources by language and owner](0010-localized-resources.md)           | Accepted |
 | 0011 | [Store emission policies on reviewed variants](0011-variant-emission.md)                 | Accepted |
 | 0012 | [Fix tool access at connection startup](0012-operational-modes.md)                       | Accepted |
+| 0013 | [Bind local setup to the installed launcher](0013-local-launcher-setup.md)               | Accepted |
 
 For current access rules, see [configuration](../configuration.md#access-modes) and the [tool index](../tools.md#index).
 

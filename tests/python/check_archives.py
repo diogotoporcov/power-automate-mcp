@@ -115,6 +115,9 @@ def _verify_license(metadata: bytes, license_text: bytes) -> None:
     if not any(dep.startswith("packaging>=") for dep in headers.get_all("Requires-Dist", [])):
         raise ValueError("Missing requirement parser dependency")
 
+    if not any(dep.startswith("tomli-w") for dep in headers.get_all("Requires-Dist", [])):
+        raise ValueError("Missing TOML writer dependency")
+
     if any(
         dep.lower().startswith(("pythonnet", "clr-loader"))
         for dep in headers.get_all("Requires-Dist", [])
@@ -130,7 +133,7 @@ def _verify_license(metadata: bytes, license_text: bytes) -> None:
 
 def main() -> None:
     """Require exactly the reviewed runtime files and public source material."""
-    dist = Path("dist")
+    dist = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
     (wheel,) = dist.glob("power_automate_mcp-*.whl")
     (source,) = dist.glob("power_automate_mcp-*.tar.gz")
     project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
@@ -157,6 +160,9 @@ def main() -> None:
             "models.py",
             "server.py",
             "doctor.py",
+            "config_export.py",
+            "installation.py",
+            "path_setup.py",
             "modes.py",
             "policy.py",
             "regex_engine.py",
@@ -397,6 +403,7 @@ def main() -> None:
         "docs/decisions/0010-localized-resources.md",
         "docs/decisions/0011-variant-emission.md",
         "docs/decisions/0012-operational-modes.md",
+        "docs/decisions/0013-local-launcher-setup.md",
         "docs/serialization.md",
         "docs/automation.md",
         "docs/configuration.md",
@@ -508,6 +515,7 @@ def main() -> None:
         "tests/python/test_catalog.py",
         "tests/python/test_docs.py",
         "tests/python/test_stdio.py",
+        "tests/python/test_setup.py",
         "tests/python/test_cli.py",
         "tests/python/test_regex.py",
         "tests/python/test_sessions.py",

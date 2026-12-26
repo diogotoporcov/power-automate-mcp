@@ -72,8 +72,7 @@ For `desktop_template_create`, supply the new template `name` and either `source
 
 The tested drafts had disabled Console Run and Copy controls. A local Designer run left the Console in editing state with Stop disabled. Console commands never switch to Designer execution controls. No Console execution identifier was verified on this installation. A running row without one returns `UNKNOWN_STATE`. Do not rely on Stop until this has been verified on an authorized test flow. Inspect the application before retrying any command with an uncertain outcome, including a timeout or lost response. See [Console behavior and limitations](architecture.md#console-lifecycle).
 
-<details>
-<summary>Example arguments for Designer discovery and binding</summary>
+### Discover and bind a Designer
 
 Call `desktop_session_discover` with `{}` for all eligible windows or supply a case-insensitive flow name filter.
 
@@ -91,10 +90,7 @@ A successful bind returns `BOUND` and a fresh `session_id`. The optional locale 
 
 A successful discovery replaces earlier candidate IDs. Rediscover a closed or replaced target. Sessions end when the connection closes. The first Windows call starts a private worker shared by Console and Designer operations on that connection. After an interruption, inspect the application before retrying any command that could have taken effect.
 
-</details>
-
-<details>
-<summary>Example arguments for subflow navigation</summary>
+### Navigate subflows
 
 Call `desktop_subflow_list` with the session ID returned by binding.
 
@@ -116,10 +112,7 @@ A confirmed switch returns `selected`. Selecting the active subflow returns `alr
 
 The server can confirm an active tab passively, even while minimized. It can also switch directly to an unambiguous open tab without expanding the dropdown. Both paths skip the inventory. In these cases `inventory_complete` is false, `view_revision` is null and there is no inventory warning. List again for a complete revision. A switch can take focus even without mouse or keyboard input. The server leaves a restored window visible and does not switch back to the previous application. Compare only non-null revisions from the same session.
 
-</details>
-
-<details>
-<summary>Example arguments for reading actions</summary>
+### Read actions by position
 
 Call `desktop_action_read` with the exact name of the active subflow. Use `desktop_subflow_select` first if another tab is active. The reader does not switch tabs.
 
@@ -134,8 +127,6 @@ Use the numbers in the Designer margin. Both ends are inclusive. Equal bounds re
 ```
 
 Check `processed`, `gaps` and `restoration` on every page. A missing position stays numbered. An unknown action label is null. The reader may activate the Designer, expand blocks and scroll. It leaves the resulting view in place. A continuation can revisit earlier rows. Avoid changing the view between pages and restart the range on `STALE_CURSOR`. See [canvas reading](architecture.md#canvas-reading) for coverage, reference lifetime and safeguards.
-
-</details>
 
 ## Inspect or change the Designer view
 
