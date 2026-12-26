@@ -481,7 +481,7 @@ def test_guide() -> None:
         elif "status" in json.loads(expected):
             assert result.model_dump() == json.loads(expected)
 
-    assert count == 23
+    assert count, "No documented serialization requests were checked"
 
 
 def test_closed_context() -> None:

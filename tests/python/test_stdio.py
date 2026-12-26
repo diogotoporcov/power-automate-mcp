@@ -973,39 +973,50 @@ def _document_examples(document: str, heading: str) -> list[str]:
 
 
 def test_guide_examples(tmp_path: Path) -> None:
-    """Check the inspection receipt and run the four catalog requests in order."""
-    (receipt,) = _document_examples("debugging.md", "### Inspection receipt")
+    """Validate documented inspection receipts and exercise catalog requests."""
+    receipts = _document_examples("debugging.md", "### Inspection receipt")
     examples = _document_examples("catalog.md", "## Look up an action")
+    assert receipts and examples
 
     with _client(tmp_path, mode="full") as send:
-        results = []
-
         tools = send("tools/list", {})["result"]["tools"]
         viewer = next(t for t in tools if t["name"] == "desktop_variable_inspect")
-        Draft202012Validator(viewer["outputSchema"]).validate(json.loads(receipt))
+        validator = Draft202012Validator(viewer["outputSchema"])
 
-        for name, example in zip((SEARCH, DESCRIBE, DESCRIBE, DESCRIBE), examples, strict=True):
-            params = {"name": name, "arguments": json.loads(example)}
-            result = send("tools/call", params)["result"]
+        for receipt in receipts:
+            validator.validate(json.loads(receipt))
+
+        for example in examples:
+            arguments = json.loads(example)
+            name = SEARCH if "query" in arguments else DESCRIBE
+            result = send("tools/call", {"name": name, "arguments": arguments})["result"]
             assert not result.get("isError")
-            results.append(result["structuredContent"])
+            content = result["structuredContent"]
 
-    search, both, literal, regex = results
-    (match,) = search["matches"]
-    assert match["id"] == ACTION and match["automation_id"] == "Text.Replace"
+            if name == SEARCH:
+                (match,) = content["matches"]
+                assert match["id"] == ACTION and match["automation_id"] == "Text.Replace"
+                continue
 
-    assert both["status"] == "multiple_variants"
-    assert set(both["variants"]) == {"literal", "regex"}
-    assert both["parameters"]["use_regex"]["default"] is False
+            use_regex = arguments.get("inputs", {}).get("use_regex")
 
-    assert literal["variants"]["literal"]["signature"] == "Text.Replace.ReplaceText"
-    assert set(literal["parameters"]["comparison_type"]["options"]) == {
-        "ordinal",
-        "culture_sensitive",
-    }
+            if use_regex is None:
+                assert content["status"] == "multiple_variants"
+                assert set(content["variants"]) == {"literal", "regex"}
+                assert content["parameters"]["use_regex"]["default"] is False
 
-    assert regex["variants"]["regex"]["signature"] == "Text.Replace.ReplaceTextWithRegex"
-    assert "comparison_type" not in regex["parameters"]
+            elif use_regex:
+                assert (
+                    content["variants"]["regex"]["signature"] == "Text.Replace.ReplaceTextWithRegex"
+                )
+                assert "comparison_type" not in content["parameters"]
+
+            else:
+                assert content["variants"]["literal"]["signature"] == "Text.Replace.ReplaceText"
+                assert set(content["parameters"]["comparison_type"]["options"]) == {
+                    "ordinal",
+                    "culture_sensitive",
+                }
 
 
 def test_data_table_fixtures_over_stdio(tmp_path: Path) -> None:

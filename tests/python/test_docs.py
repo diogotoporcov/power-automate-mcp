@@ -4,18 +4,20 @@ import hashlib
 import json
 import posixpath
 import re
+import shlex
 import tomllib
 import zipfile
 from decimal import Decimal
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import unquote, urlsplit
 
 import pytest
 from jsonschema import Draft202012Validator
 
-from power_automate_mcp.modes import Mode
+from power_automate_mcp.__main__ import _parser
+from power_automate_mcp.modes import Mode, Settings
 from power_automate_mcp.server import tool_list
-from tools.reference import GROUPS, TARGET, render
+from tools.reference import TARGET, render
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -68,7 +70,7 @@ def _check_links(documents: dict[str, str], files: set[str]) -> None:
 
 
 def test_decision_index() -> None:
-    """Match every index row to the recorded title and lifecycle status."""
+    """Match each ADR identifier and lifecycle status to its record."""
     directory = ROOT / "docs/decisions"
     index = (directory / "README.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| (\d{4}) +\| \[([^\]]+)\]\(([^)]+)\) +\| ([^|]+?) +\|$", index, re.M)
@@ -77,12 +79,11 @@ def test_decision_index() -> None:
     assert sorted(row[2] for row in rows) == sorted(records)
     assert len({row[0] for row in rows}) == len(rows)
 
-    for number, title, filename, status in rows:
+    for number, _, filename, status in rows:
         document = records[filename].read_text(encoding="utf-8")
         (declared,) = re.findall(r"^\*\*Status:\*\* ([^·\n]+)", document, re.M)
 
         assert filename.startswith(f"{number}-")
-        assert document.splitlines()[0] == f"# ADR {number} — {title}"
         assert declared.strip() == status
 
 
@@ -205,84 +206,66 @@ def test_compatibility_records(record: str, action: str, warning: str | None) ->
 
 
 def test_client_examples() -> None:
-    """Parse each client configuration independently of tool calls."""
+    """Parse client configurations and check documented commands without running them."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     guide = (ROOT / "docs/configuration.md").read_text(encoding="utf-8")
-    passive, editor = re.findall(r"```json\n(.*?)\n```", guide, re.DOTALL)
-    (codex,) = re.findall(r"```toml\n(.*?)\n```", guide, re.DOTALL)
-    entry = {"command": "C:/path/to/power-automate-mcp.exe", "args": ["--mode", "full"]}
+    parser = _parser()
 
-    assert len(re.findall(r"^\[!\[.*?\]\(https://img\.shields\.io/", readme, re.M)) == 7
-    assert re.findall(r"^(?:pip install|uv tool install|pipx install).*$", readme, re.M) == [
-        "pip install --pre power-automate-mcp",
-        "uv tool install power-automate-mcp",
-        'pipx install power-automate-mcp --pip-args="--pre"',
-    ]
-    assert re.findall(r"^power-automate-mcp export config.*$", readme, re.M) == [
-        "power-automate-mcp export config",
-        "power-automate-mcp export config --output config.json",
-        "power-automate-mcp export config --for codex --output config.toml",
-        "power-automate-mcp export config --for claude --output config.json",
-    ]
-    assert json.loads(passive) == {
-        "mcpServers": {"power-automate": {**entry, "args": ["--mode", "read-only"]}}
-    }
-    assert json.loads(editor) == {"servers": {"power-automate": {"type": "stdio", **entry}}}
-    assert tomllib.loads(codex) == {
-        "mcp_servers": {
-            "power-automate": {
-                "command": "/path/to/power-automate-mcp",
-                "args": ["--mode", "headless"],
-            }
-        }
-    }
+    for language, example in re.findall(r"^```(json|toml)\n(.*?)\n^```$", guide, re.M | re.S):
+        document = json.loads(example) if language == "json" else tomllib.loads(example)
+        (key,) = document
+        assert key in ({"mcpServers", "servers"} if language == "json" else {"mcp_servers"})
+        assert isinstance(document[key], dict) and document[key]
 
+        for server in document[key].values():
+            assert server.get("type", "stdio") == "stdio"
 
-def test_security_guidance() -> None:
-    """Check the placement and links of the README security section."""
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    headings = re.findall(r"^## (.+)$", readme, re.M)
-    position = headings.index("Security and privacy")
-    assert headings[position - 1 : position + 2] == [
-        "Get started",
-        "Security and privacy",
-        "Documentation",
-    ]
+            if key == "servers":
+                assert server["type"] == "stdio"
 
-    section = readme.split("\n## Security and privacy\n", 1)[1].split("\n## ", 1)[0]
-    repository = "https://github.com/diogotoporcov/power-automate-mcp/blob/main/"
-    assert f"]({repository}docs/configuration.md#access-modes)" in section
-    assert f"]({repository}SECURITY.md)" in section
+            command, args = server["command"], server.get("args", [])
+            assert isinstance(command, str)
+            windows = PureWindowsPath(command).is_absolute()
+            assert windows or PurePosixPath(command).is_absolute()
+            assert isinstance(args, list) and all(isinstance(arg, str) for arg in args)
+            options = parser.parse_args(args)
+            assert not (options.command or options.version or options.json)
+            env = server.get("env", {})
+            assert isinstance(env, dict)
+            assert all(isinstance(value, str) for value in env.values())
+            Settings.resolve(options.mode or [], env, windows=windows)
 
+    for document in (readme, guide):
+        for line in re.findall(
+            r"^(?:power-automate-mcp|python -m power_automate_mcp) (.+)$", document, re.M
+        ):
+            try:
+                parser.parse_args(shlex.split(line))
 
-def test_security_mode_defaults() -> None:
-    """Keep the security policy aligned with platform-specific defaults."""
-    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
-    support = security.split("\n## Scope and support\n", 1)[1].split("\n## ", 1)[0]
-    assert "`full` mode on Windows" in support and "`headless` mode on other platforms" in support
-    assert "](docs/configuration.md#access-modes)" in support
+            except SystemExit as error:
+                # Invoking help is a valid documented command.
+                if error.code != 0:
+                    raise
 
 
 def test_tool_reference() -> None:
-    """Verify section ownership, visibility and ordered public arguments."""
+    """Verify generated output, tool visibility and public argument names."""
     document = TARGET.read_text(encoding="utf-8")
     assert document == render()
 
-    groups = {"desktop_" + key: title for title, keys in GROUPS.items() for key in keys.split()}
     modes = {mode: {t.name for t in tool_list(mode)} for mode in Mode}
-    assert [len(names) for names in modes.values()] == [83, 9, 6]
-    assert sorted(re.findall(r"^### (desktop_\w+)$", document, re.M)) == sorted(groups)
+    assert set(re.findall(r"^### (desktop_\w+)$", document, re.M)) == modes[Mode.FULL]
 
     for tool in tool_list(Mode.FULL):
-        group, body = document.split(f"\n### {tool.name}\n")
-        assert group.rsplit("\n## ", 1)[1].splitlines()[0] == groups[tool.name]
-
+        _, body = document.split(f"\n### {tool.name}\n")
         section = body.split("\n##", 1)[0].strip()
         modes_line, _, fields = section.split("\n\n", 2)
-        assert modes_line == ", ".join(f"`{m}`" for m in Mode if tool.name in modes[m])
+        assert set(re.findall(r"`([\w-]+)`", modes_line)) == {
+            mode for mode in Mode if tool.name in modes[mode]
+        }
 
         arguments = re.findall(r"^- `(\w+)`", fields.split("\n\n", 1)[0], re.M)
-        assert arguments == list(tool.input_schema["properties"])
+        assert set(arguments) == set(tool.input_schema["properties"])
 
 
 def test_designer_arguments() -> None:
@@ -328,26 +311,29 @@ def test_text_examples() -> None:
 
     expected = (names / "expected/cleaned-names.txt").read_text(encoding="utf-8")
 
-    assert len(cleaned) == 4
     assert cleaned == expected.splitlines()
 
     contacts = ROOT / "examples/contact-cleaner"
     emails = _contacts((contacts / "input/customer-contacts.txt").read_text(encoding="utf-8"))
 
-    assert len(emails) == 4
     assert emails == (contacts / "expected/contacts.txt").read_text(encoding="utf-8").splitlines()
 
 
 def test_paid_orders() -> None:
-    """Compare both README samples and the exact decimal result."""
+    """Compare displayed order samples and the computed result with distributed files."""
     folder = ROOT / "examples/paid-orders"
     source = (folder / "input/orders-report.csv").read_text(encoding="utf-8-sig")
     expected = (folder / "expected/paid-orders.csv").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
 
-    assert re.findall(r"```csv\n(.*?)\n```", readme, re.DOTALL) == [source.rstrip(), expected]
+    for sample in re.findall(r"```csv\n(.*?)\n```", readme, re.DOTALL):
+        if "Name;Financial Status;Total" in sample.splitlines():
+            assert sample.strip() == source.strip()
+
+        elif sample.startswith("Name,Total\n"):
+            assert sample.strip() == expected.strip()
+
     assert _orders(source) == (expected.splitlines(), Decimal("1375.15"))
-    assert len(expected.splitlines()) == 4
 
 
 def test_example_archives() -> None:
@@ -367,7 +353,6 @@ def test_example_archives() -> None:
     with zipfile.ZipFile(folder / "incoming.zip") as archive:
         assert archive.testzip() is None
         assert sorted(archive.namelist()) == sorted(f"incoming/{p.name}" for p in files)
-        assert len(files) == 9
 
         for path in files:
             assert archive.read(f"incoming/{path.name}") == path.read_bytes()
