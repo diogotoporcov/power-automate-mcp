@@ -316,6 +316,9 @@ The session and subflow models use portable Python dependencies. The composition
 | `automation/interaction.py`            | Bound native restoration and foreground requests                 | Revalidate the live window and respect Windows refusal               |
 | `automation/navigation.py`             | Read the subflow controls and dispatch verified navigation       | Preserve focus, popup ownership and hit testing safeguards           |
 | `server.py`                            | Register tools, validate requests and translate results          | Keep transport objects and SDK details out of the catalog            |
+| `installation.py`                      | Verify the installed console launcher                            | Keep PATH aliases separate from distribution identity                |
+| `path_setup.py`                        | Persist explicit per-user PATH changes                           | Keep shell and registry updates outside startup                      |
+| `config_export.py`                     | Render validated stdio configuration                             | Group clients by shared output formats                               |
 | `models.py`                            | Typed requests, results and catalog definitions                  | Reject invalid structure and broken internal references              |
 | `catalog.py`                           | Load records, index terms, rank matches and resolve variants     | Query behavior stays testable without an MCP session                 |
 | `data/actions/text/replace_text.json`  | Reviewed action records                                          | Preserve canonical IDs, native signatures and ordered argument lists |

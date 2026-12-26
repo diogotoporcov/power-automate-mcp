@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 from dataclasses import FrozenInstanceError
 from importlib.metadata import PackageNotFoundError, requires, version
 from pathlib import Path
@@ -43,6 +44,7 @@ def _run(
         env=clean | env | (overrides or {}),
         capture_output=True,
         text=True,
+        encoding="utf-8",
         input="",
         timeout=20,
     )
@@ -70,6 +72,152 @@ def test_commands(tmp_path: Path, module: bool) -> None:
     assert (data["format_version"], data["mode"], data["status"]) == (1, "headless", "healthy")
     assert all(set(row) == {"name", "status", "detail", "remedy"} for row in data["checks"])
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("module", [False, True])
+def test_local_exports(tmp_path: Path, module: bool) -> None:
+    """Verify CLI targets, executable identity and clean stdout."""
+    found = _run(tmp_path, "where", module=module)
+    assert found.returncode == 0 and not found.stderr
+    launcher = Path(found.stdout.removesuffix("\n"))
+    assert launcher.is_absolute() and launcher.is_file()
+    expected: dict[str, object] = {"command": str(launcher), "args": ["--mode", "headless"]}
+
+    def export(*args: str) -> subprocess.CompletedProcess[str]:
+        return _run(
+            tmp_path,
+            "--mode",
+            "headless",
+            "export",
+            "config",
+            *args,
+            module=module,
+            POWER_AUTOMATE_MCP_LOCALE="pt-BR",
+            TEST_SECRET=_MARKER,
+        )
+
+    default = export()
+    assert default.returncode == 0 and not default.stderr
+    assert json.loads(default.stdout) == {"mcpServers": {"power-automate": expected}}
+
+    for client in ("claude", "cursor", "jetbrains"):
+        result = export("--for", client)
+        assert result.returncode == 0 and not result.stderr and result.stdout == default.stdout
+
+    codex = export("--for", "codex", "--all")
+    assert codex.returncode == 0 and not codex.stderr
+    assert tomllib.loads(codex.stdout) == {"mcp_servers": {"power-automate": expected}}
+
+    vscode = export("--for", "vscode")
+    assert vscode.returncode == 0 and not vscode.stderr
+    assert json.loads(vscode.stdout) == {
+        "servers": {"power-automate": {"type": "stdio", **expected}}
+    }
+
+    invalid = export("--for", "unknown")
+    assert invalid.returncode == 2 and not invalid.stdout and invalid.stderr
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("client", [None, "codex", "claude", "cursor", "jetbrains", "vscode"])
+@pytest.mark.parametrize("module", [False, True])
+def test_export_to_file(tmp_path: Path, module: bool, client: str | None) -> None:
+    """Write the same UTF-8 bytes as stdout regardless of extension or invocation."""
+    options = ["--mode", "headless", "export", "config", "--all"]
+
+    if client is not None:
+        options.extend(("--for", client))
+
+    destination = tmp_path / "résumé 한글.config"
+    argument = str(destination) if module else destination.name
+    printed = _run(tmp_path, *options, module=module)
+    saved = _run(tmp_path, *options, "--output", argument, module=module)
+
+    assert printed.returncode == 0 and not printed.stderr
+    assert (saved.returncode, saved.stdout, saved.stderr) == (0, "", "")
+    data = destination.read_bytes()
+    assert data == printed.stdout.encode("utf-8")
+
+    if client == "codex":
+        assert tomllib.loads(data.decode())["mcp_servers"]["power-automate"]["args"] == [
+            "--mode",
+            "headless",
+        ]
+
+    else:
+        key = "servers" if client == "vscode" else "mcpServers"
+        assert json.loads(data)[key]["power-automate"]["args"] == ["--mode", "headless"]
+
+
+def test_export_destination_errors(tmp_path: Path) -> None:
+    """Refuse existing paths, missing parent directories and unapproved options."""
+    existing = tmp_path / "present.json"
+    existing.write_bytes(b"client configuration")
+
+    for destination, message in (
+        (existing, "Output already exists"),
+        (tmp_path, "Output already exists"),
+        (tmp_path / "absent" / "config.json", "Cannot save the configuration"),
+    ):
+        result = _run(tmp_path, "export", "config", "--output", str(destination))
+        assert result.returncode == 1 and not result.stdout and message in result.stderr
+
+    result = _run(tmp_path, "export", "config", "-o", "config.json")
+    assert result.returncode == 2 and not result.stdout and result.stderr
+    assert list(tmp_path.iterdir()) == [existing]
+    assert existing.read_bytes() == b"client configuration"
+
+
+def test_setup_import_boundary_and_utf8(tmp_path: Path) -> None:
+    """Redirect a non-ASCII launch path despite a legacy Python IO encoding."""
+    launcher = tmp_path / "ação 한글.exe"
+    launcher.touch()
+    script = """
+import sys
+from pathlib import Path
+from power_automate_mcp import __main__, installation
+path = Path(sys.argv.pop(1))
+installation.resolve_executable = lambda: path
+status = __main__.main()
+assert "mcp" not in sys.modules and "comtypes" not in sys.modules
+assert "power_automate_mcp.automation.worker" not in sys.modules
+sys.exit(status)
+"""
+    env = {
+        key: value for key, value in os.environ.items() if not key.startswith("POWER_AUTOMATE_MCP_")
+    }
+    env["PYTHONIOENCODING"] = "cp1252"
+
+    for args in (["where"], ["export", "config", "--for", "codex"]):
+        output = subprocess.run(
+            [sys.executable, "-c", script, launcher, *args],
+            cwd=tmp_path,
+            env=env,
+            capture_output=True,
+            check=True,
+            timeout=20,
+        )
+        assert not output.stderr
+        text = output.stdout.decode()
+
+        if args == ["where"]:
+            assert text == str(launcher) + "\n"
+
+        else:
+            assert tomllib.loads(text)["mcp_servers"]["power-automate"]["command"] == str(launcher)
+
+    saved = subprocess.run(
+        [sys.executable, "-c", script, launcher, "export", "config", "--output", "result.json"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        check=True,
+        timeout=20,
+    )
+    assert not saved.stdout and not saved.stderr
+    assert json.loads((tmp_path / "result.json").read_bytes())["mcpServers"]["power-automate"][
+        "command"
+    ] == str(launcher)
 
 
 @pytest.mark.parametrize("mode", [Mode.FULL, Mode.READ_ONLY])
@@ -248,6 +396,7 @@ def test_catalog_failure(problem: type[Exception], capsys: pytest.CaptureFixture
         "mcp",
         "pydantic",
         "packaging",
+        "tomli-w",
         "Action catalog",
         "Native regex engine",
     }
@@ -483,6 +632,7 @@ from power_automate_mcp.modes import Settings
 resolve = Settings.resolve
 Settings.resolve = lambda modes, env: resolve(modes, env, windows=True)
 doctor._desktop = lambda settings: []
+doctor._launcher_checks = lambda: []
 sys.exit(main())
 """
     command = [sys.executable, "-I", "-c", script, str(tmp_path), "--mode", mode]

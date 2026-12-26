@@ -208,16 +208,51 @@ def test_client_examples() -> None:
     """Parse each client configuration independently of tool calls."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     guide = (ROOT / "docs/configuration.md").read_text(encoding="utf-8")
-    (default,) = re.findall(r"```json\n(.*?)\n```", readme, re.DOTALL)
-    (editor,) = re.findall(r"```json\n(.*?)\n```", guide, re.DOTALL)
+    passive, editor = re.findall(r"```json\n(.*?)\n```", guide, re.DOTALL)
     (codex,) = re.findall(r"```toml\n(.*?)\n```", guide, re.DOTALL)
-    entry = {"command": "<full path to power-automate-mcp.exe>", "args": ["--mode", "full"]}
+    entry = {"command": "C:/path/to/power-automate-mcp.exe", "args": ["--mode", "full"]}
 
     assert len(re.findall(r"^\[!\[.*?\]\(https://img\.shields\.io/", readme, re.M)) == 7
-    assert "\n> [!WARNING]\n" in readme
-    assert json.loads(default) == {"mcpServers": {"power-automate": entry}}
+    assert re.findall(r"^(?:pip install|uv tool install|pipx install).*$", readme, re.M) == [
+        "pip install --pre power-automate-mcp",
+        "uv tool install power-automate-mcp",
+        'pipx install power-automate-mcp --pip-args="--pre"',
+    ]
+    assert re.findall(r"^power-automate-mcp export config.*$", readme, re.M) == [
+        "power-automate-mcp export config",
+        "power-automate-mcp export config --output config.json",
+        "power-automate-mcp export config --for codex --output config.toml",
+        "power-automate-mcp export config --for claude --output config.json",
+    ]
+    assert json.loads(passive) == {
+        "mcpServers": {"power-automate": {**entry, "args": ["--mode", "read-only"]}}
+    }
     assert json.loads(editor) == {"servers": {"power-automate": {"type": "stdio", **entry}}}
-    assert tomllib.loads(codex) == {"mcp_servers": {"power-automate": entry}}
+    assert tomllib.loads(codex) == {
+        "mcp_servers": {
+            "power-automate": {
+                "command": "/path/to/power-automate-mcp",
+                "args": ["--mode", "headless"],
+            }
+        }
+    }
+
+
+def test_security_guidance() -> None:
+    """Check the placement and links of the README security section."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    headings = re.findall(r"^## (.+)$", readme, re.M)
+    position = headings.index("Security and privacy")
+    assert headings[position - 1 : position + 2] == [
+        "Get started",
+        "Security and privacy",
+        "Documentation",
+    ]
+
+    section = readme.split("\n## Security and privacy\n", 1)[1].split("\n## ", 1)[0]
+    repository = "https://github.com/diogotoporcov/power-automate-mcp/blob/main/"
+    assert f"]({repository}docs/configuration.md#access-modes)" in section
+    assert f"]({repository}SECURITY.md)" in section
 
 
 def test_security_mode_defaults() -> None:

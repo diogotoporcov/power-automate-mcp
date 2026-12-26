@@ -3,6 +3,7 @@
 import json
 import shutil
 import subprocess
+import tomllib
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -18,6 +19,10 @@ def main() -> None:
     assert not list(Path("/").rglob("libcoreclr.so"))
     executable = shutil.which("power-automate-mcp")
     assert executable
+    exported = subprocess.check_output([executable, "export", "config", "--for", "codex"])
+    config = tomllib.loads(exported.decode())["mcp_servers"]["power-automate"]
+    assert config["args"] == ["--mode", "headless"] and "env" not in config
+    assert Path(config["command"]).samefile(executable)
 
     calls = [
         ("regex_validate", {"pattern": "(?<id>abc)"}),
@@ -40,7 +45,7 @@ def main() -> None:
         messages.append(dict(jsonrpc="2.0", id=index, method="tools/call", params=params))
 
     with subprocess.Popen(
-        [executable, "--mode", "headless"],
+        [config["command"], *config["args"]],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,

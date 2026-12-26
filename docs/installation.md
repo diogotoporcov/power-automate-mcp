@@ -4,18 +4,36 @@ Use 64-bit Python 3.12 or later. For desktop tools, use Windows x64 and sign in 
 
 ## Alpha installation
 
-These commands target the planned release. Until it is available on PyPI, use a verified local wheel below. In an empty folder on Windows x64 run
+Install the current Alpha release with the Python you want to use for the server.
 
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --only-binary=:all: power-automate-mcp==0.1.0a3
-.\.venv\Scripts\power-automate-mcp.exe --mode headless doctor
-(Resolve-Path .\.venv\Scripts\power-automate-mcp.exe).Path
+python -m pip install --pre power-automate-mcp
 ```
 
-Use the printed absolute path as the [client command](configuration.md). GUI clients may inherit a different PATH. For a one-off check use
-`uvx --python 3.12 --from power-automate-mcp==0.1.0a3 power-automate-mcp --mode headless doctor`.
-For stdio use the absolute path from `(Get-Command uvx.exe).Source` and the same arguments without `doctor`. Keep `--mode headless` for catalog, serialization and regex work. Linux requires a compatible glibc x86-64 wheel and system ICU.
+For an isolated installation, choose one of these commands.
+
+```powershell
+uv tool install power-automate-mcp
+pipx install power-automate-mcp --pip-args="--pre"
+```
+
+Omit the prerelease option once a stable release is available. Use `power-automate-mcp --mode headless doctor` to check the catalog and regex engine without desktop automation. Linux requires a compatible glibc x86-64 wheel and system ICU.
+
+### Locate the launcher in 0.1.0a3
+
+The published 0.1.0a3 has `doctor` and uses manual client configuration. In PowerShell, run `(Get-Command power-automate-mcp.exe).Source` to find the installed launcher. On Linux, use `command -v power-automate-mcp` and use the absolute path in the client. If the command is missing, activate its virtual environment or locate the launcher in the installation's scripts directory. See [client configuration](configuration.md).
+
+## Set up a development installation
+
+The next release introduces `where`, `ensurepath` and `export config`. With a development wheel, run `power-automate-mcp doctor`, then `power-automate-mcp export config --for codex --output config.toml` or choose another [client target](configuration.md#export-a-configuration).
+
+Use `python -m power_automate_mcp where`, `python -m power_automate_mcp ensurepath` and `python -m power_automate_mcp export config --for codex` if PATH is missing the launcher. For a virtual environment, activate it or invoke its Python by absolute path. For a pip user install use the Python whose user site received the wheel. For persistent pipx or uv tool installs, use the exposed command or the Python inside that tool's environment. Cache-backed `uvx` and `pipx run` environments are unsuitable for exporting a stable launcher. Install the tool persistently first.
+
+`ensurepath` appends to the current user's PATH configuration. On Windows it uses the user registry and sends a bounded environment change notification. On Linux it updates Bash login and interactive startup files, interactive Zsh startup, or the login profile for sh and dash. Use manual setup for other shells, redirected startup files or custom overrides. A GUI client can retain an earlier environment. Restart the terminal when prompted and use the exported absolute path in the MCP client.
+
+The command checks startup files and launcher destinations before writing. If a write fails, it removes additions it can still verify. If it reports a partial change, review the affected startup files or user registry PATH before retrying.
+
+When the launcher belongs to a virtual environment, setup can reuse a verified launcher already exposed by pipx or uv. Otherwise it uses a dedicated symlink under the user's local application data on Windows or `~/.local/share/power-automate-mcp/bin` on Linux. The virtual environment's other commands stay off permanent PATH. Windows may require Developer Mode or symlink privileges. If links are unavailable, activate the environment or use the absolute path. The link follows reinstalls in place. After removing or moving the environment, review and remove the old link before rerunning setup. The command refuses to replace existing or conflicting launchers.
 
 ## Build from source
 
@@ -48,8 +66,8 @@ Run `doctor` outside the MCP client. It reads local package and platform informa
 Example excerpt from a Windows installation
 
 ```text
-[PASS] Action catalog             136 definitions
-[PASS] Robin policies             279 signatures, 278 policies, 1 descriptive only
+[PASS] Action catalog             153 definitions
+[PASS] Robin policies             310 signatures, 309 policies, 1 descriptive only
 [PASS] Server startup             Imports and 83 tool schemas ready
 [PASS] Native regex engine        Isolated match passed
 [PASS] UI Automation              Type library readable, session untested
@@ -78,6 +96,8 @@ A successful startup probe covers imports and schema construction. Check the ind
 
 ## Troubleshoot by symptom
 
+- **The command is missing or starts a different version.** Run the development CLI through the intended Python and compare its `where` result with the launcher's path in your shell. Run `doctor` to check discovery and PATH. Resolve a precedence conflict before running `ensurepath` or use the verified absolute path.
+- **The launcher cannot be verified.** Reinstall into a persistent environment with the intended Python. Use `uv sync --locked` for an editable checkout. Reinstall moved environments at their destination so launcher bindings can be regenerated.
 - **Platform linker not found.** Check that Visual Studio Installer detects the x64 C++ workload and Windows SDK. Restart PowerShell after installation and repeat the sync.
 - **Native regex fails after a checkout change.** Close the client and workers. Run `uv sync --locked --reinstall-package power-automate-mcp` and repeat doctor. For a wheel, recreate the environment with the matching architecture.
 - **Doctor passes but the server appears to hang.** A bare invocation waits for input. Let the [client start it over stdio](configuration.md). Remove `doctor` from server arguments.

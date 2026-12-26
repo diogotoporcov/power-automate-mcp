@@ -2,9 +2,19 @@
 
 import argparse
 import os
+import sys
 from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 
 from .modes import Mode, Settings
+
+_TARGETS = {
+    "claude": "mcpServers",
+    "cursor": "mcpServers",
+    "jetbrains": "mcpServers",
+    "codex": "mcp_servers",
+    "vscode": "servers",
+}
 
 
 def _serve(settings: Settings) -> None:
@@ -32,11 +42,10 @@ def _parse_mode(value: str) -> str:
     return value
 
 
-def main() -> int:
-    """Run a local diagnostic or start one stdio connection."""
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="power-automate-mcp",
-        description="Start the MCP stdio server or check the installation.",
+        description="Start the MCP stdio server or manage local setup.",
         allow_abbrev=False,
     )
     parser.add_argument(
@@ -49,8 +58,90 @@ def main() -> int:
         action="append",
         help="Select the access mode (default: full on Windows, headless elsewhere).",
     )
-    parser.add_argument("command", nargs="?", choices=["doctor"], help="Check the installation.")
-    parser.add_argument("--json", action="store_true", help="Print doctor results as JSON.")
+    parser.add_argument("--json", action="store_true", help=argparse.SUPPRESS)
+    commands = parser.add_subparsers(dest="command")
+    doctor = commands.add_parser("doctor", help="Check the installation.", allow_abbrev=False)
+    doctor.add_argument(
+        "--json",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Print doctor results as JSON.",
+    )
+    doctor.add_argument(
+        "--mode",
+        dest="doctor_modes",
+        choices=list(Mode),
+        type=_parse_mode,
+        action="append",
+        help="Select the mode to diagnose.",
+    )
+    commands.add_parser("where", help="Print the installed launcher path.", allow_abbrev=False)
+    commands.add_parser(
+        "ensurepath", help="Add the launcher to your user PATH.", allow_abbrev=False
+    )
+    export = commands.add_parser(
+        "export", help="Print local client configuration.", allow_abbrev=False
+    )
+    exports = export.add_subparsers(dest="export_command", required=True)
+    config = exports.add_parser(
+        "config",
+        help="Print stdio configuration.",
+        allow_abbrev=False,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "default   JSON mcpServers (including VS Code Copilot .mcp.json)\n"
+            "claude    claude_desktop_config.json or Claude Code .mcp.json\n"
+            "cursor    Cursor mcp.json\n"
+            "jetbrains JetBrains Air in IDEs mcp.json\n"
+            "codex     Codex config.toml\n"
+            "vscode    editor-managed .vscode/mcp.json (servers)"
+        ),
+    )
+    config.add_argument("--for", dest="target", choices=_TARGETS, help="Use the client's format.")
+    config.add_argument("--all", action="store_true", help="Include applicable optional settings.")
+    config.add_argument(
+        "--output", type=Path, metavar="PATH", help="Write to a new file instead of stdout."
+    )
+    return parser
+
+
+def _setup_command(args: argparse.Namespace, settings: Settings | None = None) -> None:
+    from .installation import InstallationError, resolve_executable
+
+    try:
+        if args.command == "where":
+            sys.stdout.buffer.write(f"{resolve_executable()}\n".encode())
+
+        elif args.command == "ensurepath":
+            from .path_setup import ensure_path
+
+            print(ensure_path(resolve_executable()))
+
+        else:
+            from .config_export import ConfigFormat, export_config, write_config
+
+            assert settings is not None
+            target = ConfigFormat(_TARGETS.get(args.target, "mcpServers"))
+            content = export_config(settings, target, complete=args.all).encode()
+
+            if args.output is None:
+                sys.stdout.buffer.write(content)
+
+            else:
+                write_config(args.output, content)
+
+    except ImportError:
+        raise InstallationError("Local setup dependencies are unavailable. Run 'doctor'.") from None
+
+    except (OSError, UnicodeError):
+        raise InstallationError(
+            "Local setup failed. Check permissions or use the launcher's absolute path."
+        ) from None
+
+
+def main() -> int:
+    """Run local setup or start one stdio connection."""
+    parser = _parser()
     args = parser.parse_args()
 
     if args.version:
@@ -65,19 +156,45 @@ def main() -> int:
 
         return 0
 
-    if args.json and not args.command:
+    if args.json and args.command != "doctor":
         parser.error("--json requires doctor.")
 
+    if args.command in {"where", "ensurepath"}:
+        from .installation import InstallationError
+
+        if args.mode:
+            parser.error("--mode requires server startup, doctor or export config.")
+
+        try:
+            _setup_command(args)
+
+        except InstallationError as error:
+            parser.exit(1, f"Error: {error}\n")
+
+        return 0
+
     try:
-        settings = Settings.resolve(args.mode or [], os.environ)
+        modes = (args.mode or []) + (getattr(args, "doctor_modes", None) or [])
+        settings = Settings.resolve(modes, os.environ)
 
     except ValueError as error:
         parser.error(str(error))
 
-    if args.command:
+    if args.command == "doctor":
         from .doctor import doctor
 
         return doctor(settings, args.json)
+
+    if args.command == "export":
+        from .installation import InstallationError
+
+        try:
+            _setup_command(args, settings)
+
+        except InstallationError as error:
+            parser.exit(1, f"Error: {error}\n")
+
+        return 0
 
     _serve(settings)
     return 0

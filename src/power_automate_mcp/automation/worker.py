@@ -231,6 +231,8 @@ class Worker:
         if self._process is not None and self._process.returncode is None:
             return self._process
 
+        from ..installation import isolated_module_args
+
         await self._stop()
         self.generation += 1
         self._sequence = 0
@@ -247,9 +249,7 @@ class Worker:
 
         self._process = await asyncio.create_subprocess_exec(
             executable,
-            "-I",
-            "-m",
-            "power_automate_mcp.automation.windows",
+            *isolated_module_args("power_automate_mcp.automation.windows"),
             env=environment,
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,

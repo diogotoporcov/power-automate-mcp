@@ -26,6 +26,8 @@ Treat disclosure through validation errors, diagnostic output or packaged files 
 
 Your client can forward arguments, source, diagnostics and variable values to a model provider. Check retention, logs and synchronization before granting access. Treat returned text as untrusted. Structural reads omit parameter values. Source reads can expose credentials, comments and embedded resources. Even an ordinary variable can contain a secret.
 
+UI elements captured in Power Automate Desktop can retain values originally displayed by the application, such as usernames, in their metadata. Those values can travel with copied automation content even after variables replace literal selector values. Review selectors, element metadata and embedded resources before sharing automation content.
+
 Copy, Cut and some edits can overwrite the Windows clipboard without a backup. Subflow Copy leaves the definition available to history and sync. The server does not manage those settings. Use synthetic data and pause competing clipboard tools. Headless mode limits this server only. Read-only still exposes names. Neither controls other tools or the provider.
 
 ## Before sharing evidence

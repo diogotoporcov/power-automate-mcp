@@ -11,7 +11,8 @@ from zipfile import ZipFile
 
 def main() -> None:
     """Install only the wheel and its runtime dependencies outside the checkout."""
-    (wheel,) = Path("dist").glob("power_automate_mcp-*.whl")
+    dist = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
+    (wheel,) = dist.resolve().glob("power_automate_mcp-*.whl")
 
     with TemporaryDirectory(prefix="wheel check ") as directory:
         env = Path(directory) / "install"
@@ -96,6 +97,7 @@ assert package.read_text("licenses/LICENSE") == Path("LICENSE").read_text(encodi
             ],
             env={
                 **os.environ,
+                "PATH": str(executable.parent) + os.pathsep + os.environ.get("PATH", ""),
                 "POWER_AUTOMATE_MCP_EXECUTABLE": str(executable),
             },
             check=True,

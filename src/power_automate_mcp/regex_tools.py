@@ -162,6 +162,8 @@ class Runtime:
 
     async def _exchange(self, name: str, request: Validate, deadline: float) -> Result:
         if self._process is None:
+            from .installation import isolated_module_args
+
             creationflags = 0
 
             if sys.platform == "win32":
@@ -169,9 +171,7 @@ class Runtime:
 
             self._process = await asyncio.create_subprocess_exec(
                 sys.executable,
-                "-I",
-                "-m",
-                "power_automate_mcp.regex_engine",
+                *isolated_module_args("power_automate_mcp.regex_engine"),
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,

@@ -55,38 +55,61 @@ The three paid orders total **$1,375.15**. Order `#1003` is still pending. The f
 
 This project is in **Alpha**. For live automation, use Windows x64, Python 3.12 or later, and an unlocked desktop with Power Automate installed and signed in. English is the best-tested interface language. Brazilian Portuguese support is partial.
 
+> The export commands below require a development build. For the published version, see [setup with 0.1.0a3](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md#locate-the-launcher-in-010a3).
+
 ### 1. Install the server
 
-After publication, use the [pinned Alpha installation instructions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md#alpha-installation). To build this candidate from source, check the [Windows build prerequisites](https://github.com/diogotoporcov/power-automate-mcp/blob/main/CONTRIBUTING.md#set-up-a-checkout). Then run these commands in PowerShell from the repository root.
+Install Power Automate MCP using your preferred Python package manager.
 
-```powershell
-uv sync --locked --python 3.12
-.\.venv\Scripts\power-automate-mcp.exe doctor
+**pip**
+
+```bash
+pip install --pre power-automate-mcp
 ```
+
+**uv**
+
+```bash
+uv tool install power-automate-mcp
+```
+
+**pipx**
+
+```bash
+pipx install power-automate-mcp --pip-args="--pre"
+```
+
+Alternatively, download a prebuilt wheel from [GitHub Releases](https://github.com/diogotoporcov/power-automate-mcp/releases) or [build from source](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md#build-from-source).
 
 ### 2. Connect your assistant to the server
 
-Add a local **stdio** server to your MCP client. Select `power-automate-mcp.exe` from the installation’s `.venv\Scripts` folder.
+Run the following command from any directory to print your MCP configuration.
 
-If your client uses `mcpServers`, replace the placeholder below with the executable’s full path. Use forward slashes or double each backslash in JSON.
-
-```json
-{
-  "mcpServers": {
-    "power-automate": {
-      "command": "<full path to power-automate-mcp.exe>",
-      "args": ["--mode", "full"]
-    }
-  }
-}
+```bash
+power-automate-mcp export config
 ```
 
-This configuration uses `full` mode so your assistant can edit and run flows. Use `read-only` to limit desktop access to finding open Designers, connecting to one, and checking its status. Use `headless` mode to explore actions, generate Robin code, and work with regular expressions without opening Power Automate Desktop. See [all access modes](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md).
+To save the configuration to a file, use `--output`.
 
-> [!WARNING]
-> Any AI agent with access to your tools may receive private data. Depending on your client and settings, it may send flow definitions, variable values, or other tool results to a model provider. Review your client’s data handling settings before connecting.
->
-> Running a flow can change files or contact external services. Some Designer operations replace the Windows clipboard contents without a backup. Use a test flow with sample data.
+```bash
+power-automate-mcp export config --output config.json
+```
+
+You can also export the configuration for a specific client.
+
+**Codex**
+
+```bash
+power-automate-mcp export config --for codex --output config.toml
+```
+
+**Claude**
+
+```bash
+power-automate-mcp export config --for claude --output config.json
+```
+
+See the [configuration guide](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md) for all supported clients and setup instructions.
 
 ### 3. Test the MCP server
 
@@ -95,6 +118,14 @@ Save the [sample report](https://github.com/diogotoporcov/power-automate-mcp/blo
 The **Paid Orders** flow should open in the Designer without running. Check that the original report is unchanged and that the flow hasn’t created `paid-orders.csv`.
 
 Want to try a different task? [Browse all five examples](https://github.com/diogotoporcov/power-automate-mcp/blob/main/examples/README.md).
+
+## Security and privacy
+
+When using AI assistants with access to local resources, sensitive information may become part of the model’s context, depending on the tools used, permissions granted, and client configuration.
+
+Depending on the [selected access mode](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#access-modes), Power Automate MCP may inspect, modify, and run desktop flows. Developing and running automations may expose sensitive information displayed in desktop applications and websites.
+
+Review our [security and privacy guidelines](https://github.com/diogotoporcov/power-automate-mcp/blob/main/SECURITY.md) for recommended practices when working with sensitive data and production environments.
 
 ## Documentation
 

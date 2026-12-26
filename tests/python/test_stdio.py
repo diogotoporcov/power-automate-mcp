@@ -50,13 +50,15 @@ def _client(
     *,
     synthetic: bool = False,
     mode: str | None = None,
+    command_args: list[str] | None = None,
+    client_env: dict[str, str] | None = None,
 ) -> Iterator[Send]:
     binary = Path(sys.executable).with_name(
         "power-automate-mcp" + (".exe" if os.name == "nt" else "")
     )
     command = os.environ.get("POWER_AUTOMATE_MCP_EXECUTABLE", str(binary))
 
-    arguments = [command] if mode is None else [command, "--mode", mode]
+    arguments = command_args or ([command] if mode is None else [command, "--mode", mode])
 
     simulated_desktop = mode in {"full", "read-only"} and sys.platform != "win32"
 
@@ -91,6 +93,7 @@ def _client(
                 }
             },
             "POWER_AUTOMATE_MCP_DESKTOP": "disabled",
+            **(client_env or {}),
         },
     ) as proc:
         stdin, stdout = proc.stdin, proc.stdout
@@ -235,8 +238,8 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
                 assert result["structuredContent"]["status"] == "OK"
 
 
-def test_installed_default(tmp_path: Path) -> None:
-    """Exercise the installed platform default and reject incompatible explicit modes."""
+def test_installed_default_and_export(tmp_path: Path) -> None:
+    """Exercise the installed platform default and launch the exported command."""
     windows = sys.platform == "win32"
     binary = Path(sys.executable).with_name(
         "power-automate-mcp.exe" if windows else "power-automate-mcp"
@@ -261,6 +264,23 @@ def test_installed_default(tmp_path: Path) -> None:
                 send("tools/call", {"name": "desktop_flow_run", "arguments": {}})["error"]["code"]
                 == -32602
             )
+
+    export = subprocess.run(
+        [executable, "export", "config"],
+        cwd=tmp_path,
+        env=clean | {"POWER_AUTOMATE_MCP_DESKTOP": "disabled"},
+        capture_output=True,
+        check=True,
+        timeout=20,
+    )
+    assert not export.stderr
+    config = json.loads(export.stdout)["mcpServers"]["power-automate"]
+    assert config["args"] == ["--mode", "full" if windows else "headless"]
+
+    with _client(
+        tmp_path, command_args=[config["command"], *config["args"]], client_env=config.get("env")
+    ) as send:
+        assert {tool["name"] for tool in send("tools/list", {})["result"]["tools"]} == tools
 
     if not windows:
         for mode in ("full", "read-only"):
