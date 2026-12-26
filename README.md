@@ -179,9 +179,6 @@ Use `--output` to save the configuration to a new file.
 power-automate-mcp export config --output config.json
 ```
 
-> [!NOTE]
-> The published 0.1.0a3 package predates configuration export. See [manual configuration](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#troubleshooting) for that version.
-
 <details open>
 <summary><strong>OpenAI Codex</strong></summary>
 

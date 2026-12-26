@@ -249,8 +249,6 @@ power-automate-mcp doctor
 power-automate-mcp where
 ```
 
-On Linux with 0.1.0a3, run `power-automate-mcp --mode headless doctor`. That release prints diagnostics through `doctor` and predates `where` and `ensurepath`. See [manual client configuration](configuration.md#troubleshooting) for locating its launcher.
-
 If PATH is missing the launcher, activate the installation's virtual environment or invoke its interpreter by absolute path. On Windows use `python` from that environment. On Linux use `python3` or the environment's `bin/python`.
 
 ```bash

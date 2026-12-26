@@ -224,8 +224,6 @@ Exports omit the environment block when no settings apply. Restart the MCP conne
 
 **The launcher is missing from PATH.** Use the Python interpreter from the intended installation and run `python -m power_automate_mcp where`. See [PATH setup and diagnostics](installation.md#troubleshooting).
 
-**Export is unavailable in your installed version.** Use your client's configuration example and replace the placeholder with the absolute launcher path. Activate the virtual environment if needed, then run `(Get-Command power-automate-mcp.exe).Source` in PowerShell or `command -v power-automate-mcp` on Linux. On Linux with 0.1.0a3, set `args` explicitly to `["--mode", "headless"]`.
-
 **The editor displays a server but cannot start it.** Check that the host running the agent can access the exported launcher. Remote sessions, containers and WSL can have a different filesystem and environment from the client window. Use the format the intended session reads.
 
 **A tool is missing.** Compare the mode from `doctor --json` with the advertised tool count. Check the command and environment the client uses. If the tool count matches and live access fails, check the legacy desktop veto and [installation diagnostics](installation.md#verify-your-installation).

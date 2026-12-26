@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0a4
+
+### Platform-aware access
+
+- Start in `full` mode on Windows and `headless` mode on other platforms. Desktop access through `full` and `read-only` requires Windows.
+- When upgrading on Linux, remove explicit `full` or `read-only` settings from client arguments and `POWER_AUTOMATE_MCP_MODE`, or change them to `headless`. Existing MCP tool names and schemas remain compatible within each mode.
+
+### Installation and client setup
+
+- Run `where` to find the installed executable and `ensurepath` to add its launcher to your user PATH. Use `doctor` to diagnose installation, launcher and PATH issues.
+- Run `export config` to generate MCP client configuration with the absolute launcher path and effective access mode. Export JSON for Claude, Cursor, JetBrains and VS Code, or TOML with `--for codex`.
+- Use `export config --output PATH` to save configuration to a new file. Existing files are preserved.
+
+See [installation](docs/installation.md), [upgrade instructions](docs/installation.md#updating), [offline installation](docs/installation.md#offline-installation), and [client configuration](docs/configuration.md).
+
 ## 0.1.0a3
 
 ### Data tables
