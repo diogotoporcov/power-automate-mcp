@@ -19,9 +19,25 @@ Use the [security policy](SECURITY.md) for possible vulnerabilities. Never attac
 
 Small fixes can go directly to a pull request. For a new tool, public contract change or dependency with significant cost, open a discussion in an issue first. Include the task you need to complete and one example of the desired outcome.
 
+## Development prerequisites
+
+See [Installation](docs/installation.md#requirements) for wheel users.
+
+### Common requirements
+
+Install Python 3.12, uv, Node.js with npm and the exact .NET 10 SDK pinned in [global.json](global.json). Allow access to the Python and NuGet package indexes or pre-provision their caches. Follow the [.NET Native AOT prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/) for your platform.
+
+### Windows
+
+Use Windows x64. Install Visual Studio Build Tools with **Desktop development with C++**, the x64 MSVC tools and a Windows SDK. Use an interactive Windows desktop with Power Automate installed and signed in for authorized native validation.
+
+### Linux
+
+Use Ubuntu 24.04 x86-64 for the CI build environment. Install `clang`, `zlib1g-dev` and `libicu74`. The development toolchain builds the Native AOT library, while the [wheel audit](https://github.com/diogotoporcov/power-automate-mcp/blob/main/.github/workflows/checks.yml) uses `patchelf` and `auditwheel` to check and tag it for manylinux.
+
 ## Set up a checkout
 
-Use Python 3.12, uv, Node.js with npm and the exact .NET 10 SDK from `global.json`. Follow the [Native AOT prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/) for the host. On Windows x64 install Visual Studio Build Tools with Desktop development with C++ and a Windows SDK. On Ubuntu 24.04 x64 install clang, zlib1g-dev and ICU. Use NuGet and Python indexes or pre-provision their caches. These are build requirements. Consumers install a matching wheel. Start in a dedicated checkout. Run the following commands from its root. The sync step manages the project environment.
+Start in a dedicated checkout. Run these commands from its root. The sync step manages the project environment.
 
 ```sh
 dotnet tool restore

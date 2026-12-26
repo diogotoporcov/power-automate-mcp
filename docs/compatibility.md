@@ -1,20 +1,56 @@
 # Power Automate Desktop compatibility
 
-## Platforms and languages
+## Supported platforms
 
-| Area               | Development preview                                                                                                                                                                                              |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Package            | Windows x64 is the primary target. Linux x86-64 with glibc and [system ICU](regex.md#installation) targets the six headless tools, pending CI verification. No universal wheel, ARM64, musl or macOS build.      |
-| Action catalog     | Platform-independent after installation. Power Automate is optional for all three catalog tools.                                                                                                                 |
-| Designer discovery | Windows only. Use the same unlocked interactive desktop and permissions as the open Designer.                                                                                                                    |
-| Session binding    | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.                                                                                |
-| Interface language | English (`en-US`) and limited Brazilian Portuguese (`pt-BR`) evidence for Console states, Designer counters, search, empty UI elements, subflow creation and line navigation. Other localized commands can fail. |
-| Flow mode          | Passive inspection can return `unknown`. A successful bind does not confirm classic Sequence mode or Power Fx settings.                                                                                          |
-| Flow operations    | Windows tests confirmed creation, Rename and template drafts. Copy, Console Run and active Stop remain unverified.                                                                                               |
+| Operating system | Architecture | Distribution requirements                                   | Access modes                              |
+| ---------------- | ------------ | ----------------------------------------------------------- | ----------------------------------------- |
+| Windows          | x64          | Python 3.12+ and a Windows wheel                            | `full` (default), `read-only`, `headless` |
+| Linux            | x86-64       | Python 3.12+, glibc 2.39+, system ICU and a manylinux wheel | `headless` (default)                      |
+| macOS            | —            | No supported distribution                                   | —                                         |
 
-Use this register when deciding whether to execute a generated classic Robin fragment. Serialization checks structure and produces text. Designer acceptance, form editing, draft persistence and execution each require separate evidence. A successful copy cannot establish what a server received or whether a flow finished.
+See [installation requirements](installation.md#requirements) and [access modes](configuration.md#access-modes). ARM64, musl and universal wheels are outside the supported builds.
 
-In development builds after 0.1.0a3, Windows defaults to `full` and supports all three modes. Other platforms default to `headless` and reject explicit `full` and `read-only` requests. This selection does not change wheel support or remove the Linux glibc and ICU requirements. See [access modes](configuration.md#access-modes).
+## Feature availability
+
+| Feature                                                   | Windows                          | Linux       |
+| --------------------------------------------------------- | -------------------------------- | ----------- |
+| Action catalog search and description                     | All modes                        | Headless    |
+| Classic Robin serialization                               | All modes                        | Headless    |
+| .NET regular expression validation, match and replacement | All modes                        | Headless    |
+| Passive Designer discovery, binding and status            | Full and read-only               | Unavailable |
+| Designer authoring and draft lifecycle                    | Full                             | Unavailable |
+| Console discovery and flow management                     | Full                             | Unavailable |
+| Flow execution and debugging                              | Full, subject to native evidence | Unavailable |
+
+Desktop features require [PAD and an interactive session](installation.md#desktop-automation). The legacy desktop veto can disable live access even when the selected mode advertises desktop tools.
+
+## Interface languages
+
+| Interface language             | Native evidence                                                                                                        |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| English (`en-US`)              | Primary validation language for the Console and Designer                                                               |
+| Brazilian Portuguese (`pt-BR`) | Partial coverage of Console states, Designer counters, search, empty UI elements, subflow creation and line navigation |
+| Other languages                | Features requiring localized control labels can fail                                                                   |
+
+## Validated operations
+
+| Surface                          | Evidence                                                                                                                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux package and native regex   | At `d7ed631`, GitHub Actions passed the Python suite, wheel build and audit, archive and installed-wheel checks on Ubuntu 24.04. The same job passed first use without network, compilers or shared .NET in a Debian 13 container with ICU. |
+| Windows package and native regex | The Windows job at `d7ed631` passed native and Python tests, wheel and archive checks, and installed-wheel tests.                                                                                                                           |
+| Windows Console and Designer     | Native checks confirmed discovery, binding, creation, draft Rename, and template saving. The [architecture map](architecture.md) records the tested layouts and operations.                                                                 |
+| Windows execution and debugging  | See [Designer execution evidence](#designer-execution-evidence) and [debugging evidence](#debugging-evidence) for the tested controls, flow state and variable viewers.                                                                     |
+
+The [recorded CI run](https://github.com/diogotoporcov/power-automate-mcp/actions/runs/51360923579) covers the revision named above. Client-specific setup instructions describe supported configuration formats and local procedures.
+
+## Known limitations
+
+| Area                     | Limit                                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Designer session binding | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.                                              |
+| Flow mode                | Passive inspection can return `unknown`. Binding does not establish classic Sequence mode or the Power Fx setting.                                                             |
+| Console operations       | Copy, Console Run and active Stop remain unverified in the native evidence.                                                                                                    |
+| Generated Robin          | Serialization checks structure. Designer acceptance, form editing, reopening a draft and execution each require their own evidence. See the [version matrix](#version-matrix). |
 
 ## Scope and evidence
 

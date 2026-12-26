@@ -119,6 +119,7 @@ def test_public_links() -> None:
             "tests/python/*.py",
             "tests/fixtures/**/*.json",
             "tools/**/*.py",
+            "global.json",
             "pyproject.toml",
             "LICENSE",
         )

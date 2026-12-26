@@ -53,27 +53,100 @@ The three paid orders total **$1,375.15**. Order `#1003` is still pending. The f
 
 ## Get started
 
-This project is in **Alpha**. For live automation, use Windows x64, Python 3.12 or later, and an unlocked desktop with Power Automate installed and signed in. English is the best-tested interface language. Brazilian Portuguese support is partial.
+For live automation, use Windows x64, Python 3.12 or later, and an unlocked desktop with Power Automate installed and signed in. English is the best-tested interface language. Brazilian Portuguese support is partial.
 
-> The export commands below require a development build. For the published version, see [setup with 0.1.0a3](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md#locate-the-launcher-in-010a3).
+### 1. Installation
 
-### 1. Install the server
+Select your operating system and install Power Automate MCP using your preferred Python package manager.
 
-Install Power Automate MCP using your preferred Python package manager.
+<details open>
+<summary><strong>Windows</strong></summary>
 
-**pip**
+**Requirements**
 
-```bash
+- Windows x64
+- Python 3.12 or later
+
+**[uv](https://docs.astral.sh/uv/getting-started/installation/) (recommended)**
+
+```powershell
+uv tool install power-automate-mcp
+```
+
+**[pip](https://pip.pypa.io/en/stable/installation/)**
+
+```powershell
 pip install --pre power-automate-mcp
 ```
 
-**uv**
+**[pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html)**
+
+```powershell
+pipx install power-automate-mcp --pip-args="--pre"
+```
+
+Alternatively, download a prebuilt wheel from [GitHub Releases](https://github.com/diogotoporcov/power-automate-mcp/releases) or [build from source](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md#build-from-source).
+
+For more details, see the [installation guide](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md#windows).
+
+</details>
+
+<details>
+<summary><strong>Linux</strong></summary>
+
+**Requirements**
+
+- Linux x86-64
+- Python 3.12 or later
+- glibc 2.39 or later
+
+The following instructions apply to Ubuntu 24.04 and Debian 13.
+
+**1. Update the package index**
+
+```bash
+sudo apt update
+```
+
+**2. Install system dependencies**
+
+Ubuntu 24.04
+
+```bash
+sudo apt install libicu74
+```
+
+Debian 13
+
+```bash
+sudo apt install libicu76
+```
+
+**3. Install Python and virtual environment support**
+
+```bash
+sudo apt install python3 python3-venv
+```
+
+**4. Install Power Automate MCP**
+
+Choose your preferred Python package manager.
+
+**[uv](https://docs.astral.sh/uv/getting-started/installation/) (recommended)**
 
 ```bash
 uv tool install power-automate-mcp
 ```
 
-**pipx**
+**[pip](https://pip.pypa.io/en/stable/installation/)**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --pre power-automate-mcp
+```
+
+**[pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html)**
 
 ```bash
 pipx install power-automate-mcp --pip-args="--pre"
@@ -81,39 +154,103 @@ pipx install power-automate-mcp --pip-args="--pre"
 
 Alternatively, download a prebuilt wheel from [GitHub Releases](https://github.com/diogotoporcov/power-automate-mcp/releases) or [build from source](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md#build-from-source).
 
+For more details, see the [installation guide](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md#linux).
+
+</details>
+
+<details>
+<summary><strong>macOS</strong></summary>
+
+macOS is currently unsupported. See [platform compatibility](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/compatibility.md#supported-platforms).
+
+</details>
+
 ### 2. Connect your assistant to the server
 
-Run the following command from any directory to print your MCP configuration.
+With the launcher on PATH, run the export command from any directory.
 
 ```bash
 power-automate-mcp export config
 ```
 
-To save the configuration to a file, use `--output`.
+Use `--output` to save the configuration to a new file.
 
 ```bash
 power-automate-mcp export config --output config.json
 ```
 
-You can also export the configuration for a specific client.
+> [!NOTE]
+> The published 0.1.0a3 package predates configuration export. See [manual configuration](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#troubleshooting) for that version.
 
-**Codex**
+<details open>
+<summary><strong>OpenAI Codex</strong></summary>
 
 ```bash
 power-automate-mcp export config --for codex --output config.toml
 ```
 
-**Claude**
+Merge the server table into your Codex `config.toml`. See [setup instructions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#openai-codex).
+
+</details>
+
+<details>
+<summary><strong>Claude Desktop</strong></summary>
 
 ```bash
 power-automate-mcp export config --for claude --output config.json
 ```
 
-See the [configuration guide](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md) for all supported clients and setup instructions.
+Open **Settings → Developer → Edit Config** and merge the server into `claude_desktop_config.json`. See [setup instructions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#claude-desktop).
+
+</details>
+
+<details>
+<summary><strong>Claude Code</strong></summary>
+
+```bash
+power-automate-mcp export config --for claude --output config.json
+```
+
+Merge the server into the project's root `.mcp.json` and approve it when prompted. See [setup instructions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#claude-code).
+
+</details>
+
+<details>
+<summary><strong>Cursor</strong></summary>
+
+```bash
+power-automate-mcp export config --for cursor --output config.json
+```
+
+Merge the server into the user or project `.cursor/mcp.json` used by your local session. See [setup instructions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#cursor).
+
+</details>
+
+<details>
+<summary><strong>JetBrains Air</strong></summary>
+
+```bash
+power-automate-mcp export config --for jetbrains --output config.json
+```
+
+Use **Edit MCPs** in Air in IDEs to open `mcp.json`, then merge and enable the server for a local agent. See [setup instructions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#jetbrains-air-in-ides).
+
+</details>
+
+<details>
+<summary><strong>Visual Studio Code</strong></summary>
+
+```bash
+power-automate-mcp export config --output config.json
+```
+
+For Copilot, merge the default export into the workspace-root `.mcp.json`. For an existing editor-managed `.vscode/mcp.json`, use `power-automate-mcp export config --for vscode`. See [setup instructions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#visual-studio-code).
+
+</details>
 
 ### 3. Test the MCP server
 
-Save the [sample report](https://github.com/diogotoporcov/power-automate-mcp/blob/main/examples/paid-orders/input/orders-report.csv) in any folder your assistant has permission to read. Select the file in your chat or tell your assistant where to find it. Then send the [Paid Orders prompt](#with-power-automate-mcp).
+On Windows in `full` mode, save the [sample report](https://github.com/diogotoporcov/power-automate-mcp/blob/main/examples/paid-orders/input/orders-report.csv) in any folder your assistant has permission to read. Select the file in your chat or tell your assistant where to find it. Then send the [Paid Orders prompt](#with-power-automate-mcp).
 
 The **Paid Orders** flow should open in the Designer without running. Check that the original report is unchanged and that the flow hasn’t created `paid-orders.csv`.
 
