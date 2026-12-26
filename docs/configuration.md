@@ -74,7 +74,7 @@ power-automate-mcp --mode headless doctor --json
 
 | Mode             | Tools advertised and accepted                                                                                                                                           |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `full` (default) | All 83 tools, including draft edits, persistent changes and flow execution.                                                                                             |
+| `full` (Windows default) | All 83 tools, including draft edits, persistent changes and flow execution.                                                                                             |
 | `read-only`      | Nine tools. The six local tools plus `desktop_session_discover`, `desktop_session_bind` and `desktop_designer_status`.                                                  |
 | `headless`       | Six tools. `desktop_action_search`, `desktop_action_describe`, `desktop_action_serialize`, `desktop_regex_validate`, `desktop_regex_match` and `desktop_regex_replace`. |
 
@@ -82,7 +82,7 @@ Use headless mode to explore actions, generate Robin code, and work with regular
 
 Set `POWER_AUTOMATE_MCP_MODE` to the same lowercase values as `--mode`. For example, set `POWER_AUTOMATE_MCP_MODE=headless` in the client environment. Different values from multiple sources are an error. Restart after changing settings. The legacy `POWER_AUTOMATE_MCP_DESKTOP=disabled` keeps the selected tool list but prevents live access even with `--mode full`. Leaving that variable unset or using `enabled` respects the mode. `POWER_AUTOMATE_MCP_LOCALE` accepts a language such as `en` or a tag such as `pt-BR`. It selects preferred resources without changing or identifying the actual Designer language.
 
-The server checks every supplied mode, including repeated flags. Matching values agree. A conflict exits with code 2 before startup. With no selection it uses `full`. Locale tags use two lowercase letters and optionally a hyphen and two uppercase letters. A binding preference can refine the locale for that Designer.
+The server checks every supplied mode, including repeated flags. Matching values agree. A conflict exits with code 2 before startup. With no selection it uses `full` on Windows and `headless` elsewhere. Explicit `full` and `read-only` requests require Windows. Locale tags use two lowercase letters and optionally a hyphen and two uppercase letters. A binding preference can refine the locale for that Designer.
 
 Headless mode restricts the available tools. It does not block network access. Your assistant may still need internet access or send data to a provider. Review [privacy and execution risks](../SECURITY.md).
 

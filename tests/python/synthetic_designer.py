@@ -484,6 +484,13 @@ class Designer:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--disabled-desktop"]:
+        from power_automate_mcp.__main__ import _serve
+        from power_automate_mcp.modes import Settings
+
+        _serve(Settings(Mode(sys.argv[2]), False, None))
+        sys.exit(0)
+
     designer = Designer()
     mode = Mode(sys.argv[1]) if len(sys.argv) > 1 else Mode.FULL
     asyncio.run(serve(load_catalog(), Sessions(designer, console_scan=designer.console), mode))

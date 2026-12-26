@@ -47,7 +47,7 @@ def main() -> int:
         choices=list(Mode),
         type=_parse_mode,
         action="append",
-        help="Restrict the server or doctor (default: full).",
+        help="Select the access mode (default: full on Windows, headless elsewhere).",
     )
     parser.add_argument("command", nargs="?", choices=["doctor"], help="Check the installation.")
     parser.add_argument("--json", action="store_true", help="Print doctor results as JSON.")

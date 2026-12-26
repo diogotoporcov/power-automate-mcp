@@ -339,6 +339,12 @@ def _pad() -> Check:
 
 
 def _desktop(settings: Settings) -> list[Check]:
+    if settings.mode == Mode.HEADLESS:
+        return [
+            Check(name, "not_applicable", "Headless mode")
+            for name in ("Desktop automation", "UI Automation", "Power Automate Desktop")
+        ]
+
     if not settings.desktop:
         return [
             Check("Desktop automation", "disabled", "Disabled by configuration"),

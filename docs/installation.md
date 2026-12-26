@@ -1,6 +1,6 @@
 # Install and check the server
 
-Use Windows x64 and 64-bit Python 3.12 or later. For desktop tools, sign in to Power Automate for desktop (PAD) on the same unlocked desktop as the client. Check the [platform limits](compatibility.md#platforms-and-languages) before choosing a wheel.
+Use 64-bit Python 3.12 or later. For desktop tools, use Windows x64 and sign in to Power Automate for desktop (PAD) on the same unlocked desktop as the client. Check the [platform limits](compatibility.md#platforms-and-languages) before choosing a wheel.
 
 ## Alpha installation
 
@@ -63,7 +63,7 @@ Example excerpt from a Windows installation
 | 1    | `failed`. Correct a failed requirement and run doctor again. Missing metadata, dependencies, catalog data or functional regex support affect every mode. Reinstall the matching wheel and check system ICU on Linux. |
 | 2    | Invalid arguments or configuration. Read stderr, remove conflicting options or correct the setting. No diagnostic document is produced.                                                                              |
 
-Checks use `pass`, `info`, `disabled`, `not_applicable`, `warning`, `inconclusive` or `fail`. A failure takes precedence. When desktop access is enabled, use Windows x64 with an accessible interactive desktop and PAD installed. If PAD is not found, check Store registration or the machine installation. An inaccessible registration or a process without installation evidence is inconclusive. Headless and legacy-disabled configurations skip live prerequisites. On glibc Linux x64 select headless mode.
+Checks use `pass`, `info`, `disabled`, `not_applicable`, `warning`, `inconclusive` or `fail`. A failure takes precedence. When desktop access is enabled, use Windows x64 with an accessible interactive desktop and PAD installed. If PAD is not found, check Store registration or the machine installation. An inaccessible registration or a process without installation evidence is inconclusive. Headless and legacy-disabled configurations skip live prerequisites. Development builds default to headless on Linux and report desktop automation as inapplicable in that mode.
 
 The installation check reads the direct requirements from installed metadata and applies their environment markers and version constraints. It also imports the server and builds the selected tool schemas without starting stdio or creating a desktop worker. If a module imports but the wrong SDK version or a missing API prevents startup, reinstall the wheel with its dependencies in a clean environment.
 

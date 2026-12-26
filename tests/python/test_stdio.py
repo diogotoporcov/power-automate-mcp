@@ -45,7 +45,11 @@ ACTION = "text.replace"
 
 @contextmanager
 def _client(
-    cwd: Path, protocol: str = MODERN, *, synthetic: bool = False, mode: str | None = None
+    cwd: Path,
+    protocol: str = MODERN,
+    *,
+    synthetic: bool = False,
+    mode: str | None = None,
 ) -> Iterator[Send]:
     binary = Path(sys.executable).with_name(
         "power-automate-mcp" + (".exe" if os.name == "nt" else "")
@@ -54,9 +58,14 @@ def _client(
 
     arguments = [command] if mode is None else [command, "--mode", mode]
 
-    if synthetic:
+    simulated_desktop = mode in {"full", "read-only"} and sys.platform != "win32"
+
+    if synthetic or simulated_desktop:
         python = Path(command).with_name("python.exe" if os.name == "nt" else "python")
         arguments = [str(python), "-I", str(Path(__file__).with_name("synthetic_designer.py"))]
+
+        if simulated_desktop and not synthetic:
+            arguments.append("--disabled-desktop")
 
         if mode:
             arguments.append(mode)
@@ -177,7 +186,7 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
         tools: list[Message] = send("tools/list", {})["result"]["tools"]
         return tools
 
-    with _client(tmp_path, protocol) as baseline:
+    with _client(tmp_path, protocol, mode="full") as baseline:
         complete = listing(baseline)
 
     names = {t["name"] for t in complete}
@@ -224,6 +233,48 @@ def test_permissions(tmp_path: Path, protocol: str, mode: str) -> None:
 
             if "regex" in name:
                 assert result["structuredContent"]["status"] == "OK"
+
+
+def test_installed_default(tmp_path: Path) -> None:
+    """Exercise the installed platform default and reject incompatible explicit modes."""
+    windows = sys.platform == "win32"
+    binary = Path(sys.executable).with_name(
+        "power-automate-mcp.exe" if windows else "power-automate-mcp"
+    )
+    executable = os.environ.get("POWER_AUTOMATE_MCP_EXECUTABLE", str(binary))
+    clean = {
+        key: value for key, value in os.environ.items() if not key.startswith("POWER_AUTOMATE_MCP_")
+    }
+
+    with _client(tmp_path) as send:
+        tools = {tool["name"] for tool in send("tools/list", {})["result"]["tools"]}
+        assert len(tools) == (83 if windows else 6)
+
+        if not windows:
+            assert tools == {
+                SEARCH,
+                DESCRIBE,
+                "desktop_action_serialize",
+                *(f"desktop_regex_{operation}" for operation in ("validate", "match", "replace")),
+            }
+            assert (
+                send("tools/call", {"name": "desktop_flow_run", "arguments": {}})["error"]["code"]
+                == -32602
+            )
+
+    if not windows:
+        for mode in ("full", "read-only"):
+            for args, source in ((["--mode", mode], {}), ([], {"POWER_AUTOMATE_MCP_MODE": mode})):
+                result = subprocess.run(
+                    [executable, *args],
+                    cwd=tmp_path,
+                    input=b"",
+                    capture_output=True,
+                    timeout=20,
+                    env=clean | source | {"POWER_AUTOMATE_MCP_DESKTOP": "enabled"},
+                )
+                assert result.returncode == 2 and not result.stdout
+                assert b"only supported on Windows" in result.stderr
 
 
 @pytest.mark.parametrize("protocol", [LEGACY, MODERN])
@@ -301,7 +352,7 @@ def _region_program(transfer: str, depth: int) -> Message:
 @pytest.mark.parametrize("mode", ["discover", "direct", "legacy"])
 def test_tools(tmp_path: Path, mode: str) -> None:
     """Check discovery, schemas, valid calls and private failures in each protocol mode."""
-    with _client(tmp_path, LEGACY if mode == "legacy" else MODERN) as send:
+    with _client(tmp_path, LEGACY if mode == "legacy" else MODERN, mode="full") as send:
         if mode == "discover":
             info = send("server/discover", {})["result"]
             assert info["supportedVersions"] == [MODERN]
@@ -906,7 +957,7 @@ def test_guide_examples(tmp_path: Path) -> None:
     (receipt,) = _document_examples("debugging.md", "### Inspection receipt")
     examples = _document_examples("catalog.md", "## Look up an action")
 
-    with _client(tmp_path) as send:
+    with _client(tmp_path, mode="full") as send:
         results = []
 
         tools = send("tools/list", {})["result"]["tools"]

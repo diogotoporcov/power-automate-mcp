@@ -11,6 +11,8 @@ Some readers use Copy, restore a window or change selection. Clients can call un
 
 Resolve the mode before opening stdio. Reject inconsistent sources and keep the legacy desktop switch as an independent veto. Classify each public name by the strongest effect reachable with any valid input. Check the complete registry before filtering and use the resulting names for dispatch before argument validation. Local calculations and passive observations may issue internal references. Only full mode permits external changes. Headless startup creates no desktop worker or session manager. The installation check uses the same mode and tool list construction to verify shared startup requirements separately from the native capabilities of each mode.
 
+Mode selection defaults to full on Windows and headless elsewhere. Reject explicit desktop mode choices on other platforms before loading the transport or desktop integrations. The legacy veto can only restrict the chosen mode further.
+
 ## Alternatives
 
 Registering separate servers would avoid constructing unused schemas but would duplicate contracts and invite drift. Per-request checks could expose passive branches of mixed tools but would couple authorization to provider state and fallback paths.

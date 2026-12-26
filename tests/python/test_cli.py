@@ -72,6 +72,24 @@ def test_commands(tmp_path: Path, module: bool) -> None:
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("mode", [Mode.FULL, Mode.READ_ONLY])
+def test_incompatible_mode_guidance(mode: Mode) -> None:
+    """Match the corrective action to CLI, environment or both sources."""
+    env = {"POWER_AUTOMATE_MCP_MODE": mode}
+
+    with pytest.raises(ValueError, match="Run 'power-automate-mcp --mode headless'"):
+        Settings.resolve([mode], {}, windows=False)
+
+    with pytest.raises(ValueError, match="Unset POWER_AUTOMATE_MCP_MODE"):
+        Settings.resolve([], env, windows=False)
+
+    with pytest.raises(ValueError, match=r"(?s)Unset POWER_AUTOMATE_MCP_MODE.*Remove --mode"):
+        Settings.resolve([mode], env, windows=False)
+
+    with pytest.raises(ValueError, match=r"Conflicting modes.*Unset POWER_AUTOMATE_MCP_MODE"):
+        Settings.resolve([Mode.HEADLESS], env, windows=False)
+
+
 @pytest.mark.parametrize(
     "options",
     [
@@ -94,7 +112,8 @@ def test_invalid(tmp_path: Path, options: str) -> None:
 @pytest.mark.parametrize("cli", [None, *Mode])
 @pytest.mark.parametrize("env", [None, *Mode])
 @pytest.mark.parametrize("disabled", [False, True])
-def test_settings(cli: Mode | None, env: Mode | None, disabled: bool) -> None:
+@pytest.mark.parametrize("windows_host", [False, True])
+def test_settings(cli: Mode | None, env: Mode | None, disabled: bool, windows_host: bool) -> None:
     """Exercise every combination, including attempts to revive disabled automation."""
     source: dict[str, str] = {"POWER_AUTOMATE_MCP_LOCALE": "pt-BR"}
     args: list[str] = [cli] if cli else []
@@ -107,12 +126,19 @@ def test_settings(cli: Mode | None, env: Mode | None, disabled: bool) -> None:
 
     if cli and env and cli != env:
         with pytest.raises(ValueError):
-            Settings.resolve(args, source)
+            Settings.resolve(args, source, windows=windows_host)
 
         return
 
-    settings = Settings.resolve(args, source)
-    expected = cli or env or Mode.FULL
+    expected = cli or env or (Mode.FULL if windows_host else Mode.HEADLESS)
+
+    if not windows_host and expected != Mode.HEADLESS:
+        with pytest.raises(ValueError, match="only supported on Windows"):
+            Settings.resolve(args, source, windows=windows_host)
+
+        return
+
+    settings = Settings.resolve(args, source, windows=windows_host)
     source.clear()
     assert settings == Settings(expected, not disabled and expected != Mode.HEADLESS, "pt-BR")
 
@@ -266,7 +292,8 @@ def test_desktop_checks() -> None:
         patch.object(windows, "_inspect") as scan,
     ):
         for mode in Mode:
-            assert doctor._desktop(Settings(mode, False, None))[0].status == "disabled"
+            expected = "not_applicable" if mode == Mode.HEADLESS else "disabled"
+            assert doctor._desktop(Settings(mode, False, None))[0].status == expected
 
         session.assert_not_called()
         uia.assert_not_called()
@@ -452,6 +479,9 @@ sys.path.insert(0, sys.argv.pop(1))
 {setup}
 from power_automate_mcp import doctor
 from power_automate_mcp.__main__ import main
+from power_automate_mcp.modes import Settings
+resolve = Settings.resolve
+Settings.resolve = lambda modes, env: resolve(modes, env, windows=True)
 doctor._desktop = lambda settings: []
 sys.exit(main())
 """

@@ -220,6 +220,14 @@ def test_client_examples() -> None:
     assert tomllib.loads(codex) == {"mcp_servers": {"power-automate": entry}}
 
 
+def test_security_mode_defaults() -> None:
+    """Keep the security policy aligned with platform-specific defaults."""
+    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    support = security.split("\n## Scope and support\n", 1)[1].split("\n## ", 1)[0]
+    assert "`full` mode on Windows" in support and "`headless` mode on other platforms" in support
+    assert "](docs/configuration.md#access-modes)" in support
+
+
 def test_tool_reference() -> None:
     """Verify section ownership, visibility and ordered public arguments."""
     document = TARGET.read_text(encoding="utf-8")

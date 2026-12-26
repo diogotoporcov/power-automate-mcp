@@ -14,6 +14,8 @@
 
 Use this register when deciding whether to execute a generated classic Robin fragment. Serialization checks structure and produces text. Designer acceptance, form editing, draft persistence and execution each require separate evidence. A successful copy cannot establish what a server received or whether a flow finished.
 
+In development builds after 0.1.0a3, Windows defaults to `full` and supports all three modes. Other platforms default to `headless` and reject explicit `full` and `read-only` requests. This selection does not change wheel support or remove the Linux glibc and ICU requirements. See [access modes](configuration.md#access-modes).
+
 ## Scope and evidence
 
 Include a behavior when a controlled example or explicit native diagnostic identifies a consequence for users. Record the action, build, mode, relevant inputs, expected outcome, observed outcome and how to check it. Keep raw captures private. Publish sanitized examples and distinguish a maintainer report from artifacts reviewed by the project. An untested path and a license restriction do not establish a technical defect.

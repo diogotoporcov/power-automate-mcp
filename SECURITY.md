@@ -14,7 +14,7 @@ For the private report, include the affected version or commit, installation met
 
 The project is in initial development. Reports concerning the current development line are welcome. There is no published maintenance schedule for earlier releases or guaranteed response time.
 
-The local stdio server defaults to full access. It can operate the signed-in Power Automate desktop session, change persistent resources, edit drafts, replace clipboard contents and request flow execution with external effects. Authorize the client and target before use. Select [headless mode](docs/configuration.md#access-modes) to exclude desktop tools. Read-only observations may reveal flow and environment names. Tool annotations are advisory. A client able to start a different process can choose a different mode.
+The local stdio server defaults to `full` mode on Windows and `headless` mode on other platforms. Desktop access requires Windows. In `full` mode, the server can operate the signed-in Power Automate desktop session, change persistent resources, edit drafts, replace clipboard contents and request flow execution with external effects. Authorize the client and target before use. Select [headless mode](docs/configuration.md#access-modes) to exclude desktop tools. Read-only observations may reveal flow and environment names. Tool annotations are advisory. A client able to start a different process can choose a different mode.
 
 The local installation check reads package metadata and imports installed code. Run it in a trusted Python environment. Its report excludes exception text and local version labels.
 
