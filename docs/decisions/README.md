@@ -24,7 +24,7 @@ For current access rules, see [configuration](../configuration.md#access-modes) 
 
 Write an architecture decision record (ADR) when reversing a decision would require a public migration, move a trust boundary, change a persistent format or require coordinated work across components. Keep routine style choices in the [engineering guide](../engineering.md).
 
-Use one short Markdown file per decision. Choose the next available four-digit number and a descriptive lowercase slug. Add it to this index and the source distribution lists in `pyproject.toml` and `tests/python/check_archives.py` in the same change. Follow the [template](#template) and explain the strongest alternative and at least one cost of the choice.
+Use one short Markdown file per decision. Choose the next available four-digit number and a descriptive lowercase slug. Add it to this index and the [source distribution inventory](../engineering.md#distribution-inventories) in the same change. Follow the [template](#template) and explain the strongest alternative and at least one cost of the choice.
 
 ## Lifecycle
 

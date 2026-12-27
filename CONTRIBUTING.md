@@ -80,17 +80,19 @@ uv run pytest tests --cov=power_automate_mcp --cov=tools.catalog
 npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "examples/**/*.md" "src/power_automate_mcp/**/*.json" "tests/fixtures/**/*.json" global.json .config/dotnet-tools.json ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
 ```
 
-Edit the introduction of [the tool reference](docs/tools.md) above its generated marker. Update groups in `tools/reference.py`. Run `uv run python -m tools.reference` to refresh the inventory and `uv run python -m tools.reference --check` for a read-only comparison. Keep the [example inputs](examples/README.md) byte-for-byte intact. Review both distribution lists before adding any file.
+Edit the introduction of [the tool reference](docs/tools.md) above its generated marker. Update groups in `tools/reference.py`. Run `uv run python -m tools.reference` to refresh the inventory and `uv run python -m tools.reference --check` for a read-only comparison. Keep the [example inputs](examples/README.md) byte-for-byte intact. Follow the [distribution inventory rules](docs/engineering.md#distribution-inventories) when adding files.
 
 For distribution changes, start with an empty build output directory in a dedicated checkout.
 
 ```sh
-uv build
-uv run python tests/python/check_archives.py
+uv build --sdist
+python tests/python/check_archives.py --sdist-only
+uv build --wheel dist/power_automate_mcp-<version>.tar.gz
+python tests/python/check_archives.py
 uv run python tests/python/check_install.py
 ```
 
-Review the expected archive entries before changing them. The default build produces a source distribution and builds the wheel from it. The installation check uses uv to install that wheel in a temporary environment and runs the stdio tests against its executable. To test another installation, set `POWER_AUTOMATE_MCP_EXECUTABLE` to its absolute executable path and run `uv run pytest tests/python/test_stdio.py`. The client starts the executable in a temporary directory.
+Run these commands from the repository root with Python 3.12 or newer, an empty `dist/` and the actual sdist filename in the wheel command. The source check uses the standard library and runs before CI uploads the sdist. The full check also verifies the platform wheel. The installation check uses uv to install that wheel in a temporary environment and runs the CLI and stdio tests against its executable. To test another installation, set `POWER_AUTOMATE_MCP_EXECUTABLE` to its absolute executable path and run `uv run pytest tests/python/test_stdio.py`. The client starts the executable in a temporary directory.
 
 The wheel hook runs `dotnet publish src/dotnet/RegexEngine -c Release -r win-x64 -p:RestoreLockedMode=true -warnaserror` on Windows and substitutes `linux-x64` on Linux. Audit Windows imports with `dumpbin /dependents /exports`. The local Linux wheel uses the build host tag. Follow the workflow to check symbols with auditwheel, repair for manylinux 2.39, repeat archive and installation checks and run the disconnected ICU consumer before distribution. Check dynamically loaded modules as well. Never retag by renaming.
 

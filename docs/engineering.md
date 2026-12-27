@@ -171,6 +171,14 @@ Review changes to tool names, argument types, required fields, defaults, diagnos
 
 Keep the public boundary explicit. The documented executable and MCP calls are user-facing. Internal Python modules can evolve with the implementation. See [Contributing](../CONTRIBUTING.md) for version and commit conventions.
 
+## Distribution inventories
+
+Put runtime modules and their JSON data under `src/power_automate_mcp/`. Add public `test_*.py` files directly under `tests/python/`, shared JSON fixtures under `tests/fixtures/` or `tests/fixtures/catalog/`, and Markdown under `docs/`, `docs/decisions/` or `docs/dotnet/`. For these files, add the exact reviewed path to the corresponding inventory in `tests/python/check_archives.py`. The runtime inventory covers both archives.
+
+Edit the Hatchling configuration in `pyproject.toml` when a reviewed path falls outside the existing patterns or a checkout-only test would match them. List special files explicitly, including binary examples, preserving path case. Use a single exact `force-include` mapping when an approved file must bypass exclusion, as for the file organizer's `application.log`. Review every exception and add its path to the independent inventory.
+
+Keep release tooling and private materials outside the public trees. An untracked file can match a build pattern, so run the [archive checks](../CONTRIBUTING.md#check-your-change) before sharing an artifact. The verifier compares each archive with reviewed paths and checkout bytes independently of Git tracking and Hatchling selection.
+
 ## Native interaction
 
 Follow [ADR 0005](decisions/0005-native-designer-interaction.md) when adding Designer operations. Identify the narrowest programmatic interface that supplies the required evidence. Measure activation, keyboard focus, popup visibility and selection independently. A direct COM call can interrupt another application.
