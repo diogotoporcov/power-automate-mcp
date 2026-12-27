@@ -2,7 +2,13 @@
   "id": "file.read_from_csv_file",
   "automation_id": "File.ReadFromCSVFile",
   "description": "Parse a delimited or fixed-width file into an opaque table.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for Read from CSV file, covering column headers, delimiters and fixed widths.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#readfromcsvfile"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -90,6 +96,9 @@
         "option_prefixes": {
           "encoding": "File.CSVEncoding",
           "columns_separator": "File.CSVColumnsSeparator"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     },
@@ -110,6 +119,9 @@
         "references": ["custom_columns_separator", "csv_file"],
         "option_prefixes": {
           "encoding": "File.CSVEncoding"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     },
@@ -130,6 +142,9 @@
         "references": ["fixed_column_widths", "csv_file"],
         "option_prefixes": {
           "encoding": "File.CSVEncoding"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     }

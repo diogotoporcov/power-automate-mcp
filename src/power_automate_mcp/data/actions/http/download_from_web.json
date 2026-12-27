@@ -2,7 +2,18 @@
   "id": "web.download_from_web",
   "automation_id": "Web.DownloadFromWeb",
   "description": "Retrieve a page as text or save the response to disk.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web",
+  "references": [
+    {
+      "title": "Microsoft Learn — HTTP actions",
+      "description": "Official documentation for Download from web, covering request methods, redirects and response destinations.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web#downloadfromweb"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "Guidance on choosing a Robin variant by destination, authentication and POST inputs.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -261,6 +272,10 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "url": "text",
+          "user_agent": "text"
         }
       }
     },
@@ -287,6 +302,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "file_path": "text"
         }
       }
     },
@@ -322,6 +342,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "file_path": "text"
         }
       }
     },
@@ -349,6 +374,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "file_path": "text"
         }
       }
     },
@@ -386,6 +416,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "file_path": "text"
         }
       }
     },
@@ -412,6 +447,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text"
         }
       }
     },
@@ -447,6 +487,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text"
         }
       }
     },
@@ -480,6 +525,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text"
         }
       }
     },
@@ -517,6 +567,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text"
         }
       }
     },
@@ -544,6 +599,10 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text"
         }
       }
     },
@@ -570,6 +629,10 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text"
         }
       }
     },
@@ -605,6 +668,10 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text"
         }
       }
     }

@@ -2,7 +2,13 @@
   "id": "text.get_subtext",
   "automation_id": "Text.GetSubtext",
   "description": "Extract a range using zero-based character positions.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#get-subtext",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Get subtext action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#getsubtextbase"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -51,7 +57,10 @@
           "character_position": 0,
           "number_of_chars": 0
         },
-        "optional_outputs": ["subtext"]
+        "optional_outputs": ["subtext"],
+        "editors": {
+          "text": "text"
+        }
       }
     },
     "position": {
@@ -66,7 +75,10 @@
         "minimum": {
           "character_position": 0
         },
-        "optional_outputs": ["subtext"]
+        "optional_outputs": ["subtext"],
+        "editors": {
+          "text": "text"
+        }
       }
     },
     "length": {
@@ -81,7 +93,10 @@
         "minimum": {
           "number_of_chars": 0
         },
-        "optional_outputs": ["subtext"]
+        "optional_outputs": ["subtext"],
+        "editors": {
+          "text": "text"
+        }
       }
     },
     "whole": {
@@ -93,7 +108,10 @@
       "outputs": ["subtext"],
       "emission": {
         "references": ["text"],
-        "optional_outputs": ["subtext"]
+        "optional_outputs": ["subtext"],
+        "editors": {
+          "text": "text"
+        }
       }
     }
   },

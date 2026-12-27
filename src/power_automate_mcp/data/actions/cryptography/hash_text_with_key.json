@@ -2,7 +2,13 @@
   "id": "cryptography.hash_text_with_key",
   "automation_id": "Cryptography.HashTextWithKey",
   "description": "Hash a string with a key, using a specified algorithm and an encoding format.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography",
+  "references": [
+    {
+      "title": "Microsoft Learn — Cryptography actions",
+      "description": "Official documentation for the Hash text with key action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography#hashtextwithkey"
+    }
+  ],
   "parameters": {
     "hash_algorithm": {
       "kind": "enum",

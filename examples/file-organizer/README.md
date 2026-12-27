@@ -10,7 +10,7 @@ Download the raw [incoming.zip](input/incoming.zip) into a fresh test folder. Ex
 
 ## Review before running
 
-Use a dedicated empty `Organized` folder beside `incoming`. The tested flow overwrites files with matching names. Check that it copies each file and uses only the last extension. Never use a shared destination. Check that the original is unchanged and no output exists yet. If the draft is missing or incomplete, [check the Designer and Console](../../docs/automation.md#if-a-change-is-uncertain) before asking for changes.
+Use a dedicated empty `Organized` folder beside `incoming`. The flow can overwrite files with matching names. Check that it copies each file and uses only the last extension. Never use a shared destination. Check that the original is unchanged and no output exists yet. If the draft is missing or incomplete, [check the Designer and Console](../../docs/automation.md#if-a-change-is-uncertain) before asking for changes.
 
 ## Authorize a test run
 

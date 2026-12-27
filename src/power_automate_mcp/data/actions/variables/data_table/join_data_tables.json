@@ -2,7 +2,18 @@
   "id": "variables.join_data_table",
   "automation_id": "Variables.JoinDataTable",
   "description": "Combine rows from two tables using column comparisons and a join mode.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#join-data-tables",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Join data tables, covering join types and matching rules.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#joindatatableaction"
+    },
+    {
+      "title": "Power Automate MCP — Data table serialization",
+      "description": "MCP syntax for table_join column pairs and guidance on duplicate headers.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "first_data_table": {
       "kind": "data_table",

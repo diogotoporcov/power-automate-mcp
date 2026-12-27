@@ -2,7 +2,13 @@
   "id": "variables.delete_column_from_data_table",
   "automation_id": "Variables.DeleteColumnFromDataTable",
   "description": "Remove one column by header or index.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#delete-column-from-data-table",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Delete column from data table action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#deletecolumnfromdatatableaction"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",
@@ -40,7 +46,10 @@
       "outputs": [],
       "emission": {
         "references": ["data_table", "column_name"],
-        "modifies": ["data_table"]
+        "modifies": ["data_table"],
+        "editors": {
+          "column_name": "text"
+        }
       }
     },
     "by_index": {

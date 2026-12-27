@@ -1,8 +1,6 @@
 """Resolve and compose bounded classic Robin documents without a Desktop session."""
 
 import re
-from collections.abc import Callable
-from dataclasses import dataclass
 from functools import cache
 from typing import Final, NoReturn
 
@@ -16,33 +14,43 @@ from .composition import (
     Scope,
     Transfers,
     card_template,
-    comparison_token,
     filter_operator,
     retry_line,
 )
-from .emission import Emission
-from .models import ActionDefinition, ActionVariant
+from .expressions import RESERVED, parse
+from .operands import (
+    _literal,
+    _metadata,
+    _script_directives,
+    _text,
+    editor_text,
+    table_argument,
+)
+from .resolution import Lookup, resolve
 
-_CONTROL = re.compile(r"[\x00-\x09\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]|\r(?!\n)")
-_SHORT_ROW_ESCAPES = re.compile(r"['\\%\r\n]")
-_UNSUPPORTED_KEY_CHARACTERS = re.compile(r"[\\\r\n]")
 _MAX_STRUCTURE_ITEMS: Final[int] = 20000
-_TERM = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,127}|0|[1-9][0-9]{0,9}")
-_RESERVED = {"true", "false", "null", "and", "or", "not"}
 _FIELDS = set(
     "actions context variables subflows complete separator action variable value metadata "
     "enabled logging name note text seconds subflow body condition left right operator then "
     "cases default ignore_case else_if else index from to step item values handler "
-    "parameters outputs var expr label reset message go_to timeout_seconds retry minimum maximum "
+    "parameters outputs var expr expression "
+    "label reset message go_to timeout_seconds retry minimum maximum "
     "wait count exponential join title field_id submit_id kind columns rows rules cells "
-    "root path property column".split()
+    "column items direction type input output".split()
 )
-_COMPOUND_KINDS: dict[type[object], str] = {
-    a.TableLiteral: "table_literal",
-    a.TableRow: "table_row",
-    a.TableFilters: "table_filter_rules",
-    a.TableJoin: "table_join_rules",
+_DOTNET_TYPES = {
+    "string": "String",
+    "boolean": "Bool",
+    "datatable": "Datatable",
+    "datetime": "Datetime",
+    "decimal": "Decimal",
+    "double": "Double",
+    "dynamic": "Dynamic",
+    "integer": "Int",
+    "list": "List",
+    "long": "Long",
 }
+_DOTNET_DIRECTIONS = {"in": "In", "out": "Out", "in_out": "InOut"}
 
 
 def _limit(path: str) -> NoReturn:
@@ -88,7 +96,11 @@ def _shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Inval
         _limit(path)
 
     if "metadata" in parts:
-        return Invalid("UNSUPPORTED_METADATA", path, "Check the supported SET properties.")
+        return Invalid(
+            "UNSUPPORTED_METADATA",
+            path,
+            "Check the occurrence properties supported by this action.",
+        )
 
     if kind == "string_pattern_mismatch" and path.endswith("/action"):
         return Invalid("UNKNOWN_ACTION", path, "Use a supported construct or canonical catalog ID.")
@@ -153,272 +165,26 @@ def _bound(raw: object) -> None:
             _limit("")
 
 
-def _text(value: str, path: str) -> str:
-    if _CONTROL.search(value):
-        raise Invalid("INVALID_CHARACTER", path, "Use printable text, LF or CRLF.")
-
-    return value
-
-
-def _escape_quotes(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')
-
-
-def _literal(value: str, path: str) -> str:
-    text = _escape_quotes(_text(value, path))
-
-    return "$'''" + text.replace("%", "%%") + "'''"
-
-
-def _key_literal(value: str, path: str) -> str:
-    if _UNSUPPORTED_KEY_CHARACTERS.search(value):
-        raise Invalid(
-            "UNSUPPORTED_VALUE", path, "Use a text key without backslashes or line breaks."
-        )
-
-    return "'" + _escape_quotes(_text(value, path)) + "'"
-
-
-def _table(columns: list[str], rows: list[str]) -> str:
-    if not columns:
-        return "{ }"
-
-    header = "^[" + ", ".join(columns) + "]"
-
-    return "{ " + ", ".join([header, *rows]) + " }"
-
-
 def _identifier(name: str, path: str) -> str:
-    if name.casefold() in _RESERVED:
-        raise Invalid(
-            "INVALID_IDENTIFIER", path, "Choose a name distinct from a literal or operator."
-        )
+    if name.casefold() in RESERVED:
+        raise Invalid("INVALID_IDENTIFIER", path, "Choose a name distinct from a reserved word.")
 
     return name
 
 
-def _metadata(meta: a.Metadata, path: str) -> list[str]:
-    directives = []
-    fields = meta.model_fields_set
-
-    if not meta.enabled and fields - {"enabled"}:
-        raise Invalid("UNSUPPORTED_METADATA", path, "Use DISABLE separately from directives.")
-
-    if "logging" in fields:
-        if meta.logging is not False:
-            raise Invalid(
-                "UNSUPPORTED_METADATA", path + "/logging", "Only logging off is supported."
-            )
-
-        directives.append("@@EnableLogging: 'False'")
-
-    for field, token, value in (
-        ("name", "CustomName", meta.name),
-        ("note", "CustomNote", meta.note),
-    ):
-        if field not in fields:
-            continue
-
-        location = path + "/" + field
-
-        if not value or not value.strip() or "\\" in value or (field == "name" and "\n" in value):
-            raise Invalid(
-                "UNSUPPORTED_METADATA",
-                location,
-                "Use nonblank text without backslashes and keep names on one line.",
-            )
-
-        if field == "note" and "'" in value:
-            raise Invalid("UNSUPPORTED_METADATA", location, "Omit apostrophes in notes.")
-
-        escaped = _text(value, location).replace("'", "\\'")
-
-        if field == "note":
-            # Match the two levels of escaping in the Designer's copied directive.
-            escaped = escaped.replace("\r\n", "\n").replace("\n", r"\\r\\n")
-
-        directives.append(f"@@{token}: '{escaped}'")
-
-    return directives
+def _empty_text(value: a.Argument) -> bool:
+    return not any(value) if isinstance(value, list) else value == ""
 
 
-@dataclass(frozen=True)
-class Resolved:
-    """Keep selected fields and order separate from rendering."""
+def _supplementary(value: a.Argument) -> bool:
+    for part in value if isinstance(value, list) else [value]:
+        if isinstance(part, a.Expression):
+            part = part.expr
 
-    definition: ActionDefinition
-    variant: ActionVariant
-    policy: Emission
-    inputs: dict[str, a.Argument]
+        if isinstance(part, str) and any(ord(c) > 0xFFFF for c in part):
+            return True
 
-
-type Lookup = Callable[[str], tuple[ActionDefinition, dict[str, Emission]] | None]
-
-
-def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
-    """Choose a unique enabled variant without changing query semantics."""
-    pair = lookup(node.action)
-
-    if not pair:
-        raise Invalid(
-            "UNKNOWN_ACTION", path + "/action", "Use a supported construct or canonical catalog ID."
-        )
-
-    definition, policies = pair
-    fields = definition.parameters
-    base = path + "/parameters"
-    values = node.parameters.copy()
-
-    if not policies:
-        raise Invalid("UNSUPPORTED_ACTION", path + "/action", "This entry is descriptive only.")
-
-    if values.keys() - fields.keys():
-        raise Invalid("UNKNOWN_PARAMETER", base, "Use only parameter IDs from the catalog.")
-
-    for key, field in fields.items():
-        if key not in values and field.default is not None:
-            values[key] = field.default
-
-        if key not in values:
-            continue
-
-        value = values[key]
-
-        if _COMPOUND_KINDS.get(type(value)) == field.kind:
-            continue
-
-        if isinstance(value, a.Access) and field.kind in (
-            "column_selector",
-            "integer",
-            "value",
-            "text",
-        ):
-            continue
-
-        if (
-            isinstance(value, a.Variable)
-            and field.kind not in ("enum", "boolean")
-            and field.native_name
-        ):
-            continue
-
-        if field.kind == "column_selector":
-            if type(value) is int and value < 0:
-                raise Invalid("INVALID_RANGE", base + "/" + key, "Use a nonnegative column index.")
-
-            if isinstance(value, str) and not value:
-                raise Invalid("UNSUPPORTED_VALUE", base + "/" + key, "Supply a column name.")
-
-        if not isinstance(value, str | bool | int | float) or not field.accepts(value):
-            if field.kind == "enum" and isinstance(value, str):
-                raise Invalid(
-                    "INVALID_ENUM", base + "/" + key, "Choose one of: " + ", ".join(field.options)
-                )
-
-            raise Invalid(
-                "INVALID_TYPE", base + "/" + key, "Expected catalog type " + field.kind + "."
-            )
-
-    matches = [
-        (key, v)
-        for key, v in definition.variants.items()
-        if all(k not in values or values[k] == val for k, val in v.when.items())
-    ]
-
-    if not matches:
-        raise Invalid("NO_VARIANT", base, "Change conflicting selectors.")
-
-    if len(matches) > 1:
-        raise Invalid("AMBIGUOUS_VARIANT", base, "Supply selectors to choose one variant.")
-
-    key, variant = matches[0]
-    policy = policies.get(key)
-
-    if policy is None:
-        raise Invalid("UNSUPPORTED_VARIANT", base, "Choose an emission-enabled variant.")
-
-    for selector in variant.when:
-        if selector not in values:
-            raise Invalid("MISSING_PARAMETER", base + "/" + selector, "Supply this selector.")
-
-    for key in node.parameters:
-        if key not in variant.parameter_order and key not in variant.when:
-            raise Invalid(
-                "INACTIVE_PARAMETER",
-                base + "/" + key,
-                "Remove this parameter or change the selector.",
-            )
-
-    for key in variant.parameter_order:
-        location = base + "/" + key
-
-        if key not in values and key in policy.defaults:
-            values[key] = policy.defaults[key]
-
-        if key not in values:
-            if key in policy.optional:
-                continue
-
-            raise Invalid("MISSING_PARAMETER", location, "Supply the required parameter.")
-
-        value = values[key]
-
-        if isinstance(value, a.Variable) and key not in policy.references:
-            raise Invalid("INVALID_REFERENCE", location, "Use a literal at this position.")
-
-        if isinstance(value, a.Access) and (key not in policy.references or key in policy.modifies):
-            raise Invalid("INVALID_REFERENCE", location, "Use a supported input reference.")
-
-        if key in policy.minimum and isinstance(value, int | float) and value < policy.minimum[key]:
-            raise Invalid("INVALID_RANGE", location, "Value below the supported minimum.")
-
-        if (value == "" and key not in policy.optional and key not in policy.allow_empty) or (
-            key in policy.fixed and value != policy.fixed[key]
-        ):
-            raise Invalid(
-                "UNSUPPORTED_VALUE",
-                location,
-                "This value lacks a reviewed encoding for the selected variant.",
-            )
-
-        if key in policy.enums and value not in policy.enums[key]:
-            raise Invalid(
-                "UNSUPPORTED_ENUM", location, "Supported options: " + ", ".join(policy.enums[key])
-            )
-
-    interval = policy.interval
-
-    if interval:
-        low = values.get(interval.lower)
-        high = values.get(interval.upper)
-
-        if isinstance(low, int) and isinstance(high, int):
-            if low > high:
-                raise Invalid(
-                    "INVALID_RANGE", base + "/" + interval.upper, "Maximum is below minimum."
-                )
-
-            if interval.count and interval.allow_duplicates:
-                count = values.get(interval.count)
-                distinct = values.get(interval.allow_duplicates) is False
-
-                if distinct and isinstance(count, int) and count > high - low + 1:
-                    raise Invalid(
-                        "INVALID_RANGE",
-                        base + "/" + interval.count,
-                        "Too many distinct values for this inclusive interval.",
-                    )
-
-    if node.outputs.keys() - set(variant.outputs):
-        raise Invalid("UNKNOWN_OUTPUT", path + "/outputs", "Use only active output IDs.")
-
-    for key in variant.outputs:
-        if key not in node.outputs and key not in policy.optional_outputs:
-            raise Invalid(
-                "MISSING_OUTPUT", path + "/outputs/" + key, "Bind the output to a variable name."
-            )
-
-    return Resolved(definition, variant, policy, values)
+    return False
 
 
 class Document:
@@ -520,40 +286,32 @@ class Document:
 
         return name
 
-    def _expression(self, text: str, path: str, scope: Scope) -> str:
-        if not re.fullmatch(r"[A-Za-z0-9_ +*/-]+", text):
+    def _expression(
+        self,
+        value: a.Expression,
+        path: str,
+        scope: Scope,
+        *,
+        group: bool = False,
+        access_only: bool = False,
+    ) -> str:
+        path += "/expression" if isinstance(value, a.LongExpression) else "/expr"
+        operand = parse(value.expr, path)
+
+        if access_only and not operand.access:
             raise Invalid(
-                "UNSUPPORTED_EXPRESSION",
-                path,
-                "Use identifiers, integers and arithmetic operators.",
+                "INVALID_TYPE", path, "Use a property or indexed read, or pass a direct var."
             )
 
-        tokens = re.findall(r"[A-Za-z0-9_]+|[+*/-]", text)
+        for name in operand.reads:
+            self._read(name, path, scope)
 
-        if len(tokens) > 63:
-            _limit(path)
+        return f"({operand.source})" if group and operand.predicate else operand.source
 
-        if len(tokens) % 2 == 0:
-            raise Invalid(
-                "UNSUPPORTED_EXPRESSION", path, "Expected alternating operands and operators."
-            )
+    def _value(self, value: a.InputValue, path: str, scope: Scope, *, group: bool = False) -> str:
+        if isinstance(value, list):
+            return editor_text(value, "text", path, lambda part, loc: self._value(part, loc, scope))
 
-        for index, token in enumerate(tokens):
-            if index % 2:
-                if token not in {"+", "-", "*", "/"}:
-                    raise Invalid("UNSUPPORTED_EXPRESSION", path, "Expected +, -, * or /.")
-
-            elif not _TERM.fullmatch(token) or (token.isdigit() and int(token) > 2147483647):
-                raise Invalid(
-                    "UNSUPPORTED_EXPRESSION", path, "Use simple names or unsigned integers."
-                )
-
-            elif not token.isdigit():
-                self._read(token, path, scope)
-
-        return " ".join(tokens)
-
-    def _value(self, value: a.Value, path: str, scope: Scope) -> str:
         if isinstance(value, str):
             return _literal(value, path)
 
@@ -561,107 +319,51 @@ class Document:
             return self._read(value.var, path + "/var", scope)
 
         if isinstance(value, a.Expression):
-            return self._expression(value.expr, path + "/expr", scope)
-
-        if isinstance(value, a.Access):
-            parts = [self._read(value.root, path + "/root", scope)]
-
-            for position, selector in enumerate(value.path):
-                location = f"{path}/path/{position}"
-
-                if isinstance(selector, a.Property):
-                    parts.append("." + _identifier(selector.property, location))
-                    continue
-
-                if isinstance(selector, str):
-                    index = _key_literal(selector, location)
-                else:
-                    index = self._value(selector, location, scope)
-
-                parts.append("[" + index + "]")
-
-            return "".join(parts)
+            return self._expression(value, path, scope, group=group)
 
         if isinstance(value, float) and "e" in str(value):
             raise Invalid("UNSUPPORTED_VALUE", path, "Use a number in fixed notation.")
 
         return str(value)
 
+    def _dotnet_parameters(
+        self, parameters: a.DotNetParameters, path: str, scope: Scope
+    ) -> list[str]:
+        tokens = []
+        names: set[str] = set()
+        outputs = []
+
+        for index, item in enumerate(parameters.items):
+            location = f"{path}/items/{index}"
+            name = item.name
+
+            if name.lower() in names:
+                raise Invalid("INVALID_STRUCTURE", location + "/name", "Use distinct script names.")
+
+            names.add(name.lower())
+            value = "" if isinstance(item, a.DotNetOutput) else item.input
+            encoded = self._value(value, location + "/input", scope)
+            tokens.append(f"@'name:{name}': {encoded}")
+            tokens.append(f"@'type:{name}': {_literal(_DOTNET_TYPES[item.type], location)}")
+            direction = _DOTNET_DIRECTIONS[item.direction]
+            tokens.append(f"@'direction:{name}': {_literal(direction, location)}")
+
+            if not isinstance(item, a.DotNetInput):
+                outputs.append((name, item.output, location + "/output"))
+
+        # Every input reads the scope preceding the action, even after an Out row.
+        counts: dict[str, int] = {}
+
+        for name, target, binding in outputs:
+            tokens.append(f"@{name}=> {self._output(target, binding, scope, counts)}")
+
+        return tokens
+
     def _argument(self, value: a.Argument, path: str, scope: Scope) -> str:
-        if isinstance(value, a.TableLiteral):
-            if any(not column for column in value.columns) or len(set(value.columns)) != len(
-                value.columns
-            ):
-                raise Invalid(
-                    "INVALID_STRUCTURE", path + "/columns", "Use distinct, nonempty headers."
-                )
+        if isinstance(value, a.TableLiteral | a.TableRow | a.TableFilters | a.TableJoin):
+            return table_argument(value, path, lambda part, loc: self._value(part, loc, scope))
 
-            if value.rows and not value.columns:
-                raise Invalid(
-                    "INVALID_STRUCTURE", path + "/rows", "Supply a header for each column."
-                )
-
-            columns = [
-                _key_literal(column, f"{path}/columns/{i}")
-                for i, column in enumerate(value.columns)
-            ]
-            rows = []
-
-            for i, row in enumerate(value.rows):
-                if len(row) != len(columns):
-                    raise Invalid(
-                        "INVALID_STRUCTURE", f"{path}/rows/{i}", "Match the header count."
-                    )
-
-                cells = [
-                    self._value(cell, f"{path}/rows/{i}/{j}", scope) for j, cell in enumerate(row)
-                ]
-                rows.append("[" + ", ".join(cells) + "]")
-
-            return _table(columns, rows)
-
-        if isinstance(value, a.TableRow):
-            cells = []
-
-            for i, cell in enumerate(value.cells):
-                location = f"{path}/cells/{i}"
-
-                if isinstance(cell, str) and not _SHORT_ROW_ESCAPES.search(cell):
-                    cells.append("'" + _text(cell, location) + "'")
-                else:
-                    cells.append(self._value(cell, location, scope))
-
-            return "[" + ", ".join(cells) + "]"
-
-        if isinstance(value, a.TableFilters):
-            rows = []
-
-            for i, rule in enumerate(value.rules):
-                location = f"{path}/rules/{i}"
-                operator = filter_operator(rule, i, location)
-                connector = _literal(rule.join.title() if rule.join else "", location)
-                column = self._value(rule.column, location + "/column", scope)
-                value_token = self._value(
-                    rule.value if rule.value is not None else "", location + "/value", scope
-                )
-                rows.append(
-                    f"[{connector}, {column}, {_literal(operator, location)}, {value_token}]"
-                )
-
-            return _table(["'RULE'", "'COLUMN'", "'OPERATOR'", "'VALUE'"], rows)
-
-        if isinstance(value, a.TableJoin):
-            rows = []
-
-            for i, condition in enumerate(value.rules):
-                location = f"{path}/rules/{i}"
-                operator = comparison_token(condition.operator)
-                left = self._value(condition.left, location + "/left", scope)
-                right = self._value(condition.right, location + "/right", scope)
-                rows.append(f"[{left}, {_literal(operator, location)}, {right}]")
-
-            return _table(["'COLUMN 1'", "'OPERATOR'", "'COLUMN 2'"], rows)
-
+        assert not isinstance(value, a.DotNetParameters)
         return self._value(value, path, scope)
 
     def _conventional(self, node: a.Conventional, path: str, scope: Scope) -> str:
@@ -684,10 +386,10 @@ class Document:
             location = path + "/parameters/" + key
 
             if (
-                node.action == "web.invoke_web_service"
-                and key == "request_body"
-                and result.inputs.get("method") == "get"
-                and value != ""
+                policy.http_body
+                and key == policy.http_body.body
+                and result.inputs.get(policy.http_body.method) == "get"
+                and not _empty_text(value)
             ):
                 self.warnings.append(
                     a.CompatibilityWarning(
@@ -702,12 +404,39 @@ class Document:
 
             notice = policy.supplementary_unicode.get(key)
 
-            if notice and isinstance(value, str) and any(ord(c) > 0xFFFF for c in value):
+            if notice and _supplementary(value):
                 self.warnings.append(
                     a.CompatibilityWarning(code=notice.code, path=location, message=notice.message)
                 )
 
-            if key in policy.option_prefixes:
+            if isinstance(value, a.DotNetParameters):
+                tokens.extend(self._dotnet_parameters(value, location, scope))
+                continue
+
+            if isinstance(node, a.DotNetScript) and key == "description":
+                continue
+
+            if isinstance(value, a.Expression):
+                encoded = self._expression(
+                    value, location, scope, access_only=key not in policy.editors
+                )
+
+            elif key in policy.editors and isinstance(value, str | list):
+                encoded = editor_text(
+                    value,
+                    policy.editors[key],
+                    location,
+                    lambda part, loc: self._value(part, loc, scope),
+                )
+
+                if (
+                    _empty_text(value)
+                    and key not in policy.optional
+                    and key not in policy.allow_empty
+                ):
+                    raise Invalid("UNSUPPORTED_VALUE", location, "Supply nonempty text.")
+
+            elif key in policy.option_prefixes:
                 assert isinstance(value, str)
                 encoded = policy.option_prefixes[key] + "." + field.options[value]
 
@@ -739,7 +468,10 @@ class Document:
 
         statement = " ".join(tokens)
 
-        if node.action.startswith("wait_"):
+        if policy.terminal:
+            scope.reachable = False
+
+        if policy.wait:
             return f"WAIT ({statement})"
 
         return statement
@@ -747,7 +479,7 @@ class Document:
     def _condition(
         self, condition: a.Condition, path: str, scope: Scope, *, loop: bool = False
     ) -> str:
-        left = self._value(condition.left, path + "/left", scope)
+        left = self._value(condition.left, path + "/left", scope, group=not loop)
         return self._test(condition, path, scope, left=left, loop=loop)
 
     def _test(
@@ -780,7 +512,7 @@ class Document:
         if value is None:
             raise Invalid("MISSING_FIELD", location, "Supply the second operand.")
 
-        right = self._value(value, location, scope)
+        right = self._value(value, location, scope, group=not loop)
 
         if relational:
             if left is None:
@@ -1087,10 +819,13 @@ class Document:
             self._line(depth, statement)
 
         elif isinstance(node, a.Conventional):
-            self._line(depth, self._conventional(node, path, scope))
+            statement = self._conventional(node, path, scope)
 
-            if node.action == "flow_control.throw_custom_error":
-                scope.reachable = False
+            if isinstance(node, a.DotNetScript):
+                for directive in _script_directives(node, path):
+                    self._line(depth, directive, attached=True)
+
+            self._line(depth, statement)
 
         else:
             nested = scope.copy()

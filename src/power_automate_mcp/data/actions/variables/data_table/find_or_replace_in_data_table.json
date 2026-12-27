@@ -2,7 +2,18 @@
   "id": "variables.find_or_replace_in_data_table",
   "automation_id": "Variables.FindOrReplaceInDataTable",
   "description": "Find matching cells or replace matching text and return coordinates.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#find-or-replace-in-data-table",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Find or replace in data table, covering search scope, regular expressions and whole-cell matches.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#findorreplaceindatatable"
+    },
+    {
+      "title": "Power Automate MCP — Data table serialization",
+      "description": "Guidance on scope selection, empty replacements, in-place changes and result coordinates.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",
@@ -90,7 +101,10 @@
       ],
       "outputs": ["matches"],
       "emission": {
-        "references": ["data_table", "text_to_find"]
+        "references": ["data_table", "text_to_find"],
+        "editors": {
+          "text_to_find": "text"
+        }
       }
     },
     "find_all_regex": {
@@ -103,7 +117,10 @@
       "parameter_order": ["data_table", "all_matches", "text_to_find"],
       "outputs": ["matches"],
       "emission": {
-        "references": ["data_table", "text_to_find"]
+        "references": ["data_table", "text_to_find"],
+        "editors": {
+          "text_to_find": "text"
+        }
       }
     },
     "find_column": {
@@ -126,6 +143,9 @@
         "references": ["data_table", "text_to_find", "column"],
         "minimum": {
           "column": 0
+        },
+        "editors": {
+          "text_to_find": "text"
         }
       }
     },
@@ -142,6 +162,9 @@
         "references": ["data_table", "text_to_find", "column"],
         "minimum": {
           "column": 0
+        },
+        "editors": {
+          "text_to_find": "text"
         }
       }
     },
@@ -164,7 +187,11 @@
       "emission": {
         "references": ["data_table", "text_to_find", "replacement"],
         "allow_empty": ["replacement"],
-        "modifies": ["data_table"]
+        "modifies": ["data_table"],
+        "editors": {
+          "text_to_find": "text",
+          "replacement": "text"
+        }
       }
     },
     "replace_all_regex": {
@@ -178,7 +205,11 @@
       "outputs": ["matches"],
       "emission": {
         "references": ["data_table", "text_to_find", "replacement"],
-        "modifies": ["data_table"]
+        "modifies": ["data_table"],
+        "editors": {
+          "text_to_find": "text",
+          "replacement": "text"
+        }
       }
     },
     "replace_column": {
@@ -203,6 +234,10 @@
         "modifies": ["data_table"],
         "minimum": {
           "column": 0
+        },
+        "editors": {
+          "text_to_find": "text",
+          "replacement": "text"
         }
       }
     },
@@ -220,6 +255,10 @@
         "modifies": ["data_table"],
         "minimum": {
           "column": 0
+        },
+        "editors": {
+          "text_to_find": "text",
+          "replacement": "text"
         }
       }
     }

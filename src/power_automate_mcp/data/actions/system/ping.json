@@ -2,7 +2,13 @@
   "id": "system.ping",
   "automation_id": "System.Ping",
   "description": "Check host reachability and optionally bind round-trip time in milliseconds.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#ping",
+  "references": [
+    {
+      "title": "Microsoft Learn — System actions",
+      "description": "Official documentation for the Ping action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#ping"
+    }
+  ],
   "parameters": {
     "host_name": {
       "kind": "text",

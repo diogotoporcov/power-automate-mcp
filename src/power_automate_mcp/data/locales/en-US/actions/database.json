@@ -1,0 +1,31 @@
+{
+  "database.connect": {
+    "name": "Open SQL connection",
+    "keywords": ["Database", "Oracle", "ODBC", "OLE DB", "SQL Server"],
+    "parameters": {
+      "connection_type": "Connection type",
+      "connection_string": "Connection string",
+      "provider_library_path": "Provider library path"
+    }
+  },
+  "database.execute_sql_statement": {
+    "name": "Execute SQL statement",
+    "keywords": ["Database", "Oracle", "ODBC", "OLE DB", "SQL Server"],
+    "parameters": {
+      "get_connection_by": "Get connection by",
+      "connection": "SQL connection",
+      "connection_type": "Connection type",
+      "connection_string": "Connection string",
+      "provider_library_path": "Provider library path",
+      "statement": "SQL statement",
+      "timeout": "Timeout"
+    }
+  },
+  "database.close": {
+    "name": "Close SQL connection",
+    "keywords": ["Database"],
+    "parameters": {
+      "connection": "SQL connection"
+    }
+  }
+}

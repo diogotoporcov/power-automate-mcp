@@ -1,0 +1,165 @@
+{
+  "id": "database.execute_sql_statement",
+  "automation_id": "Database.ExecuteSqlStatement",
+  "description": "Run SQL through an open connection or a connection string.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Database actions",
+      "description": "Connection modes, statement timeout and the QueryResult data table.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/database#executesqlstatement"
+    },
+    {
+      "title": "Power Automate MCP — SQL batches and query results",
+      "description": "Examples of single-action batches, procedure outputs, provider limits and the data table returned by a command.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/database.md#run-a-batch"
+    }
+  ],
+  "parameters": {
+    "get_connection_by": {
+      "kind": "enum",
+      "options": {
+        "connection": "SQL connection variable",
+        "connection_string": "Connection string"
+      },
+      "default": "connection",
+      "description": "Choose how to obtain a connection."
+    },
+    "connection": {
+      "kind": "sql_connection",
+      "native_name": "Connection",
+      "description": "Reference to an open SQL connection.",
+      "available_when": {
+        "get_connection_by": "connection"
+      }
+    },
+    "connection_type": {
+      "kind": "enum",
+      "description": "Choose the provider for the connection string.",
+      "options": {
+        "ole_db_odbc": "OLE DB/ODBC",
+        "sql_server": "Microsoft SQL Server",
+        "oracle": "Oracle"
+      },
+      "default": "ole_db_odbc",
+      "available_when": {
+        "get_connection_by": "connection_string"
+      }
+    },
+    "connection_string": {
+      "kind": "text",
+      "native_name": "ConnectionString",
+      "description": "Connection string in the selected provider format.",
+      "available_when": {
+        "get_connection_by": "connection_string"
+      }
+    },
+    "provider_library_path": {
+      "kind": "text",
+      "native_name": "ProviderLibraryPath",
+      "description": "Local path to the Oracle managed provider DLL.",
+      "available_when": {
+        "get_connection_by": "connection_string",
+        "connection_type": "oracle"
+      }
+    },
+    "statement": {
+      "kind": "text",
+      "native_name": "Statement",
+      "description": "SQL text sent as one command. Batch support depends on the provider."
+    },
+    "timeout": {
+      "kind": "integer",
+      "native_name": "Timeout",
+      "default": 30,
+      "description": "Statement timeout in seconds."
+    }
+  },
+  "outputs": {
+    "result": {
+      "native_name": "Result",
+      "data_type": "data_table",
+      "default_variable": "QueryResult"
+    }
+  },
+  "variants": {
+    "connection": {
+      "signature": "Database.ExecuteSqlStatement.Execute",
+      "when": {
+        "get_connection_by": "connection"
+      },
+      "parameter_order": ["connection", "statement", "timeout"],
+      "outputs": ["result"],
+      "emission": {
+        "references": ["connection", "statement", "timeout"],
+        "optional_outputs": ["result"],
+        "minimum": {
+          "timeout": 0
+        },
+        "editors": {
+          "statement": "sql"
+        }
+      }
+    },
+    "ole_db_odbc": {
+      "signature": "Database.ExecuteSqlStatement.ConnectAndExecute",
+      "when": {
+        "get_connection_by": "connection_string",
+        "connection_type": "ole_db_odbc"
+      },
+      "parameter_order": ["connection_string", "statement", "timeout"],
+      "outputs": ["result"],
+      "emission": {
+        "references": ["connection_string", "statement", "timeout"],
+        "optional_outputs": ["result"],
+        "minimum": {
+          "timeout": 0
+        },
+        "editors": {
+          "connection_string": "required_text",
+          "statement": "sql"
+        }
+      }
+    },
+    "sql_server": {
+      "signature": "Database.ExecuteSqlStatement.ConnectAndExecuteSqlServer",
+      "when": {
+        "get_connection_by": "connection_string",
+        "connection_type": "sql_server"
+      },
+      "parameter_order": ["connection_string", "statement", "timeout"],
+      "outputs": ["result"],
+      "emission": {
+        "references": ["connection_string", "statement", "timeout"],
+        "optional_outputs": ["result"],
+        "minimum": {
+          "timeout": 0
+        },
+        "editors": {
+          "connection_string": "required_text",
+          "statement": "sql"
+        }
+      }
+    },
+    "oracle": {
+      "signature": "Database.ExecuteSqlStatement.ConnectAndExecuteOracle",
+      "when": {
+        "get_connection_by": "connection_string",
+        "connection_type": "oracle"
+      },
+      "parameter_order": ["connection_string", "provider_library_path", "statement", "timeout"],
+      "outputs": ["result"],
+      "emission": {
+        "references": ["connection_string", "provider_library_path", "statement", "timeout"],
+        "optional_outputs": ["result"],
+        "minimum": {
+          "timeout": 0
+        },
+        "editors": {
+          "connection_string": "required_text",
+          "provider_library_path": "required_text",
+          "statement": "sql"
+        }
+      }
+    }
+  }
+}

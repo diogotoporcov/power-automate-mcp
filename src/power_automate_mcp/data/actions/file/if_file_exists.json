@@ -2,7 +2,13 @@
   "id": "if_file.if_file",
   "automation_id": "If.File.IfFile",
   "description": "Choose a branch by testing for a file at the supplied path.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the If file exists action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#iffileaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -28,7 +34,10 @@
       "parameter_order": ["file"],
       "outputs": [],
       "emission": {
-        "references": ["file"]
+        "references": ["file"],
+        "editors": {
+          "file": "text"
+        }
       }
     },
     "exists": {
@@ -39,7 +48,10 @@
       "parameter_order": ["file"],
       "outputs": [],
       "emission": {
-        "references": ["file"]
+        "references": ["file"],
+        "editors": {
+          "file": "text"
+        }
       }
     }
   }

@@ -6,20 +6,20 @@ Call `desktop_action_serialize` to generate a complete fragment for classic Sequ
 
 ## How the examples were authored
 
-The tested [Paid Orders](../examples/paid-orders/README.md) draft used structured actions for the supplied report layout. [File Organizer](../examples/file-organizer/README.md) and [Multi-Format File Processor](../examples/multi-format-file-processor/README.md) combined structured actions with hand-written Robin for operations such as property access and interpolation. Review generated drafts independently. A new assistant response can differ from the tested solution.
+The [Paid Orders](../examples/paid-orders/README.md) draft uses structured actions for the supplied report layout. [File Organizer](../examples/file-organizer/README.md) and [Multi-Format File Processor](../examples/multi-format-file-processor/README.md) combine structured actions with hand-written Robin for operations such as property access and interpolation. Review generated drafts independently. Assistant responses can vary.
 
 ## Start with one action
 
 Use the same `actions` key for one object or a nonempty array. Only the outer request accepts `context` and `separator`. Supply ordinary JSON objects, never a JSON string containing a document.
 
 ```json
-{ "actions": { "action": "set", "variable": "Customer", "value": "João" } }
+{ "actions": { "action": "set", "variable": "Input", "value": "Sample text" } }
 ```
 
 ```json
 {
   "status": "complete",
-  "robin": "SET Customer TO $'''João'''",
+  "robin": "SET Input TO $'''Sample text'''",
   "action_count": 1,
   "logical_count": 1,
   "line_count": 1,
@@ -27,7 +27,7 @@ Use the same `actions` key for one object or a nonempty array. Only the outer re
     "variables": [],
     "subflows": [],
     "used": [],
-    "produced": ["Customer"],
+    "produced": ["Input"],
     "unresolved_variables": [],
     "unresolved_subflows": []
   },
@@ -43,7 +43,7 @@ Inspect the result before passing its `robin` string to [Insert or Replace](auto
 ```json
 {
   "actions": [
-    { "action": "set", "variable": "Customer", "value": "João" },
+    { "action": "set", "variable": "Input", "value": "Sample text" },
     { "action": "set", "variable": "Price", "value": 100 },
     { "action": "set", "variable": "Quantity", "value": 3 },
     { "action": "set", "variable": "Total", "value": { "expr": "Price * Quantity" } },
@@ -53,44 +53,44 @@ Inspect the result before passing its `robin` string to [Insert or Replace](auto
 ```
 
 ```text
-SET Customer TO $'''João'''
+SET Input TO $'''Sample text'''
 SET Price TO 100
 SET Quantity TO 3
 SET Total TO Price * Quantity
 WAIT 5
 ```
 
-Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no terminal newline. Internal LF and CRLF in strings and comments are preserved. Count JSON nodes including nested actions with `action_count`. Count logical positions including generated margins with `logical_count`. Directives and the inline handler belong to their opening action. Use `line_count` for physical lines only.
+Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no terminal newline. Internal LF and CRLF in strings and comments are preserved, except that Run .NET script normalizes literal namespace separators to CRLF. Count JSON nodes including nested actions with `action_count`. Count logical positions including generated margins with `logical_count`. Directives and the inline handler belong to their opening action. Use `line_count` for physical lines only.
 
 ### Values
 
-- SET and IF operands accept strings, signed 32-bit integers, finite fixed-point numbers (integral floats share the signed integer limits), booleans, `{"var":"Customer"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"Customer"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
-- Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects control characters including tabs, standalone CR, NUL and Unicode line separators.
-- Names start with an ASCII letter and contain ASCII letters, digits or underscores. Avoid true, false, null, and, or and not as names. Use exact spelling for dependency matching.
-- Arithmetic accepts simple variable names, unsigned decimal integers up to 2147483647 without leading zeros and binary `+`, `-`, `*`, `/`. Spaces are optional between tokens. The tool emits single spaces and preserves operator order. It performs no arithmetic or type inference. Use structured IF comparisons. Calls, parentheses, indexing, free-form Robin and decimal expressions are unsupported.
+- SET and IF operands accept strings, signed 32-bit integers, finite fixed-point numbers (integral floats share the signed integer limits), booleans, `{"var":"Input"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"Input"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
+- Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects standalone CR, NUL and Unicode line separators. Source, multiline and SQL editors also accept tabs.
+- Names start with an ASCII letter and contain ASCII letters, digits or underscores. Avoid `true`, `false`, `null`, `and`, `or`, `not`, `mod` and `label` as names. Use exact spelling for dependency matching.
+- Use [Classic expressions and text](expressions.md) for nested access, calculations and predicates. SET values and compatible catalog fields accept a flat array such as `["Total: ", {"expr":"Price * Quantity"}]`. A one-expression array still emits text.
 - WAIT accepts positive integer or fractional seconds through 2147483647, for example `0.3`. A floating-point value must have a fixed-point Python representation. Supply a number directly. WAIT references remain unsupported. Decimal literals use the JSON number value with a dot. Keep identifiers and high-precision numbers as text when spelling or precision matters.
 
 ### Dependencies and control flow
 
 ```json
 {
-  "context": { "variables": ["Age"], "subflows": ["Process"], "complete": true },
+  "context": { "variables": ["Value"], "subflows": ["Process"], "complete": true },
   "actions": [
     {
       "action": "region",
-      "name": "Eligibility",
+      "name": "Classification",
       "body": [
         {
           "action": "if",
-          "condition": { "left": { "var": "Age" }, "operator": ">=", "right": 18 },
-          "then": [{ "action": "set", "variable": "Group", "value": "Adult" }],
+          "condition": { "left": { "var": "Value" }, "operator": ">=", "right": 18 },
+          "then": [{ "action": "set", "variable": "Group", "value": "High" }],
           "else_if": [
             {
-              "condition": { "left": { "var": "Age" }, "operator": ">=", "right": 13 },
-              "then": [{ "action": "set", "variable": "Group", "value": "Teen" }]
+              "condition": { "left": { "var": "Value" }, "operator": ">=", "right": 13 },
+              "then": [{ "action": "set", "variable": "Group", "value": "Medium" }]
             }
           ],
-          "else": [{ "action": "set", "variable": "Group", "value": "Child" }]
+          "else": [{ "action": "set", "variable": "Group", "value": "Low" }]
         },
         { "action": "run_subflow", "subflow": "Process" }
       ]
@@ -100,13 +100,13 @@ Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no
 ```
 
 ```text
-**REGION Eligibility
-IF Age >= 18 THEN
-    SET Group TO $'''Adult'''
-ELSE IF Age >= 13 THEN
-    SET Group TO $'''Teen'''
+**REGION Classification
+IF Value >= 18 THEN
+    SET Group TO $'''High'''
+ELSE IF Value >= 13 THEN
+    SET Group TO $'''Medium'''
 ELSE
-    SET Group TO $'''Child'''
+    SET Group TO $'''Low'''
 END
 CALL Process
 **ENDREGION
@@ -163,11 +163,13 @@ Comments require nonblank text without `/#` or `#/`. Spaces before the closing d
 }
 ```
 
-Only SET accepts metadata. Logging off emits `@@EnableLogging: 'False'`. Name and note follow as `@@CustomName` and `@@CustomNote`. Use nonblank values without backslashes. Names are single-line and allow escaped apostrophes. Omit apostrophes in notes. LF and CRLF in a note both emit the doubled escapes in `@@CustomNote: 'One\\r\\nTwo'` to match Designer Copy. Single escapes can display the same note but fail the exact content check after Paste. Set enabled to false for DISABLE alone. Omit logging for the ordinary behavior. Explicit logging on, null properties and directives combined with DISABLE are rejected.
+SET accepts the following occurrence properties. Logging off emits `@@EnableLogging: 'False'`. Name and note follow as `@@CustomName` and `@@CustomNote`. Use nonblank values without backslashes. Names are single-line and allow escaped apostrophes. Omit apostrophes in notes. LF and CRLF in a note both emit the doubled escapes in `@@CustomNote: 'First\\r\\nSecond'` to match Designer Copy. Single escapes can display the same note but fail the exact content check after Paste. Set enabled to false for DISABLE alone. Omit logging for the ordinary behavior. Explicit logging on, null properties and directives combined with DISABLE are rejected.
+
+[Run .NET script](dotnet-script.md#description-and-action-note) also accepts `metadata.note`. Its `parameters.description` is a separate script summary. The two directives precede the same logical action. Other catalog actions do not inherit these properties.
 
 ## Text actions
 
-Use canonical IDs and bind outputs explicitly. Every text field accepts a literal or a variable reference. Selectors and switches take literal values. A mode changes the signature for Crop and emits an enum argument for Trim and Change case. Description leaves unspecified choices open. Serialization applies the defaults below.
+Use canonical IDs and bind outputs explicitly. The Text actions below accept literal text or variable references for text inputs. Selectors and switches take literal values. A mode changes the signature for Crop and emits an enum argument for Trim and Change case. Description leaves unspecified choices open. Serialization applies the defaults below.
 
 | Action                          | Parameters                                                                   | Outputs                                        |
 | ------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -217,11 +219,11 @@ This request succeeds with one warning at `/actions/0/outputs/file_name_without_
   "actions": [
     {
       "action": "file.get_path_part",
-      "parameters": { "file": "C:\\Temp\\relatorio.csv" },
+      "parameters": { "file": "C:\\Temp\\file.csv" },
       "outputs": {
-        "file_name": "Resultado",
-        "file_name_without_extension": "Resultado",
-        "extension": "Resultado"
+        "file_name": "Result",
+        "file_name_without_extension": "Result",
+        "extension": "Result"
       }
     }
   ]
@@ -231,7 +233,7 @@ This request succeeds with one warning at `/actions/0/outputs/file_name_without_
 ```json
 {
   "status": "complete",
-  "robin": "File.GetPathPart File: $'''C:\\\\Temp\\\\relatorio.csv''' FileName=> Resultado FileNameWithoutExtension=> Resultado Extension=> Resultado",
+  "robin": "File.GetPathPart File: $'''C:\\\\Temp\\\\file.csv''' FileName=> Result FileNameWithoutExtension=> Result Extension=> Result",
   "action_count": 1,
   "logical_count": 1,
   "line_count": 1,
@@ -240,7 +242,7 @@ This request succeeds with one warning at `/actions/0/outputs/file_name_without_
     "subflows": [],
     "used": [],
     "produced": [
-      "Resultado"
+      "Result"
     ],
     "unresolved_variables": [],
     "unresolved_subflows": []
@@ -262,14 +264,14 @@ This request omits the optional stem and uses distinct names. It succeeds withou
 {
   "actions": {
     "action": "file.get_path_part",
-    "parameters": { "file": "C:\\Temp\\relatorio.csv" },
-    "outputs": { "file_name": "Nome", "extension": "Extensao" }
+    "parameters": { "file": "C:\\Temp\\file.csv" },
+    "outputs": { "file_name": "FileName", "extension": "Extension" }
   }
 }
 ```
 
 ```text
-File.GetPathPart File: $'''C:\\Temp\\relatorio.csv''' FileName=> Nome Extension=> Extensao
+File.GetPathPart File: $'''C:\\Temp\\file.csv''' FileName=> FileName Extension=> Extension
 ```
 
 Reverse text preserves the supplied literal. It emits one `REVERSE_SUPPLEMENTARY_UNICODE` warning per literal containing any code point above U+FFFF, including supplementary characters outside the emoji range. Execution stalled on one installation of Power Automate Desktop 2.74.215.26322. The scope of that behavior across versions and environments is unknown. The serializer does not evaluate variable references, even after a literal SET. Check the possible runtime values yourself.
@@ -321,25 +323,25 @@ Warnings follow action traversal and native argument order. A blocking error any
   "actions": {
     "action": "text.replace",
     "parameters": {
-      "text": "R63",
+      "text": "A63",
       "find": "6",
       "replacement": "x",
       "use_regex": true,
       "ignore_case": false,
       "escape_sequences": false
     },
-    "outputs": { "result": "R63Result" }
+    "outputs": { "result": "Result" }
   }
 }
 ```
 
 ```text
-Text.Replace.ReplaceTextWithRegex Text: $'''R63''' TextToFind: $'''6''' ReplaceWith: $'''x''' IgnoreCase: False ActivateEscapeSequences: False Result=> R63Result
+Text.Replace.ReplaceTextWithRegex Text: $'''A63''' TextToFind: $'''6''' ReplaceWith: $'''x''' IgnoreCase: False ActivateEscapeSequences: False Result=> Result
 ```
 
 Supply an explicit result variable. Each of `text`, `find` and `replacement` accepts a nonempty string or a variable reference. Context checks cover all three references. They cannot establish runtime values or types. All switches default to false. The selector `use_regex` chooses the signature and is never emitted. Both modes support `ignore_case` and `escape_sequences`. The serializer neither evaluates regex nor processes replacement escapes. Use the [regex tools](regex.md) separately to examine matching and substitution.
 
-Literal mode places IgnoreCase before ReplaceWith. The default `comparison_type` is `culture_sensitive`. Choose `ordinal` to compare character codes, for example when a composed accent should match only the same representation. Regex mode uses the observed replacement-first order and rejects `comparison_type`. The catalog description retains its original ordering for both variants.
+Literal mode places IgnoreCase before ReplaceWith. The default `comparison_type` is `culture_sensitive`. Choose `ordinal` to compare character codes, for example when a composed accent should match only the same representation. Regex mode uses replacement-first order and rejects `comparison_type`. The catalog description retains its original ordering for both variants.
 
 ```json
 {
@@ -362,9 +364,9 @@ Literal mode places IgnoreCase before ReplaceWith. The default `comparison_type`
 Text.Replace.ReplaceText Text: $'''Aa.a''' TextToFind: Needle IgnoreCase: True ReplaceWith: Substitute ActivateEscapeSequences: False ComparisonType: Text.TextComparisonType.Ordinal Result=> Updated
 ```
 
-On Desktop 2.74.215.26322 (classic Sequence), both argument orders survived Copy and returned `AX.X` when replacing `a` with `X` in `Aa.a` with both switches off. The literal form showed culture-sensitive comparison even when ComparisonType was omitted. Supplying ComparisonType to the regex signature produced an unknown argument error. Saving an action form can rewrite the original Robin.
+In classic Sequence flows on Desktop 2.74.215.26322, replacing `a` with `X` in `Aa.a` with both switches off returns `AX.X`. Omit ComparisonType in regex mode to avoid an unknown argument error. Saving an action form can rewrite the original Robin.
 
-To remove matches, assign empty text with SET and reference that variable in `replacement`. In the tested Designer, the reference survived saving and reopening the draft. A pasted empty literal removed digits in a regex test, but saving the empty field through the form produced a required-field diagnostic. The serializer rejects empty literal arguments and an omitted replacement.
+To remove matches, assign empty text with SET and reference that variable in `replacement`. Saving an empty field through the form can trigger a [required-field error](compatibility.md#pad-003). The serializer rejects empty literal arguments and an omitted replacement.
 
 ## Failures and limits
 
@@ -388,7 +390,7 @@ These are local budgets for validation, editing compatibility and the duplicated
 | Text or comment                | 32,768 characters per value                                                                                                  |
 | Identifier or region name      | 128 characters                                                                                                               |
 | Custom name and note           | 128 and 1,024 characters                                                                                                     |
-| Arithmetic                     | 512 characters and 63 tokens                                                                                                 |
+| Expression bodies              | 512 characters, 63 tokens and 16 parsing levels                                                                              |
 | Context and collections        | 500 names per list, 500 distinct variable reads, 500 list items                                                              |
 | Request guard                  | 64 members per object, 500 items per array, 20,000 visited values, 48 container steps, 1,048,576 string characters in values |
 | Generated Robin and MCP result | 512 KiB UTF-8 and 4 MiB serialized tool result                                                                               |
@@ -397,7 +399,7 @@ These are local budgets for validation, editing compatibility and the duplicated
 
 1. Follow the [catalog review process](catalog.md). Add the action record and labels using the existing naming and redistribution rules. Preserve selectors, available_when, parameter_order and ordered output IDs in the action record.
 2. In the action JSON, omit `emission` on a descriptive-only variant. Add `"emission": {}` to opt into default behavior, including required arguments and explicit output names. Supply a populated object for reviewed exceptions or additional bindings. Explicit null and unknown fields are invalid. The loader checks the policy against that variant. Clients cannot supply policies in tool calls.
-3. List allowed variable references in `references`. Supply reviewed `enums` maps from option IDs to native qualified tokens. Use `defaults` to fill otherwise missing arguments, `fixed` to restrict supported values and `optional` for fields that can remain absent after defaults. Catalog defaults take precedence. Use `order` only for an independently verified permutation. No policy accepts raw source, expressions or executable templates.
+3. List allowed variable references in `references`. Supply reviewed `enums` maps from option IDs to native qualified tokens. Use `defaults` to fill otherwise missing arguments, `fixed` to restrict supported values and `optional` for fields that can remain absent after defaults. Catalog defaults take precedence. Use `order` only for an independently verified permutation. Declare [editor profiles](decisions/0014-expression-boundaries.md) such as `"editors":{"text":"text"}` to enable expression and composition inputs. Keep executable code and templates out of policy definitions.
 4. Record independent form samples before generating fixtures. Vary one control at a time, copy each result immediately and distinguish selector changes from enum tokens. Use `available_when` for exact equality conditions. For a field shared by a subset of variants, map its ID to the applicable variant IDs in the action's `available_in` record. Each `parameter_order` must contain exactly the active native arguments. Optional text also accepts an empty literal. List independently suppressible bindings in `optional_outputs`.
 5. Test exact strings, omissions, inactive fields, references and failed batches. Use the [program fixtures](../tests/fixtures/text_programs.json) as examples. Update archive inventories and exercise the installed tools in headless mode. In a disposable classic flow, insert the generated Robin, copy it back, inspect forms and errors, run and check typed results. Save a draft, reopen with a new session and repeat the checks.
 
@@ -481,9 +483,9 @@ Use `desktop_action_search` for a display label or AutomationId and `desktop_act
 
 Random number and text bounds are inclusive. Known inverted bounds and requests for more distinct integers than the interval contains produce `INVALID_RANGE`. Dynamic endpoints defer these checks to runtime.
 
-A question mark marks an optional argument or a field with a default. Boolean flags and enums require literals. All other native inputs accept variable references. List, custom object, datetime and mutation targets require references. Input types describe the expected value at runtime. A reference validates only the identifier and its availability. JSON conversion takes encoded JSON text. Pass its result by reference for the inverse conversion. Entity recognition returns an opaque table. A variable in `html_editor` supplies the entire markup string. A percent sign in literal markup stays literal.
+A question mark marks an optional argument or a field with a default. Boolean flags and enums require literals. The remaining native inputs in this table accept variable references. Check each action’s contract for structured fields and literal-only metadata. List, custom object, datetime and mutation targets require references. Input types describe the expected value at runtime. A reference validates only the identifier and its availability. JSON conversion takes encoded JSON text. Pass its result by reference for the inverse conversion. Entity recognition returns an opaque table. A variable in `html_editor` supplies the entire markup string. A percent sign in literal markup stays literal.
 
-List actions with a single list target in Variables read and modify it. Merge, subtraction and common items write separate lists. Increment and decrement also report their target in both `used` and `produced`. The following program preserves repeated names and produces `Ana|Bia|Ana` on the tested English installation.
+List actions with a single list target in Variables read and modify it. Merge, subtraction and common items write separate lists. Increment and decrement also report their target in both `used` and `produced`. The following program preserves repeated items and produces `Item A|Item B|Item A`.
 
 ```json
 {
@@ -492,7 +494,7 @@ List actions with a single list target in Variables read and modify it. Merge, s
       "action": "text.split_text",
       "parameters": {
         "variant": "custom",
-        "text": " Ana , Bia , Ana ",
+        "text": " Item A , Item B , Item A ",
         "custom_delimiter": ","
       },
       "outputs": {
@@ -503,7 +505,7 @@ List actions with a single list target in Variables read and modify it. Merge, s
       "action": "variables.create_new_list",
       "parameters": {},
       "outputs": {
-        "list": "CleanNames"
+        "list": "CleanItems"
       }
     },
     {
@@ -528,7 +530,7 @@ List actions with a single list target in Variables read and modify it. Merge, s
           "action": "variables.add_item_to_list",
           "parameters": {
             "list": {
-              "var": "CleanNames"
+              "var": "CleanItems"
             },
             "item": {
               "var": "Clean"
@@ -543,7 +545,7 @@ List actions with a single list target in Variables read and modify it. Merge, s
       "parameters": {
         "variant": "custom",
         "list": {
-          "var": "CleanNames"
+          "var": "CleanItems"
         },
         "custom_delimiter": "|"
       },
@@ -556,13 +558,13 @@ List actions with a single list target in Variables read and modify it. Merge, s
 ```
 
 ```text
-Text.SplitText.SplitWithDelimiter Text: $''' Ana , Bia , Ana ''' IsRegEx: False CustomDelimiter: $''',''' Result=> Parts
-Variables.CreateNewList List=> CleanNames
+Text.SplitText.SplitWithDelimiter Text: $''' Item A , Item B , Item A ''' IsRegEx: False CustomDelimiter: $''',''' Result=> Parts
+Variables.CreateNewList List=> CleanItems
 LOOP FOREACH Part IN Parts
     Text.Trim Text: Part TrimOption: Text.TrimOption.Both TrimmedText=> Clean
-    Variables.AddItemToList Item: Clean List: CleanNames
+    Variables.AddItemToList Item: Clean List: CleanItems
 END
-Text.JoinText.JoinWithCustomDelimiter List: CleanNames CustomDelimiter: $'''|''' Result=> Joined
+Text.JoinText.JoinWithCustomDelimiter List: CleanItems CustomDelimiter: $'''|''' Result=> Joined
 ```
 
 ### Conditional and loop syntax
@@ -716,20 +718,20 @@ Text.JoinText.JoinWithCustomDelimiter List: Processed CustomDelimiter: $'''|''' 
 
 ### Compatibility and verification
 
-Classic PAD 2.74.215.26322 preserved a composite fragment across draft reopening. Parse positions used UTF-16 units and regex split retained captured delimiters in the sample. Treat random output as a set of constraints. String conversions depend on culture. Successful serialization does not verify regex syntax, JSON validity, object shape, reference types, application paths or privileges. Review process and environment operations before execution. Bound waits independently.
+On classic PAD 2.74.215.26322, parse positions use UTF-16 units and a regex split can retain captured delimiters. Treat random output as a set of constraints. String conversions depend on culture. Successful serialization does not verify regex syntax, JSON validity, object shape, reference types, application paths or privileges. Review process and environment operations before execution. Bound waits independently.
 
 The expanded description response adds parameter and output families. Consumers with exhaustive enum handling should update before reading new records. The serializer accepts additional nodes and wider numeric inputs. Earlier IDs and warning behavior remain available.
 
 ### PDF, mouse and keyboard, cryptography and scripting
 
-The [request and Robin pairs](../tests/fixtures/native_actions.json) cover 62 signatures. Use `desktop_action_serialize` to generate a fragment. Searching, describing and serializing leave the desktop and files untouched. Review scripts and input actions before running a flow.
+These four groups contain 31 actions and 63 serializable signatures. The [native action fixtures](../tests/fixtures/native_actions.json) cover 62 signatures. The [Run .NET script fixtures](../tests/fixtures/dotnet_script.json) cover the remaining signature with multiple Designer captures for C# and VB.NET. Use `desktop_action_serialize` to generate a fragment. Searching, describing and serializing leave the desktop and files untouched. Review scripts and input actions before running a flow.
 
 | Designer group                                                                                                          | Actions | Serializable signatures | Scope                                                                                                                                                                                                                             |
 | ----------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [PDF](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf)                             | 5       | 11                      | Extract embedded text, tables or images from all pages, one page or a range. Split pages with a selection such as `1,3-5`. Merge from a list reference and [verify document order](compatibility.md#pad-005).                     |
 | [Mouse and keyboard](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard) | 12      | 18                      | Mouse position and movement, clicks, keys, keyboard identifiers and waits. Windows OCR supports waiting for text on the entire screen. Sending keys to a captured control is descriptive only. Moving to an image is unavailable. |
 | [Cryptography](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography)           | 8       | 20                      | AES with optional salt and initialization vector, hashes and keyed hashes. Match the encoding to the file contents. Supply keys, salt, initialization vectors and PDF passwords by variable reference.                            |
-| [Scripting](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting)                 | 5       | 13                      | DOS commands with optional working directory and code page, VBScript, JavaScript, PowerShell and Python. Choose a timeout variant to fail on expiry where available.                                                              |
+| [Scripting](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting)                 | 6       | 14                      | DOS commands with optional working directory and code page, VBScript, JavaScript, PowerShell, Python and Run .NET script (C# and VB.NET). Choose a timeout variant where available.                                               |
 
 For example, extract the text layer of one PDF page. Scanned pages may require separate OCR.
 
@@ -739,18 +741,20 @@ For example, extract the text layer of one PDF page. Scanned pages may require s
     "action": "pdf.extract_text_from_pdf",
     "parameters": {
       "variant": "extract_text_from_page",
-      "pdf_file": { "var": "Invoice" },
+      "pdf_file": { "var": "Document" },
       "page_number": 1,
       "detect_layout": true
     },
-    "outputs": { "extracted_text": "InvoiceText" }
+    "outputs": { "extracted_text": "DocumentText" }
   }
 }
 ```
 
 ```text
-Pdf.ExtractTextFromPDF.ExtractTextFromPage PDFFile: Invoice DetectLayout: True PageNumber: 1 ExtractedText=> InvoiceText
+Pdf.ExtractTextFromPDF.ExtractTextFromPage PDFFile: Document DetectLayout: True PageNumber: 1 ExtractedText=> DocumentText
 ```
+
+For [Run .NET script](dotnet-script.md), use `dotnet_parameters` with ordered `items` for typed bindings. The script, imports and DLL root accept literal text, a direct variable or a [composition](expressions.md) with ordered segments. The description and action note accept only literal text. Pass scalar choices to `desktop_action_describe` and structured values to `desktop_action_serialize`.
 
 For `scripting.run_python_script`, select `ironpython_27`, `ironpython_34` or `cpython`. Only `cpython` takes a required `python_path` pointing to the installation folder. [Desktop release 2607](https://learn.microsoft.com/en-us/power-platform/released-versions/power-automate-desktop/2607) introduced support for CPython 3.7 and later. The engine runs inside the desktop flow independently of the Python environment hosting the MCP server.
 
@@ -785,7 +789,7 @@ Use `parameters.variant` when the action defines a variant selector. Supply the 
 - A custom form takes `card_template_json` with distinct `field_id` and `submit_id`, an input `label`, initial `value` and button `title`. This generates one Adaptive Card 1.4 text field and one submit action. Bind `custom_form_data` and `button_pressed`. Arbitrary card JSON is unsupported. Handle cancellation explicitly before relying on dialog output.
 - For `variables.filter_list`, provide a source reference and one or more rules. Reuse the comparison, text or unary operators of a condition. Omit `value` for unary tests. Supply `join` as `and` or `or` after the first rule. The case flag defaults to false. Filtering creates a list and leaves the source available.
 - XML edits count as both a read and a write of the target. XPath validity, namespace resolution and matching nodes depend on the document. Clipboard actions run inside the flow. Copying a Robin fragment during editing uses a separate operation and captures the result immediately.
-- Date and time support includes signed offsets and date differences. The tested Designer announces future removal of Specific time zone. Only the `current` variant emits `SPECIFIC_TIME_ZONE_DEPRECATION`.
+- Date and time support includes signed offsets and date differences. The Designer can display a [deprecation notice for Specific time zone](compatibility.md#pad-004). Only the `current` variant emits `SPECIFIC_TIME_ZONE_DEPRECATION`.
 
 ### Local jumps and recovery
 
@@ -1234,17 +1238,21 @@ SET Handled TO True
 LABEL Finish
 ```
 
+## Database
+
+Use [Database actions](database.md) to open a connection, run a SQL statement and close the connection. Supply a connection variable for a sequence that shares session state. For a single statement, set `get_connection_by` to `connection_string`. Connection strings, SQL statements and Oracle provider paths accept literal text, variable references and [ordered text segments](expressions.md).
+
 ## Data tables
 
 Search for `data table` or an operation such as `update cell`. Use the returned canonical ID with `desktop_action_describe`. Supply selectors such as `location`, `column_by`, `mode`, `scope` and `use_regex` to narrow the result. The [catalog](catalog.md#look-up-an-action) lists the applicable parameters and output bindings.
 
-Use a literal with `kind: "table"`, an ordered `columns` array and an ordered `rows` array. Each row must have exactly one cell per header. Both arrays can be empty. An empty rows array with named columns creates a table with a schema and no records. Use ordinary JSON strings, numbers and Booleans for cells. An empty string supplies empty text. A reference such as `{"var":"Amount"}` reads a value from the flow. Supply the desired headers when creating the table.
+Use a literal with `kind: "table"`, an ordered `columns` array and an ordered `rows` array. Each row must have exactly one cell per header. Both arrays can be empty. An empty rows array with named columns creates a table with a schema and no records. Use ordinary JSON strings, numbers and Booleans for cells. An empty string supplies empty text. A reference such as `{"var":"Value"}` reads a value from the flow. Supply the desired headers when creating the table.
 
 Use nonempty, distinct headers. Header literals and indexed text keys support spaces, quotes, literal percent signs and Unicode. Backslashes and line breaks in those keys are outside the supported encoding. Cell text uses Robin text literal escaping. JSON null is outside the cell contract. To read back a table, project the properties and cells you need into scalar variables, then inspect those variables.
 
-### Filter customer orders
+### Filter and sort rows
 
-This program keeps orders above 100 and sorts the result in ascending amount order. The filtered table contains two rows with amounts 125 and 200. The input table retains its three original rows.
+This program keeps rows with values above 100 and sorts them in ascending order. The filtered table contains two rows with values 125 and 200. The input table retains its three original rows.
 
 ```json
 {
@@ -1254,19 +1262,19 @@ This program keeps orders above 100 and sorts the result in ascending amount ord
       "parameters": {
         "input_table": {
           "kind": "table",
-          "columns": ["OrderId", "Amount"],
+          "columns": ["ItemId", "Value"],
           "rows": [[101, 200], [102, 50], [103, 125]]
         }
       },
-      "outputs": { "data_table": "Orders" }
+      "outputs": { "data_table": "Items" }
     },
     {
       "action": "variables.filter_data_table",
       "parameters": {
-        "data_table": { "var": "Orders" },
+        "data_table": { "var": "Items" },
         "filters": {
           "kind": "table_filters",
-          "rules": [{ "column": "Amount", "operator": ">", "value": 100 }]
+          "rules": [{ "column": "Value", "operator": ">", "value": 100 }]
         }
       },
       "outputs": { "filtered_data_table": "Selected" }
@@ -1275,7 +1283,7 @@ This program keeps orders above 100 and sorts the result in ascending amount ord
       "action": "variables.sort_data_table",
       "parameters": {
         "data_table": { "var": "Selected" },
-        "column_name": "Amount",
+        "column_name": "Value",
         "order": "ascending"
       }
     }
@@ -1284,23 +1292,23 @@ This program keeps orders above 100 and sorts the result in ascending amount ord
 ```
 
 ```text
-Variables.CreateNewDatatable InputTable: { ^['OrderId', 'Amount'], [101, 200], [102, 50], [103, 125] } DataTable=> Orders
-Variables.FilterDataTable DataTable: Orders FilterParameters: { ^['RULE', 'COLUMN', 'OPERATOR', 'VALUE'], [$'''''', $'''Amount''', $'''GreaterThan''', 100] } MatchCase: True FilteredDataTable=> Selected
-Variables.SortDataTable.SortWithColumnName DataTable: Selected ColumnName: $'''Amount''' Order: Variables.SortDirection.Ascending
+Variables.CreateNewDatatable InputTable: { ^['ItemId', 'Value'], [101, 200], [102, 50], [103, 125] } DataTable=> Items
+Variables.FilterDataTable DataTable: Items FilterParameters: { ^['RULE', 'COLUMN', 'OPERATOR', 'VALUE'], [$'''''', $'''Value''', $'''GreaterThan''', 100] } MatchCase: True FilteredDataTable=> Selected
+Variables.SortDataTable.SortWithColumnName DataTable: Selected ColumnName: $'''Value''' Order: Variables.SortDirection.Ascending
 ```
 
 A filter rule takes a column header, a zero-based index or a variable reference. Add a `join` value of `"and"` or `"or"` to each rule after the first. The Designer evaluates AND before OR. Use a `value` for binary operators and omit it for `is_empty`, `is_not_empty`, `is_blank` and `is_not_blank`. The filtered result uses the output binding even when no rows match.
 
-For Join, pass the first and second table references, select `join_operation` (`inner`, `left` or `full`), and pass `rules` as an object such as `{"kind":"table_join","rules":[{"left":"CustomerId","operator":"=","right":"CustomerId"}]}`. Each rule compares a column from each input. Join returns a new table. If both inputs have a `CustomerId` column, the Designer can name the second one `CustomerId (2)`. Inspect the output schema before using a generated column name.
+For Join, pass the first and second table references, select `join_operation` (`inner`, `left` or `full`), and pass `rules` as an object such as `{"kind":"table_join","rules":[{"left":"ItemId","operator":"=","right":"ItemId"}]}`. Each rule compares a column from each input. Join returns a new table. If both inputs have a `ItemId` column, the Designer can name the second one `ItemId (2)`. Inspect the output schema before using a generated column name.
 
 Merge appends rows to the first table. It aligns columns by name even when their order differs. `add_extra_columns` adds columns found in the second table and leaves cells with no corresponding value blank. Use `ignore_extra_columns` to retain the first table's schema or `error_on_extra_columns` to require compatible input columns.
 
-Row insertion accepts `{"kind":"row","cells":[101,"O'Brien","50%"]}` or a reference to a List or DataRow. Row cells accept apostrophes, backslashes, literal percent signs, LF and CRLF. Tabs and an isolated carriage return are rejected by the text codec. The restrictions on headers and indexed text keys apply separately.
+Row insertion accepts `{"kind":"row","cells":[101,"Item 'A'","50%"]}` or a reference to a List or DataRow. Row cells accept apostrophes, backslashes, literal percent signs, LF and CRLF. Tabs and an isolated carriage return are rejected by the text codec. The restrictions on headers and indexed text keys apply separately.
 
 Row and column insertion, deletion, cell updates, sort, clear and replacement modify the input table. Find and replace can also bind a result table containing zero-based match coordinates. To clear a cell, supply `"value": ""` in Update data table item. To remove a matching substring with a plain-text replacement across the table, supply `"replacement": ""`. Both parameters are required for their respective operations. Read from CSV text and Convert data table to text use their own delimiter settings. Retrieving a column binds a new list.
 
-The classic Designer tested here preserves these empty literals when you insert the Robin and save the draft. Saving the individual Update or Replace form can rewrite the literal as an unconfigured field. Check the copied Robin after saving either form.
+In classic flows, saving the draft can preserve an empty literal even when saving the individual Update or Replace form would leave the field unconfigured. Check the copied Robin after saving either form.
 
-An indexed read such as `{"root":"Orders","path":[0,"Amount"]}` emits `Orders[0]['Amount']`. A path segment may also be a variable reference for a dynamic selector or `{"property":"RowsCount"}` for a property. Use these reads in assignments and supported action inputs. A mutation target still requires a direct variable reference. The Designer checks actual table shapes, variable types, column membership and index bounds during evaluation.
+An indexed read such as `{"expr":"Items[0]['Value']"}` emits `Items[0]['Value']`. Use `Items[RowIndex][ColumnName]` for dynamic selectors or `Items.RowsCount` for a property. Use these reads in assignments and supported action inputs. A mutation target still requires a direct variable reference. The Designer checks actual table shapes, variable types, column membership and index bounds during evaluation.
 
-Use JSON integers such as `0` for literal indices. The server's strict input model treats decimal spellings such as `0.0` as numbers even when a JSON Schema validator classifies them as mathematical integers. Update data table item can interpret numeric text such as `"0"` as an index, including when that text comes from a variable. Use an explicit name selector when the action offers one, or supply the position of a numeric column header. In a structured read, `{"root":"Orders","path":[0,"0"]}` selects the column named `0` in the first row.
+Use JSON integers such as `0` for literal indices. The server's strict input model treats decimal spellings such as `0.0` as numbers even when a JSON Schema validator classifies them as mathematical integers. Update data table item can interpret numeric text such as `"0"` as an index, including when that text comes from a variable. Use an explicit name selector when the action offers one, or supply the position of a numeric column header. In an expression, `{"expr":"Items[0]['0']"}` selects the column named `0` in the first row.

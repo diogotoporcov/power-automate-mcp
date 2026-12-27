@@ -25,23 +25,23 @@ Pass the objects as MCP `arguments`. Structured content and JSON text carry the 
 ### desktop_regex_validate
 
 ```json
-{"pattern":"(?<customer>\\d+)"}
+{"pattern":"(?<digits>\\d+)"}
 ```
 
 ```json
-{"engine":"dotnet","status":"OK","valid":true,"groups":[{"number":1,"name":"customer"}]}
+{"engine":"dotnet","status":"OK","valid":true,"groups":[{"number":1,"name":"digits"}]}
 ```
 
-A single regex backslash needs two in JSON. Python `re` uses `(?P<customer>...)` and `(?P=customer)`. .NET accepts `(?<customer>...)` and `\k<customer>`, variable-length lookbehind, balancing groups and categories such as `\p{L}`. Use native group numbers. Unnamed groups normally precede named groups in numbering. The whole match represents group zero.
+A single regex backslash needs two in JSON. Python `re` uses `(?P<digits>...)` and `(?P=digits)`. .NET accepts `(?<digits>...)` and `\k<digits>`, variable-length lookbehind, balancing groups and categories such as `\p{L}`. Use native group numbers. Unnamed groups normally precede named groups in numbering. The whole match represents group zero.
 
 ### desktop_regex_match
 
 ```json
-{"pattern":"(?<customer>\\d+)","text":"😀42","limit":1}
+{"pattern":"(?<digits>\\d+)","text":"😀42","limit":1}
 ```
 
 ```json
-{"engine":"dotnet","status":"OK","valid":true,"matched":true,"match_count":1,"matches":[{"value":"42","index":2,"length":2,"groups":[{"number":1,"name":"customer","value":"42","success":true,"index":2,"length":2,"captures":[{"value":"42","index":2,"length":2}]}]}],"limit_reached":true}
+{"engine":"dotnet","status":"OK","valid":true,"matched":true,"match_count":1,"matches":[{"value":"42","index":2,"length":2,"groups":[{"number":1,"name":"digits","value":"42","success":true,"index":2,"length":2,"captures":[{"value":"42","index":2,"length":2}]}]}],"limit_reached":true}
 ```
 
 Indices, lengths, diagnostic offsets and `start_at` (default zero) use UTF-16 code units. An emoji can occupy two units. .NET can match half a surrogate pair. JSON-incompatible values return `INVALID_UNICODE`. An absent group has `success: false` and no captures. A participating empty group succeeds with length zero. Repetition preserves each capture and the group's last value. Empty patterns advance through native boundaries. A miss returns `OK`, `matched: false` and an empty list.
@@ -49,11 +49,11 @@ Indices, lengths, diagnostic offsets and `start_at` (default zero) use UTF-16 co
 ### desktop_regex_replace
 
 ```json
-{"pattern":"(?<day>\\d{2})/(?<month>\\d{2})/(?<year>\\d{4})","text":"Data: 20/12/2026","replacement":"${year}-${month}-${day}"}
+{"pattern":"(?<day>\\d{2})/(?<month>\\d{2})/(?<year>\\d{4})","text":"Date: 20/12/2026","replacement":"${year}-${month}-${day}"}
 ```
 
 ```json
-{"engine":"dotnet","status":"OK","valid":true,"matched":true,"replacement_count":1,"result":"Data: 2026-12-20","limit_reached":false}
+{"engine":"dotnet","status":"OK","valid":true,"matched":true,"replacement_count":1,"result":"Date: 2026-12-20","limit_reached":false}
 ```
 
 Native `Match.Result` expands each substitution in the original input context. `$1`, `$2` and `${name}` reference groups, `$&` inserts the whole match and `$$` inserts a dollar. Missing references such as `$3` with only two groups stay literal. An empty replacement deletes the match. JSON `"\\n"` supplies a literal backslash and n. JSON `"\n"` supplies an LF. The preview uses [native substitutions](https://learn.microsoft.com/en-us/dotnet/standard/base-types/substitutions-in-regular-expressions). PAD can separately interpret escapes in replacement text.
@@ -63,20 +63,20 @@ Native `Match.Result` expands each substitution in the original input context. `
 Only `desktop_regex_replace` accepts `activate_escape_sequences`. Its strict boolean default is `false`. Select `true` when the PAD action has **Activate escape sequences** enabled and the template contains literal escape notation. Keep it off for literal Windows or UNC paths. For example, the JSON string `"C:\\temp\\new\\report.txt"` contains three backslashes. With processing on, they introduce a tab, LF and CR. Doubling a backslash in the actual template does not protect the next escape.
 
 ```json
-{"pattern":",","text":"João,Maria","replacement":"\\n","activate_escape_sequences":false}
+{"pattern":",","text":"Café,Items","replacement":"\\n","activate_escape_sequences":false}
 ```
 
-The JSON result string is `"João\\nMaria"` with a literal backslash and n. With `true` the JSON result is `"João\nMaria"` with a line break. JSON decoding happens before the tool receives the request. A real tab or LF already present in the template passes through unchanged.
+The JSON result string is `"Café\\nItems"` with a literal backslash and n. With `true` the JSON result is `"Café\nItems"` with a line break. JSON decoding happens before the tool receives the request. A real tab or LF already present in the template passes through unchanged.
 
 ```json
-{"pattern":"(?<first>\\w+) (?<last>\\w+)","text":"João Silva","replacement":"${last}\\t${first}","activate_escape_sequences":true}
+{"pattern":"(?<first>\\w+) (?<last>\\w+)","text":"Café Items","replacement":"${last}\\t${first}","activate_escape_sequences":true}
 ```
 
-The result is `"Silva\tJoão"`. For a date reorder that only references groups, leave the option off.
+The result is `"Items\tCafé"`. For a date reorder that only references groups, leave the option off.
 
 #### Processing order
 
-The following order reproduced the observed PAD results. It is applied only to the replacement template.
+The tool processes only the replacement template, in this order.
 
 1. Interpret lowercase `\a`, `\b`, `\f`, `\n`, `\r`, `\t` and `\v` as BEL, backspace, form feed, LF, CR, tab and vertical tab.
 2. Decode `\xHH` or `\XHH` with exactly two ASCII hexadecimal digits.
@@ -93,7 +93,7 @@ A dot can match one UTF-16 unit of an emoji. Replacement validates Unicode after
 
 All six pattern options default to false. Use `ignore_case` for the initial setting across a pattern. With `ignore_case: true`, `order-(?-i:ID)` accepts `ORDER-ID` and rejects `ORDER-id`. To relax only the prefix, leave the flag off and use `(?i:order)-ID`. Use `(?i)` to turn on case folding for the rest of a scope, or `(?-i)` to turn it off. Use `(?i:...)` or `(?-i:...)` for a single group. An inner group can override it and the enclosing setting resumes on exit. The adapter passes the original pattern unchanged.
 
-`multiline` (`m`) changes anchors. `$` can match before LF while a preceding CR remains part of the line. Use `(?m)^abc\r?$` when the CR should participate. `singleline` (`s`) lets dot consume LF. `ignore_pattern_whitespace` (`x`) enables free spacing and comments. `explicit_capture` (`n`) suppresses ordinary unnamed captures. `culture_invariant` selects invariant comparison. In a Turkish .NET culture, case-insensitive `i` missed `I` until invariant comparison was enabled. These are [.NET options](https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-options). Only the initial Ignore case setting was tested as a PAD regex switch. The other inline modes were tested inside patterns. Execution direction, compilation and backtracking retain engine defaults.
+`multiline` (`m`) changes anchors. `$` can match before LF while a preceding CR remains part of the line. Use `(?m)^abc\r?$` when the CR should participate. `singleline` (`s`) lets dot consume LF. `ignore_pattern_whitespace` (`x`) enables free spacing and comments. `explicit_capture` (`n`) suppresses ordinary unnamed captures. `culture_invariant` selects invariant comparison. In a Turkish .NET culture, case-insensitive `i` missed `I` until invariant comparison was enabled. These are [.NET options](https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-options). For the PAD examples below, set **Ignore case** in the action and specify other modes inline in the pattern. Execution direction, compilation and backtracking retain engine defaults.
 
 ## Limits and diagnostics
 

@@ -2,7 +2,13 @@
   "id": "cryptography.hash_from_file_with_key",
   "automation_id": "Cryptography.HashFromFileWithKey",
   "description": "Hash the contents of a file with a key, using a specified algorithm and an encoding format.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography",
+  "references": [
+    {
+      "title": "Microsoft Learn — Cryptography actions",
+      "description": "Official documentation for the Hash from file with key action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography#hashfromfilewithkey"
+    }
+  ],
   "parameters": {
     "keyed_hash_algorithm": {
       "kind": "enum",

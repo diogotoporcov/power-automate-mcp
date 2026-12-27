@@ -271,7 +271,8 @@ def metadata(row: str) -> tuple[dict[str, str], str]:
             if not re.fullmatch(r"'(?:[^'\\]|\\.)*'", value):
                 raise ValueError("Unsupported directive")
 
-            value = re.sub(r"\\(['\\])", r"\1", value[1:-1])
+            escapes = r"""\\(['"\\])""" if key == "@@CustomNote" else r"\\(['\\])"
+            value = re.sub(escapes, r"\1", value[1:-1])
 
             if key == "@@CustomNote":
                 value = re.sub(r"\\\\|\\r\\n", lambda m: "\n" if m[0] == r"\r\n" else "\\", value)

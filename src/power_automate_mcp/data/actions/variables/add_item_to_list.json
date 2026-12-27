@@ -2,7 +2,13 @@
   "id": "variables.add_item_to_list",
   "automation_id": "Variables.AddItemToList",
   "description": "Append one value to the target list. A list value becomes a nested item.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#add-item-to-list",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Add item to list action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#additemtolist"
+    }
+  ],
   "parameters": {
     "item": {
       "kind": "value",
@@ -24,7 +30,10 @@
       "outputs": [],
       "emission": {
         "references": ["item", "list"],
-        "modifies": ["list"]
+        "modifies": ["list"],
+        "editors": {
+          "item": "text"
+        }
       }
     }
   }

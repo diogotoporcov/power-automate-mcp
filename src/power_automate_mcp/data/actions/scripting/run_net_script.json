@@ -1,0 +1,86 @@
+{
+  "id": "scripting.run_dot_net_script",
+  "automation_id": "Scripting.RunDotNetScript",
+  "description": "Run C# or VB.NET code with typed inputs and outputs in a classic desktop flow.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Scripting actions",
+      "description": "Official documentation for Run .NET script, covering language selection, script parameters and assembly references.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting#rundotnetscript"
+    },
+    {
+      "title": "Power Automate MCP — .NET interoperability",
+      "description": "Guidance on PAD-specific type conversions, binary objects, assembly resolution and integration with desktop flow variables.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/dotnet-script.md"
+    },
+    {
+      "title": "Power Automate MCP — .NET troubleshooting",
+      "description": "Guidance on compilation errors, missing dependencies, incompatible assemblies and unexpected type conversions.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/dotnet/troubleshooting.md"
+    }
+  ],
+  "parameters": {
+    "description": {
+      "kind": "text",
+      "native_name": "CustomSummary",
+      "description": "Literal @@CustomSummary text, separate from metadata.note."
+    },
+    "imports": {
+      "kind": "text",
+      "native_name": "Imports",
+      "description": "One namespace per line, a variable or interpolated text."
+    },
+    "language": {
+      "kind": "enum",
+      "native_name": "Language",
+      "description": "Script language.",
+      "default": "csharp",
+      "options": {
+        "csharp": "CSharp",
+        "vb_net": "VisualBasic"
+      }
+    },
+    "reference_root_path": {
+      "kind": "folder",
+      "native_name": "ReferenceRootPath",
+      "description": "Root directory for trusted external DLLs. Accepts a path, variable or interpolated text."
+    },
+    "script": {
+      "kind": "text",
+      "native_name": "Script",
+      "description": "C# or VB.NET source as literal text, a variable or explicit interpolation."
+    },
+    "script_parameters": {
+      "kind": "dotnet_parameters",
+      "description": "Ordered dynamic arguments. Use kind dotnet_parameters with items containing name, type, direction and input or output bindings."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Scripting.RunDotNetScript",
+      "when": {},
+      "parameter_order": [
+        "description",
+        "imports",
+        "language",
+        "reference_root_path",
+        "script",
+        "script_parameters"
+      ],
+      "outputs": [],
+      "emission": {
+        "optional": ["description", "imports", "reference_root_path", "script_parameters"],
+        "references": ["imports", "reference_root_path", "script"],
+        "option_prefixes": {
+          "language": "System.DotNetActionLanguageType"
+        },
+        "editors": {
+          "imports": "imports",
+          "reference_root_path": "text",
+          "script": "source"
+        }
+      }
+    }
+  }
+}

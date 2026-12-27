@@ -2,7 +2,13 @@
   "id": "wait_file.wait_for_file",
   "automation_id": "Wait.File.WaitForFile",
   "description": "Wait for a file to appear or disappear.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the Wait for file action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#waitforfileaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -28,7 +34,11 @@
       "parameter_order": ["file"],
       "outputs": [],
       "emission": {
-        "references": ["file"]
+        "references": ["file"],
+        "wait": true,
+        "editors": {
+          "file": "text"
+        }
       }
     },
     "deleted": {
@@ -39,7 +49,11 @@
       "parameter_order": ["file"],
       "outputs": [],
       "emission": {
-        "references": ["file"]
+        "references": ["file"],
+        "wait": true,
+        "editors": {
+          "file": "text"
+        }
       }
     }
   }

@@ -2,7 +2,13 @@
   "id": "text.create_html_content",
   "automation_id": "Text.CreateHTMLContent",
   "description": "Produce markup from literal HTML or a variable holding the document.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#create-html-content",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for Create HTML content, covering editor features and HTML email integration.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#createhtmlcontentaction"
+    }
+  ],
   "parameters": {
     "html_editor": {
       "kind": "text",
@@ -25,7 +31,10 @@
       "outputs": ["html_content"],
       "emission": {
         "references": ["html_editor"],
-        "optional_outputs": ["html_content"]
+        "optional_outputs": ["html_content"],
+        "editors": {
+          "html_editor": "multiline"
+        }
       }
     }
   }

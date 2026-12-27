@@ -2,7 +2,23 @@
   "id": "web.invoke_web_service",
   "automation_id": "Web.InvokeWebService",
   "description": "Send an HTTP request and bind its status, headers and selected response destination.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web",
+  "references": [
+    {
+      "title": "Microsoft Learn — HTTP actions",
+      "description": "Official documentation for Invoke web service, covering headers, request bodies, attachment uploads and response handling.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web#invokewebservicebase"
+    },
+    {
+      "title": "Power Automate MCP — Desktop compatibility",
+      "description": "Compatibility notes on GET requests with a configured body (PAD-002).",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/compatibility.md"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "MCP request modes and the required table structure for attachment uploads.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -365,6 +381,12 @@
         "option_prefixes": {
           "method": "Web.Method",
           "encoding": "Web.Encoding"
+        },
+        "http_body": { "method": "method", "body": "request_body" },
+        "editors": {
+          "url": "text",
+          "user_agent": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -406,6 +428,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -447,6 +474,10 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text"
         }
       }
     },
@@ -488,6 +519,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -529,6 +565,10 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text"
         }
       }
     },
@@ -574,6 +614,13 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "method": "Web.Method"
+        },
+        "http_body": { "method": "method", "body": "request_body" },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline",
+          "file_path": "text"
         }
       }
     },
@@ -617,6 +664,12 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline",
+          "file_path": "text"
         }
       }
     },
@@ -660,6 +713,11 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "file_path": "text"
         }
       }
     },
@@ -703,6 +761,12 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline",
+          "file_path": "text"
         }
       }
     },
@@ -746,6 +810,11 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "file_path": "text"
         }
       }
     },
@@ -791,6 +860,13 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "method": "Web.Method"
+        },
+        "http_body": { "method": "method", "body": "request_body" },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -834,6 +910,12 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -877,6 +959,11 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text"
         }
       }
     },
@@ -920,6 +1007,12 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -963,6 +1056,11 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text"
         }
       }
     },
@@ -1010,6 +1108,12 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "method": "Web.Method"
+        },
+        "http_body": { "method": "method", "body": "request_body" },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -1055,6 +1159,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -1100,6 +1209,10 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text"
         }
       }
     },
@@ -1145,6 +1258,11 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -1190,6 +1308,10 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text"
         }
       }
     },
@@ -1239,6 +1361,13 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "method": "Web.Method"
+        },
+        "http_body": { "method": "method", "body": "request_body" },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline",
+          "file_path": "text"
         }
       }
     },
@@ -1286,6 +1415,12 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline",
+          "file_path": "text"
         }
       }
     },
@@ -1333,6 +1468,11 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "file_path": "text"
         }
       }
     },
@@ -1380,6 +1520,12 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "request_body": "multiline",
+          "file_path": "text"
         }
       }
     },
@@ -1427,6 +1573,11 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "file_path": "text"
         }
       }
     },
@@ -1476,6 +1627,13 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "method": "Web.Method"
+        },
+        "http_body": { "method": "method", "body": "request_body" },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -1523,6 +1681,12 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -1570,6 +1734,11 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text"
         }
       }
     },
@@ -1617,6 +1786,12 @@
         },
         "option_prefixes": {
           "encoding": "Web.Encoding"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text",
+          "request_body": "multiline"
         }
       }
     },
@@ -1664,6 +1839,11 @@
         "option_prefixes": {
           "encoding": "Web.Encoding",
           "upload_type": "Web.UploadType"
+        },
+        "editors": {
+          "user_agent": "text",
+          "url": "text",
+          "destination_folder": "text"
         }
       }
     }

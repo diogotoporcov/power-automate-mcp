@@ -1,0 +1,188 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "database.connect",
+        "parameters": {
+          "connection_type": "ole_db_odbc",
+          "connection_string": "DSN=Example;"
+        },
+        "outputs": {
+          "connection": "SQLConnection"
+        }
+      }
+    },
+    "robin": "Database.Connect.Connect ConnectionString: $'''DSN=Example;''' Connection=> SQLConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.execute_sql_statement",
+        "parameters": {
+          "connection_type": "ole_db_odbc",
+          "connection_string": "DSN=Example;",
+          "get_connection_by": "connection_string",
+          "statement": "SELECT 1"
+        },
+        "outputs": {
+          "result": "QueryResult"
+        }
+      }
+    },
+    "robin": "Database.ExecuteSqlStatement.ConnectAndExecute ConnectionString: $'''DSN=Example;''' Statement: $'''SELECT 1''' Timeout: 30 Result=> QueryResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.connect",
+        "parameters": {
+          "connection_type": "sql_server",
+          "connection_string": "DSN=Example;"
+        },
+        "outputs": {
+          "connection": "SQLConnection"
+        }
+      }
+    },
+    "robin": "Database.Connect.ConnectSqlServer ConnectionString: $'''DSN=Example;''' Connection=> SQLConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.execute_sql_statement",
+        "parameters": {
+          "connection_type": "sql_server",
+          "connection_string": "DSN=Example;",
+          "get_connection_by": "connection_string",
+          "statement": "SELECT 1"
+        },
+        "outputs": {
+          "result": "QueryResult"
+        }
+      }
+    },
+    "robin": "Database.ExecuteSqlStatement.ConnectAndExecuteSqlServer ConnectionString: $'''DSN=Example;''' Statement: $'''SELECT 1''' Timeout: 30 Result=> QueryResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.connect",
+        "parameters": {
+          "connection_type": "oracle",
+          "connection_string": "DSN=Example;",
+          "provider_library_path": "C:\\Example\\Oracle.ManagedDataAccess.dll"
+        },
+        "outputs": {
+          "connection": "SQLConnection"
+        }
+      }
+    },
+    "robin": "Database.Connect.ConnectOracle ConnectionString: $'''DSN=Example;''' ProviderLibraryPath: $'''C:\\\\Example\\\\Oracle.ManagedDataAccess.dll''' Connection=> SQLConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.execute_sql_statement",
+        "parameters": {
+          "connection_type": "oracle",
+          "connection_string": "DSN=Example;",
+          "provider_library_path": "C:\\Example\\Oracle.ManagedDataAccess.dll",
+          "get_connection_by": "connection_string",
+          "statement": "SELECT 1"
+        },
+        "outputs": {
+          "result": "QueryResult"
+        }
+      }
+    },
+    "robin": "Database.ExecuteSqlStatement.ConnectAndExecuteOracle ConnectionString: $'''DSN=Example;''' ProviderLibraryPath: $'''C:\\\\Example\\\\Oracle.ManagedDataAccess.dll''' Statement: $'''SELECT 1''' Timeout: 30 Result=> QueryResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.execute_sql_statement",
+        "parameters": {
+          "connection": {
+            "var": "SQLConnection"
+          },
+          "statement": "SELECT 1"
+        },
+        "outputs": {
+          "result": "QueryResult"
+        }
+      }
+    },
+    "robin": "Database.ExecuteSqlStatement.Execute Connection: SQLConnection Statement: $'''SELECT 1''' Timeout: 30 Result=> QueryResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.close",
+        "parameters": {
+          "connection": {
+            "var": "SQLConnection"
+          }
+        },
+        "outputs": {}
+      }
+    },
+    "robin": "Database.Close Connection: SQLConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.execute_sql_statement",
+        "parameters": {
+          "connection": {
+            "var": "SQLConnection"
+          },
+          "statement": "DECLARE @Total INT;\n\nCREATE TABLE #Products (\n    Id INT,\n    Price DECIMAL(10, 2)\n);\n\nINSERT INTO #Products VALUES\n    (1, 100.00),\n    (2, 200.00);\n\nUPDATE #Products\nSET Price = Price * 1.10;\n\nSELECT @Total = COUNT(*) FROM #Products;\n\nSELECT\n    @Total AS TotalProducts,\n    SUM(Price) AS TotalPrice\nFROM #Products;\n\nDROP TABLE #Products;"
+        },
+        "outputs": {
+          "result": "QueryResult"
+        }
+      }
+    },
+    "robin": "Database.ExecuteSqlStatement.Execute Connection: SQLConnection Statement: $'''DECLARE @Total INT;\n\nCREATE TABLE #Products (\n    Id INT,\n    Price DECIMAL(10, 2)\n);\n\nINSERT INTO #Products VALUES\n    (1, 100.00),\n    (2, 200.00);\n\nUPDATE #Products\nSET Price = Price * 1.10;\n\nSELECT @Total = COUNT(*) FROM #Products;\n\nSELECT\n    @Total AS TotalProducts,\n    SUM(Price) AS TotalPrice\nFROM #Products;\n\nDROP TABLE #Products;''' Timeout: 30 Result=> QueryResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.execute_sql_statement",
+        "parameters": {
+          "connection": {
+            "var": "SQLConnection"
+          },
+          "statement": "-- One command; keep the delimiter in the literal.\nDECLARE @sql nvarchar(max) = N'SELECT ''a;b'' AS Label, @n % 4 AS Remainder WHERE ''abc'' LIKE ''%b%'';';\n/* Execute once; capture the first rowset. */\nEXEC sys.sp_executesql @sql, N'@n int', @n = 9;"
+        },
+        "outputs": {
+          "result": "QueryResult"
+        }
+      }
+    },
+    "robin": "Database.ExecuteSqlStatement.Execute Connection: SQLConnection Statement: $'''-- One command; keep the delimiter in the literal.\nDECLARE @sql nvarchar(max) = N\\'SELECT \\'\\'a;b\\'\\' AS Label, @n %% 4 AS Remainder WHERE \\'\\'abc\\'\\' LIKE \\'\\'%%b%%\\'\\';\\';\n/* Execute once; capture the first rowset. */\nEXEC sys.sp_executesql @sql, N\\'@n int\\', @n = 9;''' Timeout: 30 Result=> QueryResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "database.execute_sql_statement",
+        "parameters": {
+          "connection": {
+            "var": "SQLConnection"
+          },
+          "statement": [
+            "DECLARE @Value int = ",
+            {
+              "expr": "Amount"
+            },
+            ";\nIF @Value > 5\nBEGIN\n\tSET @Value = @Value * 2;\nEND;\nSELECT @Value AS Result;"
+          ]
+        },
+        "outputs": {
+          "result": "QueryResult"
+        }
+      }
+    },
+    "robin": "Database.ExecuteSqlStatement.Execute Connection: SQLConnection Statement: $'''DECLARE @Value int = %Amount%;\nIF @Value > 5\nBEGIN\n\tSET @Value = @Value * 2;\nEND;\nSELECT @Value AS Result;''' Timeout: 30 Result=> QueryResult"
+  }
+]

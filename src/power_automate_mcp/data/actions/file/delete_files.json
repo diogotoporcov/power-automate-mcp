@@ -2,7 +2,13 @@
   "id": "file.delete",
   "automation_id": "File.Delete",
   "description": "Remove the selected files.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the Delete file(s) action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#delete"
+    }
+  ],
   "parameters": {
     "files": {
       "kind": "file_collection",

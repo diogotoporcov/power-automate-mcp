@@ -2,7 +2,13 @@
   "id": "clipboard.clear",
   "automation_id": "Clipboard.Clear",
   "description": "Clear the Windows clipboard when the flow runs.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/clipboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Clipboard actions",
+      "description": "Official documentation for the Clear clipboard contents action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/clipboard#clear"
+    }
+  ],
   "parameters": {},
   "outputs": {},
   "variants": {

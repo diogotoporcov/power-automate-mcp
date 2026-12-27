@@ -2,7 +2,13 @@
   "id": "file.rename_files",
   "automation_id": "File.RenameFiles",
   "description": "Rename files by replacing or transforming parts of each name.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for Rename file(s), covering rename schemes, numbering and extension changes.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#renamefiles"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -207,6 +213,9 @@
           "sequence_separator": "File.Separator",
           "sequence_position": "File.AddTextPosition",
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "sequence_new_name": "text"
         }
       }
     },
@@ -221,6 +230,9 @@
         "references": ["files", "new_name"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "new_name": "text"
         }
       }
     },
@@ -311,6 +323,9 @@
         "option_prefixes": {
           "text_position": "File.AddTextPosition",
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "text_to_add": "text"
         }
       }
     },
@@ -325,6 +340,9 @@
         "references": ["files", "new_extension"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "new_extension": "text"
         }
       }
     },
@@ -339,6 +357,9 @@
         "references": ["text_to_remove", "files"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "text_to_remove": "text"
         }
       }
     },
@@ -354,6 +375,10 @@
         "optional": ["replace_with"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "replace_with": "text",
+          "text_to_replace": "text"
         }
       }
     }

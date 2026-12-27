@@ -2,7 +2,18 @@
   "id": "variables.add_row_to_data_table",
   "automation_id": "Variables.AddRowToDataTable",
   "description": "Insert a row in place at the end or before a selected row.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#insert-row-into-data-table",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Insert row into data table, covering row positions and value types.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#addrowtodatatable"
+    },
+    {
+      "title": "Power Automate MCP — Data table serialization",
+      "description": "Examples of row literals, escaped cell values and list or DataRow references.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",

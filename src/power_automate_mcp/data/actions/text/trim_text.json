@@ -2,7 +2,13 @@
   "id": "text.trim",
   "automation_id": "Text.Trim",
   "description": "Remove whitespace from either or both ends of text.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#trim-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Trim text action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#trim"
+    }
+  ],
   "parameters": {
     "text": {
       "kind": "text",
@@ -43,6 +49,9 @@
             "end": "Text.TrimOption.ToEnd",
             "both": "Text.TrimOption.Both"
           }
+        },
+        "editors": {
+          "text": "text"
         }
       }
     }

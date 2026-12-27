@@ -2,7 +2,18 @@
   "id": "variables.modify_data_table_item",
   "automation_id": "Variables.ModifyDataTableItem",
   "description": "Write a value to one cell in the input table.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#update-data-table-item",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Update data table item action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#modifydatatableitem"
+    },
+    {
+      "title": "Power Automate MCP — Data table serialization",
+      "description": "Examples of cell addressing and guidance on preserving empty text in the Designer.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",
@@ -39,6 +50,9 @@
         "minimum": {
           "column": 0,
           "row_index": 0
+        },
+        "editors": {
+          "value": "text"
         }
       }
     }

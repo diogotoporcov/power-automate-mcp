@@ -2,7 +2,18 @@
   "id": "variables.filter_data_table",
   "automation_id": "Variables.FilterDataTable",
   "description": "Return the rows that satisfy the configured rules.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#filter-data-table",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Filter data table, covering filter conditions and case sensitivity.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#filterdatatableaction"
+    },
+    {
+      "title": "Power Automate MCP — Data table serialization",
+      "description": "Examples of column selectors, comparison operators and connectors in MCP filter rules.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",

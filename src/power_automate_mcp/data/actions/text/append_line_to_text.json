@@ -2,7 +2,13 @@
   "id": "text.append_line",
   "automation_id": "Text.AppendLine",
   "description": "Append a new line after the source text.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#append-line-to-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Append line to text action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#appendline"
+    }
+  ],
   "parameters": {
     "text": {
       "kind": "text",
@@ -30,7 +36,11 @@
       "outputs": ["result"],
       "emission": {
         "references": ["text", "line"],
-        "optional": ["line"]
+        "optional": ["line"],
+        "editors": {
+          "text": "text",
+          "line": "text"
+        }
       }
     }
   }

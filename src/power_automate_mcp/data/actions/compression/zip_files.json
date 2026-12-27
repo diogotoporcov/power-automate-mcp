@@ -2,7 +2,13 @@
   "id": "compression.zip_files",
   "automation_id": "Compression.ZipFiles",
   "description": "Compress a file, directory or collection into a ZIP archive.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/compression",
+  "references": [
+    {
+      "title": "Microsoft Learn — Compression actions",
+      "description": "Official documentation for Zip files, covering archive sources, compression levels and passwords.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/compression#zipfiles"
+    }
+  ],
   "parameters": {
     "archive_path": {
       "kind": "file",

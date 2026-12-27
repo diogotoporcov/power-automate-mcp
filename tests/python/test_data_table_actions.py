@@ -82,7 +82,7 @@ def test_read_quoted_headers_by_key() -> None:
             {
                 "action": "set",
                 "variable": f"Cell{i}",
-                "value": {"root": "Sample", "path": [0, header]},
+                "value": {"expr": f"Sample[0][{json.dumps(header)}]"},
             }
             for i, header in enumerate(headers)
         ],
@@ -236,7 +236,7 @@ def test_data_table_reference_dependencies() -> None:
                 {
                     "action": "set",
                     "variable": "Amount",
-                    "value": {"root": "Orders", "path": [{"var": "RowIndex"}, "Amount"]},
+                    "value": {"expr": "Orders[RowIndex]['Amount']"},
                 },
             ],
         },
@@ -440,14 +440,14 @@ def test_table_structure_is_bounded_before_model_validation() -> None:
     assert rejected.diagnostics[0].code == "LIMIT_EXCEEDED"
 
 
-def test_access_preserves_conventional_action_references() -> None:
-    """Read a structured value through a preexisting action in closed context."""
+def test_nested_read_in_conventional_action() -> None:
+    """Track an indexed read in closed context."""
     result = serialize(
         CATALOG,
         {
             "actions": {
                 "action": "text.trim",
-                "parameters": {"text": {"root": "T", "path": [{"var": "I"}, "Amount"]}},
+                "parameters": {"text": {"expr": "T[I]['Amount']"}},
                 "outputs": {"result": "Trimmed"},
             },
             "context": {"complete": True, "variables": ["T", "I"]},
@@ -468,7 +468,7 @@ def test_access_cannot_target_a_mutation() -> None:
                 {"action": "set", "variable": "Index", "value": 1},
                 {
                     "action": "variables.clear_data_table",
-                    "parameters": {"data_table": {"root": "T", "path": [0]}},
+                    "parameters": {"data_table": {"expr": "T[0]"}},
                 },
             ]
         },

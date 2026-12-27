@@ -2,7 +2,13 @@
   "id": "xml.remove_element",
   "automation_id": "XML.RemoveElement",
   "description": "Remove the selected XML element in place.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "references": [
+    {
+      "title": "Microsoft Learn — XML actions",
+      "description": "Official documentation for the Remove XML element action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml#removeelement"
+    }
+  ],
   "parameters": {
     "document": {
       "kind": "xml_node",
@@ -24,7 +30,10 @@
       "outputs": [],
       "emission": {
         "references": ["document", "xpath_query"],
-        "modifies": ["document"]
+        "modifies": ["document"],
+        "editors": {
+          "xpath_query": "text"
+        }
       }
     }
   }

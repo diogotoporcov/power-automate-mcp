@@ -286,7 +286,13 @@ def _demo() -> ActionDefinition:
             "id": "demo.convert",
             "automation_id": "Demo.Convert",
             "description": "Synthetic.",
-            "reference": "local",
+            "references": [
+                {
+                    "title": "Demo — Conversion",
+                    "description": "Reference for the synthetic Convert action.",
+                    "url": "https://example.org/convert",
+                }
+            ],
             "parameters": {
                 "mode": {"kind": "boolean", "description": "Select."},
                 "input": {"kind": "text", "native_name": "Input", "description": "Source."},
@@ -391,7 +397,7 @@ def test_parameters(changes: dict[str, object], code: str, field: str) -> None:
         SET | {"value": {"expr": "A +"}},
         SET | {"value": {"expr": "A + END WAIT 1"}},
         SET | {"value": {"expr": "A ** B"}},
-        SET | {"value": {"expr": "(A + B)"}},
+        SET | {"value": {"expr": "(A + B"}},
         SET | {"value": {"expr": "A /# B #/"}},
         SET | {"value": {"expr": "1" * 100}},
         SET | {"value": "a\x00"},

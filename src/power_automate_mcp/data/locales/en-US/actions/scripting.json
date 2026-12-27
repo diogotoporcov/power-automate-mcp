@@ -2,6 +2,11 @@
   "scripting.run_dos_command": {
     "name": "Run DOS command"
   },
+  "scripting.run_dot_net_script": {
+    "name": "Run .NET script",
+    "aliases": ["C#", "VB.NET", "CSharp", "Visual Basic"],
+    "keywords": ["dotnet", "DLL", "script parameters"]
+  },
   "scripting.run_javascript": {
     "name": "Run JavaScript"
   },

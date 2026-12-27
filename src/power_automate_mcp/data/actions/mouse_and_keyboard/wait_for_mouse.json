@@ -2,7 +2,13 @@
   "id": "wait_mouse_and_keyboard.wait_for_mouse",
   "automation_id": "Wait.MouseAndKeyboard.WaitForMouse",
   "description": "Suspends the execution of the flow until the mouse pointer changes, usually to or from the 'wait cursor' or hourglass.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Official documentation for the Wait for mouse action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#waitformouseaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -40,7 +46,8 @@
       "emission": {
         "option_prefixes": {
           "mouse_pointer_state": "MouseAndKeyboard.MousePointerState"
-        }
+        },
+        "wait": true
       }
     },
     "wait_for_mouse_to_become_different_than": {
@@ -53,7 +60,8 @@
       "emission": {
         "option_prefixes": {
           "mouse_pointer_state": "MouseAndKeyboard.MousePointerState"
-        }
+        },
+        "wait": true
       }
     }
   }

@@ -2,7 +2,13 @@
   "id": "text.join_text",
   "automation_id": "Text.JoinText",
   "description": "Concatenate list items in order with an optional separator.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#join-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Join text action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#jointext"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -69,7 +75,10 @@
       "outputs": ["result"],
       "emission": {
         "references": ["list", "custom_delimiter"],
-        "optional_outputs": ["result"]
+        "optional_outputs": ["result"],
+        "editors": {
+          "custom_delimiter": "text"
+        }
       }
     },
     "standard": {

@@ -2,7 +2,13 @@
   "id": "display.select_file_dialog",
   "automation_id": "Display.SelectFileDialog",
   "description": "Select one file or a collection of files from a dialog.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "references": [
+    {
+      "title": "Microsoft Learn — Message box actions",
+      "description": "Official documentation for Display select file dialog, covering file filters and multiple selections.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display#selectfiledialog"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -71,7 +77,12 @@
       "outputs": ["selected_file", "button_pressed"],
       "emission": {
         "references": ["file_filter", "initial_directory", "title"],
-        "optional": ["initial_directory", "title"]
+        "optional": ["initial_directory", "title"],
+        "editors": {
+          "file_filter": "text",
+          "initial_directory": "text",
+          "title": "text"
+        }
       }
     },
     "select_files": {
@@ -89,7 +100,12 @@
       "outputs": ["selected_files", "button_pressed"],
       "emission": {
         "references": ["initial_directory", "title", "file_filter"],
-        "optional": ["initial_directory", "title"]
+        "optional": ["initial_directory", "title"],
+        "editors": {
+          "initial_directory": "text",
+          "title": "text",
+          "file_filter": "text"
+        }
       }
     }
   }

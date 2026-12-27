@@ -3,7 +3,15 @@
 import re
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    FiniteFloat,
+    HttpUrl,
+    field_validator,
+    model_validator,
+)
 
 type Key = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
 type ActionId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")]
@@ -121,6 +129,7 @@ class ParameterDefinition(Contract):
         "number",
         "list",
         "datetime",
+        "sql_connection",
         "custom_object",
         "value",
         "variable",
@@ -135,6 +144,7 @@ class ParameterDefinition(Contract):
         "date_value",
         "custom_form",
         "filter_rules",
+        "dotnet_parameters",
         "table_literal",
         "table_row",
         "table_filter_rules",
@@ -203,6 +213,7 @@ class OutputDefinition(Contract):
         "number",
         "datetime",
         "list",
+        "sql_connection",
         "custom_object",
         "data_table",
         "file",
@@ -228,13 +239,32 @@ class ActionVariant(Contract):
     outputs: list[Key] = Field(description="Output IDs in binding order.")
 
 
+class ActionReference(Contract):
+    """Help callers choose documentation for a specific task."""
+
+    title: str = Field(pattern=r"\S", description="Source and subject of the document.")
+    description: str = Field(pattern=r"\S", description="When to consult this reference.")
+    url: HttpUrl = Field(description="Public HTTPS documentation URL.")
+
+    @field_validator("url")
+    @classmethod
+    def public_url(cls, url: HttpUrl) -> HttpUrl:
+        """Keep credentials out of public documentation links."""
+        if url.scheme != "https" or url.username or url.password:
+            raise ValueError("Expected an HTTPS URL without credentials")
+
+        return url
+
+
 class ActionRecord(Contract):
     """Keep native identities and English technical documentation together."""
 
     id: ActionId = Field(description="Canonical namespace and action ID.")
     automation_id: str = Field(min_length=1, description="Exact native tree ID.")
     description: str = Field(min_length=1, description="Action behavior.")
-    reference: str = Field(description="Public action documentation URL.")
+    references: list[ActionReference] = Field(
+        min_length=1, description="Official documentation first, followed by optional guides."
+    )
 
     parameters: dict[Key, ParameterDefinition] = Field(
         description="Fields by ID. An empty map confirms zero parameters."
@@ -243,6 +273,15 @@ class ActionRecord(Contract):
     variants: dict[Key, ActionVariant] = Field(
         min_length=1, description="Signatures by variant ID."
     )
+
+    @field_validator("references")
+    @classmethod
+    def unique_links(cls, references: list[ActionReference]) -> list[ActionReference]:
+        """Compare normalized URLs while preserving distinct section fragments."""
+        if len({item.url for item in references}) != len(references):
+            raise ValueError("Duplicate documentation URL")
+
+        return references
 
 
 class ActionDefinition(ActionRecord):
@@ -304,7 +343,7 @@ class ActionDefinition(ActionRecord):
             expected = {
                 k
                 for k, p in self.parameters.items()
-                if p.native_name
+                if (p.native_name or p.kind == "dotnet_parameters")
                 and p.available_when.items() <= variant.when.items()
                 and (k not in self.available_in or key in self.available_in[k])
             }
@@ -323,9 +362,27 @@ class ActionDefinition(ActionRecord):
         return self
 
 
+class AuthoringInputs(Contract):
+    """List parameter IDs for one emission-enabled signature."""
+
+    references: list[Key] = Field(description="Direct var references.")
+    compositions: list[Key] = Field(
+        description="Accept expr or a text list of literals and expr objects."
+    )
+    access_only: list[Key] = Field(
+        description="Restrict expr to property or indexed reads. No text lists."
+    )
+    modifies: list[Key] = Field(description="Require a variable identity and update its value.")
+
+
 class Description(ActionRecord):
     """Show the remaining signatures and the union of their available fields."""
 
+    authoring: dict[Key, AuthoringInputs] = Field(
+        default_factory=dict,
+        description="Serialization inputs by available variant ID. "
+        "Omitted variants are descriptive only.",
+    )
     name: str = Field(description="English action label.")
     parameter_names: dict[Key, str] = Field(description="Display labels by available parameter ID.")
     option_names: dict[Key, dict[Key, str]] = Field(

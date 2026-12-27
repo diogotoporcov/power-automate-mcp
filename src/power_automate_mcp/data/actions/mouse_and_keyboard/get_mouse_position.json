@@ -2,7 +2,13 @@
   "id": "mouse_and_keyboard.get_mouse_position",
   "automation_id": "MouseAndKeyboard.GetMousePosition",
   "description": "Retrieves the current position of the mouse cursor on the screen in pixel coordinates.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Official documentation for the Get mouse position action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#getmouseposition"
+    }
+  ],
   "parameters": {
     "relative_to": {
       "kind": "enum",

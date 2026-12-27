@@ -2,7 +2,13 @@
   "id": "variables.generate_data_table_from_csv",
   "automation_id": "Variables.GenerateDataTableFromCSV",
   "description": "Parse delimited text into a new table.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#read-from-csv-text-variable",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Read from CSV text variable, covering headers, fixed widths and text conversion.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#generatedatatablefromcsv"
+    }
+  ],
   "parameters": {
     "csv_text": {
       "kind": "text",
@@ -90,6 +96,9 @@
             "semicolon": "Variables.CSVColumnsSeparator.Semicolon",
             "tab": "Variables.CSVColumnsSeparator.Tab"
           }
+        },
+        "editors": {
+          "csv_text": "multiline"
         }
       }
     },
@@ -107,7 +116,10 @@
       ],
       "outputs": ["csv_table"],
       "emission": {
-        "references": ["csv_text", "custom_separator"]
+        "references": ["csv_text", "custom_separator"],
+        "editors": {
+          "csv_text": "multiline"
+        }
       }
     },
     "fixed_width": {
@@ -124,7 +136,10 @@
       ],
       "outputs": ["csv_table"],
       "emission": {
-        "references": ["csv_text", "fixed_column_widths"]
+        "references": ["csv_text", "fixed_column_widths"],
+        "editors": {
+          "csv_text": "multiline"
+        }
       }
     }
   },

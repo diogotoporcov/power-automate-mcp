@@ -2,7 +2,13 @@
   "id": "display.select_folder",
   "automation_id": "Display.SelectFolder",
   "description": "Select a directory from a dialog.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "references": [
+    {
+      "title": "Microsoft Learn — Message box actions",
+      "description": "Official documentation for the Display select folder dialog action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display#selectfolder"
+    }
+  ],
   "parameters": {
     "is_top_most": {
       "kind": "boolean",
@@ -40,7 +46,11 @@
       "outputs": ["selected_folder", "button_pressed"],
       "emission": {
         "references": ["description", "initial_directory"],
-        "optional": ["description", "initial_directory"]
+        "optional": ["description", "initial_directory"],
+        "editors": {
+          "description": "text",
+          "initial_directory": "text"
+        }
       }
     }
   }

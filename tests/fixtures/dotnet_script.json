@@ -1,0 +1,393 @@
+[
+  {
+    "name": "types",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "script": "// Example",
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "arg0",
+                "type": "string",
+                "direction": "out",
+                "output": "Value0"
+              },
+              {
+                "name": "arg1",
+                "type": "boolean",
+                "direction": "out",
+                "output": "Value1"
+              },
+              {
+                "name": "arg2",
+                "type": "datatable",
+                "direction": "out",
+                "output": "Value2"
+              },
+              {
+                "name": "arg3",
+                "type": "datetime",
+                "direction": "out",
+                "output": "Value3"
+              },
+              {
+                "name": "arg4",
+                "type": "decimal",
+                "direction": "out",
+                "output": "Value4"
+              },
+              {
+                "name": "arg5",
+                "type": "double",
+                "direction": "out",
+                "output": "Value5"
+              },
+              {
+                "name": "arg6",
+                "type": "dynamic",
+                "direction": "out",
+                "output": "Value6"
+              },
+              {
+                "name": "arg7",
+                "type": "integer",
+                "direction": "out",
+                "output": "Value7"
+              },
+              {
+                "name": "arg8",
+                "type": "list",
+                "direction": "out",
+                "output": "Value8"
+              },
+              {
+                "name": "arg9",
+                "type": "long",
+                "direction": "out",
+                "output": "Value9"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "robin": "Scripting.RunDotNetScript Language: System.DotNetActionLanguageType.CSharp Script: $'''// Example''' @'name:arg0': $'''''' @'type:arg0': $'''String''' @'direction:arg0': $'''Out''' @'name:arg1': $'''''' @'type:arg1': $'''Bool''' @'direction:arg1': $'''Out''' @'name:arg2': $'''''' @'type:arg2': $'''Datatable''' @'direction:arg2': $'''Out''' @'name:arg3': $'''''' @'type:arg3': $'''Datetime''' @'direction:arg3': $'''Out''' @'name:arg4': $'''''' @'type:arg4': $'''Decimal''' @'direction:arg4': $'''Out''' @'name:arg5': $'''''' @'type:arg5': $'''Double''' @'direction:arg5': $'''Out''' @'name:arg6': $'''''' @'type:arg6': $'''Dynamic''' @'direction:arg6': $'''Out''' @'name:arg7': $'''''' @'type:arg7': $'''Int''' @'direction:arg7': $'''Out''' @'name:arg8': $'''''' @'type:arg8': $'''List''' @'direction:arg8': $'''Out''' @'name:arg9': $'''''' @'type:arg9': $'''Long''' @'direction:arg9': $'''Out''' @arg0=> Value0 @arg1=> Value1 @arg2=> Value2 @arg3=> Value3 @arg4=> Value4 @arg5=> Value5 @arg6=> Value6 @arg7=> Value7 @arg8=> Value8 @arg9=> Value9"
+  },
+  {
+    "name": "vb",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "language": "vb_net",
+          "description": "Lab description",
+          "imports": "System\nSystem.IO",
+          "script": "amount += 2",
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "amount",
+                "type": "integer",
+                "direction": "in_out",
+                "input": 7,
+                "output": "Result"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "robin": "@@CustomSummary: 'Lab description'\r\nScripting.RunDotNetScript Imports: $'''System\r\nSystem.IO''' Language: System.DotNetActionLanguageType.VisualBasic Script: $'''amount += 2''' @'name:amount': 7 @'type:amount': $'''Int''' @'direction:amount': $'''InOut''' @amount=> Result"
+  },
+  {
+    "name": "direct",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "script": {
+            "var": "Code"
+          },
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "answer",
+                "type": "integer",
+                "direction": "out",
+                "output": "Result"
+              }
+            ]
+          },
+          "imports": {
+            "var": "ImportsText"
+          },
+          "reference_root_path": {
+            "var": "Folder"
+          },
+          "description": "test %Part% 50%"
+        },
+        "metadata": {
+          "note": "note %Part% 50%"
+        }
+      }
+    },
+    "robin": "@@CustomSummary: 'test %Part% 50%'\r\n@@CustomNote: 'note %Part% 50%'\r\nScripting.RunDotNetScript Imports: ImportsText Language: System.DotNetActionLanguageType.CSharp ReferenceRootPath: Folder Script: Code @'name:answer': $'''''' @'type:answer': $'''Int''' @'direction:answer': $'''Out''' @answer=> Result"
+  },
+  {
+    "name": "rich",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "script": {
+            "var": "Code"
+          },
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "answer",
+                "type": "integer",
+                "direction": "out",
+                "output": "Result"
+              }
+            ]
+          },
+          "imports": {
+            "var": "ImportsText"
+          },
+          "reference_root_path": {
+            "var": "Folder"
+          },
+          "description": "D'Art \"x\" λ 50% C:\\folder\\test\nsecond"
+        },
+        "metadata": {
+          "note": "N'Art \"x\" λ 50% C:\\folder\\test\nsecond"
+        }
+      }
+    },
+    "robin": "@@CustomSummary: 'D\\'Art \\\"x\\\" λ 50% C:\\\\\\\\folder\\\\\\\\test\\\\r\\\\nsecond'\r\n@@CustomNote: 'N\\'Art \\\"x\\\" λ 50% C:\\\\\\\\folder\\\\\\\\test\\\\r\\\\nsecond'\r\nScripting.RunDotNetScript Imports: ImportsText Language: System.DotNetActionLanguageType.CSharp ReferenceRootPath: Folder Script: Code @'name:answer': $'''''' @'type:answer': $'''Int''' @'direction:answer': $'''Out''' @answer=> Result"
+  },
+  {
+    "name": "spaces",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "script": {
+            "var": "Code"
+          },
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "answer",
+                "type": "integer",
+                "direction": "out",
+                "output": "Result"
+              }
+            ]
+          },
+          "imports": {
+            "var": "ImportsText"
+          },
+          "reference_root_path": {
+            "var": "Folder"
+          },
+          "description": "   "
+        },
+        "metadata": {
+          "note": "   "
+        }
+      }
+    },
+    "robin": "@@CustomSummary: '   '\r\nScripting.RunDotNetScript Imports: ImportsText Language: System.DotNetActionLanguageType.CSharp ReferenceRootPath: Folder Script: Code @'name:answer': $'''''' @'type:answer': $'''Int''' @'direction:answer': $'''Out''' @answer=> Result"
+  },
+  {
+    "name": "empty",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "script": {
+            "var": "Code"
+          },
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "answer",
+                "type": "integer",
+                "direction": "out",
+                "output": "Result"
+              }
+            ]
+          },
+          "imports": {
+            "var": "ImportsText"
+          },
+          "reference_root_path": {
+            "var": "Folder"
+          },
+          "description": ""
+        },
+        "metadata": {
+          "note": ""
+        }
+      }
+    },
+    "robin": "Scripting.RunDotNetScript Imports: ImportsText Language: System.DotNetActionLanguageType.CSharp ReferenceRootPath: Folder Script: Code @'name:answer': $'''''' @'type:answer': $'''Int''' @'direction:answer': $'''Out''' @answer=> Result"
+  },
+  {
+    "name": "composed_source",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "script": [
+            "answer = ",
+            {
+              "expr": "Part"
+            },
+            " + 1;"
+          ],
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "answer",
+                "type": "integer",
+                "direction": "out",
+                "output": "Result"
+              }
+            ]
+          },
+          "imports": "System.Text.RegularExpressions\nSystem.IO",
+          "reference_root_path": {
+            "var": "Folder"
+          },
+          "description": "Script"
+        },
+        "metadata": {
+          "note": "Note"
+        }
+      }
+    },
+    "robin": "@@CustomSummary: 'Script'\r\n@@CustomNote: 'Note'\r\nScripting.RunDotNetScript Imports: $'''System.Text.RegularExpressions\r\nSystem.IO''' Language: System.DotNetActionLanguageType.CSharp ReferenceRootPath: Folder Script: $'''answer = %Part% + 1;''' @'name:answer': $'''''' @'type:answer': $'''Int''' @'direction:answer': $'''Out''' @answer=> Result"
+  },
+  {
+    "name": "combo",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "script": {
+            "var": "Code"
+          },
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "answer",
+                "type": "integer",
+                "direction": "out",
+                "output": "Result"
+              }
+            ]
+          },
+          "imports": [
+            {
+              "expr": "ImportsText"
+            },
+            "\nSystem.IO"
+          ],
+          "reference_root_path": {
+            "var": "Folder"
+          },
+          "description": "D'Art \"x\" λ 50% C:\\folder\\test\nsecond"
+        },
+        "metadata": {
+          "note": "N'Art \"x\" λ 50% C:\\folder\\test\nsecond"
+        }
+      }
+    },
+    "robin": "@@CustomSummary: 'D\\'Art \\\"x\\\" λ 50% C:\\\\\\\\folder\\\\\\\\test\\\\r\\\\nsecond'\r\n@@CustomNote: 'N\\'Art \\\"x\\\" λ 50% C:\\\\\\\\folder\\\\\\\\test\\\\r\\\\nsecond'\r\nScripting.RunDotNetScript Imports: $'''%ImportsText%\r\nSystem.IO''' Language: System.DotNetActionLanguageType.CSharp ReferenceRootPath: Folder Script: Code @'name:answer': $'''''' @'type:answer': $'''Int''' @'direction:answer': $'''Out''' @answer=> Result"
+  },
+  {
+    "name": "note",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "script": {
+            "var": "Code"
+          },
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "answer",
+                "type": "integer",
+                "direction": "out",
+                "output": "Result"
+              }
+            ]
+          },
+          "imports": [
+            {
+              "expr": "ImportsText"
+            },
+            "\nSystem.IO"
+          ],
+          "reference_root_path": {
+            "var": "Folder"
+          }
+        },
+        "metadata": {
+          "note": "N'Art \"x\" λ 50% C:\\folder\\test\nsecond"
+        }
+      }
+    },
+    "robin": "@@CustomNote: 'N\\'Art \\\"x\\\" λ 50% C:\\\\\\\\folder\\\\\\\\test\\\\r\\\\nsecond'\r\nScripting.RunDotNetScript Imports: $'''%ImportsText%\r\nSystem.IO''' Language: System.DotNetActionLanguageType.CSharp ReferenceRootPath: Folder Script: Code @'name:answer': $'''''' @'type:answer': $'''Int''' @'direction:answer': $'''Out''' @answer=> Result"
+  },
+  {
+    "name": "sum",
+    "request": {
+      "actions": {
+        "action": "scripting.run_dot_net_script",
+        "parameters": {
+          "script": {
+            "var": "Code"
+          },
+          "script_parameters": {
+            "kind": "dotnet_parameters",
+            "items": [
+              {
+                "name": "answer",
+                "type": "integer",
+                "direction": "out",
+                "output": "Result"
+              }
+            ]
+          },
+          "imports": [
+            {
+              "expr": "ImportsText"
+            },
+            "\nSystem.IO"
+          ],
+          "reference_root_path": {
+            "var": "Folder"
+          },
+          "description": "S %Part% 50%"
+        }
+      }
+    },
+    "robin": "@@CustomSummary: 'S %Part% 50%'\r\nScripting.RunDotNetScript Imports: $'''%ImportsText%\r\nSystem.IO''' Language: System.DotNetActionLanguageType.CSharp ReferenceRootPath: Folder Script: Code @'name:answer': $'''''' @'type:answer': $'''Int''' @'direction:answer': $'''Out''' @answer=> Result"
+  }
+]

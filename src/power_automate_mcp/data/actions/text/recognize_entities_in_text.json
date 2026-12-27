@@ -2,7 +2,13 @@
   "id": "text.recognize_entities_in_text",
   "automation_id": "Text.RecognizeEntitiesInText",
   "description": "Return an opaque table of recognized entities for a language and entity family.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#recognize-entities-in-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for Recognize entities in text, covering entity types and languages.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#recognizeentitiesintext"
+    }
+  ],
   "parameters": {
     "text": {
       "kind": "text",
@@ -105,7 +111,10 @@
             "hindi": "Text.RecognizerLanguage.Hindi"
           }
         },
-        "optional_outputs": ["recognized_entities"]
+        "optional_outputs": ["recognized_entities"],
+        "editors": {
+          "text": "text"
+        }
       }
     }
   }

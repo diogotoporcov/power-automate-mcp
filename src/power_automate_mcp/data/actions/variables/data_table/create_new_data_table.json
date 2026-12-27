@@ -2,7 +2,18 @@
   "id": "variables.create_new_data_table",
   "automation_id": "Variables.CreateNewDatatable",
   "description": "Build a table from ordered column headers and rows.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#create-new-data-table",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Create new data table action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#createnewdatatable"
+    },
+    {
+      "title": "Power Automate MCP — Data table serialization",
+      "description": "MCP syntax for table literals, ordered headers, row widths and escaped cell values.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "input_table": {
       "kind": "table_literal",

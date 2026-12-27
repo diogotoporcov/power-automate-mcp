@@ -2,7 +2,13 @@
   "id": "text.to_number",
   "automation_id": "Text.ToNumber",
   "description": "Convert text to number.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#convert-text-to-number",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Convert text to number action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#tonumber"
+    }
+  ],
   "parameters": {
     "text": {
       "kind": "text",
@@ -25,7 +31,10 @@
       "outputs": ["number"],
       "emission": {
         "references": ["text"],
-        "optional_outputs": ["number"]
+        "optional_outputs": ["number"],
+        "editors": {
+          "text": "text"
+        }
       }
     }
   }

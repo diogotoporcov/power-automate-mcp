@@ -2,7 +2,13 @@
   "id": "folder.move",
   "automation_id": "Folder.Move",
   "description": "Move a directory tree and bind the resulting folder.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "references": [
+    {
+      "title": "Microsoft Learn — Folder actions",
+      "description": "Official documentation for the Move folder action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder#move"
+    }
+  ],
   "parameters": {
     "folder": {
       "kind": "folder",
@@ -29,7 +35,11 @@
       "parameter_order": ["folder", "destination"],
       "outputs": ["moved_folder"],
       "emission": {
-        "references": ["folder", "destination"]
+        "references": ["folder", "destination"],
+        "editors": {
+          "folder": "text",
+          "destination": "text"
+        }
       }
     }
   }

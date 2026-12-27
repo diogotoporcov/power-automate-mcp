@@ -147,6 +147,10 @@ Derive related flags from a single outcome where practical. Validate relationshi
 
 Keep user tasks in [automation](automation.md) and [debugging](debugging.md). Follow the [reference update procedure](../CONTRIBUTING.md#check-your-change) after changing tool contracts.
 
+Follow the [Microsoft Writing Style Guide](https://learn.microsoft.com/en-us/style-guide/welcome/) for user documentation. Start with the task. Show the required setup, inputs and expected results, then explain limits and recovery where relevant. Keep investigation notes in private reports. Put version-specific evidence in the compatibility register and link to it from the relevant task.
+
+Use minimal, generic examples for individual features, such as `file.txt`, `data.csv`, `Item A` and `Result`. Keep meaningful names for distinct roles. Reserve business scenarios for complete workflows where the context explains a decision. Keep real API names, native identifiers and captured evidence intact. When editing synthetic examples, rerun the requests and verify related outputs, Unicode, UTF-16 offsets, captures and escaping. Preserve historical compatibility fixtures independently of editorial changes.
+
 Use concise Google-style docstrings on public modules, classes and functions. Explain preconditions, outputs, exceptions, side effects and units that a caller needs. Keep the contract in Pydantic field metadata and action-specific explanations in catalog records. Check the schema a client actually receives.
 
 Comments should explain a constraint, an unexpected behavior or the reason for preserving a detail. Skip narration of development steps and restatements of obvious operations. For example, a comment explaining why raw validation locations can disclose user-controlled keys adds useful context to a generic error.
@@ -166,6 +170,14 @@ Use the [Desktop compatibility register](compatibility.md) for evidence requirem
 Review changes to tool names, argument types, required fields, defaults, diagnostics, result meaning, ordering, limits, installation requirements and side effects. A change can require migration even if the JSON Schema stays identical. Give callers a before-and-after example when their usage needs to change.
 
 Keep the public boundary explicit. The documented executable and MCP calls are user-facing. Internal Python modules can evolve with the implementation. See [Contributing](../CONTRIBUTING.md) for version and commit conventions.
+
+## Distribution inventories
+
+Put runtime modules and their JSON data under `src/power_automate_mcp/`. Add public `test_*.py` files directly under `tests/python/`, shared JSON fixtures under `tests/fixtures/` or `tests/fixtures/catalog/`, and Markdown under `docs/`, `docs/decisions/` or `docs/dotnet/`. For these files, add the exact reviewed path to the corresponding inventory in `tests/python/check_archives.py`. The runtime inventory covers both archives.
+
+Edit the Hatchling configuration in `pyproject.toml` when a reviewed path falls outside the existing patterns or a checkout-only test would match them. List special files explicitly, including binary examples, preserving path case. Use a single exact `force-include` mapping when an approved file must bypass exclusion, as for the file organizer's `application.log`. Review every exception and add its path to the independent inventory.
+
+Keep release tooling and private materials outside the public trees. An untracked file can match a build pattern, so run the [archive checks](../CONTRIBUTING.md#check-your-change) before sharing an artifact. The verifier compares each archive with reviewed paths and checkout bytes independently of Git tracking and Hatchling selection.
 
 ## Native interaction
 

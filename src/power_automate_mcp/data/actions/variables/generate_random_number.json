@@ -2,7 +2,13 @@
   "id": "variables.generate_random_number",
   "automation_id": "Variables.GenerateRandomNumber",
   "description": "Draw one integer or a list from an inclusive interval.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#generate-random-number",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Generate random number, covering ranges, multiple results and duplicates.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#generaterandomnumber"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

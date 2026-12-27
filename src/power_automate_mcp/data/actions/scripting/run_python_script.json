@@ -2,7 +2,13 @@
   "id": "scripting.run_python_script",
   "automation_id": "Scripting.RunPythonScript",
   "description": "Executes Python script code and retrieves its output.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting",
+  "references": [
+    {
+      "title": "Microsoft Learn — Scripting actions",
+      "description": "Official documentation for Run Python script, covering Python versions and module paths.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting#runpythonscript"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -52,7 +58,10 @@
       "emission": {
         "references": ["python_code", "module_folder_paths"],
         "optional": ["module_folder_paths"],
-        "optional_outputs": ["script_output", "script_error"]
+        "optional_outputs": ["script_output", "script_error"],
+        "editors": {
+          "python_code": "multiline"
+        }
       }
     },
     "ironpython_34": {
@@ -65,7 +74,10 @@
       "emission": {
         "references": ["python_code", "module_folder_paths"],
         "optional": ["module_folder_paths"],
-        "optional_outputs": ["script_output", "script_error"]
+        "optional_outputs": ["script_output", "script_error"],
+        "editors": {
+          "python_code": "multiline"
+        }
       }
     },
     "cpython": {
@@ -78,7 +90,11 @@
       "emission": {
         "references": ["python_path", "python_code", "module_folder_paths"],
         "optional": ["module_folder_paths"],
-        "optional_outputs": ["script_output", "script_error"]
+        "optional_outputs": ["script_output", "script_error"],
+        "editors": {
+          "python_path": "text",
+          "python_code": "multiline"
+        }
       }
     }
   },

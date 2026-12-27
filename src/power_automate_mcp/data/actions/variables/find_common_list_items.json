@@ -2,7 +2,13 @@
   "id": "variables.find_common_list_items",
   "automation_id": "Variables.FindCommonListItems",
   "description": "Collect entries in the first list that also occur in the second.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#find-common-list-items",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Find common list items action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#findcommonlistitems"
+    }
+  ],
   "parameters": {
     "first_list": {
       "kind": "list",

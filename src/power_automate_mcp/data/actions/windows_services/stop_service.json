@@ -2,7 +2,13 @@
   "id": "services.stop",
   "automation_id": "Services.Stop",
   "description": "Request that Windows stop the selected service.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services",
+  "references": [
+    {
+      "title": "Microsoft Learn — Windows service actions",
+      "description": "Official documentation for the Stop service action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services#stop"
+    }
+  ],
   "parameters": {
     "service_name": {
       "kind": "text",
@@ -18,7 +24,10 @@
       "parameter_order": ["service_name"],
       "outputs": [],
       "emission": {
-        "references": ["service_name"]
+        "references": ["service_name"],
+        "editors": {
+          "service_name": "text"
+        }
       }
     }
   }

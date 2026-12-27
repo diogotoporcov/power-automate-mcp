@@ -2,7 +2,13 @@
   "id": "xml.get_xml_element_attribute",
   "automation_id": "XML.GetXmlElementAttribute",
   "description": "Read an attribute and convert it to the selected output type.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "references": [
+    {
+      "title": "Microsoft Learn — XML actions",
+      "description": "Official documentation for the Get XML element attribute action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml#getxmlelementattribute"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -61,7 +67,11 @@
       "parameter_order": ["document", "attribute_name", "xpath_query"],
       "outputs": ["text_value"],
       "emission": {
-        "references": ["document", "attribute_name", "xpath_query"]
+        "references": ["document", "attribute_name", "xpath_query"],
+        "editors": {
+          "attribute_name": "text",
+          "xpath_query": "text"
+        }
       }
     },
     "get_element_attribute_as_boolean": {
@@ -72,7 +82,11 @@
       "parameter_order": ["xpath_query", "attribute_name", "document"],
       "outputs": ["boolean_value"],
       "emission": {
-        "references": ["xpath_query", "attribute_name", "document"]
+        "references": ["xpath_query", "attribute_name", "document"],
+        "editors": {
+          "xpath_query": "text",
+          "attribute_name": "text"
+        }
       }
     },
     "get_element_attribute_as_date_time": {
@@ -83,7 +97,11 @@
       "parameter_order": ["xpath_query", "attribute_name", "document"],
       "outputs": ["date_time_value"],
       "emission": {
-        "references": ["xpath_query", "attribute_name", "document"]
+        "references": ["xpath_query", "attribute_name", "document"],
+        "editors": {
+          "xpath_query": "text",
+          "attribute_name": "text"
+        }
       }
     },
     "get_element_attribute_as_numeric": {
@@ -94,7 +112,11 @@
       "parameter_order": ["xpath_query", "attribute_name", "document"],
       "outputs": ["numeric_value"],
       "emission": {
-        "references": ["xpath_query", "attribute_name", "document"]
+        "references": ["xpath_query", "attribute_name", "document"],
+        "editors": {
+          "xpath_query": "text",
+          "attribute_name": "text"
+        }
       }
     }
   }

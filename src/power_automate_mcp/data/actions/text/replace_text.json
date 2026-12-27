@@ -2,9 +2,29 @@
   "id": "text.replace",
   "automation_id": "Text.Replace",
   "description": "Substitute new text for literal matches or matches of a regular expression.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#replace-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for Replace text, covering regex matching, case sensitivity and replacement escapes.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#replace"
+    },
+    {
+      "title": "Power Automate MCP — Regular expressions",
+      "description": "Examples of group substitutions and how Activate escape sequences changes replacement text.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/regex.md"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "Examples of Robin signature selection and empty replacements using a variable.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
-    "text": { "kind": "text", "native_name": "Text", "description": "Source string to search." },
+    "text": {
+      "kind": "text",
+      "native_name": "Text",
+      "description": "Source string to search."
+    },
     "find": {
       "kind": "text",
       "native_name": "TextToFind",
@@ -36,7 +56,9 @@
       "kind": "enum",
       "native_name": "ComparisonType",
       "description": "Choose cultural or ordinal comparison for literal matches.",
-      "available_when": { "use_regex": false },
+      "available_when": {
+        "use_regex": false
+      },
       "options": {
         "culture_sensitive": "Use culture-aware comparison.",
         "ordinal": "Compare character codes."
@@ -44,11 +66,17 @@
     }
   },
   "outputs": {
-    "result": { "data_type": "text", "native_name": "Result", "default_variable": "Replaced" }
+    "result": {
+      "data_type": "text",
+      "native_name": "Result",
+      "default_variable": "Replaced"
+    }
   },
   "variants": {
     "literal": {
-      "when": { "use_regex": false },
+      "when": {
+        "use_regex": false
+      },
       "signature": "Text.Replace.ReplaceText",
       "parameter_order": [
         "text",
@@ -69,17 +97,29 @@
             "culture_sensitive": "Text.TextComparisonType.CultureSensitive",
             "ordinal": "Text.TextComparisonType.Ordinal"
           }
+        },
+        "editors": {
+          "text": "text",
+          "find": "text",
+          "replacement": "text"
         }
       }
     },
     "regex": {
-      "when": { "use_regex": true },
+      "when": {
+        "use_regex": true
+      },
       "signature": "Text.Replace.ReplaceTextWithRegex",
       "parameter_order": ["text", "find", "ignore_case", "replacement", "escape_sequences"],
       "outputs": ["result"],
       "emission": {
         "references": ["text", "find", "replacement"],
-        "order": ["text", "find", "replacement", "ignore_case", "escape_sequences"]
+        "order": ["text", "find", "replacement", "ignore_case", "escape_sequences"],
+        "editors": {
+          "text": "text",
+          "find": "text",
+          "replacement": "text"
+        }
       }
     }
   }

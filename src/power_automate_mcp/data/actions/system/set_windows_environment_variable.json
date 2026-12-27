@@ -2,7 +2,13 @@
   "id": "system.set_environment_variable",
   "automation_id": "System.SetEnvironmentVariable",
   "description": "Set Windows environment variable.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#set-windows-environment-variable",
+  "references": [
+    {
+      "title": "Microsoft Learn — System actions",
+      "description": "Official documentation for the Set Windows environment variable action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#setenvironmentvariable"
+    }
+  ],
   "parameters": {
     "name": {
       "kind": "text",

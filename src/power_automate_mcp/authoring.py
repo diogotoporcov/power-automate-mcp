@@ -7,11 +7,12 @@ from pydantic import AfterValidator, Discriminator, Field, Tag, WithJsonSchema
 from .models import ActionId, Contract
 
 MAX_ACTIONS = 500
+MAX_TEXT = 32768
 MAX_DEPTH = 12
 MAX_BYTES = 512 * 1024
 
 type Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]*$", max_length=128)]
-type Text = Annotated[str, Field(max_length=32768)]
+type Text = Annotated[str, Field(max_length=MAX_TEXT)]
 _INT_MIN = -(2**31)
 _INT_MAX = 2**31 - 1
 type Integer = Annotated[int, Field(ge=_INT_MIN, le=_INT_MAX)]
@@ -32,46 +33,43 @@ class Variable(Contract):
     var: Name
 
 
+type ExpressionBody = Annotated[str, Field(min_length=1, max_length=512)]
+
+
 class Expression(Contract):
-    """Supply a bounded arithmetic expression."""
+    """Supply a Classic expression body without outer percent signs."""
 
-    expr: str = Field(min_length=1, max_length=512)
-
-
-class Property(Contract):
-    """Select a named property instead of a text key."""
-
-    property: Name
+    expr: ExpressionBody
 
 
-class Access(Contract):
-    """Read a property or indexed value from a variable."""
+class LongExpression(Expression):
+    """Spell the expression key in full."""
 
-    root: Name
-    path: Annotated[list[Text | Index | Variable | Property], Field(min_length=1, max_length=8)]
+    expr: ExpressionBody = Field(alias="expression")
 
 
 def _value_tag(value: object) -> str:
     if isinstance(value, dict):
-        if "root" in value:
-            return "access"
+        if "expression" in value:
+            return "long_expression"
 
         if "var" not in value and "expr" not in value:
             return "unsupported"
 
-        return "reference" if "var" in value else "arithmetic"
+        return "reference" if "var" in value else "short_expression"
 
-    if isinstance(value, Access):
-        return "access"
+    if isinstance(value, LongExpression):
+        return "long_expression"
 
     if isinstance(value, Variable | Expression):
-        return "reference" if isinstance(value, Variable) else "arithmetic"
+        return "reference" if isinstance(value, Variable) else "short_expression"
 
     return type(value).__name__
 
 
 type Value = Annotated[
     Annotated[Text, Tag("str")]
+    | Annotated[LongExpression, Tag("long_expression")]
     | Annotated[Integer, Tag("int")]
     | Annotated[
         float,
@@ -82,9 +80,34 @@ type Value = Annotated[
     ]
     | Annotated[bool, Tag("bool")]
     | Annotated[Variable, Tag("reference")]
-    | Annotated[Expression, Tag("arithmetic")]
-    | Annotated[Access, Tag("access")],
+    | Annotated[Expression, Tag("short_expression")],
     Discriminator(_value_tag),
+]
+
+
+type Segment = Annotated[
+    Annotated[Text, Tag("str")]
+    | Annotated[Expression, Tag("short_expression")]
+    | Annotated[LongExpression, Tag("long_expression")],
+    Discriminator(_value_tag),
+]
+type TextComposition = Annotated[
+    list[Segment],
+    Field(
+        min_length=1,
+        max_length=MAX_ACTIONS,
+        description="Join literal strings and expr objects as text, even with one segment.",
+    ),
+]
+
+
+def _input_tag(value: object) -> str:
+    return "composition" if isinstance(value, list) else "standalone"
+
+
+type InputValue = Annotated[
+    Annotated[Value, Tag("standalone")] | Annotated[TextComposition, Tag("composition")],
+    Discriminator(_input_tag),
 ]
 
 
@@ -98,11 +121,11 @@ class Metadata(Contract):
 
 
 class Assignment(Contract):
-    """Assign a literal, variable or restricted arithmetic expression."""
+    """Assign a value, a Classic expression or an ordered text composition."""
 
     action: Literal["set"]
     variable: Name
-    value: Value
+    value: InputValue
     metadata: Metadata = Field(default_factory=Metadata)
 
 
@@ -211,7 +234,7 @@ class Process(Contract):
         "if_services.if_service",
         "if_flow_control.if_safe_stop",
     ]
-    parameters: dict[str, Value] = Field(max_length=64)
+    parameters: dict[str, InputValue] = Field(max_length=64)
     then: "Body"
     otherwise: "Body" = Field(default_factory=list, alias="else")
 
@@ -311,7 +334,7 @@ class EventWait(Contract):
     """Wait for a file or service event with an optional timeout in seconds."""
 
     action: Literal["wait_file.wait_for_file", "wait_services.wait_for_service"]
-    parameters: dict[str, Value] = Field(max_length=64)
+    parameters: dict[str, InputValue] = Field(max_length=64)
     timeout_seconds: Annotated[int, Field(gt=0, le=_INT_MAX)] | Variable | None = None
 
 
@@ -439,8 +462,58 @@ class TableJoin(Contract):
     rules: Annotated[list[TableJoinRule], Field(min_length=1)]
 
 
+class DotNetParameter(Contract):
+    """Declare a script identifier and its Designer type."""
+
+    name: Name
+    type: Literal[
+        "string",
+        "boolean",
+        "datatable",
+        "datetime",
+        "decimal",
+        "double",
+        "dynamic",
+        "integer",
+        "list",
+        "long",
+    ]
+
+
+class DotNetInput(DotNetParameter):
+    """Pass a value into the script."""
+
+    direction: Literal["in"]
+    input: Value
+
+
+class DotNetOutput(DotNetParameter):
+    """Bind a script result to a PAD variable."""
+
+    direction: Literal["out"]
+    output: Name
+
+
+class DotNetInOut(DotNetParameter):
+    """Pass a value and bind its updated result."""
+
+    direction: Literal["in_out"]
+    input: Value
+    output: Name
+
+
+class DotNetParameters(Contract):
+    """Expand ordered script parameters into dynamic Robin arguments."""
+
+    kind: Literal["dotnet_parameters"]
+    items: list[
+        Annotated[DotNetInput | DotNetOutput | DotNetInOut, Field(discriminator="direction")]
+    ]
+
+
 type Compound = Annotated[
-    TableLiteral | TableRow | TableFilters | TableJoin, Field(discriminator="kind")
+    TableLiteral | TableRow | TableFilters | TableJoin | DotNetParameters,
+    Field(discriminator="kind"),
 ]
 
 
@@ -448,15 +521,14 @@ def _argument_tag(value: object) -> str:
     if isinstance(value, dict) and "kind" in value:
         return "compound_argument"
 
-    return (
-        "compound_argument"
-        if isinstance(value, TableLiteral | TableRow | TableFilters | TableJoin)
-        else "scalar_argument"
-    )
+    if isinstance(value, TableLiteral | TableRow | TableFilters | TableJoin | DotNetParameters):
+        return "compound_argument"
+
+    return "scalar_argument"
 
 
 type Argument = Annotated[
-    Annotated[Value, Tag("scalar_argument")] | Annotated[Compound, Tag("compound_argument")],
+    Annotated[InputValue, Tag("scalar_argument")] | Annotated[Compound, Tag("compound_argument")],
     Discriminator(_argument_tag),
 ]
 
@@ -478,12 +550,26 @@ class Conventional(Contract):
                     "wait_services.wait_for_service",
                     "variables.filter_list",
                     "display.show_custom_dialog",
+                    "scripting.run_dot_net_script",
                 ]
             }
         },
     )
     parameters: dict[str, Argument] = Field(default_factory=dict, max_length=64)
     outputs: dict[str, Name] = Field(default_factory=dict, max_length=64)
+
+
+class ScriptMetadata(Contract):
+    """Attach an action note independently of the script description."""
+
+    note: Annotated[str, Field(max_length=1024)] = ""
+
+
+class DotNetScript(Conventional):
+    """Use the catalog bindings and the reviewed occurrence properties for Run .NET script."""
+
+    action: Literal["scripting.run_dot_net_script"]
+    metadata: ScriptMetadata = Field(default_factory=ScriptMetadata)
 
 
 def _action_tag(value: object) -> str:
@@ -511,6 +597,7 @@ def _action_tag(value: object) -> str:
         "get_last_error",
         "variables.filter_list",
         "display.show_custom_dialog",
+        "scripting.run_dot_net_script",
         "set",
         "comment",
         "wait",
@@ -550,6 +637,7 @@ type Node = Annotated[
     | Annotated[Filter, Tag("node_variables.filter_list")]
     | Annotated[CustomDialog, Tag("node_display.show_custom_dialog")]
     | Annotated[Block, Tag("node_block")]
+    | Annotated[DotNetScript, Tag("node_scripting.run_dot_net_script")]
     | Annotated[Conventional, Tag("conventional")],
     Discriminator(_action_tag),
 ]
@@ -574,7 +662,9 @@ class Request(Contract):
     actions: Annotated[
         Annotated[Body, Tag("batch")] | Annotated[Node, Tag("single")], Discriminator(_shape)
     ] = Field(
-        description="One action object or an ordered, nonempty array of actions.",
+        description="One action or a nonempty batch. "
+        "Use strings for literal text, expr for values and lists of strings "
+        "and expr objects for mixed text.",
         examples=[{"action": "set", "variable": "Customer", "value": "João"}],
     )
     context: Context = Field(

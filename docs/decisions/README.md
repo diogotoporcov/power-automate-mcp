@@ -17,6 +17,7 @@ Start with the [architecture map](../architecture.md) for current behavior. Use 
 | 0011 | [Store emission policies on reviewed variants](0011-variant-emission.md)                 | Accepted |
 | 0012 | [Fix tool access at connection startup](0012-operational-modes.md)                       | Accepted |
 | 0013 | [Bind local setup to the installed launcher](0013-local-launcher-setup.md)               | Accepted |
+| 0014 | [Separate Classic expressions from field encoding](0014-expression-boundaries.md)        | Accepted |
 
 For current access rules, see [configuration](../configuration.md#access-modes) and the [tool index](../tools.md#index).
 
@@ -24,7 +25,7 @@ For current access rules, see [configuration](../configuration.md#access-modes) 
 
 Write an architecture decision record (ADR) when reversing a decision would require a public migration, move a trust boundary, change a persistent format or require coordinated work across components. Keep routine style choices in the [engineering guide](../engineering.md).
 
-Use one short Markdown file per decision. Choose the next available four-digit number and a descriptive lowercase slug. Add it to this index and the source distribution lists in `pyproject.toml` and `tests/python/check_archives.py` in the same change. Follow the [template](#template) and explain the strongest alternative and at least one cost of the choice.
+Use one short Markdown file per decision. Choose the next available four-digit number and a descriptive lowercase slug. Add it to this index and the [source distribution inventory](../engineering.md#distribution-inventories) in the same change. Follow the [template](#template) and explain the strongest alternative and at least one cost of the choice.
 
 ## Lifecycle
 

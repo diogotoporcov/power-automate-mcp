@@ -2,7 +2,13 @@
   "id": "file.write_to_csv_file",
   "automation_id": "File.WriteToCSVFile",
   "description": "Write rows to a delimited file with an optional header.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for Write to CSV file, covering column headers, custom separators and existing files.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#writetocsvfile"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -89,6 +95,9 @@
           "csv_file_encoding": "File.CSVEncoding",
           "if_file_exists": "File.IfFileExists",
           "columns_separator": "File.CSVColumnsSeparator"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     },
@@ -111,6 +120,9 @@
         "option_prefixes": {
           "if_file_exists": "File.IfFileExists",
           "csv_file_encoding": "File.CSVEncoding"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     }

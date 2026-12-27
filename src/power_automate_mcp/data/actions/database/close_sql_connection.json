@@ -1,0 +1,36 @@
+{
+  "id": "database.close",
+  "automation_id": "Database.Close",
+  "description": "Close a previously opened SQL connection.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Database actions",
+      "description": "Required SQL connection input and the absence of output variables.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/database#close"
+    },
+    {
+      "title": "Power Automate MCP — SQL connection lifetime",
+      "description": "A complete flow fragment that opens a handle, uses it for a query and closes it after the last statement.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/database.md#reuse-a-connection"
+    }
+  ],
+  "parameters": {
+    "connection": {
+      "kind": "sql_connection",
+      "native_name": "Connection",
+      "description": "Reference to an open SQL connection."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Database.Close",
+      "when": {},
+      "parameter_order": ["connection"],
+      "outputs": [],
+      "emission": {
+        "references": ["connection"]
+      }
+    }
+  }
+}

@@ -2,7 +2,13 @@
   "id": "pdf.extract_text_from_pdf",
   "automation_id": "Pdf.ExtractTextFromPDF",
   "description": "Extract text from a PDF file.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "references": [
+    {
+      "title": "Microsoft Learn — PDF actions",
+      "description": "Official documentation for Extract text from PDF, covering page ranges and structured data options.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf#extracttextfrompdfaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -63,7 +69,10 @@
       "emission": {
         "references": ["pdf_file", "password"],
         "optional": ["password"],
-        "optional_outputs": ["extracted_text"]
+        "optional_outputs": ["extracted_text"],
+        "editors": {
+          "pdf_file": "text"
+        }
       }
     },
     "extract_text_from_page": {
@@ -79,6 +88,9 @@
         "optional_outputs": ["extracted_text"],
         "minimum": {
           "page_number": 1
+        },
+        "editors": {
+          "pdf_file": "text"
         }
       }
     },
@@ -106,6 +118,9 @@
         "minimum": {
           "to_page_number": 1,
           "from_page_number": 1
+        },
+        "editors": {
+          "pdf_file": "text"
         }
       }
     }

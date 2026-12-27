@@ -2,7 +2,13 @@
   "id": "if_services.if_service",
   "automation_id": "If.Services.IfService",
   "description": "Branch on service installation or runtime state.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services",
+  "references": [
+    {
+      "title": "Microsoft Learn — Windows service actions",
+      "description": "Official documentation for the If service action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services#ifserviceaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -31,7 +37,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "is_not_installed": {
@@ -42,7 +51,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "is_paused": {
@@ -53,7 +65,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "is_running": {
@@ -64,7 +79,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "is_stopped": {
@@ -75,7 +93,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     }
   }

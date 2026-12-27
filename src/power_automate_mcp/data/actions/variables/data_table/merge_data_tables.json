@@ -2,7 +2,18 @@
   "id": "variables.merge_data_tables",
   "automation_id": "Variables.MergeDataTables",
   "description": "Append rows from the second table into the first.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#merge-data-tables",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Merge data tables, covering merge modes and schema differences.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#mergedatatablesaction"
+    },
+    {
+      "title": "Power Automate MCP — Data table serialization",
+      "description": "Guidance on column alignment and options for handling extra columns.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "first_data_table": {
       "kind": "data_table",

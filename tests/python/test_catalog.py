@@ -32,6 +32,62 @@ def _action() -> ActionDefinition:
     return definition
 
 
+def test_documentation_contract() -> None:
+    """Require unique, nonblank links on reviewed records."""
+    data = _action().model_dump(mode="json")
+    links = data.pop("references")
+    first = links[0]
+
+    invalid_records: list[dict[str, object]] = [{}, {"reference": first["url"]}, {"references": []}]
+
+    for invalid in invalid_records:
+        with pytest.raises(ValidationError):
+            ActionDefinition.model_validate(data | invalid)
+
+    for field in first:
+        missing = first.copy()
+        del missing[field]
+
+        for item in (missing, first | {field: " \t"}):
+            with pytest.raises(ValidationError):
+                ActionDefinition.model_validate(data | {"references": [item]})
+
+    link = first | {"url": "https://example.org"}
+    duplicate = first | {"url": "https://EXAMPLE.org:443/", "title": "Another label"}
+
+    with pytest.raises(ValidationError, match="Duplicate documentation URL"):
+        ActionDefinition.model_validate(data | {"references": [link, duplicate]})
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["local", "https:///path", "ftp://example.org", "http://example.org", "https://user@host"],
+)
+def test_invalid_documentation_url(url: str) -> None:
+    """Validate link syntax without contacting any host."""
+    data = _action().model_dump(mode="json")
+    data["references"][0]["url"] = url
+
+    with pytest.raises(ValidationError):
+        ActionDefinition.model_validate(data)
+
+
+def test_packaged_documentation() -> None:
+    """Check official sources and local guide targets without a network dependency."""
+    catalog = load_catalog()
+    docs = Path(__file__).parents[2] / "docs"
+    guides = {path.relative_to(docs).as_posix() for path in docs.rglob("*.md")}
+
+    for action in catalog.native_identities().values():
+        detail = catalog.describe(Describe(action=action))
+        first, *others = detail.references
+        assert first.url.host == "learn.microsoft.com"
+
+        for link in others:
+            if link.url.host == "raw.githubusercontent.com":
+                assert link.url.path and link.url.path.partition("/docs/")[2] in guides
+
+
 def test_locale_and_ownership() -> None:
     """Add synthetic search terms without changing English descriptions or IDs."""
     action = _action()
@@ -54,7 +110,11 @@ def test_locale_and_ownership() -> None:
     assert result.description == load_catalog().describe(request).description
 
     result.variants.clear()
-    assert len(catalog.describe(request).variants) == 2
+    result.references.clear()
+
+    fresh = catalog.describe(request)
+    assert len(fresh.variants) == 2
+    assert fresh.references == action.references
 
 
 def test_ranking() -> None:
@@ -509,7 +569,9 @@ def test_descriptive_variants(tmp_path: Path) -> None:
     catalog = _load_resources(tmp_path)
 
     assert catalog.inventory() == (1, 2, 1)
-    assert catalog.describe(request) == description
+    updated = catalog.describe(request)
+    assert updated.authoring.keys() == {"regex"}
+    assert updated.model_copy(update={"authoring": {}}) == description
     assert serialize(catalog, {"actions": node}).status == "complete"
     node["parameters"] = {"use_regex": False}
     assert serialize(catalog, {"actions": node}).diagnostics[0].code == "UNSUPPORTED_VARIANT"
@@ -567,5 +629,5 @@ def test_single_read(monkeypatch: pytest.MonkeyPatch) -> None:
     paths = [entry.args[0] for entry in reader.call_args_list]
 
     assert len(paths) == len(set(paths))
-    assert len(paths) == len(loaded.native_identities()) + 17
+    assert len(paths) == len(loaded.native_identities()) + 18
     assert not {"console.json", "designer.json"}.intersection(path.name for path in paths)

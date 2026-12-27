@@ -2,7 +2,13 @@
   "id": "text.pad",
   "automation_id": "Text.Pad",
   "description": "Repeat padding on the selected side up to the requested length.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#pad-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Pad text action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#pad"
+    }
+  ],
   "parameters": {
     "text": {
       "kind": "text",
@@ -54,7 +60,11 @@
         "minimum": {
           "total_length": 0
         },
-        "optional_outputs": ["padded_text"]
+        "optional_outputs": ["padded_text"],
+        "editors": {
+          "text": "text",
+          "padding_text": "text"
+        }
       }
     }
   }

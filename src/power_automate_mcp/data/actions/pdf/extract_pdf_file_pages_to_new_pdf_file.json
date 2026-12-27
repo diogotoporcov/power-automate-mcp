@@ -2,7 +2,13 @@
   "id": "pdf.extract_pages",
   "automation_id": "Pdf.ExtractPages",
   "description": "Extract pages from a PDF file to a new PDF file.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "references": [
+    {
+      "title": "Microsoft Learn — PDF actions",
+      "description": "Official documentation for Extract PDF file pages to new PDF file, covering page selection syntax and destination options.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf#extractpages"
+    }
+  ],
   "parameters": {
     "pdf_file": {
       "kind": "file",
@@ -61,6 +67,10 @@
         "optional_outputs": ["extracted_pdf_file"],
         "option_prefixes": {
           "if_file_exists": "Pdf.IfFileExists"
+        },
+        "editors": {
+          "pdf_file": "text",
+          "extracted_pdf_path": "text"
         }
       }
     }

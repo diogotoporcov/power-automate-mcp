@@ -2,7 +2,13 @@
   "id": "compression.unzip_files",
   "automation_id": "Compression.UnzipFiles",
   "description": "Extract matching entries from a ZIP archive.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/compression",
+  "references": [
+    {
+      "title": "Microsoft Learn — Compression actions",
+      "description": "Official documentation for Unzip files, covering passwords and file selection masks.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/compression#unzipfiles"
+    }
+  ],
   "parameters": {
     "archive_path": {
       "kind": "file",

@@ -154,8 +154,10 @@ def _tools() -> list[types.Tool]:
         ),
         types.Tool(
             name=DESCRIBE,
-            description="Inspect action parameters and native signatures "
-            "without desktop access. Omit inputs to see all choices before selecting a variant.",
+            description="Inspect action parameters and native signatures without desktop access. "
+            "Omit inputs to see all choices before selecting a variant. "
+            "See authoring for direct references, indexed reads and text composition by variant. "
+            "Consult the linked references only when you need additional guidance.",
             input_schema=Describe.model_json_schema(),
             output_schema=Description.model_json_schema(),
         ),
@@ -313,7 +315,9 @@ def _tools() -> list[types.Tool]:
         types.Tool(
             name=SERIALIZE,
             description="Serialize a structured action or batch to classic Robin. "
-            "Review dependencies before using the result with Designer editing tools.",
+            "Use strings for literal text, expr for Classic expressions without "
+            "percent wrappers, and lists of strings and expr objects for messages. "
+            "Review dependencies before editing.",
             input_schema=authoring.Request.model_json_schema(),
             output_schema=authoring.Result.model_json_schema(),
         )

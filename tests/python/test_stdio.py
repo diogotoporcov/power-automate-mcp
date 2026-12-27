@@ -562,14 +562,50 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         serializer = "desktop_action_serialize"
         single = {"action": "set", "variable": "Price", "value": 3}
+
+        sql_action = "database.execute_sql_statement"
+        sql = {"connection": {"var": "Db"}, "statement": "SELECT 1"}
+        assert invoke(SEARCH, {"query": "Execute SQL statement"})["matches"][0]["id"] == sql_action
+        assert (
+            invoke(DESCRIBE, {"action": sql_action})["outputs"]["result"]["data_type"]
+            == "data_table"
+        )
+
+        statement = invoke(serializer, {"actions": {"action": sql_action, "parameters": sql}})
+        assert statement["robin"].startswith("Database.ExecuteSqlStatement.Execute Connection: Db ")
+
         for name, request in ((SEARCH, {"query": ACTION}), (DESCRIBE, {"action": ACTION})):
             assert '"emission"' not in json.dumps(invoke(name, request))
             invoke(name, request | {"emission": {}}, error=True)
+
+        action = "scripting.run_dot_net_script"
+        hit = invoke(SEARCH, {"query": action})["matches"][0]
+        assert "reference" not in hit and "references" not in hit
+
+        detail = invoke(DESCRIBE, {"action": hit["id"]})
+        assert "reference" not in detail
+        assert len(detail["references"]) > 1
+
+        for link in detail["references"]:
+            assert set(link) == {"title", "description", "url"}
 
         injected = {"action": "clipboard.clear", "emission": {}}
         assert invoke(serializer, {"actions": injected})["status"] == "invalid"
 
         request_schema = Draft202012Validator(tools[-1]["inputSchema"])
+        mixed = {"actions": {**single, "value": ["%", {"expression": "Unit * Count"}]}}
+        request_schema.validate(mixed)
+
+        for invalid_value in (
+            {"expr": "X", "extra": True},
+            [{"expr": "X", "expression": "Y"}],
+            ["Total", [1]],
+        ):
+            invalid_request = {"actions": {**single, "value": invalid_value}}
+            assert not request_schema.is_valid(invalid_request)
+            assert invoke(serializer, invalid_request)["status"] == "invalid"
+
+        assert invoke(serializer, mixed)["robin"] == "SET Price TO $'''%%%Unit * Count%'''"
         request_schema.validate({"actions": single})
         assert invoke(serializer, {"actions": single})["robin"] == "SET Price TO 3"
 
@@ -1019,9 +1055,12 @@ def test_guide_examples(tmp_path: Path) -> None:
                 }
 
 
-def test_data_table_fixtures_over_stdio(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "fixture", ["data_table_actions.json", "database.json", "dotnet_script.json"]
+)
+def test_native_fixtures_over_stdio(tmp_path: Path, fixture: str) -> None:
     """Exercise the independent Designer samples through the executable."""
-    path = Path(__file__).parents[1] / "fixtures" / "data_table_actions.json"
+    path = Path(__file__).parents[1] / "fixtures" / fixture
     cases = json.loads(path.read_bytes())
     name = "desktop_action_serialize"
 

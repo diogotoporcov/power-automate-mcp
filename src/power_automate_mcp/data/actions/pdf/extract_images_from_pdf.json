@@ -2,7 +2,13 @@
   "id": "pdf.extract_images_from_pdf",
   "automation_id": "Pdf.ExtractImagesFromPDF",
   "description": "Extract images from a PDF file.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "references": [
+    {
+      "title": "Microsoft Learn — PDF actions",
+      "description": "Official documentation for Extract images from PDF, covering page ranges and image naming.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf#extractimagesfrompdfaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -60,7 +66,12 @@
       "outputs": [],
       "emission": {
         "references": ["pdf_file", "images_name", "images_folder", "password"],
-        "optional": ["password"]
+        "optional": ["password"],
+        "editors": {
+          "pdf_file": "text",
+          "images_name": "text",
+          "images_folder": "text"
+        }
       }
     },
     "extract_images_from_page": {
@@ -75,6 +86,11 @@
         "optional": ["password"],
         "minimum": {
           "page_number": 1
+        },
+        "editors": {
+          "pdf_file": "text",
+          "images_folder": "text",
+          "images_name": "text"
         }
       }
     },
@@ -109,6 +125,11 @@
         "minimum": {
           "to_page_number": 1,
           "from_page_number": 1
+        },
+        "editors": {
+          "pdf_file": "text",
+          "images_folder": "text",
+          "images_name": "text"
         }
       }
     }

@@ -2,7 +2,13 @@
   "id": "folder.delete",
   "automation_id": "Folder.Delete",
   "description": "Delete a directory and its contents.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "references": [
+    {
+      "title": "Microsoft Learn — Folder actions",
+      "description": "Official documentation for the Delete folder action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder#delete"
+    }
+  ],
   "parameters": {
     "folder": {
       "kind": "folder",
@@ -18,7 +24,10 @@
       "parameter_order": ["folder"],
       "outputs": [],
       "emission": {
-        "references": ["folder"]
+        "references": ["folder"],
+        "editors": {
+          "folder": "text"
+        }
       }
     }
   }

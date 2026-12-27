@@ -2,7 +2,13 @@
   "id": "text.crop_text",
   "automation_id": "Text.CropText",
   "description": "Extract text relative to delimiters and report whether they were found. Both outputs are optional.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#crop-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for Crop text, covering marker selection and case sensitivity.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#croptextaction"
+    }
+  ],
   "parameters": {
     "text": {
       "kind": "text",
@@ -62,7 +68,11 @@
       "outputs": ["result", "found"],
       "emission": {
         "references": ["text", "end_flag"],
-        "optional_outputs": ["result", "found"]
+        "optional_outputs": ["result", "found"],
+        "editors": {
+          "text": "text",
+          "end_flag": "text"
+        }
       }
     },
     "after": {
@@ -74,7 +84,11 @@
       "outputs": ["result", "found"],
       "emission": {
         "references": ["text", "start_flag"],
-        "optional_outputs": ["result", "found"]
+        "optional_outputs": ["result", "found"],
+        "editors": {
+          "text": "text",
+          "start_flag": "text"
+        }
       }
     },
     "between": {
@@ -86,7 +100,12 @@
       "outputs": ["result", "found"],
       "emission": {
         "references": ["text", "start_flag", "end_flag"],
-        "optional_outputs": ["result", "found"]
+        "optional_outputs": ["result", "found"],
+        "editors": {
+          "text": "text",
+          "start_flag": "text",
+          "end_flag": "text"
+        }
       }
     }
   }

@@ -2,7 +2,13 @@
   "id": "display.show_message_dialog",
   "automation_id": "Display.ShowMessageDialog",
   "description": "Present a message and capture the chosen button.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "references": [
+    {
+      "title": "Microsoft Learn — Message box actions",
+      "description": "Official documentation for Display message, covering button combinations and automatic dismissal.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display#showmessagedialog"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -90,6 +96,10 @@
           "icon": "Display.Icon",
           "buttons": "Display.Buttons",
           "default_button": "Display.DefaultButton"
+        },
+        "editors": {
+          "message": "multiline",
+          "title": "text"
         }
       }
     },
@@ -118,6 +128,10 @@
           "buttons": "Display.Buttons",
           "icon": "Display.Icon",
           "default_button": "Display.DefaultButton"
+        },
+        "editors": {
+          "message": "multiline",
+          "title": "text"
         }
       }
     }

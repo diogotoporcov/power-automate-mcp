@@ -2,7 +2,13 @@
   "id": "variables.subtract_lists",
   "automation_id": "Variables.SubtractLists",
   "description": "Keep entries of the first list absent from the second.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#subtract-lists",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Subtract lists action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#subtractlists"
+    }
+  ],
   "parameters": {
     "first_list": {
       "kind": "list",

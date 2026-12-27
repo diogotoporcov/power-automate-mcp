@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.0a5
+
+### Classic flow authoring
+
+- Author Run .NET script actions in C# and VB.NET with ordered, typed input and output bindings. The [interoperability guide](docs/dotnet-script.md) covers tables, rows, binary data, custom objects, files and folders, plus assembly resolution and runtime diagnostics.
+- Open, use and close SQL connections across eight native Database signatures. Track connection handles and query results, and preserve multiline SQL batches, comments and literal percent signs. See [Database actions](docs/database.md) for provider options and result selection.
+- Use bounded [Classic expressions and text composition](docs/expressions.md) for calculations, property and index access, and mixed literal and dynamic text. Serialization tracks ordered variable reads and applies escaping according to the field. Action descriptions expose direct bindings, composition-capable editors and access-only fields for each variant.
+
+### Catalog and distribution
+
+- Discover the official Microsoft Learn documentation and relevant authoring guides through ordered action references. Versioned guide links point to this release.
+- Simplify source archive selection and validate its public inventory in CI before uploading it for wheel builds.
+
+### Breaking changes
+
+- Read `references[0].url` instead of `reference` in `desktop_action_describe`. Catalog records also use the ordered `references` array with `title`, `description` and `url` on each entry.
+- Replace structured `root`/`path` reads with `{"expr":"Items[Index]"}` or the corresponding Classic property or index expression. Replace `interpolated` objects with flat arrays such as `["Total: ", {"expr":"Total"}]`. Inside those arrays use `expr` or `expression` for dynamic segments. Keep `{"var":"Total"}` for a direct binding outside the array.
+- Rename bare variables that use reserved Classic names such as `Label` and `Mod`. Check the selected variant's `authoring` capabilities to see whether a field accepts composition, property or index access, or a direct binding.
+
 ## 0.1.0a4
 
 ### Platform-aware access

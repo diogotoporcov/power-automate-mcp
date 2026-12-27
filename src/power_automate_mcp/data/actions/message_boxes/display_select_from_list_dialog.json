@@ -2,7 +2,13 @@
   "id": "display.select_from_list_dialog",
   "automation_id": "Display.SelectFromListDialog",
   "description": "Prompt for a choice, custom value or multiple list entries.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "references": [
+    {
+      "title": "Microsoft Learn — Message box actions",
+      "description": "Official documentation for Display select from list dialog, covering selection limits and empty responses.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display#selectfromlistdialog"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -81,7 +87,11 @@
       "outputs": ["selected_item", "selected_index", "button_pressed"],
       "emission": {
         "references": ["list", "message", "title"],
-        "optional": ["title"]
+        "optional": ["title"],
+        "editors": {
+          "message": "multiline",
+          "title": "text"
+        }
       }
     },
     "select_from_list_or_insert_value": {
@@ -93,7 +103,11 @@
       "outputs": ["selected_item", "button_pressed", "selected_index"],
       "emission": {
         "references": ["message", "list", "title"],
-        "optional": ["title"]
+        "optional": ["title"],
+        "editors": {
+          "message": "multiline",
+          "title": "text"
+        }
       }
     },
     "select_items_from_list": {
@@ -112,7 +126,11 @@
       "outputs": ["selected_items", "selected_indexes", "button_pressed"],
       "emission": {
         "references": ["message", "list", "title"],
-        "optional": ["title"]
+        "optional": ["title"],
+        "editors": {
+          "message": "multiline",
+          "title": "text"
+        }
       }
     }
   },

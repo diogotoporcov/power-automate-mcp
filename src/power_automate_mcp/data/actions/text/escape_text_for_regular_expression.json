@@ -2,7 +2,13 @@
   "id": "text.escape_for_regular_expression",
   "automation_id": "Text.EscapeForRegularExpression",
   "description": "Escape text for regular expression.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#escape-text-for-regular-expression",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Escape text for regular expression action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#escapeforregularexpression"
+    }
+  ],
   "parameters": {
     "text": {
       "kind": "text",
@@ -25,7 +31,10 @@
       "outputs": ["escaped_text"],
       "emission": {
         "references": ["text"],
-        "optional_outputs": ["escaped_text"]
+        "optional_outputs": ["escaped_text"],
+        "editors": {
+          "text": "text"
+        }
       }
     }
   }

@@ -2,7 +2,13 @@
   "id": "system.run_application",
   "automation_id": "System.RunApplication",
   "description": "Launch an application and optionally wait for loading or completion.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#run-application",
+  "references": [
+    {
+      "title": "Microsoft Learn — System actions",
+      "description": "Official documentation for Run application, covering launch arguments, wait options and exit codes.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#runapplicationbase"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -87,7 +93,12 @@
         },
         "references": ["working_directory", "application_path", "command_line_arguments"],
         "optional": ["working_directory", "command_line_arguments"],
-        "optional_outputs": ["process_id"]
+        "optional_outputs": ["process_id"],
+        "editors": {
+          "working_directory": "text",
+          "application_path": "text",
+          "command_line_arguments": "text"
+        }
       }
     },
     "completion": {
@@ -122,7 +133,12 @@
         "minimum": {
           "timeout": 0
         },
-        "optional_outputs": ["process_id", "exit_code"]
+        "optional_outputs": ["process_id", "exit_code"],
+        "editors": {
+          "working_directory": "text",
+          "application_path": "text",
+          "command_line_arguments": "text"
+        }
       }
     },
     "load": {
@@ -157,7 +173,12 @@
         "minimum": {
           "timeout": 0
         },
-        "optional_outputs": ["window_handle", "process_id"]
+        "optional_outputs": ["window_handle", "process_id"],
+        "editors": {
+          "working_directory": "text",
+          "application_path": "text",
+          "command_line_arguments": "text"
+        }
       }
     }
   },

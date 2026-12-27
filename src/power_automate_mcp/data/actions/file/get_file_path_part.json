@@ -2,7 +2,13 @@
   "id": "file.get_path_part",
   "automation_id": "File.GetPathPart",
   "description": "Split a path into root, directory, filename, stem and extension.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the Get file path part action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#getpathpart"
+    }
+  ],
   "parameters": {
     "file": {
       "kind": "file",
@@ -57,7 +63,10 @@
           "file_name",
           "file_name_without_extension",
           "extension"
-        ]
+        ],
+        "editors": {
+          "file": "text"
+        }
       }
     }
   }

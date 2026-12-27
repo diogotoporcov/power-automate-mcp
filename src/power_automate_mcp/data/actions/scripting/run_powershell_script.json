@@ -2,7 +2,13 @@
   "id": "scripting.run_powershell_script",
   "automation_id": "Scripting.RunPowershellScript",
   "description": "Run a PowerShell script and collect its output and error text.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting",
+  "references": [
+    {
+      "title": "Microsoft Learn — Scripting actions",
+      "description": "Official documentation for the Run PowerShell script action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting#runpowershellscript"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
@@ -45,7 +51,10 @@
       "outputs": ["script_output", "script_error"],
       "emission": {
         "references": ["script"],
-        "optional_outputs": ["script_output", "script_error"]
+        "optional_outputs": ["script_output", "script_error"],
+        "editors": {
+          "script": "multiline"
+        }
       }
     },
     "run_script_and_fail_on_timeout": {
@@ -60,6 +69,9 @@
         "optional_outputs": ["script_output", "script_error"],
         "minimum": {
           "timeout": 0
+        },
+        "editors": {
+          "script": "multiline"
         }
       }
     }

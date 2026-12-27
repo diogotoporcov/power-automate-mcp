@@ -2,7 +2,18 @@
   "id": "date_time.get_current_date_time",
   "automation_id": "DateTime.GetCurrentDateTime",
   "description": "Read the clock using local time or the selected offset or time zone.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/datetime",
+  "references": [
+    {
+      "title": "Microsoft Learn — Date and time actions",
+      "description": "Official documentation for Get current date and time, covering regional settings, Windows time zones and offsets.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/datetime#getcurrentdatetime"
+    },
+    {
+      "title": "Power Automate MCP — Desktop compatibility",
+      "description": "Compatibility notes on the Specific time zone deprecation and Windows time zone settings (PAD-004).",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/compatibility.md"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
