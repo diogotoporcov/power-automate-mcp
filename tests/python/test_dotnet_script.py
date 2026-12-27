@@ -103,8 +103,8 @@ def test_scope() -> None:
 
 def test_composed_text() -> None:
     """Only explicit variable segments expand in paths and code."""
-    folder = {"kind": "interpolated", "parts": [{"var": "Base"}, "\\DLL folder"]}
-    code = {"kind": "interpolated", "parts": ["// 50% ", {"var": "Text"}, "\nint x = 5 % 2;"]}
+    folder = [{"expr": "Base"}, "\\DLL folder"]
+    code = ["// 50% ", {"expr": "Text"}, "\nint x = 5 % 2;"]
     result = serialize(CATALOG, {"actions": script(reference_root_path=folder, script=code)})
 
     assert result.dependencies.used == ["Base", "Text"]
@@ -134,11 +134,11 @@ def test_source(newline: str) -> None:
     [
         {"language": "vb"},
         {"script": ""},
-        {"script": {"kind": "interpolated", "parts": ["  "]}},
+        {"script": ["  "]},
         {"description": {"var": "Summary"}},
         {"script_parameters": []},
         {"script_parameters": {"kind": "table", "columns": [], "rows": []}},
-        {"imports": {"kind": "interpolated", "parts": []}},
+        {"imports": []},
     ],
 )
 def test_invalid_fields(fields: dict[str, Any]) -> None:
@@ -168,10 +168,10 @@ def test_invalid_row(change: dict[str, Any]) -> None:
     assert result.robin is None and not result.dependencies.produced
 
 
-def test_direct_and_interpolated_source() -> None:
+def test_direct_and_composed_source() -> None:
     """A variable operand and a single substitution have different Robin spellings."""
     code = {"var": "Code"}
-    parts = {"kind": "interpolated", "parts": [code]}
+    parts = [{"expr": "Code"}]
     nodes = [script(script=value) for value in (code, parts, "%Code%")]
     result = serialize(CATALOG, {"actions": nodes})
 
@@ -276,10 +276,10 @@ def test_source_limit(language: str) -> None:
     assert failed.diagnostics[0].code == "LIMIT_EXCEEDED"
 
 
-def test_interpolated_diagnostic() -> None:
+def test_segment_diagnostic() -> None:
     """Point at the offending segment and keep the batch atomic."""
-    parts = {"kind": "interpolated", "parts": ["Private", {"var": "1bad"}]}
+    parts = ["Private", {"expr": "1bad"}]
     result = serialize(CATALOG, {"actions": [script(), script(script=parts)]})
 
-    assert result.diagnostics[0].path == "/actions/1/parameters/script/parts/1/var"
+    assert result.diagnostics[0].path == "/actions/1/parameters/script/1/expr"
     assert result.robin is None and "Private" not in result.model_dump_json()

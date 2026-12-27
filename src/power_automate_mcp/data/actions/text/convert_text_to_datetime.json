@@ -46,7 +46,10 @@
       "outputs": ["date_time"],
       "emission": {
         "references": ["text"],
-        "optional_outputs": ["date_time"]
+        "optional_outputs": ["date_time"],
+        "editors": {
+          "text": "text"
+        }
       }
     },
     "custom": {
@@ -58,7 +61,11 @@
       "outputs": ["date_time"],
       "emission": {
         "references": ["text", "custom_format"],
-        "optional_outputs": ["date_time"]
+        "optional_outputs": ["date_time"],
+        "editors": {
+          "text": "text",
+          "custom_format": "text"
+        }
       }
     }
   },

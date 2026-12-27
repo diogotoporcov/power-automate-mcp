@@ -64,6 +64,11 @@
         "optional": ["default_value", "title"],
         "option_prefixes": {
           "input_type": "Display.InputType"
+        },
+        "editors": {
+          "default_value": "text",
+          "message": "multiline",
+          "title": "text"
         }
       }
     }

@@ -35,7 +35,11 @@
       "parameter_order": ["folder", "destination"],
       "outputs": ["moved_folder"],
       "emission": {
-        "references": ["folder", "destination"]
+        "references": ["folder", "destination"],
+        "editors": {
+          "folder": "text",
+          "destination": "text"
+        }
       }
     }
   }

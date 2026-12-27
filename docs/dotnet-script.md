@@ -67,18 +67,19 @@ This returns 9. To update an existing variable, supply `"input": { "var": "Resul
 
 Use [one namespace per line](dotnet/assemblies.md#compiler-references) in `imports`. C# 5 and VB.NET 11 don't support language-level string interpolation. Power Automate can substitute flow variables before compilation.
 
-The script, imports and reference root accept three forms. Choose the form according to what the flow variable contains.
+The script, imports and reference root support [expressions and text](expressions.md). Choose the form according to what the flow variable contains.
 
-| Input for `script`                                 | Robin operand     | Meaning                                       |
-| -------------------------------------------------- | ----------------- | --------------------------------------------- |
-| `"%Code%"`                                         | `$'''%%Code%%'''` | Literal percent signs and text                |
-| `{"var":"Code"}`                                   | `Code`            | Read the entire source from the flow variable |
-| `{"kind":"interpolated","parts":[{"var":"Code"}]}` | `$'''%Code%'''`   | Substitute the variable into a string         |
+| Input for `script`          | Robin operand     | Meaning                                       |
+| --------------------------- | ----------------- | --------------------------------------------- |
+| `"%Code%"`                  | `$'''%%Code%%'''` | Literal percent signs and text                |
+| `{"var":"Code"}`            | `Code`            | Read the entire source from the flow variable |
+| `{"expr":"Sources[Index]"}` | `Sources[Index]`  | Select a source by index                      |
+| `[{"expr":"Code"}]`         | `$'''%Code%'''`   | Substitute the variable into a string         |
 
-Use a direct reference for a complete multiline script. For partial substitution, combine literals and references, as in `{"kind":"interpolated","parts":[{"var":"Root"},"\\DLL folder"]}`. Use trusted sources for code and DLLs. Pass data through typed parameters to keep it out of executable text.
+Use a direct reference for a complete multiline script. For partial substitution, combine literals and references, as in `[{"expr":"Root"},"\\DLL folder"]`. Use trusted sources for code and DLLs. Pass data through typed parameters to keep it out of executable text.
 
 - Escape quotes, backslashes and line breaks as JSON. Enter a single percent sign for modulo. The designer displays doubled percent signs for literal percentages.
-- Keep each text literal within 32,768 characters. Script source preserves spaces, tabs, blank lines, LF and CRLF. Only script source accepts tabs.
+- Keep each complete field within 32,768 characters. Script source preserves spaces, tabs, blank lines, LF and CRLF. Only script source accepts tabs.
 - MCP normalizes literal import separators to CRLF. Use CRLF inside variables that contain multiple namespaces.
 
 ## Description and action note

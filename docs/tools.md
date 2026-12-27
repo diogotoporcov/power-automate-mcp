@@ -47,7 +47,7 @@ Search the action catalog without desktop access. Use the returned ID for descri
 
 `full`, `read-only`, `headless`
 
-Inspect action parameters and native signatures without desktop access. Omit inputs to see all choices before selecting a variant. Use the returned metadata to configure the action. Consult the linked references only when you need additional guidance.
+Inspect action parameters and native signatures without desktop access. Omit inputs to see all choices before selecting a variant. See authoring for direct references, indexed reads and text composition by variant. Consult the linked references only when you need additional guidance.
 
 - `action` — `ActionId`, required. Canonical ID returned by search.
 - `inputs` — `Values`, default `{}`. Partial parameter values by ID. Omit unknown choices. Use JSON Booleans for switches and option IDs for enums.
@@ -64,26 +64,21 @@ Inspect action parameters and native signatures without desktop access. Omit inp
 
 `full`, `read-only`, `headless`
 
-Serialize a structured action or batch to classic Robin. Review dependencies before using the result with Designer editing tools.
+Serialize a structured action or batch to classic Robin. Use strings for literal text, expr for Classic expressions without percent wrappers, and lists of strings and expr objects for messages. Review dependencies before editing.
 
-- `actions` — exactly one of (`Body` or `Node`), required. One action object or an ordered, nonempty array of actions.
+- `actions` — exactly one of (`Body` or `Node`), required. One action or a nonempty batch. Use strings for literal text, expr for values and lists of strings and expr objects for mixed text.
 - `context` — `Context`, default `{}`. Known names and optional closed-world checking.
 - `separator` — string `"crlf"` or `"lf"`, default `"crlf"`. Generated line separator, without a trailing newline.
 
-**`Access`** — object. Read a property or indexed value from a variable.
-
-- `root` — `Name`, required.
-- `path` — array of (any of (`power_automate_mcp__authoring__Text__1` or `Index` or `Variable` or `Property`)) items ≥ `1` items ≤ `8`, required.
-
 **`ActionId`** — string length ≤ `501` pattern `^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`.
 
-**`Argument`** — exactly one of (`Value` or `Compound`).
+**`Argument`** — exactly one of (`InputValue` or `Compound`).
 
-**`Assignment`** — object. Assign a literal, variable or restricted arithmetic expression.
+**`Assignment`** — object. Assign a value, a Classic expression or an ordered text composition.
 
 - `action` — string `"set"`, required.
 - `variable` — `Name`, required.
-- `value` — `Value`, required.
+- `value` — `InputValue`, required.
 - `metadata` — `Metadata`, default `{}`.
 
 **`Block`** — object. Handle errors in a complete block.
@@ -139,7 +134,7 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 **`Comparison`** — string `"="` or `"<>"` or `"<"` or `">"` or `"<="` or `">="`.
 
-**`Compound`** — exactly one of (`TableLiteral` or `TableRow` or `TableFilters` or `TableJoin` or `DotNetParameters` or `InterpolatedText`).
+**`Compound`** — exactly one of (`TableLiteral` or `TableRow` or `TableFilters` or `TableJoin` or `DotNetParameters`).
 
 **`Condition`** — object. Test a value or compare two operands.
 
@@ -218,12 +213,14 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 **`EventWait`** — object. Wait for a file or service event with an optional timeout in seconds.
 
 - `action` — string `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"`, required.
-- `parameters` — object values `Value` keys ≤ `64`, required.
+- `parameters` — object values `InputValue` keys ≤ `64`, required.
 - `timeout_seconds` — any of (integer ≤ `2147483647` > `0` or `Variable` or null), default `null`.
 
-**`Expression`** — object. Supply a bounded arithmetic expression.
+**`Expression`** — object. Supply a Classic expression body without outer percent signs.
 
-- `expr` — string length ≥ `1` length ≤ `512`, required.
+- `expr` — `ExpressionBody`, required.
+
+**`ExpressionBody`** — string length ≥ `1` length ≤ `512`.
 
 **`Filter`** — object. Apply a bounded rule table to the source collection.
 
@@ -254,12 +251,9 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 **`Index`** — integer ≥ `0` ≤ `2147483647`.
 
+**`InputValue`** — exactly one of (`Value` or `TextComposition`).
+
 **`Integer`** — integer ≥ `-2147483648` ≤ `2147483647`.
-
-**`InterpolatedText`** — object. Join literals and PAD variables in supported script and database fields.
-
-- `kind` — string `"interpolated"`, required.
-- `parts` — array of (`TextPart`) items ≥ `1`, required.
 
 **`Jump`** — object. Select a label in the current fragment as the recovery target.
 
@@ -275,6 +269,10 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 - `action` — string `"get_last_error"`, required.
 - `variable` — `Name`, required.
 - `reset` — boolean, default `false`.
+
+**`LongExpression`** — object. Spell the expression key in full.
+
+- `expression` — `ExpressionBody`, required.
 
 **`Loop`** — object. Count in either direction with a nonzero step.
 
@@ -305,13 +303,9 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 **`Process`** — object. Guard a body with a native catalog predicate.
 
 - `action` — string `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"`, required.
-- `parameters` — object values `Value` keys ≤ `64`, required.
+- `parameters` — object values `InputValue` keys ≤ `64`, required.
 - `then` — `Body`, required.
 - `else` — `Body`, default `[]`.
-
-**`Property`** — object. Select a named property instead of a text key.
-
-- `property` — `Name`, required.
 
 **`Region`** — object. Group actions without adding indentation.
 
@@ -334,6 +328,8 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 **`ScriptMetadata`** — object. Attach an action note independently of the script description.
 
 - `note` — string length ≤ `1024`, default `""`.
+
+**`Segment`** — exactly one of (`power_automate_mcp__authoring__Text__1` or `Expression` or `LongExpression`).
 
 **`Stop`** — object. Finish the flow, optionally reporting an error.
 
@@ -381,11 +377,11 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 - `kind` — string `"row"`, required.
 - `cells` — array of (`Value`), required.
 
-**`TextPart`** — exactly one of (`power_automate_mcp__authoring__Text__1` or `Variable`).
+**`TextComposition`** — array of (`Segment`) items ≥ `1` items ≤ `500`. Join literal strings and expr objects as text, even with one segment.
 
 **`Unary`** — string `"is_empty"` or `"is_not_empty"` or `"is_blank"` or `"is_not_blank"`.
 
-**`Value`** — exactly one of (`power_automate_mcp__authoring__Text__1` or `Integer` or number excluding (integer) or boolean or `Variable` or `Expression` or `Access`).
+**`Value`** — exactly one of (`power_automate_mcp__authoring__Text__1` or `LongExpression` or `Integer` or number excluding (integer) or boolean or `Variable` or `Expression`).
 
 **`Variable`** — object. Read a variable by identifier.
 

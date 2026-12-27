@@ -36,7 +36,11 @@
       "outputs": ["result"],
       "emission": {
         "references": ["text", "line"],
-        "optional": ["line"]
+        "optional": ["line"],
+        "editors": {
+          "text": "text",
+          "line": "text"
+        }
       }
     }
   }

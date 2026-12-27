@@ -170,16 +170,13 @@
           "connection": {
             "var": "SQLConnection"
           },
-          "statement": {
-            "kind": "interpolated",
-            "parts": [
-              "DECLARE @Value int = ",
-              {
-                "var": "Amount"
-              },
-              ";\nIF @Value > 5\nBEGIN\n\tSET @Value = @Value * 2;\nEND;\nSELECT @Value AS Result;"
-            ]
-          }
+          "statement": [
+            "DECLARE @Value int = ",
+            {
+              "expr": "Amount"
+            },
+            ";\nIF @Value > 5\nBEGIN\n\tSET @Value = @Value * 2;\nEND;\nSELECT @Value AS Result;"
+          ]
         },
         "outputs": {
           "result": "QueryResult"

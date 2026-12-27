@@ -46,7 +46,10 @@
       "outputs": [],
       "emission": {
         "references": ["data_table", "column_name"],
-        "modifies": ["data_table"]
+        "modifies": ["data_table"],
+        "editors": {
+          "column_name": "text"
+        }
       }
     },
     "by_index": {

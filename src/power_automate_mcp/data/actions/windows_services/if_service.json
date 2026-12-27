@@ -37,7 +37,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "is_not_installed": {
@@ -48,7 +51,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "is_paused": {
@@ -59,7 +65,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "is_running": {
@@ -70,7 +79,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "is_stopped": {
@@ -81,7 +93,10 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "editors": {
+          "service": "text"
+        }
       }
     }
   }

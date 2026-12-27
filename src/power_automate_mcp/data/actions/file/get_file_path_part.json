@@ -63,7 +63,10 @@
           "file_name",
           "file_name_without_extension",
           "extension"
-        ]
+        ],
+        "editors": {
+          "file": "text"
+        }
       }
     }
   }

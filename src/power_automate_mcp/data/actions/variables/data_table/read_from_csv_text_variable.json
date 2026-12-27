@@ -96,6 +96,9 @@
             "semicolon": "Variables.CSVColumnsSeparator.Semicolon",
             "tab": "Variables.CSVColumnsSeparator.Tab"
           }
+        },
+        "editors": {
+          "csv_text": "multiline"
         }
       }
     },
@@ -113,7 +116,10 @@
       ],
       "outputs": ["csv_table"],
       "emission": {
-        "references": ["csv_text", "custom_separator"]
+        "references": ["csv_text", "custom_separator"],
+        "editors": {
+          "csv_text": "multiline"
+        }
       }
     },
     "fixed_width": {
@@ -130,7 +136,10 @@
       ],
       "outputs": ["csv_table"],
       "emission": {
-        "references": ["csv_text", "fixed_column_widths"]
+        "references": ["csv_text", "fixed_column_widths"],
+        "editors": {
+          "csv_text": "multiline"
+        }
       }
     }
   },

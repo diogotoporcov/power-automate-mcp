@@ -59,6 +59,9 @@
         "references": ["xml", "file"],
         "option_prefixes": {
           "encoding": "XML.FileEncoding"
+        },
+        "editors": {
+          "file": "text"
         }
       }
     },
@@ -76,6 +79,9 @@
         },
         "option_prefixes": {
           "encoding": "XML.FileEncoding"
+        },
+        "editors": {
+          "file": "text"
         }
       }
     }

@@ -34,7 +34,11 @@
       "parameter_order": ["file"],
       "outputs": [],
       "emission": {
-        "references": ["file"]
+        "references": ["file"],
+        "wait": true,
+        "editors": {
+          "file": "text"
+        }
       }
     },
     "deleted": {
@@ -45,7 +49,11 @@
       "parameter_order": ["file"],
       "outputs": [],
       "emission": {
-        "references": ["file"]
+        "references": ["file"],
+        "wait": true,
+        "editors": {
+          "file": "text"
+        }
       }
     }
   }

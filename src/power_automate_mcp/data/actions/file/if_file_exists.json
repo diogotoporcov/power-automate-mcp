@@ -34,7 +34,10 @@
       "parameter_order": ["file"],
       "outputs": [],
       "emission": {
-        "references": ["file"]
+        "references": ["file"],
+        "editors": {
+          "file": "text"
+        }
       }
     },
     "exists": {
@@ -45,7 +48,10 @@
       "parameter_order": ["file"],
       "outputs": [],
       "emission": {
-        "references": ["file"]
+        "references": ["file"],
+        "editors": {
+          "file": "text"
+        }
       }
     }
   }

@@ -35,7 +35,11 @@
       "outputs": [],
       "emission": {
         "references": ["document", "element_value", "xpath_query"],
-        "modifies": ["document"]
+        "modifies": ["document"],
+        "editors": {
+          "element_value": "text",
+          "xpath_query": "text"
+        }
       }
     }
   }

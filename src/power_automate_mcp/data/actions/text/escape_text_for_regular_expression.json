@@ -31,7 +31,10 @@
       "outputs": ["escaped_text"],
       "emission": {
         "references": ["text"],
-        "optional_outputs": ["escaped_text"]
+        "optional_outputs": ["escaped_text"],
+        "editors": {
+          "text": "text"
+        }
       }
     }
   }

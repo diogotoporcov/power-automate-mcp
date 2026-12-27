@@ -45,6 +45,9 @@
         "references": ["file"],
         "option_prefixes": {
           "encoding": "XML.FileEncoding"
+        },
+        "editors": {
+          "file": "text"
         }
       }
     }

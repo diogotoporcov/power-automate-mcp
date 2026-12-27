@@ -4,6 +4,12 @@ The server answers two questions about its packaged catalog. Search identifies a
 
 The [tool reference](tools.md) renders the public lists for each mode without opening a desktop session. The [configuration guide](configuration.md) covers startup and client settings.
 
+## Contract evolution
+
+Breaking changes are allowed when they improve architecture, maintainability, usability or correctness. Maintain only the current MCP contract. Remove superseded representations, validation rules, examples and tests together. Keep alternatives only when they serve a current functional purpose.
+
+Use normal contract validation for invalid inputs. Do not add compatibility adapters, checks for previous formats, migration messages or special recovery paths. Preserve interoperability with Power Automate for desktop, including value types, native syntax and editor behavior.
+
 ## Follow a request
 
 Consider a client looking for the native signature `Text.Replace.ReplaceTextWithRegex`.
@@ -27,9 +33,9 @@ The catalog reads English action labels independently of the two native surfaces
 
 `composition.py` joins reachable variable scopes, tracks local label targets and renders retry instructions, filter operators and a fixed card template. Each pass collects incoming assignments at labels. Backward edges can make an earlier path reachable, so the serializer repeats a bounded pass when those inputs change. A label can merge paths in its own body or receive a jump from a child. Calls remain external dependencies. The analysis does not execute a program or predict what a subflow writes.
 
-`desktop_action_serialize` accepts one object or an ordered array in `actions`. The strict models in `authoring.py` distinguish text, references and arithmetic before any emission. `emission.py` checks opt-in policies against catalog records at load time. The [package reader](decisions/0011-variant-emission.md) reads each action once. It extracts explicit variant policies before validating the descriptive record. The query schemas and evidence builder stay independent of emission capabilities.
+`desktop_action_serialize` accepts one object or an ordered array in `actions`. The strict models in `authoring.py` distinguish text, references, expressions and compositions before any emission. `emission.py` checks opt-in policies against catalog records at load time. The [package reader](decisions/0011-variant-emission.md) reads each action once. It extracts explicit variant policies before validating the descriptive record. Descriptions project the selected variants into public input lists for direct references, indexed and property reads, text composition and writable targets. The evidence builder remains independent of emission.
 
-`serialization.py` resolves selectors, tracks definite assignments and emits a whole document in memory. Named arguments and output bindings follow the selected variant. Structured bodies own their closing margins. The lexical checks in `robin.py` verify the same boundaries used by editing. The adapter returns equivalent JSON and text without consulting a session or either worker. See the [contract](serialization.md) and [design decision](decisions/0008-robin-authoring.md).
+`resolution.py` selects a variant. `expressions.py` produces bounded operands and ordered reads. `operands.py` encodes literal runs, directives and table structures. [Expression boundaries](decisions/0014-expression-boundaries.md) keep these components independent of the host. `serialization.py` tracks definite assignments and emits a whole document in memory. Named arguments and output bindings follow the selected variant. Structured bodies own their closing margins. The lexical checks in `robin.py` verify the same boundaries used by editing. The adapter returns equivalent JSON and text without consulting a session or either worker. See the [contract](serialization.md) and [design decision](decisions/0008-robin-authoring.md).
 
 Reference-only fields carry a runtime expectation such as list or datetime. The emitter tracks names without inferring values. For mutation targets it records reads before writes. Loop nesting is separate from indentation and lexical depth so a region, switch or condition can wrap a transfer. Exhaustive branches intersect only paths that can reach the next statement. Nested loops consume transfers locally. The process predicate reuses catalog argument resolution inside an IF block.
 

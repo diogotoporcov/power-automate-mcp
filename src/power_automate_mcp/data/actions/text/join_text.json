@@ -75,7 +75,10 @@
       "outputs": ["result"],
       "emission": {
         "references": ["list", "custom_delimiter"],
-        "optional_outputs": ["result"]
+        "optional_outputs": ["result"],
+        "editors": {
+          "custom_delimiter": "text"
+        }
       }
     },
     "standard": {

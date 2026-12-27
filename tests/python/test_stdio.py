@@ -593,6 +593,19 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         assert invoke(serializer, {"actions": injected})["status"] == "invalid"
 
         request_schema = Draft202012Validator(tools[-1]["inputSchema"])
+        mixed = {"actions": {**single, "value": ["%", {"expression": "Unit * Count"}]}}
+        request_schema.validate(mixed)
+
+        for invalid_value in (
+            {"expr": "X", "extra": True},
+            [{"expr": "X", "expression": "Y"}],
+            ["Total", [1]],
+        ):
+            invalid_request = {"actions": {**single, "value": invalid_value}}
+            assert not request_schema.is_valid(invalid_request)
+            assert invoke(serializer, invalid_request)["status"] == "invalid"
+
+        assert invoke(serializer, mixed)["robin"] == "SET Price TO $'''%%%Unit * Count%'''"
         request_schema.validate({"actions": single})
         assert invoke(serializer, {"actions": single})["robin"] == "SET Price TO 3"
 

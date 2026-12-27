@@ -211,7 +211,11 @@
       "emission": {
         "references": ["dos_command_or_application", "working_directory"],
         "optional": ["working_directory"],
-        "optional_outputs": ["standard_output", "standard_error", "exit_code"]
+        "optional_outputs": ["standard_output", "standard_error", "exit_code"],
+        "editors": {
+          "dos_command_or_application": "text",
+          "working_directory": "text"
+        }
       }
     },
     "run_dos_command_and_fail_on_timeout": {
@@ -227,6 +231,10 @@
         "optional_outputs": ["standard_output", "standard_error", "exit_code"],
         "minimum": {
           "timeout": 0
+        },
+        "editors": {
+          "working_directory": "text",
+          "dos_command_or_application": "text"
         }
       }
     },
@@ -243,6 +251,10 @@
         "optional_outputs": ["standard_output", "standard_error", "exit_code"],
         "option_prefixes": {
           "encoding": "System.Encoding"
+        },
+        "editors": {
+          "working_directory": "text",
+          "dos_command_or_application": "text"
         }
       }
     },
@@ -262,6 +274,10 @@
         },
         "option_prefixes": {
           "encoding": "System.Encoding"
+        },
+        "editors": {
+          "working_directory": "text",
+          "dos_command_or_application": "text"
         }
       }
     }

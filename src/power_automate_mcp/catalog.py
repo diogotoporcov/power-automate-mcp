@@ -8,7 +8,16 @@ from importlib.resources.abc import Traversable
 from pydantic import TypeAdapter
 
 from .emission import Emission
-from .models import ActionDefinition, Describe, Description, Labels, Match, Search, SearchResult
+from .models import (
+    ActionDefinition,
+    AuthoringInputs,
+    Describe,
+    Description,
+    Labels,
+    Match,
+    Search,
+    SearchResult,
+)
 from .resources import ENGLISH_LOCALE, read_resource
 
 
@@ -217,6 +226,16 @@ class Catalog:
             references=action.references,
             name=labels.name or action.id,
             parameters=active,
+            authoring={
+                key: AuthoringInputs(
+                    references=policy.references,
+                    compositions=list(policy.editors),
+                    access_only=[k for k in policy.references if policy.access_only(action, k)],
+                    modifies=policy.modifies,
+                )
+                for key, policy in self._emission.get(action.id, {}).items()
+                if key in variants
+            },
             variants=variants,
             outputs=outputs,
             parameter_names={k: labels.parameters.get(k, k) for k in active},

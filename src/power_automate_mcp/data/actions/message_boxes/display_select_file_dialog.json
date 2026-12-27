@@ -77,7 +77,12 @@
       "outputs": ["selected_file", "button_pressed"],
       "emission": {
         "references": ["file_filter", "initial_directory", "title"],
-        "optional": ["initial_directory", "title"]
+        "optional": ["initial_directory", "title"],
+        "editors": {
+          "file_filter": "text",
+          "initial_directory": "text",
+          "title": "text"
+        }
       }
     },
     "select_files": {
@@ -95,7 +100,12 @@
       "outputs": ["selected_files", "button_pressed"],
       "emission": {
         "references": ["initial_directory", "title", "file_filter"],
-        "optional": ["initial_directory", "title"]
+        "optional": ["initial_directory", "title"],
+        "editors": {
+          "initial_directory": "text",
+          "title": "text",
+          "file_filter": "text"
+        }
       }
     }
   }

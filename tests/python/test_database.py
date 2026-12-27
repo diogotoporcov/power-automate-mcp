@@ -64,14 +64,11 @@ def test_batch_without_output(timeout: int) -> None:
 
 def test_sql_names_are_local_to_the_statement() -> None:
     """Track flow references independently of SQL variables and literal percent signs."""
-    statement = {
-        "kind": "interpolated",
-        "parts": [
-            "DECLARE @n int = ",
-            {"var": "Amount"},
-            "; SELECT @n % 4 AS n WHERE 'abc' LIKE '%b%';",
-        ],
-    }
+    statement = [
+        "DECLARE @n int = ",
+        {"expr": "Amount"},
+        "; SELECT @n % 4 AS n WHERE 'abc' LIKE '%b%';",
+    ]
     parameters = {"connection": {"var": "Db"}, "statement": statement}
     action = {"action": EXECUTE, "parameters": parameters, "outputs": {"result": "Rows"}}
     context = {"complete": True, "variables": ["Db", "Amount"]}
@@ -122,15 +119,12 @@ def test_interpolation(newline: str) -> None:
         "get_connection_by": "connection_string",
         "connection_type": "oracle",
         "provider_library_path": {"var": "Library"},
-        "connection_string": {"kind": "interpolated", "parts": ["Data Source=", {"var": "Host"}]},
-        "statement": {
-            "kind": "interpolated",
-            "parts": [
-                "-- 50%" + newline + "\tSELECT ",
-                {"var": "Column"},
-                " FROM t WHERE x LIKE '%a%'",
-            ],
-        },
+        "connection_string": ["Data Source=", {"expr": "Host"}],
+        "statement": [
+            "-- 50%" + newline + "\tSELECT ",
+            {"expr": "Column"},
+            " FROM t WHERE x LIKE '%a%'",
+        ],
         "timeout": {"var": "Seconds"},
     }
     result = serialize(CATALOG, {"actions": {"action": EXECUTE, "parameters": parameters}})
@@ -151,7 +145,7 @@ def test_interpolation(newline: str) -> None:
         ({"timeout": -1}, "INVALID_RANGE"),
         ({"timeout": True}, "INVALID_TYPE"),
         ({"statement": ""}, "UNSUPPORTED_VALUE"),
-        ({"statement": {"kind": "interpolated", "parts": [""]}}, "UNSUPPORTED_VALUE"),
+        ({"statement": [""]}, "UNSUPPORTED_VALUE"),
         ({"statement": "a\rb"}, "INVALID_CHARACTER"),
         ({"connection_string": "private"}, "INACTIVE_PARAMETER"),
         ({"provider_library_path": "private"}, "INACTIVE_PARAMETER"),

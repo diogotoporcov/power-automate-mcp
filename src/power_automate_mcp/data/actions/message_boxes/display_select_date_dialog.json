@@ -83,6 +83,10 @@
         "optional": ["default_value", "title"],
         "option_prefixes": {
           "date_dialog_format": "Display.DateDialogFormat"
+        },
+        "editors": {
+          "message": "multiline",
+          "title": "text"
         }
       }
     },
@@ -105,6 +109,10 @@
         "optional": ["title", "default_value_for_second_date", "default_value"],
         "option_prefixes": {
           "date_dialog_format": "Display.DateDialogFormat"
+        },
+        "editors": {
+          "message": "multiline",
+          "title": "text"
         }
       }
     }

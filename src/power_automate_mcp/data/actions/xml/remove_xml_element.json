@@ -30,7 +30,10 @@
       "outputs": [],
       "emission": {
         "references": ["document", "xpath_query"],
-        "modifies": ["document"]
+        "modifies": ["document"],
+        "editors": {
+          "xpath_query": "text"
+        }
       }
     }
   }

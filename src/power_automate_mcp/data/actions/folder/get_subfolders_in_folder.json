@@ -145,6 +145,10 @@
           "sort_by1": "Folder.SortBy",
           "sort_by2": "Folder.SortBy",
           "sort_by3": "Folder.SortBy"
+        },
+        "editors": {
+          "folder": "text",
+          "folder_filter": "text"
         }
       }
     }

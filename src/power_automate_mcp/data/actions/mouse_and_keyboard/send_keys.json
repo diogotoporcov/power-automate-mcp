@@ -75,6 +75,9 @@
         "references": ["text_to_send", "delay_between_keystrokes"],
         "minimum": {
           "delay_between_keystrokes": 0
+        },
+        "editors": {
+          "text_to_send": "text"
         }
       }
     },
@@ -107,6 +110,9 @@
         "references": ["text_to_send", "window_instance", "delay_between_keystrokes"],
         "minimum": {
           "delay_between_keystrokes": 0
+        },
+        "editors": {
+          "text_to_send": "text"
         }
       }
     },
@@ -127,6 +133,9 @@
         "references": ["text_to_send", "title", "class", "delay_between_keystrokes"],
         "minimum": {
           "delay_between_keystrokes": 0
+        },
+        "editors": {
+          "text_to_send": "text"
         }
       }
     }

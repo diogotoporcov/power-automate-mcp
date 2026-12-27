@@ -96,6 +96,9 @@
         "option_prefixes": {
           "encoding": "File.CSVEncoding",
           "columns_separator": "File.CSVColumnsSeparator"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     },
@@ -116,6 +119,9 @@
         "references": ["custom_columns_separator", "csv_file"],
         "option_prefixes": {
           "encoding": "File.CSVEncoding"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     },
@@ -136,6 +142,9 @@
         "references": ["fixed_column_widths", "csv_file"],
         "option_prefixes": {
           "encoding": "File.CSVEncoding"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     }

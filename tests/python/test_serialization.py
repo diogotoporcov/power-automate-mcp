@@ -397,7 +397,7 @@ def test_parameters(changes: dict[str, object], code: str, field: str) -> None:
         SET | {"value": {"expr": "A +"}},
         SET | {"value": {"expr": "A + END WAIT 1"}},
         SET | {"value": {"expr": "A ** B"}},
-        SET | {"value": {"expr": "(A + B)"}},
+        SET | {"value": {"expr": "(A + B"}},
         SET | {"value": {"expr": "A /# B #/"}},
         SET | {"value": {"expr": "1" * 100}},
         SET | {"value": "a\x00"},

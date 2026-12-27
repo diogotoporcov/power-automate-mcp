@@ -65,9 +65,9 @@ Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no
 ### Values
 
 - SET and IF operands accept strings, signed 32-bit integers, finite fixed-point numbers (integral floats share the signed integer limits), booleans, `{"var":"Input"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"Input"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
-- Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects standalone CR, NUL and Unicode line separators. Tabs are allowed in Run .NET script source and SQL statements.
-- Names start with an ASCII letter and contain ASCII letters, digits or underscores. Avoid true, false, null, and, or and not as names. Use exact spelling for dependency matching.
-- Arithmetic accepts simple variable names, unsigned decimal integers up to 2147483647 without leading zeros and binary `+`, `-`, `*`, `/`. Spaces are optional between tokens. The tool emits single spaces and preserves operator order. It performs no arithmetic or type inference. Use structured IF comparisons. Calls, parentheses, indexing, free-form Robin and decimal expressions are unsupported.
+- Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects standalone CR, NUL and Unicode line separators. Source, multiline and SQL editors also accept tabs.
+- Names start with an ASCII letter and contain ASCII letters, digits or underscores. Avoid `true`, `false`, `null`, `and`, `or`, `not`, `mod` and `label` as names. Use exact spelling for dependency matching.
+- Use [Classic expressions and text](expressions.md) for nested access, calculations and predicates. SET values and compatible catalog fields accept a flat array such as `["Total: ", {"expr":"Price * Quantity"}]`. A one-expression array still emits text.
 - WAIT accepts positive integer or fractional seconds through 2147483647, for example `0.3`. A floating-point value must have a fixed-point Python representation. Supply a number directly. WAIT references remain unsupported. Decimal literals use the JSON number value with a dot. Keep identifiers and high-precision numbers as text when spelling or precision matters.
 
 ### Dependencies and control flow
@@ -390,7 +390,7 @@ These are local budgets for validation, editing compatibility and the duplicated
 | Text or comment                | 32,768 characters per value                                                                                                  |
 | Identifier or region name      | 128 characters                                                                                                               |
 | Custom name and note           | 128 and 1,024 characters                                                                                                     |
-| Arithmetic                     | 512 characters and 63 tokens                                                                                                 |
+| Expression bodies              | 512 characters, 63 tokens and 16 parsing levels                                                                              |
 | Context and collections        | 500 names per list, 500 distinct variable reads, 500 list items                                                              |
 | Request guard                  | 64 members per object, 500 items per array, 20,000 visited values, 48 container steps, 1,048,576 string characters in values |
 | Generated Robin and MCP result | 512 KiB UTF-8 and 4 MiB serialized tool result                                                                               |
@@ -399,7 +399,7 @@ These are local budgets for validation, editing compatibility and the duplicated
 
 1. Follow the [catalog review process](catalog.md). Add the action record and labels using the existing naming and redistribution rules. Preserve selectors, available_when, parameter_order and ordered output IDs in the action record.
 2. In the action JSON, omit `emission` on a descriptive-only variant. Add `"emission": {}` to opt into default behavior, including required arguments and explicit output names. Supply a populated object for reviewed exceptions or additional bindings. Explicit null and unknown fields are invalid. The loader checks the policy against that variant. Clients cannot supply policies in tool calls.
-3. List allowed variable references in `references`. Supply reviewed `enums` maps from option IDs to native qualified tokens. Use `defaults` to fill otherwise missing arguments, `fixed` to restrict supported values and `optional` for fields that can remain absent after defaults. Catalog defaults take precedence. Use `order` only for an independently verified permutation. No policy accepts raw source, expressions or executable templates.
+3. List allowed variable references in `references`. Supply reviewed `enums` maps from option IDs to native qualified tokens. Use `defaults` to fill otherwise missing arguments, `fixed` to restrict supported values and `optional` for fields that can remain absent after defaults. Catalog defaults take precedence. Use `order` only for an independently verified permutation. Declare [editor profiles](decisions/0014-expression-boundaries.md) such as `"editors":{"text":"text"}` to enable expression and composition inputs. Keep executable code and templates out of policy definitions.
 4. Record independent form samples before generating fixtures. Vary one control at a time, copy each result immediately and distinguish selector changes from enum tokens. Use `available_when` for exact equality conditions. For a field shared by a subset of variants, map its ID to the applicable variant IDs in the action's `available_in` record. Each `parameter_order` must contain exactly the active native arguments. Optional text also accepts an empty literal. List independently suppressible bindings in `optional_outputs`.
 5. Test exact strings, omissions, inactive fields, references and failed batches. Use the [program fixtures](../tests/fixtures/text_programs.json) as examples. Update archive inventories and exercise the installed tools in headless mode. In a disposable classic flow, insert the generated Robin, copy it back, inspect forms and errors, run and check typed results. Save a draft, reopen with a new session and repeat the checks.
 
@@ -754,7 +754,7 @@ For example, extract the text layer of one PDF page. Scanned pages may require s
 Pdf.ExtractTextFromPDF.ExtractTextFromPage PDFFile: Document DetectLayout: True PageNumber: 1 ExtractedText=> DocumentText
 ```
 
-For [Run .NET script](dotnet-script.md), use `dotnet_parameters` with ordered `items` for typed bindings. The script, imports and DLL root accept literal text, a direct variable or `interpolated` text with ordered `parts`. The description and action note accept only literal text. Pass scalar choices to `desktop_action_describe` and structured values to `desktop_action_serialize`.
+For [Run .NET script](dotnet-script.md), use `dotnet_parameters` with ordered `items` for typed bindings. The script, imports and DLL root accept literal text, a direct variable or a [composition](expressions.md) with ordered segments. The description and action note accept only literal text. Pass scalar choices to `desktop_action_describe` and structured values to `desktop_action_serialize`.
 
 For `scripting.run_python_script`, select `ironpython_27`, `ironpython_34` or `cpython`. Only `cpython` takes a required `python_path` pointing to the installation folder. [Desktop release 2607](https://learn.microsoft.com/en-us/power-platform/released-versions/power-automate-desktop/2607) introduced support for CPython 3.7 and later. The engine runs inside the desktop flow independently of the Python environment hosting the MCP server.
 
@@ -1240,7 +1240,7 @@ LABEL Finish
 
 ## Database
 
-Use [Database actions](database.md) to open a connection, run a SQL statement and close the connection. Supply a connection variable for a sequence that shares session state. For a single statement, set `get_connection_by` to `connection_string`. Connection strings, SQL statements and Oracle provider paths accept literal text, variable references and explicit interpolation.
+Use [Database actions](database.md) to open a connection, run a SQL statement and close the connection. Supply a connection variable for a sequence that shares session state. For a single statement, set `get_connection_by` to `connection_string`. Connection strings, SQL statements and Oracle provider paths accept literal text, variable references and [ordered text segments](expressions.md).
 
 ## Data tables
 
@@ -1309,6 +1309,6 @@ Row and column insertion, deletion, cell updates, sort, clear and replacement mo
 
 In classic flows, saving the draft can preserve an empty literal even when saving the individual Update or Replace form would leave the field unconfigured. Check the copied Robin after saving either form.
 
-An indexed read such as `{"root":"Items","path":[0,"Value"]}` emits `Items[0]['Value']`. A path segment may also be a variable reference for a dynamic selector or `{"property":"RowsCount"}` for a property. Use these reads in assignments and supported action inputs. A mutation target still requires a direct variable reference. The Designer checks actual table shapes, variable types, column membership and index bounds during evaluation.
+An indexed read such as `{"expr":"Items[0]['Value']"}` emits `Items[0]['Value']`. Use `Items[RowIndex][ColumnName]` for dynamic selectors or `Items.RowsCount` for a property. Use these reads in assignments and supported action inputs. A mutation target still requires a direct variable reference. The Designer checks actual table shapes, variable types, column membership and index bounds during evaluation.
 
-Use JSON integers such as `0` for literal indices. The server's strict input model treats decimal spellings such as `0.0` as numbers even when a JSON Schema validator classifies them as mathematical integers. Update data table item can interpret numeric text such as `"0"` as an index, including when that text comes from a variable. Use an explicit name selector when the action offers one, or supply the position of a numeric column header. In a structured read, `{"root":"Items","path":[0,"0"]}` selects the column named `0` in the first row.
+Use JSON integers such as `0` for literal indices. The server's strict input model treats decimal spellings such as `0.0` as numbers even when a JSON Schema validator classifies them as mathematical integers. Update data table item can interpret numeric text such as `"0"` as an index, including when that text comes from a variable. Use an explicit name selector when the action offers one, or supply the position of a numeric column header. In an expression, `{"expr":"Items[0]['0']"}` selects the column named `0` in the first row.

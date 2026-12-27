@@ -244,21 +244,18 @@
     "robin": "Scripting.RunDotNetScript Imports: ImportsText Language: System.DotNetActionLanguageType.CSharp ReferenceRootPath: Folder Script: Code @'name:answer': $'''''' @'type:answer': $'''Int''' @'direction:answer': $'''Out''' @answer=> Result"
   },
   {
-    "name": "parts",
+    "name": "composed_source",
     "request": {
       "actions": {
         "action": "scripting.run_dot_net_script",
         "parameters": {
-          "script": {
-            "kind": "interpolated",
-            "parts": [
-              "answer = ",
-              {
-                "var": "Part"
-              },
-              " + 1;"
-            ]
-          },
+          "script": [
+            "answer = ",
+            {
+              "expr": "Part"
+            },
+            " + 1;"
+          ],
           "script_parameters": {
             "kind": "dotnet_parameters",
             "items": [
@@ -303,15 +300,12 @@
               }
             ]
           },
-          "imports": {
-            "kind": "interpolated",
-            "parts": [
-              {
-                "var": "ImportsText"
-              },
-              "\nSystem.IO"
-            ]
-          },
+          "imports": [
+            {
+              "expr": "ImportsText"
+            },
+            "\nSystem.IO"
+          ],
           "reference_root_path": {
             "var": "Folder"
           },
@@ -344,15 +338,12 @@
               }
             ]
           },
-          "imports": {
-            "kind": "interpolated",
-            "parts": [
-              {
-                "var": "ImportsText"
-              },
-              "\nSystem.IO"
-            ]
-          },
+          "imports": [
+            {
+              "expr": "ImportsText"
+            },
+            "\nSystem.IO"
+          ],
           "reference_root_path": {
             "var": "Folder"
           }
@@ -384,15 +375,12 @@
               }
             ]
           },
-          "imports": {
-            "kind": "interpolated",
-            "parts": [
-              {
-                "var": "ImportsText"
-              },
-              "\nSystem.IO"
-            ]
-          },
+          "imports": [
+            {
+              "expr": "ImportsText"
+            },
+            "\nSystem.IO"
+          ],
           "reference_root_path": {
             "var": "Folder"
           },

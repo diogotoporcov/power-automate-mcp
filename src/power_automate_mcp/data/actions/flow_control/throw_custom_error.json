@@ -29,7 +29,8 @@
       "parameter_order": ["custom_error_code", "custom_error_message"],
       "outputs": [],
       "emission": {
-        "references": ["custom_error_code", "custom_error_message"]
+        "references": ["custom_error_code", "custom_error_message"],
+        "terminal": true
       }
     }
   }

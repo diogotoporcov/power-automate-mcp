@@ -87,7 +87,11 @@
       "outputs": ["selected_item", "selected_index", "button_pressed"],
       "emission": {
         "references": ["list", "message", "title"],
-        "optional": ["title"]
+        "optional": ["title"],
+        "editors": {
+          "message": "multiline",
+          "title": "text"
+        }
       }
     },
     "select_from_list_or_insert_value": {
@@ -99,7 +103,11 @@
       "outputs": ["selected_item", "button_pressed", "selected_index"],
       "emission": {
         "references": ["message", "list", "title"],
-        "optional": ["title"]
+        "optional": ["title"],
+        "editors": {
+          "message": "multiline",
+          "title": "text"
+        }
       }
     },
     "select_items_from_list": {
@@ -118,7 +126,11 @@
       "outputs": ["selected_items", "selected_indexes", "button_pressed"],
       "emission": {
         "references": ["message", "list", "title"],
-        "optional": ["title"]
+        "optional": ["title"],
+        "editors": {
+          "message": "multiline",
+          "title": "text"
+        }
       }
     }
   },

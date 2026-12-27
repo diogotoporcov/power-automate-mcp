@@ -89,7 +89,10 @@
         "minimum": {
           "delimiter_times": 1
         },
-        "optional_outputs": ["result"]
+        "optional_outputs": ["result"],
+        "editors": {
+          "text": "text"
+        }
       }
     },
     "interval": {
@@ -104,7 +107,10 @@
         "minimum": {
           "split_interval": 1
         },
-        "optional_outputs": ["result"]
+        "optional_outputs": ["result"],
+        "editors": {
+          "text": "text"
+        }
       }
     },
     "custom": {
@@ -116,7 +122,11 @@
       "outputs": ["result"],
       "emission": {
         "references": ["text", "custom_delimiter"],
-        "optional_outputs": ["result"]
+        "optional_outputs": ["result"],
+        "editors": {
+          "text": "text",
+          "custom_delimiter": "text"
+        }
       }
     }
   },

@@ -35,7 +35,11 @@
       "parameter_order": ["folder_path", "folder_name"],
       "outputs": ["folder"],
       "emission": {
-        "references": ["folder_path", "folder_name"]
+        "references": ["folder_path", "folder_name"],
+        "editors": {
+          "folder_path": "text",
+          "folder_name": "text"
+        }
       }
     }
   }

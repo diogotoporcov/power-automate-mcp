@@ -34,7 +34,10 @@
       "parameter_order": ["path"],
       "outputs": [],
       "emission": {
-        "references": ["path"]
+        "references": ["path"],
+        "editors": {
+          "path": "text"
+        }
       }
     },
     "exists": {
@@ -45,7 +48,10 @@
       "parameter_order": ["path"],
       "outputs": [],
       "emission": {
-        "references": ["path"]
+        "references": ["path"],
+        "editors": {
+          "path": "text"
+        }
       }
     }
   }

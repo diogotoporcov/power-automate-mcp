@@ -95,6 +95,9 @@
           "csv_file_encoding": "File.CSVEncoding",
           "if_file_exists": "File.IfFileExists",
           "columns_separator": "File.CSVColumnsSeparator"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     },
@@ -117,6 +120,9 @@
         "option_prefixes": {
           "if_file_exists": "File.IfFileExists",
           "csv_file_encoding": "File.CSVEncoding"
+        },
+        "editors": {
+          "csv_file": "text"
         }
       }
     }

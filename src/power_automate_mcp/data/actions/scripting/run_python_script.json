@@ -58,7 +58,10 @@
       "emission": {
         "references": ["python_code", "module_folder_paths"],
         "optional": ["module_folder_paths"],
-        "optional_outputs": ["script_output", "script_error"]
+        "optional_outputs": ["script_output", "script_error"],
+        "editors": {
+          "python_code": "multiline"
+        }
       }
     },
     "ironpython_34": {
@@ -71,7 +74,10 @@
       "emission": {
         "references": ["python_code", "module_folder_paths"],
         "optional": ["module_folder_paths"],
-        "optional_outputs": ["script_output", "script_error"]
+        "optional_outputs": ["script_output", "script_error"],
+        "editors": {
+          "python_code": "multiline"
+        }
       }
     },
     "cpython": {
@@ -84,7 +90,11 @@
       "emission": {
         "references": ["python_path", "python_code", "module_folder_paths"],
         "optional": ["module_folder_paths"],
-        "optional_outputs": ["script_output", "script_error"]
+        "optional_outputs": ["script_output", "script_error"],
+        "editors": {
+          "python_path": "text",
+          "python_code": "multiline"
+        }
       }
     }
   },

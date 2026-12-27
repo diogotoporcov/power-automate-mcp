@@ -569,7 +569,9 @@ def test_descriptive_variants(tmp_path: Path) -> None:
     catalog = _load_resources(tmp_path)
 
     assert catalog.inventory() == (1, 2, 1)
-    assert catalog.describe(request) == description
+    updated = catalog.describe(request)
+    assert updated.authoring.keys() == {"regex"}
+    assert updated.model_copy(update={"authoring": {}}) == description
     assert serialize(catalog, {"actions": node}).status == "complete"
     node["parameters"] = {"use_regex": False}
     assert serialize(catalog, {"actions": node}).diagnostics[0].code == "UNSUPPORTED_VARIANT"

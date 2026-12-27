@@ -62,7 +62,10 @@
       "outputs": ["result"],
       "emission": {
         "references": ["custom_format", "date_time"],
-        "optional_outputs": ["result"]
+        "optional_outputs": ["result"],
+        "editors": {
+          "custom_format": "text"
+        }
       }
     },
     "standard": {

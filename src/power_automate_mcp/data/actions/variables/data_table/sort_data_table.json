@@ -62,6 +62,9 @@
             "ascending": "Variables.SortDirection.Ascending",
             "descending": "Variables.SortDirection.Descending"
           }
+        },
+        "editors": {
+          "column_name": "text"
         }
       }
     },

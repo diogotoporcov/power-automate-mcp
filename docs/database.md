@@ -72,7 +72,7 @@ Set `get_connection_by` to `connection_string`. Omit `connection`. This example 
 }
 ```
 
-The statement timeout defaults to 30 seconds. Supply a nonnegative integer or a variable reference. Check the provider's meaning for zero. Configure connection establishment separately in the connection string.
+The statement timeout defaults to 30 seconds. Supply a nonnegative integer, a direct variable reference or a read such as `{"expr":"Config.Timeout"}`. Check the provider's meaning for zero. Configure connection establishment separately in the connection string.
 
 Enter literal SQL with normal JSON escaping. Keep single percent signs in `LIKE` patterns and modulo expressions. The serializer escapes them for Robin. A string containing `%Name%` stays literal. Use `{"var":"Query"}` for the entire statement or join literal parts with trusted variables explicitly.
 
@@ -82,17 +82,20 @@ Enter literal SQL with normal JSON escaping. Keep single percent signs in `LIKE`
     "action": "database.execute_sql_statement",
     "parameters": {
       "connection": { "var": "Db" },
-      "statement": {
-        "kind": "interpolated",
-        "parts": ["SELECT Id FROM ", { "var": "ApprovedTable" }, "\nORDER BY Id"]
-      }
+      "statement": [
+        "SELECT Id, Name, Price\nFROM Products\nWHERE CategoryId = ",
+        { "expr": "CategoryId" },
+        "\nAND Price <= ",
+        { "expr": "Budget / Quantity" },
+        "\nAND Name LIKE '%Product%'\nORDER BY Price DESC;"
+      ]
     },
     "outputs": { "result": "Ids" }
   }
 }
 ```
 
-The same text forms work for the connection string and Oracle DLL path. Restrict identifiers to an allowlist and use a trusted path for executable libraries. Interpolation inserts text directly into SQL. These actions expose no bound parameter collection. For untrusted values, use an interface that binds parameters.
+Use a nonzero `Quantity` and check that the decimal separator in the substituted value matches the SQL dialect. The same [text forms](expressions.md) work for the connection string and Oracle DLL path. Restrict identifiers to an allowlist and use a trusted path for executable libraries. Interpolation inserts text directly into SQL. These actions expose no bound parameter collection. For untrusted values, use an interface that binds parameters.
 
 ## Run a batch
 

@@ -47,6 +47,10 @@
         "references": ["folder", "destination"],
         "option_prefixes": {
           "if_folder_exists": "Folder.IfExists"
+        },
+        "editors": {
+          "folder": "text",
+          "destination": "text"
         }
       }
     }

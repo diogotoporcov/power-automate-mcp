@@ -31,7 +31,10 @@
       "outputs": ["number"],
       "emission": {
         "references": ["text"],
-        "optional_outputs": ["number"]
+        "optional_outputs": ["number"],
+        "editors": {
+          "text": "text"
+        }
       }
     }
   }

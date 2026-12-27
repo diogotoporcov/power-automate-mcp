@@ -83,7 +83,11 @@
         "minimum": {
           "starting_position": 0
         },
-        "optional_outputs": ["occurrence_positions"]
+        "optional_outputs": ["occurrence_positions"],
+        "editors": {
+          "text": "text",
+          "text_to_find": "text"
+        }
       }
     },
     "literal_first": {
@@ -98,7 +102,11 @@
         "minimum": {
           "starting_position": 0
         },
-        "optional_outputs": ["occurrence_position"]
+        "optional_outputs": ["occurrence_position"],
+        "editors": {
+          "text": "text",
+          "text_to_find": "text"
+        }
       }
     },
     "regex_all": {
@@ -113,7 +121,11 @@
         "minimum": {
           "starting_position": 0
         },
-        "optional_outputs": ["occurrence_positions", "matches"]
+        "optional_outputs": ["occurrence_positions", "matches"],
+        "editors": {
+          "text": "text",
+          "text_to_find": "text"
+        }
       }
     },
     "regex_first": {
@@ -128,7 +140,11 @@
         "minimum": {
           "starting_position": 0
         },
-        "optional_outputs": ["occurrence_position", "match"]
+        "optional_outputs": ["occurrence_position", "match"],
+        "editors": {
+          "text": "text",
+          "text_to_find": "text"
+        }
       }
     }
   }

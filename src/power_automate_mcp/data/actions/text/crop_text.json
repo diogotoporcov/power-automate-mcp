@@ -68,7 +68,11 @@
       "outputs": ["result", "found"],
       "emission": {
         "references": ["text", "end_flag"],
-        "optional_outputs": ["result", "found"]
+        "optional_outputs": ["result", "found"],
+        "editors": {
+          "text": "text",
+          "end_flag": "text"
+        }
       }
     },
     "after": {
@@ -80,7 +84,11 @@
       "outputs": ["result", "found"],
       "emission": {
         "references": ["text", "start_flag"],
-        "optional_outputs": ["result", "found"]
+        "optional_outputs": ["result", "found"],
+        "editors": {
+          "text": "text",
+          "start_flag": "text"
+        }
       }
     },
     "between": {
@@ -92,7 +100,12 @@
       "outputs": ["result", "found"],
       "emission": {
         "references": ["text", "start_flag", "end_flag"],
-        "optional_outputs": ["result", "found"]
+        "optional_outputs": ["result", "found"],
+        "editors": {
+          "text": "text",
+          "start_flag": "text",
+          "end_flag": "text"
+        }
       }
     }
   }

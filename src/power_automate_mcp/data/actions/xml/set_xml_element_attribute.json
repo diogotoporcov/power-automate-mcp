@@ -40,7 +40,12 @@
       "outputs": [],
       "emission": {
         "references": ["document", "attribute_name", "attribute_value", "xpath_query"],
-        "modifies": ["document"]
+        "modifies": ["document"],
+        "editors": {
+          "attribute_name": "text",
+          "attribute_value": "text",
+          "xpath_query": "text"
+        }
       }
     }
   }

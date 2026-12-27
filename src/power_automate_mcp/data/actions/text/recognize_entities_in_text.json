@@ -111,7 +111,10 @@
             "hindi": "Text.RecognizerLanguage.Hindi"
           }
         },
-        "optional_outputs": ["recognized_entities"]
+        "optional_outputs": ["recognized_entities"],
+        "editors": {
+          "text": "text"
+        }
       }
     }
   }

@@ -1,7 +1,7 @@
 """Link reviewed emission capabilities to descriptive catalog records."""
 
 import re
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field
 
@@ -49,9 +49,23 @@ class InclusiveRange(Contract):
             raise ValueError("Invalid duplicate switch")
 
 
+type Editor = Literal["text", "multiline", "imports", "source", "sql", "required_text"]
+
+
+class HttpBody(Contract):
+    """Identify a body whose compatibility depends on a selectable verb."""
+
+    method: Key
+    body: Key
+
+
 class Emission(Contract):
     """Enable a single variant and declare only facts missing from its description."""
 
+    editors: dict[Key, Editor] = Field(default_factory=dict)
+    wait: bool = False
+    terminal: bool = False
+    http_body: HttpBody | None = None
     order: list[Key] | None = None
     optional: list[Key] = Field(default_factory=list)
     allow_empty: list[Key] = Field(default_factory=list)
@@ -66,6 +80,15 @@ class Emission(Contract):
     option_prefixes: dict[Key, str] = Field(default_factory=dict)
     defaults: Values = Field(default_factory=dict)
     fixed: Values = Field(default_factory=dict)
+
+    def access_only(self, definition: ActionDefinition, key: str) -> bool:
+        """Allow a property or indexed read in a scalar input without a text editor."""
+        return (
+            key in self.references
+            and key not in self.editors
+            and key not in self.modifies
+            and definition.parameters[key].kind in ("text", "value", "integer", "column_selector")
+        )
 
     def checked(self, definition: ActionDefinition, key: str) -> Self:
         """Reject unsafe names, inconsistent bindings and unsupported policy references."""
@@ -83,6 +106,27 @@ class Emission(Contract):
             or len(names) != len(set(names))
         ):
             raise ValueError("Invalid emission bindings")
+
+        for field, profile in self.editors.items():
+            if (
+                field not in order
+                or field in self.modifies
+                or field in self.fixed
+                or fields[field].kind not in ("text", "file", "folder", "value")
+                or (
+                    profile != "text"
+                    and fields[field].kind != "text"
+                    and not (profile == "multiline" and fields[field].kind == "value")
+                )
+            ):
+                raise ValueError("Invalid text editor binding")
+
+        if self.http_body is not None and (
+            self.http_body.body not in self.editors
+            or self.http_body.method not in order
+            or "get" not in fields[self.http_body.method].options
+        ):
+            raise ValueError("Invalid HTTP body binding")
 
         if self.interval:
             self.interval.check(definition, order)

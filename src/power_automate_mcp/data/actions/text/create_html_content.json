@@ -31,7 +31,10 @@
       "outputs": ["html_content"],
       "emission": {
         "references": ["html_editor"],
-        "optional_outputs": ["html_content"]
+        "optional_outputs": ["html_content"],
+        "editors": {
+          "html_editor": "multiline"
+        }
       }
     }
   }

@@ -20,6 +20,8 @@ Pass the returned ID to `desktop_action_describe`. Omitting the selector keeps b
 { "action": "text.replace" }
 ```
 
+Check `authoring` in the description for direct references, property and index reads, [text composition](expressions.md) and modified variables by variant. Supply scalar selectors to narrow the description. Pass expressions and lists only when serializing.
+
 Compare a literal search using ordinal comparison with a regular expression search.
 
 ```json

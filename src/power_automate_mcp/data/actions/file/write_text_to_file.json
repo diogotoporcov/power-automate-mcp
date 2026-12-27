@@ -61,6 +61,10 @@
         "option_prefixes": {
           "if_file_exists": "File.IfFileExists",
           "encoding": "File.FileEncoding"
+        },
+        "editors": {
+          "file": "text",
+          "text_to_write": "multiline"
         }
       }
     }

@@ -36,7 +36,7 @@ MCP converts line breaks between literal namespaces to CRLF. When a variable sup
 3. Remove unrelated DLLs from the reference set. The compiler can read metadata from every DLL in the root, including unused files. An invalid DLL can block compilation even if the runtime never loads it.
 4. Select the folder in **References to be loaded** on each action that needs it. Keep one compatible version of each library in the folder.
 
-In MCP, `reference_root_path` maps to the Robin argument `ReferenceRootPath`. Supply a literal path, a direct reference such as `{"var":"SdkFolder"}` or interpolated text such as `{"kind":"interpolated","parts":[{"var":"Root"},"\\DLL folder"]}`. Paths can include spaces and Unicode.
+In MCP, `reference_root_path` maps to the Robin argument `ReferenceRootPath`. Supply a literal path, a direct reference such as `{"var":"SdkFolder"}` or interpolated text such as `[{"expr":"Root"},"\\DLL folder"]`. Paths can include spaces and Unicode.
 
 ## Locate the SDK and netstandard facade
 

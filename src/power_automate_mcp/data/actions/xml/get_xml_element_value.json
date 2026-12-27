@@ -62,7 +62,10 @@
       "parameter_order": ["document", "xpath_query"],
       "outputs": ["text_value"],
       "emission": {
-        "references": ["document", "xpath_query"]
+        "references": ["document", "xpath_query"],
+        "editors": {
+          "xpath_query": "text"
+        }
       }
     },
     "get_element_value_as_boolean": {
@@ -73,7 +76,10 @@
       "parameter_order": ["xpath_query", "document"],
       "outputs": ["boolean_value"],
       "emission": {
-        "references": ["xpath_query", "document"]
+        "references": ["xpath_query", "document"],
+        "editors": {
+          "xpath_query": "text"
+        }
       }
     },
     "get_element_value_as_date_time": {
@@ -84,7 +90,10 @@
       "parameter_order": ["xpath_query", "document"],
       "outputs": ["date_time_value"],
       "emission": {
-        "references": ["xpath_query", "document"]
+        "references": ["xpath_query", "document"],
+        "editors": {
+          "xpath_query": "text"
+        }
       }
     },
     "get_element_value_as_numeric": {
@@ -95,7 +104,10 @@
       "parameter_order": ["xpath_query", "document"],
       "outputs": ["numeric_value"],
       "emission": {
-        "references": ["xpath_query", "document"]
+        "references": ["xpath_query", "document"],
+        "editors": {
+          "xpath_query": "text"
+        }
       }
     }
   }

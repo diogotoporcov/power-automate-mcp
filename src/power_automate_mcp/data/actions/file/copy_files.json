@@ -47,6 +47,9 @@
         "references": ["files", "destination"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "destination": "text"
         }
       }
     }

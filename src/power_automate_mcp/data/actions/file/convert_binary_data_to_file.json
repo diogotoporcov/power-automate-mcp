@@ -41,6 +41,9 @@
         "references": ["binary_data", "file"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "file": "text"
         }
       }
     }

@@ -30,7 +30,10 @@
       "parameter_order": ["file"],
       "outputs": ["binary_data"],
       "emission": {
-        "references": ["file"]
+        "references": ["file"],
+        "editors": {
+          "file": "text"
+        }
       }
     }
   }

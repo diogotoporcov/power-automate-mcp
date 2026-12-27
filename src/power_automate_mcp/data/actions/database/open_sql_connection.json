@@ -56,7 +56,10 @@
       "outputs": ["connection"],
       "emission": {
         "references": ["connection_string"],
-        "optional_outputs": ["connection"]
+        "optional_outputs": ["connection"],
+        "editors": {
+          "connection_string": "required_text"
+        }
       }
     },
     "sql_server": {
@@ -68,7 +71,10 @@
       "outputs": ["connection"],
       "emission": {
         "references": ["connection_string"],
-        "optional_outputs": ["connection"]
+        "optional_outputs": ["connection"],
+        "editors": {
+          "connection_string": "required_text"
+        }
       }
     },
     "oracle": {
@@ -80,7 +86,11 @@
       "outputs": ["connection"],
       "emission": {
         "references": ["connection_string", "provider_library_path"],
-        "optional_outputs": ["connection"]
+        "optional_outputs": ["connection"],
+        "editors": {
+          "connection_string": "required_text",
+          "provider_library_path": "required_text"
+        }
       }
     }
   }

@@ -57,7 +57,10 @@
           "character_position": 0,
           "number_of_chars": 0
         },
-        "optional_outputs": ["subtext"]
+        "optional_outputs": ["subtext"],
+        "editors": {
+          "text": "text"
+        }
       }
     },
     "position": {
@@ -72,7 +75,10 @@
         "minimum": {
           "character_position": 0
         },
-        "optional_outputs": ["subtext"]
+        "optional_outputs": ["subtext"],
+        "editors": {
+          "text": "text"
+        }
       }
     },
     "length": {
@@ -87,7 +93,10 @@
         "minimum": {
           "number_of_chars": 0
         },
-        "optional_outputs": ["subtext"]
+        "optional_outputs": ["subtext"],
+        "editors": {
+          "text": "text"
+        }
       }
     },
     "whole": {
@@ -99,7 +108,10 @@
       "outputs": ["subtext"],
       "emission": {
         "references": ["text"],
-        "optional_outputs": ["subtext"]
+        "optional_outputs": ["subtext"],
+        "editors": {
+          "text": "text"
+        }
       }
     }
   },

@@ -51,6 +51,9 @@
             "title": "Text.CaseOption.TitleCase",
             "sentence": "Text.CaseOption.SentenceCase"
           }
+        },
+        "editors": {
+          "text": "text"
         }
       }
     }

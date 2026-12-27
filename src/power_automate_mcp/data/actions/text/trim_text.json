@@ -49,6 +49,9 @@
             "end": "Text.TrimOption.ToEnd",
             "both": "Text.TrimOption.Both"
           }
+        },
+        "editors": {
+          "text": "text"
         }
       }
     }

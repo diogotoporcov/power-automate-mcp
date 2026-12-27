@@ -35,7 +35,11 @@
       "parameter_order": ["folder", "new_name"],
       "outputs": ["renamed_folder"],
       "emission": {
-        "references": ["folder", "new_name"]
+        "references": ["folder", "new_name"],
+        "editors": {
+          "folder": "text",
+          "new_name": "text"
+        }
       }
     }
   }

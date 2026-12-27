@@ -74,6 +74,11 @@
         "references": ["imports", "reference_root_path", "script"],
         "option_prefixes": {
           "language": "System.DotNetActionLanguageType"
+        },
+        "editors": {
+          "imports": "imports",
+          "reference_root_path": "text",
+          "script": "source"
         }
       }
     }

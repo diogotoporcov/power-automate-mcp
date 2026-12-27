@@ -76,6 +76,9 @@
         },
         "option_prefixes": {
           "if_file_exists": "Pdf.IfFileExists"
+        },
+        "editors": {
+          "merged_pdf_path": "text"
         }
       }
     }

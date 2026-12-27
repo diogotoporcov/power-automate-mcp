@@ -35,7 +35,11 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "wait": true,
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "started": {
@@ -46,7 +50,11 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "wait": true,
+        "editors": {
+          "service": "text"
+        }
       }
     },
     "stopped": {
@@ -57,7 +65,11 @@
       "parameter_order": ["service"],
       "outputs": [],
       "emission": {
-        "references": ["service"]
+        "references": ["service"],
+        "wait": true,
+        "editors": {
+          "service": "text"
+        }
       }
     }
   }

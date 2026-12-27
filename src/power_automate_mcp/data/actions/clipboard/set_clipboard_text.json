@@ -24,7 +24,10 @@
       "parameter_order": ["text"],
       "outputs": [],
       "emission": {
-        "references": ["text"]
+        "references": ["text"],
+        "editors": {
+          "text": "text"
+        }
       }
     }
   }

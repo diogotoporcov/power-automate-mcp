@@ -41,7 +41,8 @@
       "parameter_order": ["process_name"],
       "outputs": [],
       "emission": {
-        "references": ["process_name"]
+        "references": ["process_name"],
+        "wait": true
       }
     },
     "stop": {
@@ -52,7 +53,8 @@
       "parameter_order": ["process_name"],
       "outputs": [],
       "emission": {
-        "references": ["process_name"]
+        "references": ["process_name"],
+        "wait": true
       }
     },
     "start_user": {
@@ -63,7 +65,8 @@
       "parameter_order": ["process_user", "process_name"],
       "outputs": [],
       "emission": {
-        "references": ["process_user", "process_name"]
+        "references": ["process_user", "process_name"],
+        "wait": true
       }
     },
     "stop_user": {
@@ -74,7 +77,8 @@
       "parameter_order": ["process_user", "process_name"],
       "outputs": [],
       "emission": {
-        "references": ["process_user", "process_name"]
+        "references": ["process_user", "process_name"],
+        "wait": true
       }
     }
   },

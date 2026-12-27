@@ -50,7 +50,10 @@
       "parameter_order": ["xml_document", "xpath_query"],
       "outputs": ["xpath_results"],
       "emission": {
-        "references": ["xml_document", "xpath_query"]
+        "references": ["xml_document", "xpath_query"],
+        "editors": {
+          "xpath_query": "text"
+        }
       }
     },
     "execute_x_path_and_get_first_value_only": {
@@ -61,7 +64,10 @@
       "parameter_order": ["xpath_query", "xml_document"],
       "outputs": ["xpath_result"],
       "emission": {
-        "references": ["xpath_query", "xml_document"]
+        "references": ["xpath_query", "xml_document"],
+        "editors": {
+          "xpath_query": "text"
+        }
       }
     }
   }

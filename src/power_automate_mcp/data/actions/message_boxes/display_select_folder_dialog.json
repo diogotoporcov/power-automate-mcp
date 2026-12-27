@@ -46,7 +46,11 @@
       "outputs": ["selected_folder", "button_pressed"],
       "emission": {
         "references": ["description", "initial_directory"],
-        "optional": ["description", "initial_directory"]
+        "optional": ["description", "initial_directory"],
+        "editors": {
+          "description": "text",
+          "initial_directory": "text"
+        }
       }
     }
   }

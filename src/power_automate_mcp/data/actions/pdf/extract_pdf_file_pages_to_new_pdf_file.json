@@ -67,6 +67,10 @@
         "optional_outputs": ["extracted_pdf_file"],
         "option_prefixes": {
           "if_file_exists": "Pdf.IfFileExists"
+        },
+        "editors": {
+          "pdf_file": "text",
+          "extracted_pdf_path": "text"
         }
       }
     }

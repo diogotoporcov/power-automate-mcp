@@ -2,6 +2,8 @@
 
 A useful first contribution can be a reproducible catalog discrepancy, a clearer example or a regression test. You can work on the action catalog without installing Power Automate for desktop.
 
+Follow the [contract evolution policy](docs/architecture.md#contract-evolution) when changing MCP inputs or outputs. Update schemas, examples and tests together, and verify native behavior separately.
+
 ## Choose a starting point
 
 Search existing issues first. Open the most specific form in the repository's **New issue** menu.

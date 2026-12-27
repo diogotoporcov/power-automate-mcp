@@ -46,7 +46,10 @@
       "outputs": [],
       "emission": {
         "references": ["data_table", "column_name"],
-        "modifies": ["data_table"]
+        "modifies": ["data_table"],
+        "editors": {
+          "column_name": "text"
+        }
       }
     },
     "insert": {
@@ -61,6 +64,9 @@
         "modifies": ["data_table"],
         "minimum": {
           "column_index": 0
+        },
+        "editors": {
+          "column_name": "text"
         }
       }
     }

@@ -94,6 +94,9 @@
         "optional_outputs": ["result"],
         "minimum": {
           "timeout": 0
+        },
+        "editors": {
+          "statement": "sql"
         }
       }
     },
@@ -110,6 +113,10 @@
         "optional_outputs": ["result"],
         "minimum": {
           "timeout": 0
+        },
+        "editors": {
+          "connection_string": "required_text",
+          "statement": "sql"
         }
       }
     },
@@ -126,6 +133,10 @@
         "optional_outputs": ["result"],
         "minimum": {
           "timeout": 0
+        },
+        "editors": {
+          "connection_string": "required_text",
+          "statement": "sql"
         }
       }
     },
@@ -142,6 +153,11 @@
         "optional_outputs": ["result"],
         "minimum": {
           "timeout": 0
+        },
+        "editors": {
+          "connection_string": "required_text",
+          "provider_library_path": "required_text",
+          "statement": "sql"
         }
       }
     }

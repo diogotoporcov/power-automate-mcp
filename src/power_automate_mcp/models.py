@@ -362,9 +362,27 @@ class ActionDefinition(ActionRecord):
         return self
 
 
+class AuthoringInputs(Contract):
+    """List parameter IDs for one emission-enabled signature."""
+
+    references: list[Key] = Field(description="Direct var references.")
+    compositions: list[Key] = Field(
+        description="Accept expr or a text list of literals and expr objects."
+    )
+    access_only: list[Key] = Field(
+        description="Restrict expr to property or indexed reads. No text lists."
+    )
+    modifies: list[Key] = Field(description="Require a variable identity and update its value.")
+
+
 class Description(ActionRecord):
     """Show the remaining signatures and the union of their available fields."""
 
+    authoring: dict[Key, AuthoringInputs] = Field(
+        default_factory=dict,
+        description="Serialization inputs by available variant ID. "
+        "Omitted variants are descriptive only.",
+    )
     name: str = Field(description="English action label.")
     parameter_names: dict[Key, str] = Field(description="Display labels by available parameter ID.")
     option_names: dict[Key, dict[Key, str]] = Field(

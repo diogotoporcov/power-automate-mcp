@@ -46,7 +46,8 @@
       "emission": {
         "option_prefixes": {
           "mouse_pointer_state": "MouseAndKeyboard.MousePointerState"
-        }
+        },
+        "wait": true
       }
     },
     "wait_for_mouse_to_become_different_than": {
@@ -59,7 +60,8 @@
       "emission": {
         "option_prefixes": {
           "mouse_pointer_state": "MouseAndKeyboard.MousePointerState"
-        }
+        },
+        "wait": true
       }
     }
   }

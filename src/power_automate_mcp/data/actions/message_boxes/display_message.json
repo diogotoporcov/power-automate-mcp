@@ -96,6 +96,10 @@
           "icon": "Display.Icon",
           "buttons": "Display.Buttons",
           "default_button": "Display.DefaultButton"
+        },
+        "editors": {
+          "message": "multiline",
+          "title": "text"
         }
       }
     },
@@ -124,6 +128,10 @@
           "buttons": "Display.Buttons",
           "icon": "Display.Icon",
           "default_button": "Display.DefaultButton"
+        },
+        "editors": {
+          "message": "multiline",
+          "title": "text"
         }
       }
     }

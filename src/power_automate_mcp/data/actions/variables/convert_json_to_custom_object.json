@@ -31,7 +31,10 @@
       "outputs": ["custom_object"],
       "emission": {
         "references": ["json"],
-        "optional_outputs": ["custom_object"]
+        "optional_outputs": ["custom_object"],
+        "editors": {
+          "json": "multiline"
+        }
       }
     }
   }

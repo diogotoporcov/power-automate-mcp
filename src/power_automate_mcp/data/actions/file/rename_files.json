@@ -213,6 +213,9 @@
           "sequence_separator": "File.Separator",
           "sequence_position": "File.AddTextPosition",
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "sequence_new_name": "text"
         }
       }
     },
@@ -227,6 +230,9 @@
         "references": ["files", "new_name"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "new_name": "text"
         }
       }
     },
@@ -317,6 +323,9 @@
         "option_prefixes": {
           "text_position": "File.AddTextPosition",
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "text_to_add": "text"
         }
       }
     },
@@ -331,6 +340,9 @@
         "references": ["files", "new_extension"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "new_extension": "text"
         }
       }
     },
@@ -345,6 +357,9 @@
         "references": ["text_to_remove", "files"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "text_to_remove": "text"
         }
       }
     },
@@ -360,6 +375,10 @@
         "optional": ["replace_with"],
         "option_prefixes": {
           "if_file_exists": "File.IfExists"
+        },
+        "editors": {
+          "replace_with": "text",
+          "text_to_replace": "text"
         }
       }
     }

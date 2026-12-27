@@ -60,7 +60,11 @@
         "minimum": {
           "total_length": 0
         },
-        "optional_outputs": ["padded_text"]
+        "optional_outputs": ["padded_text"],
+        "editors": {
+          "text": "text",
+          "padding_text": "text"
+        }
       }
     }
   }

@@ -101,7 +101,10 @@
       ],
       "outputs": ["matches"],
       "emission": {
-        "references": ["data_table", "text_to_find"]
+        "references": ["data_table", "text_to_find"],
+        "editors": {
+          "text_to_find": "text"
+        }
       }
     },
     "find_all_regex": {
@@ -114,7 +117,10 @@
       "parameter_order": ["data_table", "all_matches", "text_to_find"],
       "outputs": ["matches"],
       "emission": {
-        "references": ["data_table", "text_to_find"]
+        "references": ["data_table", "text_to_find"],
+        "editors": {
+          "text_to_find": "text"
+        }
       }
     },
     "find_column": {
@@ -137,6 +143,9 @@
         "references": ["data_table", "text_to_find", "column"],
         "minimum": {
           "column": 0
+        },
+        "editors": {
+          "text_to_find": "text"
         }
       }
     },
@@ -153,6 +162,9 @@
         "references": ["data_table", "text_to_find", "column"],
         "minimum": {
           "column": 0
+        },
+        "editors": {
+          "text_to_find": "text"
         }
       }
     },
@@ -175,7 +187,11 @@
       "emission": {
         "references": ["data_table", "text_to_find", "replacement"],
         "allow_empty": ["replacement"],
-        "modifies": ["data_table"]
+        "modifies": ["data_table"],
+        "editors": {
+          "text_to_find": "text",
+          "replacement": "text"
+        }
       }
     },
     "replace_all_regex": {
@@ -189,7 +205,11 @@
       "outputs": ["matches"],
       "emission": {
         "references": ["data_table", "text_to_find", "replacement"],
-        "modifies": ["data_table"]
+        "modifies": ["data_table"],
+        "editors": {
+          "text_to_find": "text",
+          "replacement": "text"
+        }
       }
     },
     "replace_column": {
@@ -214,6 +234,10 @@
         "modifies": ["data_table"],
         "minimum": {
           "column": 0
+        },
+        "editors": {
+          "text_to_find": "text",
+          "replacement": "text"
         }
       }
     },
@@ -231,6 +255,10 @@
         "modifies": ["data_table"],
         "minimum": {
           "column": 0
+        },
+        "editors": {
+          "text_to_find": "text",
+          "replacement": "text"
         }
       }
     }

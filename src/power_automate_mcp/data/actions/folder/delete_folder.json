@@ -24,7 +24,10 @@
       "parameter_order": ["folder"],
       "outputs": [],
       "emission": {
-        "references": ["folder"]
+        "references": ["folder"],
+        "editors": {
+          "folder": "text"
+        }
       }
     }
   }
