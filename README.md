@@ -270,6 +270,7 @@ Review our [security and privacy guidelines](https://github.com/diogotoporcov/po
 - [Debugging](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/debugging.md) — step through a flow and inspect variables.
 - [Action catalog](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/catalog.md#look-up-an-action) — find an action, compare its variants and choose a reference for your task.
 - [Structured authoring](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/serialization.md) — generate Power Automate actions and programs from JSON.
+- [Database actions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/database.md) — choose a provider, reuse SQL connections and read query results.
 - [Run .NET script](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/dotnet-script.md) — bind C# and VB.NET parameters, pass PAD objects and diagnose assembly references.
 - [.NET regular expressions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/regex.md) — test matches, replacements, and escaping.
 - [Compatibility](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/compatibility.md) — known Designer behavior and workarounds.

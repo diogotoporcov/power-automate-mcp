@@ -562,6 +562,18 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         serializer = "desktop_action_serialize"
         single = {"action": "set", "variable": "Price", "value": 3}
+
+        sql_action = "database.execute_sql_statement"
+        sql = {"connection": {"var": "Db"}, "statement": "SELECT 1"}
+        assert invoke(SEARCH, {"query": "Execute SQL statement"})["matches"][0]["id"] == sql_action
+        assert (
+            invoke(DESCRIBE, {"action": sql_action})["outputs"]["result"]["data_type"]
+            == "data_table"
+        )
+
+        statement = invoke(serializer, {"actions": {"action": sql_action, "parameters": sql}})
+        assert statement["robin"].startswith("Database.ExecuteSqlStatement.Execute Connection: Db ")
+
         for name, request in ((SEARCH, {"query": ACTION}), (DESCRIBE, {"action": ACTION})):
             assert '"emission"' not in json.dumps(invoke(name, request))
             invoke(name, request | {"emission": {}}, error=True)
@@ -1030,7 +1042,9 @@ def test_guide_examples(tmp_path: Path) -> None:
                 }
 
 
-@pytest.mark.parametrize("fixture", ["data_table_actions.json", "dotnet_script.json"])
+@pytest.mark.parametrize(
+    "fixture", ["data_table_actions.json", "database.json", "dotnet_script.json"]
+)
 def test_native_fixtures_over_stdio(tmp_path: Path, fixture: str) -> None:
     """Exercise the independent Designer samples through the executable."""
     path = Path(__file__).parents[1] / "fixtures" / fixture

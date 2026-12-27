@@ -1,0 +1,87 @@
+{
+  "id": "database.connect",
+  "automation_id": "Database.Connect",
+  "description": "Open a reusable database connection.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Database actions",
+      "description": "Connection types, the SQLConnection handle and connection errors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/database#connect"
+    },
+    {
+      "title": "Power Automate MCP — Database connections",
+      "description": "Provider-specific connection settings, Oracle library requirements and examples of reusing an open handle.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/database.md#choose-a-provider"
+    }
+  ],
+  "parameters": {
+    "connection_type": {
+      "kind": "enum",
+      "description": "Choose the provider for the connection string.",
+      "options": {
+        "ole_db_odbc": "OLE DB/ODBC",
+        "sql_server": "Microsoft SQL Server",
+        "oracle": "Oracle"
+      },
+      "default": "ole_db_odbc"
+    },
+    "connection_string": {
+      "kind": "text",
+      "native_name": "ConnectionString",
+      "description": "Connection string in the selected provider format."
+    },
+    "provider_library_path": {
+      "kind": "text",
+      "native_name": "ProviderLibraryPath",
+      "description": "Local path to the Oracle managed provider DLL.",
+      "available_when": {
+        "connection_type": "oracle"
+      }
+    }
+  },
+  "outputs": {
+    "connection": {
+      "native_name": "Connection",
+      "data_type": "sql_connection",
+      "default_variable": "SQLConnection"
+    }
+  },
+  "variants": {
+    "ole_db_odbc": {
+      "signature": "Database.Connect.Connect",
+      "when": {
+        "connection_type": "ole_db_odbc"
+      },
+      "parameter_order": ["connection_string"],
+      "outputs": ["connection"],
+      "emission": {
+        "references": ["connection_string"],
+        "optional_outputs": ["connection"]
+      }
+    },
+    "sql_server": {
+      "signature": "Database.Connect.ConnectSqlServer",
+      "when": {
+        "connection_type": "sql_server"
+      },
+      "parameter_order": ["connection_string"],
+      "outputs": ["connection"],
+      "emission": {
+        "references": ["connection_string"],
+        "optional_outputs": ["connection"]
+      }
+    },
+    "oracle": {
+      "signature": "Database.Connect.ConnectOracle",
+      "when": {
+        "connection_type": "oracle"
+      },
+      "parameter_order": ["connection_string", "provider_library_path"],
+      "outputs": ["connection"],
+      "emission": {
+        "references": ["connection_string", "provider_library_path"],
+        "optional_outputs": ["connection"]
+      }
+    }
+  }
+}

@@ -495,7 +495,7 @@ type TextPart = Annotated[
 
 
 class InterpolatedText(Contract):
-    """Join literals and PAD variables in script source, imports or a reference path."""
+    """Join literals and PAD variables in supported script and database fields."""
 
     kind: Literal["interpolated"]
     parts: Annotated[list[TextPart], Field(min_length=1)]

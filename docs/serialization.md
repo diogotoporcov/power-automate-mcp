@@ -65,7 +65,7 @@ Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no
 ### Values
 
 - SET and IF operands accept strings, signed 32-bit integers, finite fixed-point numbers (integral floats share the signed integer limits), booleans, `{"var":"Input"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"Input"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
-- Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects standalone CR, NUL and Unicode line separators. Tabs are allowed only in Run .NET script source.
+- Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects standalone CR, NUL and Unicode line separators. Tabs are allowed in Run .NET script source and SQL statements.
 - Names start with an ASCII letter and contain ASCII letters, digits or underscores. Avoid true, false, null, and, or and not as names. Use exact spelling for dependency matching.
 - Arithmetic accepts simple variable names, unsigned decimal integers up to 2147483647 without leading zeros and binary `+`, `-`, `*`, `/`. Spaces are optional between tokens. The tool emits single spaces and preserves operator order. It performs no arithmetic or type inference. Use structured IF comparisons. Calls, parentheses, indexing, free-form Robin and decimal expressions are unsupported.
 - WAIT accepts positive integer or fractional seconds through 2147483647, for example `0.3`. A floating-point value must have a fixed-point Python representation. Supply a number directly. WAIT references remain unsupported. Decimal literals use the JSON number value with a dot. Keep identifiers and high-precision numbers as text when spelling or precision matters.
@@ -1237,6 +1237,10 @@ ERROR => Caught Reset: True
 SET Handled TO True
 LABEL Finish
 ```
+
+## Database
+
+Use [Database actions](database.md) to open a connection, run a SQL statement and close the connection. Supply a connection variable for a sequence that shares session state. For a single statement, set `get_connection_by` to `connection_string`. Connection strings, SQL statements and Oracle provider paths accept literal text, variable references and explicit interpolation.
 
 ## Data tables
 

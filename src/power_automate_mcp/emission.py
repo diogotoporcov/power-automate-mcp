@@ -104,6 +104,7 @@ class Emission(Contract):
                 in (
                     "list",
                     "variable",
+                    "sql_connection",
                     "custom_object",
                     "datetime",
                     "binary",

@@ -27,6 +27,8 @@ _CONTROL = re.compile(r"[\x00-\x09\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\ud800-\
 _SHORT_ROW_ESCAPES = re.compile(r"['\\%\r\n]")
 _UNSUPPORTED_KEY_CHARACTERS = re.compile(r"[\\\r\n]")
 _MAX_STRUCTURE_ITEMS: Final[int] = 20000
+_CONNECTION_TEXT: Final[tuple[str, ...]] = ("connection_string", "provider_library_path")
+_STATEMENT_TEXT: Final[tuple[str, ...]] = (*_CONNECTION_TEXT, "statement")
 _TERM = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,127}|0|[1-9][0-9]{0,9}")
 _RESERVED = {"true", "false", "null", "and", "or", "not"}
 _FIELDS = set(
@@ -297,6 +299,16 @@ class Resolved:
 type Lookup = Callable[[str], tuple[ActionDefinition, dict[str, Emission]] | None]
 
 
+def _supports_interpolation(action: str, key: str) -> bool:
+    if action == "scripting.run_dot_net_script":
+        return key in ("script", "imports", "reference_root_path")
+
+    if action == "database.connect":
+        return key in _CONNECTION_TEXT
+
+    return action == "database.execute_sql_statement" and key in _STATEMENT_TEXT
+
+
 def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
     """Choose a unique enabled variant without changing query semantics."""
     pair = lookup(node.action)
@@ -326,11 +338,7 @@ def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
 
         value = values[key]
 
-        if (
-            isinstance(value, a.InterpolatedText)
-            and node.action == "scripting.run_dot_net_script"
-            and key in ("script", "imports", "reference_root_path")
-        ):
+        if isinstance(value, a.InterpolatedText) and _supports_interpolation(node.action, key):
             continue
 
         if _COMPOUND_KINDS.get(type(value)) == field.kind:
@@ -669,7 +677,7 @@ class Document:
 
         return tokens
 
-    def _script_text(
+    def _editor_text(
         self, value: str | a.InterpolatedText, key: str, path: str, scope: Scope
     ) -> str:
         segments = value.parts if isinstance(value, a.InterpolatedText) else [value]
@@ -682,8 +690,7 @@ class Document:
                 parts.append("%" + self._read(part.var, location + "/var", scope) + "%")
                 continue
 
-            # Tabs are valid indentation in the script editor only.
-            _text(part.replace("\t", " ") if key == "script" else part, location)
+            _text(part.replace("\t", " ") if key in ("script", "statement") else part, location)
 
             if key == "imports":
                 # Both Desktop compilers split namespaces on CRLF even in LF documents.
@@ -696,12 +703,15 @@ class Document:
         if key == "script" and not text.strip():
             raise Invalid("UNSUPPORTED_VALUE", path, "Supply script source.")
 
+        if key in _STATEMENT_TEXT and not text:
+            raise Invalid("UNSUPPORTED_VALUE", path, "Supply a nonempty database field.")
+
         return "$'''" + text + "'''"
 
     def _argument(self, value: a.Argument, path: str, scope: Scope) -> str:
         if isinstance(value, a.DotNetParameters | a.InterpolatedText):
             raise Invalid(
-                "INVALID_TYPE", path, "Use this structure only in a supported script field."
+                "INVALID_TYPE", path, "Use this structure only in a supported editor field."
             )
 
         if isinstance(value, a.TableLiteral):
@@ -827,18 +837,15 @@ class Document:
                 tokens.extend(self._dotnet_parameters(value, location, scope))
                 continue
 
-            if node.action == "scripting.run_dot_net_script":
-                if key == "description":
-                    continue
+            if node.action == "scripting.run_dot_net_script" and key == "description":
+                continue
 
-                if key in ("imports", "script", "reference_root_path") and isinstance(
-                    value, str | a.InterpolatedText
-                ):
-                    encoded = self._script_text(value, key, location, scope)
-                    tokens.append(f"{field.native_name}: {encoded}")
-                    continue
+            if _supports_interpolation(node.action, key) and isinstance(
+                value, str | a.InterpolatedText
+            ):
+                encoded = self._editor_text(value, key, location, scope)
 
-            if key in policy.option_prefixes:
+            elif key in policy.option_prefixes:
                 assert isinstance(value, str)
                 encoded = policy.option_prefixes[key] + "." + field.options[value]
 

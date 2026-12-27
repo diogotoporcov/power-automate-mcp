@@ -1,6 +1,6 @@
 # MCP tool reference
 
-The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 154 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
+The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 157 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
 
 ## How to read the arguments
 
@@ -256,7 +256,7 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 **`Integer`** — integer ≥ `-2147483648` ≤ `2147483647`.
 
-**`InterpolatedText`** — object. Join literals and PAD variables in script source, imports or a reference path.
+**`InterpolatedText`** — object. Join literals and PAD variables in supported script and database fields.
 
 - `kind` — string `"interpolated"`, required.
 - `parts` — array of (`TextPart`) items ≥ `1`, required.
