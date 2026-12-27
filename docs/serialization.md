@@ -60,12 +60,12 @@ SET Total TO Price * Quantity
 WAIT 5
 ```
 
-Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no terminal newline. Internal LF and CRLF in strings and comments are preserved. Count JSON nodes including nested actions with `action_count`. Count logical positions including generated margins with `logical_count`. Directives and the inline handler belong to their opening action. Use `line_count` for physical lines only.
+Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no terminal newline. Internal LF and CRLF in strings and comments are preserved, except that Run .NET script normalizes literal namespace separators to CRLF. Count JSON nodes including nested actions with `action_count`. Count logical positions including generated margins with `logical_count`. Directives and the inline handler belong to their opening action. Use `line_count` for physical lines only.
 
 ### Values
 
 - SET and IF operands accept strings, signed 32-bit integers, finite fixed-point numbers (integral floats share the signed integer limits), booleans, `{"var":"Customer"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"Customer"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
-- Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects control characters including tabs, standalone CR, NUL and Unicode line separators.
+- Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects standalone CR, NUL and Unicode line separators. Tabs are allowed only in Run .NET script source.
 - Names start with an ASCII letter and contain ASCII letters, digits or underscores. Avoid true, false, null, and, or and not as names. Use exact spelling for dependency matching.
 - Arithmetic accepts simple variable names, unsigned decimal integers up to 2147483647 without leading zeros and binary `+`, `-`, `*`, `/`. Spaces are optional between tokens. The tool emits single spaces and preserves operator order. It performs no arithmetic or type inference. Use structured IF comparisons. Calls, parentheses, indexing, free-form Robin and decimal expressions are unsupported.
 - WAIT accepts positive integer or fractional seconds through 2147483647, for example `0.3`. A floating-point value must have a fixed-point Python representation. Supply a number directly. WAIT references remain unsupported. Decimal literals use the JSON number value with a dot. Keep identifiers and high-precision numbers as text when spelling or precision matters.
@@ -163,11 +163,13 @@ Comments require nonblank text without `/#` or `#/`. Spaces before the closing d
 }
 ```
 
-Only SET accepts metadata. Logging off emits `@@EnableLogging: 'False'`. Name and note follow as `@@CustomName` and `@@CustomNote`. Use nonblank values without backslashes. Names are single-line and allow escaped apostrophes. Omit apostrophes in notes. LF and CRLF in a note both emit the doubled escapes in `@@CustomNote: 'One\\r\\nTwo'` to match Designer Copy. Single escapes can display the same note but fail the exact content check after Paste. Set enabled to false for DISABLE alone. Omit logging for the ordinary behavior. Explicit logging on, null properties and directives combined with DISABLE are rejected.
+SET accepts the following occurrence properties. Logging off emits `@@EnableLogging: 'False'`. Name and note follow as `@@CustomName` and `@@CustomNote`. Use nonblank values without backslashes. Names are single-line and allow escaped apostrophes. Omit apostrophes in notes. LF and CRLF in a note both emit the doubled escapes in `@@CustomNote: 'One\\r\\nTwo'` to match Designer Copy. Single escapes can display the same note but fail the exact content check after Paste. Set enabled to false for DISABLE alone. Omit logging for the ordinary behavior. Explicit logging on, null properties and directives combined with DISABLE are rejected.
+
+[Run .NET script](dotnet-script.md#description-and-action-note) also accepts `metadata.note`. Its `parameters.description` is a separate script summary. The two directives precede the same logical action. Other catalog actions do not inherit these properties.
 
 ## Text actions
 
-Use canonical IDs and bind outputs explicitly. Every text field accepts a literal or a variable reference. Selectors and switches take literal values. A mode changes the signature for Crop and emits an enum argument for Trim and Change case. Description leaves unspecified choices open. Serialization applies the defaults below.
+Use canonical IDs and bind outputs explicitly. The Text actions below accept literal text or variable references for text inputs. Selectors and switches take literal values. A mode changes the signature for Crop and emits an enum argument for Trim and Change case. Description leaves unspecified choices open. Serialization applies the defaults below.
 
 | Action                          | Parameters                                                                   | Outputs                                        |
 | ------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -481,7 +483,7 @@ Use `desktop_action_search` for a display label or AutomationId and `desktop_act
 
 Random number and text bounds are inclusive. Known inverted bounds and requests for more distinct integers than the interval contains produce `INVALID_RANGE`. Dynamic endpoints defer these checks to runtime.
 
-A question mark marks an optional argument or a field with a default. Boolean flags and enums require literals. All other native inputs accept variable references. List, custom object, datetime and mutation targets require references. Input types describe the expected value at runtime. A reference validates only the identifier and its availability. JSON conversion takes encoded JSON text. Pass its result by reference for the inverse conversion. Entity recognition returns an opaque table. A variable in `html_editor` supplies the entire markup string. A percent sign in literal markup stays literal.
+A question mark marks an optional argument or a field with a default. Boolean flags and enums require literals. The remaining native inputs in this table accept variable references. Check each action’s contract for structured fields and literal-only metadata. List, custom object, datetime and mutation targets require references. Input types describe the expected value at runtime. A reference validates only the identifier and its availability. JSON conversion takes encoded JSON text. Pass its result by reference for the inverse conversion. Entity recognition returns an opaque table. A variable in `html_editor` supplies the entire markup string. A percent sign in literal markup stays literal.
 
 List actions with a single list target in Variables read and modify it. Merge, subtraction and common items write separate lists. Increment and decrement also report their target in both `used` and `produced`. The following program preserves repeated names and produces `Ana|Bia|Ana` on the tested English installation.
 
@@ -722,14 +724,14 @@ The expanded description response adds parameter and output families. Consumers 
 
 ### PDF, mouse and keyboard, cryptography and scripting
 
-The [request and Robin pairs](../tests/fixtures/native_actions.json) cover 62 signatures. Use `desktop_action_serialize` to generate a fragment. Searching, describing and serializing leave the desktop and files untouched. Review scripts and input actions before running a flow.
+These four groups contain 31 actions and 63 serializable signatures. The [native action fixtures](../tests/fixtures/native_actions.json) cover 62 signatures. The [Run .NET script fixtures](../tests/fixtures/dotnet_script.json) cover the remaining signature with multiple Designer captures for C# and VB.NET. Use `desktop_action_serialize` to generate a fragment. Searching, describing and serializing leave the desktop and files untouched. Review scripts and input actions before running a flow.
 
 | Designer group                                                                                                          | Actions | Serializable signatures | Scope                                                                                                                                                                                                                             |
 | ----------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [PDF](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf)                             | 5       | 11                      | Extract embedded text, tables or images from all pages, one page or a range. Split pages with a selection such as `1,3-5`. Merge from a list reference and [verify document order](compatibility.md#pad-005).                     |
 | [Mouse and keyboard](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard) | 12      | 18                      | Mouse position and movement, clicks, keys, keyboard identifiers and waits. Windows OCR supports waiting for text on the entire screen. Sending keys to a captured control is descriptive only. Moving to an image is unavailable. |
 | [Cryptography](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography)           | 8       | 20                      | AES with optional salt and initialization vector, hashes and keyed hashes. Match the encoding to the file contents. Supply keys, salt, initialization vectors and PDF passwords by variable reference.                            |
-| [Scripting](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting)                 | 5       | 13                      | DOS commands with optional working directory and code page, VBScript, JavaScript, PowerShell and Python. Choose a timeout variant to fail on expiry where available.                                                              |
+| [Scripting](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting)                 | 6       | 14                      | DOS commands with optional working directory and code page, VBScript, JavaScript, PowerShell, Python and Run .NET script (C# and VB.NET). Choose a timeout variant where available.                                               |
 
 For example, extract the text layer of one PDF page. Scanned pages may require separate OCR.
 
@@ -751,6 +753,8 @@ For example, extract the text layer of one PDF page. Scanned pages may require s
 ```text
 Pdf.ExtractTextFromPDF.ExtractTextFromPage PDFFile: Invoice DetectLayout: True PageNumber: 1 ExtractedText=> InvoiceText
 ```
+
+For [Run .NET script](dotnet-script.md), use `dotnet_parameters` with ordered `items` for typed bindings. The script, imports and DLL root accept literal text, a direct variable or `interpolated` text with ordered `parts`. The description and action note accept only literal text. Pass scalar choices to `desktop_action_describe` and structured values to `desktop_action_serialize`.
 
 For `scripting.run_python_script`, select `ironpython_27`, `ironpython_34` or `cpython`. Only `cpython` takes a required `python_path` pointing to the installation folder. [Desktop release 2607](https://learn.microsoft.com/en-us/power-platform/released-versions/power-automate-desktop/2607) introduced support for CPython 3.7 and later. The engine runs inside the desktop flow independently of the Python environment hosting the MCP server.
 

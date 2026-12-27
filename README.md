@@ -269,6 +269,7 @@ Review our [security and privacy guidelines](https://github.com/diogotoporcov/po
 - [Desktop automation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/automation.md) — create, edit, save, and run flows.
 - [Debugging](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/debugging.md) — step through a flow and inspect variables.
 - [Structured authoring](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/serialization.md) — generate Power Automate actions and programs from JSON.
+- [Run .NET script](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/dotnet-script.md) — bind C# and VB.NET parameters, pass PAD objects and diagnose assembly references.
 - [.NET regular expressions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/regex.md) — test matches, replacements, and escaping.
 - [Compatibility](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/compatibility.md) — known Designer behavior and workarounds.
 - [Privacy and security](https://github.com/diogotoporcov/power-automate-mcp/blob/main/SECURITY.md) · [Report a vulnerability](https://github.com/diogotoporcov/power-automate-mcp/blob/main/SECURITY.md) · [Contribute](https://github.com/diogotoporcov/power-automate-mcp/blob/main/CONTRIBUTING.md)

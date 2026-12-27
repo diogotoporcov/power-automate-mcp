@@ -1,6 +1,7 @@
 """Compare classic .NET script authoring with independent Designer copies."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,29 @@ from power_automate_mcp.serialization import serialize
 CATALOG = load_catalog()
 ACTION = "scripting.run_dot_net_script"
 CASES = json.loads((Path(__file__).parents[1] / "fixtures" / "dotnet_script.json").read_bytes())
+
+
+def test_documented_requests() -> None:
+    """Validate the guide's complete JSON requests against the authoring contract."""
+    docs = Path(__file__).parents[2] / "docs"
+    guides = [docs / "dotnet-script.md", *(docs / "dotnet").glob("*.md")]
+    validator = Draft202012Validator(authoring.Request.model_json_schema())
+    requests = [
+        json.loads(body)
+        for guide in guides
+        for body in re.findall(
+            r"^```json\n(.*?)^```", guide.read_text(encoding="utf-8"), re.M | re.S
+        )
+    ]
+
+    assert requests
+
+    for request in requests:
+        validator.validate(request)
+        result = serialize(CATALOG, request)
+
+        assert result.status == "complete"
+        assert result.robin and "Scripting.RunDotNetScript " in result.robin
 
 
 def script(*items: dict[str, object], **fields: object) -> dict[str, object]:
