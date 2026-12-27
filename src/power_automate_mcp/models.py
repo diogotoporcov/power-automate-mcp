@@ -135,6 +135,7 @@ class ParameterDefinition(Contract):
         "date_value",
         "custom_form",
         "filter_rules",
+        "dotnet_parameters",
         "table_literal",
         "table_row",
         "table_filter_rules",
@@ -304,7 +305,7 @@ class ActionDefinition(ActionRecord):
             expected = {
                 k
                 for k, p in self.parameters.items()
-                if p.native_name
+                if (p.native_name or p.kind == "dotnet_parameters")
                 and p.available_when.items() <= variant.when.items()
                 and (k not in self.available_in or key in self.available_in[k])
             }

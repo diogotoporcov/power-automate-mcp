@@ -35,14 +35,28 @@ _FIELDS = set(
     "cases default ignore_case else_if else index from to step item values handler "
     "parameters outputs var expr label reset message go_to timeout_seconds retry minimum maximum "
     "wait count exponential join title field_id submit_id kind columns rows rules cells "
-    "root path property column".split()
+    "root path property column items direction type input output parts".split()
 )
 _COMPOUND_KINDS: dict[type[object], str] = {
+    a.DotNetParameters: "dotnet_parameters",
     a.TableLiteral: "table_literal",
     a.TableRow: "table_row",
     a.TableFilters: "table_filter_rules",
     a.TableJoin: "table_join_rules",
 }
+_DOTNET_TYPES = {
+    "string": "String",
+    "boolean": "Bool",
+    "datatable": "Datatable",
+    "datetime": "Datetime",
+    "decimal": "Decimal",
+    "double": "Double",
+    "dynamic": "Dynamic",
+    "integer": "Int",
+    "list": "List",
+    "long": "Long",
+}
+_DOTNET_DIRECTIONS = {"in": "In", "out": "Out", "in_out": "InOut"}
 
 
 def _limit(path: str) -> NoReturn:
@@ -88,7 +102,11 @@ def _shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Inval
         _limit(path)
 
     if "metadata" in parts:
-        return Invalid("UNSUPPORTED_METADATA", path, "Check the supported SET properties.")
+        return Invalid(
+            "UNSUPPORTED_METADATA",
+            path,
+            "Check the occurrence properties supported by this action.",
+        )
 
     if kind == "string_pattern_mismatch" and path.endswith("/action"):
         return Invalid("UNKNOWN_ACTION", path, "Use a supported construct or canonical catalog ID.")
@@ -197,6 +215,30 @@ def _identifier(name: str, path: str) -> str:
     return name
 
 
+def _script_directives(node: a.DotNetScript, path: str) -> list[str]:
+    directives = []
+    summary = node.parameters.get("description")
+    note = node.metadata.note
+
+    for token, value, location in (
+        ("CustomSummary", summary, "/parameters/description"),
+        ("CustomNote", note, "/metadata/note"),
+    ):
+        if not isinstance(value, str) or not value:
+            continue
+
+        # The editor escapes backslashes and line breaks before quoting the directive.
+        text = _text(value, path + location).replace("\r\n", "\n")
+
+        if token == "CustomNote" and not text.strip():
+            continue
+
+        escaped = text.replace("\\", "\\\\").replace("\n", r"\r\n")
+        directives.append(f"@@{token}: '{_escape_quotes(escaped)}'")
+
+    return directives
+
+
 def _metadata(meta: a.Metadata, path: str) -> list[str]:
     directives = []
     fields = meta.model_fields_set
@@ -283,6 +325,13 @@ def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
             continue
 
         value = values[key]
+
+        if (
+            isinstance(value, a.InterpolatedText)
+            and node.action == "scripting.run_dot_net_script"
+            and key in ("script", "imports", "reference_root_path")
+        ):
+            continue
 
         if _COMPOUND_KINDS.get(type(value)) == field.kind:
             continue
@@ -587,7 +636,74 @@ class Document:
 
         return str(value)
 
+    def _dotnet_parameters(
+        self, parameters: a.DotNetParameters, path: str, scope: Scope
+    ) -> list[str]:
+        tokens = []
+        names: set[str] = set()
+        outputs = []
+
+        for index, item in enumerate(parameters.items):
+            location = f"{path}/items/{index}"
+            name = item.name
+
+            if name.lower() in names:
+                raise Invalid("INVALID_STRUCTURE", location + "/name", "Use distinct script names.")
+
+            names.add(name.lower())
+            value = "" if isinstance(item, a.DotNetOutput) else item.input
+            encoded = self._value(value, location + "/input", scope)
+            tokens.append(f"@'name:{name}': {encoded}")
+            tokens.append(f"@'type:{name}': {_literal(_DOTNET_TYPES[item.type], location)}")
+            direction = _DOTNET_DIRECTIONS[item.direction]
+            tokens.append(f"@'direction:{name}': {_literal(direction, location)}")
+
+            if not isinstance(item, a.DotNetInput):
+                outputs.append((name, item.output, location + "/output"))
+
+        # Every input reads the scope preceding the action, even after an Out row.
+        counts: dict[str, int] = {}
+
+        for name, target, binding in outputs:
+            tokens.append(f"@{name}=> {self._output(target, binding, scope, counts)}")
+
+        return tokens
+
+    def _script_text(
+        self, value: str | a.InterpolatedText, key: str, path: str, scope: Scope
+    ) -> str:
+        segments = value.parts if isinstance(value, a.InterpolatedText) else [value]
+        parts = []
+
+        for index, part in enumerate(segments):
+            location = f"{path}/parts/{index}" if isinstance(value, a.InterpolatedText) else path
+
+            if isinstance(part, a.Variable):
+                parts.append("%" + self._read(part.var, location + "/var", scope) + "%")
+                continue
+
+            # Tabs are valid indentation in the script editor only.
+            _text(part.replace("\t", " ") if key == "script" else part, location)
+
+            if key == "imports":
+                # Both Desktop compilers split namespaces on CRLF even in LF documents.
+                part = part.replace("\r\n", "\n").replace("\n", "\r\n")
+
+            parts.append(_escape_quotes(part).replace("%", "%%"))
+
+        text = "".join(parts)
+
+        if key == "script" and not text.strip():
+            raise Invalid("UNSUPPORTED_VALUE", path, "Supply script source.")
+
+        return "$'''" + text + "'''"
+
     def _argument(self, value: a.Argument, path: str, scope: Scope) -> str:
+        if isinstance(value, a.DotNetParameters | a.InterpolatedText):
+            raise Invalid(
+                "INVALID_TYPE", path, "Use this structure only in a supported script field."
+            )
+
         if isinstance(value, a.TableLiteral):
             if any(not column for column in value.columns) or len(set(value.columns)) != len(
                 value.columns
@@ -706,6 +822,21 @@ class Document:
                 self.warnings.append(
                     a.CompatibilityWarning(code=notice.code, path=location, message=notice.message)
                 )
+
+            if isinstance(value, a.DotNetParameters):
+                tokens.extend(self._dotnet_parameters(value, location, scope))
+                continue
+
+            if node.action == "scripting.run_dot_net_script":
+                if key == "description":
+                    continue
+
+                if key in ("imports", "script", "reference_root_path") and isinstance(
+                    value, str | a.InterpolatedText
+                ):
+                    encoded = self._script_text(value, key, location, scope)
+                    tokens.append(f"{field.native_name}: {encoded}")
+                    continue
 
             if key in policy.option_prefixes:
                 assert isinstance(value, str)
@@ -1087,7 +1218,13 @@ class Document:
             self._line(depth, statement)
 
         elif isinstance(node, a.Conventional):
-            self._line(depth, self._conventional(node, path, scope))
+            statement = self._conventional(node, path, scope)
+
+            if isinstance(node, a.DotNetScript):
+                for directive in _script_directives(node, path):
+                    self._line(depth, directive, attached=True)
+
+            self._line(depth, statement)
 
             if node.action == "flow_control.throw_custom_error":
                 scope.reachable = False

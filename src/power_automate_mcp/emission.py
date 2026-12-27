@@ -72,7 +72,8 @@ class Emission(Contract):
         variant = definition.variants[key]
         fields = definition.parameters
         order = variant.parameter_order if self.order is None else self.order
-        names = [fields[k].native_name for k in order]
+        # Dynamic parameter rows have no single native argument name.
+        names = [fields[k].native_name for k in order if fields[k].kind != "dotnet_parameters"]
         names.extend(definition.outputs[k].native_name for k in variant.outputs)
 
         if (

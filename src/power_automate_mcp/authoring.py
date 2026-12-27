@@ -439,8 +439,71 @@ class TableJoin(Contract):
     rules: Annotated[list[TableJoinRule], Field(min_length=1)]
 
 
+class DotNetParameter(Contract):
+    """Declare a script identifier and its Designer type."""
+
+    name: Name
+    type: Literal[
+        "string",
+        "boolean",
+        "datatable",
+        "datetime",
+        "decimal",
+        "double",
+        "dynamic",
+        "integer",
+        "list",
+        "long",
+    ]
+
+
+class DotNetInput(DotNetParameter):
+    """Pass a value into the script."""
+
+    direction: Literal["in"]
+    input: Value
+
+
+class DotNetOutput(DotNetParameter):
+    """Bind a script result to a PAD variable."""
+
+    direction: Literal["out"]
+    output: Name
+
+
+class DotNetInOut(DotNetParameter):
+    """Pass a value and bind its updated result."""
+
+    direction: Literal["in_out"]
+    input: Value
+    output: Name
+
+
+class DotNetParameters(Contract):
+    """Expand ordered script parameters into dynamic Robin arguments."""
+
+    kind: Literal["dotnet_parameters"]
+    items: list[
+        Annotated[DotNetInput | DotNetOutput | DotNetInOut, Field(discriminator="direction")]
+    ]
+
+
+type TextPart = Annotated[
+    Annotated[Text, Tag("str")] | Annotated[Variable, Tag("reference")],
+    Discriminator(_value_tag),
+]
+
+
+class InterpolatedText(Contract):
+    """Join literals and PAD variables in script source, imports or a reference path."""
+
+    kind: Literal["interpolated"]
+    parts: Annotated[list[TextPart], Field(min_length=1)]
+
+
 type Compound = Annotated[
-    TableLiteral | TableRow | TableFilters | TableJoin, Field(discriminator="kind")
+    TableLiteral | TableRow | TableFilters | TableJoin | DotNetParameters | InterpolatedText,
+    Field(discriminator="kind"),
 ]
 
 
@@ -450,7 +513,15 @@ def _argument_tag(value: object) -> str:
 
     return (
         "compound_argument"
-        if isinstance(value, TableLiteral | TableRow | TableFilters | TableJoin)
+        if isinstance(
+            value,
+            TableLiteral
+            | TableRow
+            | TableFilters
+            | TableJoin
+            | DotNetParameters
+            | InterpolatedText,
+        )
         else "scalar_argument"
     )
 
@@ -478,12 +549,26 @@ class Conventional(Contract):
                     "wait_services.wait_for_service",
                     "variables.filter_list",
                     "display.show_custom_dialog",
+                    "scripting.run_dot_net_script",
                 ]
             }
         },
     )
     parameters: dict[str, Argument] = Field(default_factory=dict, max_length=64)
     outputs: dict[str, Name] = Field(default_factory=dict, max_length=64)
+
+
+class ScriptMetadata(Contract):
+    """Attach an action note independently of the script description."""
+
+    note: Annotated[str, Field(max_length=1024)] = ""
+
+
+class DotNetScript(Conventional):
+    """Use the catalog bindings and the reviewed occurrence properties for Run .NET script."""
+
+    action: Literal["scripting.run_dot_net_script"]
+    metadata: ScriptMetadata = Field(default_factory=ScriptMetadata)
 
 
 def _action_tag(value: object) -> str:
@@ -511,6 +596,7 @@ def _action_tag(value: object) -> str:
         "get_last_error",
         "variables.filter_list",
         "display.show_custom_dialog",
+        "scripting.run_dot_net_script",
         "set",
         "comment",
         "wait",
@@ -550,6 +636,7 @@ type Node = Annotated[
     | Annotated[Filter, Tag("node_variables.filter_list")]
     | Annotated[CustomDialog, Tag("node_display.show_custom_dialog")]
     | Annotated[Block, Tag("node_block")]
+    | Annotated[DotNetScript, Tag("node_scripting.run_dot_net_script")]
     | Annotated[Conventional, Tag("conventional")],
     Discriminator(_action_tag),
 ]

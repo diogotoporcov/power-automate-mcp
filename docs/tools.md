@@ -1,6 +1,6 @@
 # MCP tool reference
 
-The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 153 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
+The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 154 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
 
 ## How to read the arguments
 
@@ -139,7 +139,7 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 **`Comparison`** — string `"="` or `"<>"` or `"<"` or `">"` or `"<="` or `">="`.
 
-**`Compound`** — exactly one of (`TableLiteral` or `TableRow` or `TableFilters` or `TableJoin`).
+**`Compound`** — exactly one of (`TableLiteral` or `TableRow` or `TableFilters` or `TableJoin` or `DotNetParameters` or `InterpolatedText`).
 
 **`Condition`** — object. Test a value or compare two operands.
 
@@ -164,7 +164,7 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 **`Conventional`** — object. Bind canonical parameter and output IDs using a reviewed catalog variant.
 
-- `action` — `ActionId` excluding (`"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"`), required.
+- `action` — `ActionId` excluding (`"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"scripting.run_dot_net_script"`), required.
 - `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
 - `outputs` — object values `Name` keys ≤ `64`, default `{}`.
 
@@ -173,6 +173,40 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 - `action` — string `"display.show_custom_dialog"`, required.
 - `parameters` — `CardFields`, required.
 - `outputs` — `CardOutput`, required.
+
+**`DotNetInOut`** — object. Pass a value and bind its updated result.
+
+- `name` — `Name`, required.
+- `type` — string `"string"` or `"boolean"` or `"datatable"` or `"datetime"` or `"decimal"` or `"double"` or `"dynamic"` or `"integer"` or `"list"` or `"long"`, required.
+- `direction` — string `"in_out"`, required.
+- `input` — `Value`, required.
+- `output` — `Name`, required.
+
+**`DotNetInput`** — object. Pass a value into the script.
+
+- `name` — `Name`, required.
+- `type` — string `"string"` or `"boolean"` or `"datatable"` or `"datetime"` or `"decimal"` or `"double"` or `"dynamic"` or `"integer"` or `"list"` or `"long"`, required.
+- `direction` — string `"in"`, required.
+- `input` — `Value`, required.
+
+**`DotNetOutput`** — object. Bind a script result to a PAD variable.
+
+- `name` — `Name`, required.
+- `type` — string `"string"` or `"boolean"` or `"datatable"` or `"datetime"` or `"decimal"` or `"double"` or `"dynamic"` or `"integer"` or `"list"` or `"long"`, required.
+- `direction` — string `"out"`, required.
+- `output` — `Name`, required.
+
+**`DotNetParameters`** — object. Expand ordered script parameters into dynamic Robin arguments.
+
+- `kind` — string `"dotnet_parameters"`, required.
+- `items` — array of (exactly one of (`DotNetInput` or `DotNetOutput` or `DotNetInOut`)), required.
+
+**`DotNetScript`** — object. Use the catalog bindings and the reviewed occurrence properties for Run .NET script.
+
+- `action` — string `"scripting.run_dot_net_script"`, required.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
+- `outputs` — object values `Name` keys ≤ `64`, default `{}`.
+- `metadata` — `ScriptMetadata`, default `{}`.
 
 **`Each`** — object. Iterate over a literal list or a named collection.
 
@@ -222,6 +256,11 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 **`Integer`** — integer ≥ `-2147483648` ≤ `2147483647`.
 
+**`InterpolatedText`** — object. Join literals and PAD variables in script source, imports or a reference path.
+
+- `kind` — string `"interpolated"`, required.
+- `parts` — array of (`TextPart`) items ≥ `1`, required.
+
 **`Jump`** — object. Select a label in the current fragment as the recovery target.
 
 - `go_to` — `Name`, required.
@@ -259,7 +298,7 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 **`Name`** — string length ≤ `128` pattern `^[A-Za-z][A-Za-z0-9_]*$`.
 
-**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `Conventional`).
+**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
 
 **`Predicate`** — string `"contains"` or `"not_contains"` or `"starts_with"` or `"not_starts_with"` or `"ends_with"` or `"not_ends_with"`.
 
@@ -291,6 +330,10 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 **`Return`** — object. Leave the current subflow.
 
 - `action` — string `"exit_subflow"`, required.
+
+**`ScriptMetadata`** — object. Attach an action note independently of the script description.
+
+- `note` — string length ≤ `1024`, default `""`.
 
 **`Stop`** — object. Finish the flow, optionally reporting an error.
 
@@ -337,6 +380,8 @@ Serialize a structured action or batch to classic Robin. Review dependencies bef
 
 - `kind` — string `"row"`, required.
 - `cells` — array of (`Value`), required.
+
+**`TextPart`** — exactly one of (`power_automate_mcp__authoring__Text__1` or `Variable`).
 
 **`Unary`** — string `"is_empty"` or `"is_not_empty"` or `"is_blank"` or `"is_not_blank"`.
 

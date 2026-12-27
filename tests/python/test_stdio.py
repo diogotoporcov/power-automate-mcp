@@ -1019,9 +1019,10 @@ def test_guide_examples(tmp_path: Path) -> None:
                 }
 
 
-def test_data_table_fixtures_over_stdio(tmp_path: Path) -> None:
+@pytest.mark.parametrize("fixture", ["data_table_actions.json", "dotnet_script.json"])
+def test_native_fixtures_over_stdio(tmp_path: Path, fixture: str) -> None:
     """Exercise the independent Designer samples through the executable."""
-    path = Path(__file__).parents[1] / "fixtures" / "data_table_actions.json"
+    path = Path(__file__).parents[1] / "fixtures" / fixture
     cases = json.loads(path.read_bytes())
     name = "desktop_action_serialize"
 
