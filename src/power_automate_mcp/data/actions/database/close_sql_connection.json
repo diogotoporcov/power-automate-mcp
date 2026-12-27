@@ -11,7 +11,7 @@
     {
       "title": "Power Automate MCP — SQL connection lifetime",
       "description": "A complete flow fragment that opens a handle, uses it for a query and closes it after the last statement.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/database.md#reuse-a-connection"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/database.md#reuse-a-connection"
     }
   ],
   "parameters": {

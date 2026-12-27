@@ -11,7 +11,7 @@
     {
       "title": "Power Automate MCP — Classic Robin serialization",
       "description": "Compatibility notes on captured delimiters in regex split results.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/serialization.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/serialization.md"
     }
   ],
   "parameters": {
