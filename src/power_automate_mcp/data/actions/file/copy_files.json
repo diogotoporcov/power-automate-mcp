@@ -2,7 +2,13 @@
   "id": "file.copy",
   "automation_id": "File.Copy",
   "description": "Copy files into a destination folder and bind the resulting collection.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the Copy file(s) action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#copy"
+    }
+  ],
   "parameters": {
     "files": {
       "kind": "file_collection",

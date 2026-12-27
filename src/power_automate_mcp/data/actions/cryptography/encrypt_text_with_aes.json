@@ -2,7 +2,13 @@
   "id": "cryptography.encrypt_text",
   "automation_id": "Cryptography.EncryptText",
   "description": "Encrypt a string with AES, using a key and a specified encoding format.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography",
+  "references": [
+    {
+      "title": "Microsoft Learn — Cryptography actions",
+      "description": "Official documentation for Encrypt text with AES, covering key size, padding, salt and initialization vectors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography#encrypttextaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

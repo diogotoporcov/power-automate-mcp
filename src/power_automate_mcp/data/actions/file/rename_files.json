@@ -2,7 +2,13 @@
   "id": "file.rename_files",
   "automation_id": "File.RenameFiles",
   "description": "Rename files by replacing or transforming parts of each name.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for Rename file(s), covering rename schemes, numbering and extension changes.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#renamefiles"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

@@ -2,7 +2,13 @@
   "id": "display.select_date_dialog",
   "automation_id": "Display.SelectDateDialog",
   "description": "Prompt for one date or the endpoints of a date range.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "references": [
+    {
+      "title": "Microsoft Learn — Message box actions",
+      "description": "Official documentation for Display select date dialog, covering date ranges and default dates.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display#selectdatedialog"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

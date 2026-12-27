@@ -33,7 +33,13 @@
           "id": "demo.check",
           "automation_id": "Demo.Check",
           "description": "Check a synthetic value.",
-          "reference": "https://example.org/demo",
+          "references": [
+            {
+              "title": "Demo — Checks",
+              "description": "Reference for the synthetic Check action.",
+              "url": "https://example.org/demo"
+            }
+          ],
           "parameters": {
             "strict": {
               "kind": "boolean",

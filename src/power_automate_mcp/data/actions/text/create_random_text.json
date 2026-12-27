@@ -2,7 +2,13 @@
   "id": "text.random",
   "automation_id": "Text.Random",
   "description": "Generate a string from the selected character classes within length bounds.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#create-random-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Create random text action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#random"
+    }
+  ],
   "parameters": {
     "use_upper_case_letters": {
       "kind": "boolean",

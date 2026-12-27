@@ -2,7 +2,13 @@
   "id": "system.terminate_process",
   "automation_id": "System.TerminateProcess",
   "description": "Terminate process.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#terminate-process",
+  "references": [
+    {
+      "title": "Microsoft Learn — System actions",
+      "description": "Official documentation for Terminate process, covering process selectors and user filters.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#terminateprocess"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

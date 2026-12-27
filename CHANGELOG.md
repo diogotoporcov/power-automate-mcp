@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- `desktop_action_describe` and reviewed catalog definitions now require `references`, an ordered array of objects with `title`, `description` and `url`. Replace reads of `reference` with `references[0].url` for the official link. Use the other entries for task-specific guidance. Search results and variable references in emission policies are unchanged.
+
 ## 0.1.0a4
 
 ### Platform-aware access

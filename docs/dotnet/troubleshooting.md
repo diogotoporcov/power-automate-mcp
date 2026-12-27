@@ -51,12 +51,12 @@ Expect the assembly identity, file version and absolute path of the loaded SDK. 
 
 ## Identify a value after a handoff
 
-After the [customer example](custom-objects.md#return-a-record-with-nested-values), add a second C# action with imports and references empty. Supply a non-null input.
+After the [record example](custom-objects.md#return-a-record-with-nested-values), add a second C# action with imports and references empty. Supply a non-null input.
 
-| Parameter  | Type    | Direction | Input value  | Output variable |
-| ---------- | ------- | --------- | ------------ | --------------- |
-| `incoming` | Dynamic | In        | `%Customer%` | —               |
-| `typeName` | String  | Out       | —            | `ValueTypeName` |
+| Parameter  | Type    | Direction | Input value | Output variable |
+| ---------- | ------- | --------- | ----------- | --------------- |
+| `incoming` | Dynamic | In        | `%Record%`  | —               |
+| `typeName` | String  | Out       | —           | `ValueTypeName` |
 
 ```csharp
 object value = incoming;

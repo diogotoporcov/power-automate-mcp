@@ -2,7 +2,13 @@
   "id": "variables.delete_row_from_data_table",
   "automation_id": "Variables.DeleteRowFromDataTable",
   "description": "Remove the row at a zero-based index.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#delete-row-from-data-table",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Delete row from data table action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#deleterowfromdatatable"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",

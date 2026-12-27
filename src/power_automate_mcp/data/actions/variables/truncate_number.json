@@ -2,7 +2,13 @@
   "id": "variables.truncate_number",
   "automation_id": "Variables.TruncateNumber",
   "description": "Extract a signed component or round to a chosen number of decimal places.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#truncate-number",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Truncate number action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#truncatenumber"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

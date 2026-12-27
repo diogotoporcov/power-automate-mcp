@@ -2,7 +2,13 @@
   "id": "xml.execute_x_path_query",
   "automation_id": "XML.ExecuteXPathQuery",
   "description": "Evaluate an XPath query for one node or a collection.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "references": [
+    {
+      "title": "Microsoft Learn — XML actions",
+      "description": "Official documentation for Execute XPath expression, covering single and multiple results and query errors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml#executexpathquery"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

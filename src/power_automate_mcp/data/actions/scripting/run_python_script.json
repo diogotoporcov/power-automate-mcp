@@ -2,7 +2,13 @@
   "id": "scripting.run_python_script",
   "automation_id": "Scripting.RunPythonScript",
   "description": "Executes Python script code and retrieves its output.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting",
+  "references": [
+    {
+      "title": "Microsoft Learn — Scripting actions",
+      "description": "Official documentation for Run Python script, covering Python versions and module paths.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting#runpythonscript"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

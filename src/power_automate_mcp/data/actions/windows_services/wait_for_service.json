@@ -2,7 +2,13 @@
   "id": "wait_services.wait_for_service",
   "automation_id": "Wait.Services.WaitForService",
   "description": "Wait for a service to reach a selected runtime state.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services",
+  "references": [
+    {
+      "title": "Microsoft Learn — Windows service actions",
+      "description": "Official documentation for the Wait for service action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services#waitforserviceaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

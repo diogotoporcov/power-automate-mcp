@@ -2,7 +2,13 @@
   "id": "mouse_and_keyboard.wait_for_shortcut_key",
   "automation_id": "MouseAndKeyboard.WaitForShortcutKey",
   "description": "Wait for a shortcut and return its index, optionally continuing after a timeout.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Official documentation for Wait for shortcut key, covering shortcut registration and timeout behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#waitforshortcutkeyaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

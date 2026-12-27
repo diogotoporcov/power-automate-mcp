@@ -2,7 +2,13 @@
   "id": "folder.get_files",
   "automation_id": "Folder.GetFiles",
   "description": "Enumerate matching files with up to three sort keys.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "references": [
+    {
+      "title": "Microsoft Learn — Folder actions",
+      "description": "Official documentation for Get files in folder, covering filters, recursive searches and sort order.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder#getfiles"
+    }
+  ],
   "parameters": {
     "folder": {
       "kind": "folder",

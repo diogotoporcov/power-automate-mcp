@@ -2,7 +2,13 @@
   "id": "date_time.add",
   "automation_id": "DateTime.Add",
   "description": "Shift a datetime by a signed number of selected units.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/datetime",
+  "references": [
+    {
+      "title": "Microsoft Learn — Date and time actions",
+      "description": "Official documentation for the Add to datetime action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/datetime#add"
+    }
+  ],
   "parameters": {
     "date_time": {
       "kind": "date_value",

@@ -2,7 +2,13 @@
   "id": "scripting.run_dos_command",
   "automation_id": "Scripting.RunDOSCommand",
   "description": "Runs a DOS command or console application in invisible mode and retrieves its output upon completion.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting",
+  "references": [
+    {
+      "title": "Microsoft Learn — Scripting actions",
+      "description": "Official documentation for Run DOS command, covering working directories, timeouts and code pages.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting#rundoscommand"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

@@ -2,7 +2,13 @@
   "id": "file.move",
   "automation_id": "File.Move",
   "description": "Move files into a destination folder and bind their new locations.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the Move file(s) action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#move"
+    }
+  ],
   "parameters": {
     "files": {
       "kind": "file_collection",

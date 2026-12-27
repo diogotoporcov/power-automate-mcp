@@ -2,7 +2,13 @@
   "id": "text.change_case",
   "automation_id": "Text.ChangeCase",
   "description": "Change the capitalization of text.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#change-text-case",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Change text case action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#changecase"
+    }
+  ],
   "parameters": {
     "text": {
       "kind": "text",

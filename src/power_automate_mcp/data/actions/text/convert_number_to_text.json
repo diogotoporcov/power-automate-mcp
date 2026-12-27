@@ -2,7 +2,13 @@
   "id": "text.from_number",
   "automation_id": "Text.FromNumber",
   "description": "Convert number to text.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#convert-number-to-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Convert number to text action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#fromnumber"
+    }
+  ],
   "parameters": {
     "number": {
       "kind": "number",

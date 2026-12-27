@@ -2,7 +2,13 @@
   "id": "display.select_from_list_dialog",
   "automation_id": "Display.SelectFromListDialog",
   "description": "Prompt for a choice, custom value or multiple list entries.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display",
+  "references": [
+    {
+      "title": "Microsoft Learn — Message box actions",
+      "description": "Official documentation for Display select from list dialog, covering selection limits and empty responses.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display#selectfromlistdialog"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

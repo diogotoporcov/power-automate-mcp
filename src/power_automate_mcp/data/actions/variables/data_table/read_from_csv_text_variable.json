@@ -2,7 +2,13 @@
   "id": "variables.generate_data_table_from_csv",
   "automation_id": "Variables.GenerateDataTableFromCSV",
   "description": "Parse delimited text into a new table.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#read-from-csv-text-variable",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Read from CSV text variable, covering headers, fixed widths and text conversion.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#generatedatatablefromcsv"
+    }
+  ],
   "parameters": {
     "csv_text": {
       "kind": "text",

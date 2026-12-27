@@ -2,7 +2,13 @@
   "id": "variables.sort_list",
   "automation_id": "Variables.SortList",
   "description": "Sort the target list in place by value or by up to three properties.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#sort-list",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Sort list, covering sorting by multiple properties.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#sortlistbase"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

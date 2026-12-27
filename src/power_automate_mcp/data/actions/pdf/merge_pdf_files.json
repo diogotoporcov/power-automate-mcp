@@ -2,7 +2,18 @@
   "id": "pdf.merge_files",
   "automation_id": "Pdf.MergeFiles",
   "description": "Combine a list of PDF files into one document.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "references": [
+    {
+      "title": "Microsoft Learn — PDF actions",
+      "description": "Official documentation for Merge PDF files, covering source documents and password delimiters.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf#mergefiles"
+    },
+    {
+      "title": "Power Automate MCP — Desktop compatibility",
+      "description": "Guidance on checking document order in merged PDFs (PAD-005).",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/compatibility.md"
+    }
+  ],
   "parameters": {
     "pdf_files": {
       "kind": "list",

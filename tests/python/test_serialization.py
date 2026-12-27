@@ -286,7 +286,13 @@ def _demo() -> ActionDefinition:
             "id": "demo.convert",
             "automation_id": "Demo.Convert",
             "description": "Synthetic.",
-            "reference": "local",
+            "references": [
+                {
+                    "title": "Demo — Conversion",
+                    "description": "Reference for the synthetic Convert action.",
+                    "url": "https://example.org/convert",
+                }
+            ],
             "parameters": {
                 "mode": {"kind": "boolean", "description": "Select."},
                 "input": {"kind": "text", "native_name": "Input", "description": "Source."},

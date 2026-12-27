@@ -47,7 +47,7 @@ Search the action catalog without desktop access. Use the returned ID for descri
 
 `full`, `read-only`, `headless`
 
-Inspect action parameters and native signatures without desktop access. Omit inputs to see all choices before selecting a variant.
+Inspect action parameters and native signatures without desktop access. Omit inputs to see all choices before selecting a variant. Use the returned metadata to configure the action. Consult the linked references only when you need additional guidance.
 
 - `action` — `ActionId`, required. Canonical ID returned by search.
 - `inputs` — `Values`, default `{}`. Partial parameter values by ID. Omit unknown choices. Use JSON Booleans for switches and option IDs for enums.

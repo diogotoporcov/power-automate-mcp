@@ -2,7 +2,13 @@
   "id": "folder.empty",
   "automation_id": "Folder.Empty",
   "description": "Remove the contents of a directory while retaining the directory.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "references": [
+    {
+      "title": "Microsoft Learn — Folder actions",
+      "description": "Official documentation for the Empty folder action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder#empty"
+    }
+  ],
   "parameters": {
     "folder": {
       "kind": "folder",

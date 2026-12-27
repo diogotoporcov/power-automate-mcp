@@ -2,7 +2,13 @@
   "id": "system.run_application",
   "automation_id": "System.RunApplication",
   "description": "Launch an application and optionally wait for loading or completion.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#run-application",
+  "references": [
+    {
+      "title": "Microsoft Learn — System actions",
+      "description": "Official documentation for Run application, covering launch arguments, wait options and exit codes.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#runapplicationbase"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

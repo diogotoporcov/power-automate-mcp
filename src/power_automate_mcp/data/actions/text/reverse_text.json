@@ -2,7 +2,18 @@
   "id": "text.reverse",
   "automation_id": "Text.Reverse",
   "description": "Reverse the order of characters in text.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#reverse-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Reverse text action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#reverse"
+    },
+    {
+      "title": "Power Automate MCP — Desktop compatibility",
+      "description": "Compatibility notes on execution hangs involving supplementary Unicode characters (PAD-001).",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/compatibility.md"
+    }
+  ],
   "parameters": {
     "text": {
       "kind": "text",

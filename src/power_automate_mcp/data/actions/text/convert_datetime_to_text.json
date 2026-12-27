@@ -2,7 +2,13 @@
   "id": "text.convert_date_time_to_text",
   "automation_id": "Text.ConvertDateTimeToText",
   "description": "Convert datetime to text.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#convert-datetime-to-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for Convert datetime to text, covering standard and custom date formats.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#convertdatetimetotext"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

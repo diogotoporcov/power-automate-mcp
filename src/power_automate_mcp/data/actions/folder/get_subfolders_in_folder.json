@@ -2,7 +2,13 @@
   "id": "folder.get_subfolders",
   "automation_id": "Folder.GetSubfolders",
   "description": "Enumerate matching subdirectories with up to three sort keys.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "references": [
+    {
+      "title": "Microsoft Learn — Folder actions",
+      "description": "Official documentation for Get subfolders in folder, covering recursion, access errors and sorting.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder#getsubfolders"
+    }
+  ],
   "parameters": {
     "folder": {
       "kind": "folder",

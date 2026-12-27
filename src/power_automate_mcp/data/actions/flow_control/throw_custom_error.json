@@ -2,7 +2,13 @@
   "id": "flow_control.throw_custom_error",
   "automation_id": "FlowControl.ThrowCustomError",
   "description": "Raise an error with a code and message.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/flowcontrol",
+  "references": [
+    {
+      "title": "Microsoft Learn — Flow control actions",
+      "description": "Official documentation for the Throw custom error action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/flowcontrol#throw-custom-error"
+    }
+  ],
   "parameters": {
     "custom_error_code": {
       "kind": "text",

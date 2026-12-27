@@ -2,7 +2,13 @@
   "id": "folder.create",
   "automation_id": "Folder.Create",
   "description": "Create a named directory under a parent folder.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "references": [
+    {
+      "title": "Microsoft Learn — Folder actions",
+      "description": "Official documentation for the Create folder action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder#create"
+    }
+  ],
   "parameters": {
     "folder_path": {
       "kind": "folder",

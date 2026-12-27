@@ -2,7 +2,13 @@
   "id": "file.write_text",
   "automation_id": "File.WriteText",
   "description": "Write or append text using the selected encoding and newline policy.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the Write text to file action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#writetext"
+    }
+  ],
   "parameters": {
     "file": {
       "kind": "file",

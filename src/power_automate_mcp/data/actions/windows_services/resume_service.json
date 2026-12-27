@@ -2,7 +2,13 @@
   "id": "services.resume",
   "automation_id": "Services.Resume",
   "description": "Request that Windows resume the paused service.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services",
+  "references": [
+    {
+      "title": "Microsoft Learn — Windows service actions",
+      "description": "Official documentation for the Resume service action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services#resume"
+    }
+  ],
   "parameters": {
     "service_name": {
       "kind": "text",

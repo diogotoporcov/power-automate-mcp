@@ -214,7 +214,7 @@ class Catalog:
             id=action.id,
             automation_id=action.automation_id,
             description=action.description,
-            reference=action.reference,
+            references=action.references,
             name=labels.name or action.id,
             parameters=active,
             variants=variants,

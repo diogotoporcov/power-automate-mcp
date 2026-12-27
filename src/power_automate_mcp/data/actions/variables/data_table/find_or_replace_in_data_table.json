@@ -2,7 +2,18 @@
   "id": "variables.find_or_replace_in_data_table",
   "automation_id": "Variables.FindOrReplaceInDataTable",
   "description": "Find matching cells or replace matching text and return coordinates.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#find-or-replace-in-data-table",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Find or replace in data table, covering search scope, regular expressions and whole-cell matches.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#findorreplaceindatatable"
+    },
+    {
+      "title": "Power Automate MCP — Data table serialization",
+      "description": "Guidance on scope selection, empty replacements, in-place changes and result coordinates.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",

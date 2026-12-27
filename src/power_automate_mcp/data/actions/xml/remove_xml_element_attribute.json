@@ -2,7 +2,13 @@
   "id": "xml.remove_element_attribute",
   "automation_id": "XML.RemoveElementAttribute",
   "description": "Remove an attribute from the selected element in place.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "references": [
+    {
+      "title": "Microsoft Learn — XML actions",
+      "description": "Official documentation for the Remove XML element attribute action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml#removeelementattribute"
+    }
+  ],
   "parameters": {
     "document": {
       "kind": "xml_node",

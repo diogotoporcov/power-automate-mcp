@@ -19,13 +19,13 @@ On `EFFECT_UNKNOWN` stop issuing changes. Allow for a delayed effect. Check dial
 
 With an account already configured on an unlocked Windows desktop, try a Console request.
 
-> Open Power Automate, find Order Processing, open it for editing and tell me which subflow is active.
+> Open Power Automate, find Sample Flow, open it for editing and tell me which subflow is active.
 
 With your flow open in the Windows Designer, try these requests.
 
-> Connect to my Order Processing flow. Which subflows exist, including the ones that aren't open?
+> Connect to Sample Flow. Which subflows exist, including the ones that aren't open?
 
-> Open the Validate Customer subflow.
+> Open the Validate Input subflow.
 
 > Switch back to Main.
 
@@ -37,7 +37,7 @@ With your flow open in the Windows Designer, try these requests.
 
 Start with `desktop_console_open` and `{}`. Confirm the signed-in account and copy the returned `console_id` into the following calls.
 
-Call `desktop_environment_current` with `{"console_id":"C"}` and check `environment`. The observed Console exposes a display name. The server cannot infer a native ID or environment type from that name.
+Call `desktop_environment_current` with `{"console_id":"C"}` and check `environment`. The Console can return just a display name. The server cannot infer a native ID or environment type from that name.
 
 - Call `desktop_environment_list` with `{"console_id":"C","query":"Lab","limit":10}`. The query is optional. Read `environments`, `complete` and `next_cursor`. Repeat the query with `cursor` for the next page. A partial inventory or duplicate name can leave `active` and `environment_ref` null. The tool may focus the Console. Check `restored` for recovery of the panel and search text.
 - For an explicitly requested switch, call `desktop_environment_select` with `{"console_id":"C","environment_ref":"E"}` or `{"console_id":"C","name":"Lab"}`. A unique match to the current environment returns `changed=false`.
@@ -50,7 +50,7 @@ A visible subscription requirement returns `PREMIUM_REQUIRED`. Native permission
 Use the same connection for all four calls. Replace the example tokens with the returned values.
 
 1. Call `desktop_console_open` with `{}`. Check the observed environment before continuing. Sign in manually if required.
-2. Call `desktop_flow_list` with `{"console_id":"C","query":"Order Processing"}`. Check the group, coverage and exact name.
+2. Call `desktop_flow_list` with `{"console_id":"C","query":"Sample Flow"}`. Check the group, coverage and exact name.
 3. Call `desktop_flow_edit` with `{"console_id":"C","flow_ref":"F"}`. An exact, unique `name` can replace `flow_ref`. The tool navigates to Flows itself.
 4. Call `desktop_subflow_list` with `{"session_id":"S"}` and read `current`. A null value needs further inspection.
 
@@ -58,11 +58,11 @@ Listings change the visible page, group, search and scroll position. Use `group`
 
 If Edit returns `EFFECT_UNKNOWN` and the Console shows editing, use discovery and binding below. Compare the flow and environment before continuing. Avoid a second Edit.
 
-The Store build was tested from a closed Console through Edit, session binding and subflow selection. Opening a closed Designer can take longer than ten seconds. Repeated Edit requests can reuse the same session after revalidation.
+Opening a closed Designer can take longer than ten seconds. Repeated Edit requests can reuse the same session after revalidation.
 
 Creation and Rename names must contain a non-whitespace character and fit within 100 characters. For a blank flow, use `desktop_flow_create` with `{"console_id":"C","source":"blank","name":"Example","mode":"sequence","power_fx":false}`.
 
-For an available published template, use `{"console_id":"C","source":"template","template_ref":"T","name":"Example"}`. A Designer session confirms readiness for authoring. Check `listed`, `saved` and `published` separately. Null means unknown. The server never requests publication. On the tested Store client, a new unsaved flow appeared in the list while open and disappeared after closing. Save the draft in the Designer to retain it.
+For an available published template, use `{"console_id":"C","source":"template","template_ref":"T","name":"Example"}`. A Designer session confirms readiness for authoring. Check `listed`, `saved` and `published` separately. Null means unknown. The server never requests publication. In the Store client, an unsaved flow can appear in the list until you close it. Save the draft in the Designer to retain it.
 
 Use `new_name` for Rename and optionally for Copy. Rename can create a new draft version when PAD requests confirmation of that exact change. Check the actual copy name and `requested_name_matched`.
 
@@ -70,7 +70,7 @@ For `desktop_template_create`, supply the new template `name` and either `source
 
 **Run and Stop have real effects.** Use only authorized targets. Run can be available during editing. Check native availability through the command result. Run returns after observed startup or an input prompt. It supplies no inputs and reports no final success. Check status with a filtered listing. Stop requires evidence of the same execution.
 
-The tested drafts had disabled Console Run and Copy controls. A local Designer run left the Console in editing state with Stop disabled. Console commands never switch to Designer execution controls. No Console execution identifier was verified on this installation. A running row without one returns `UNKNOWN_STATE`. Do not rely on Stop until this has been verified on an authorized test flow. Inspect the application before retrying any command with an uncertain outcome, including a timeout or lost response. See [Console behavior and limitations](architecture.md#console-lifecycle).
+The Console can disable Run and Copy for drafts. A local Designer run can leave the Console in editing state with Stop disabled. Console commands cannot control Designer execution. A running row without an execution identifier returns `UNKNOWN_STATE`. Do not rely on Stop until this has been verified on an authorized test flow. Inspect the application before retrying any command with an uncertain outcome, including a timeout or lost response. See [Console behavior and limitations](architecture.md#console-lifecycle).
 
 ### Discover and bind a Designer
 
@@ -105,7 +105,7 @@ Pass `next_cursor` back as `cursor` until it is null. Check `inventory_complete`
 Call `desktop_subflow_select` with the exact name from the list.
 
 ```jsonc
-{ "session_id": "<session ID>", "name": "Validate Customer" }
+{ "session_id": "<session ID>", "name": "Validate Input" }
 ```
 
 A confirmed switch returns `selected`. Selecting the active subflow returns `already_selected` with `changed: false`. Newly opened tabs stay open. If the result is uncertain, [inspect the view again](architecture.md#subflow-navigation) before retrying.
@@ -132,15 +132,15 @@ Check `processed`, `gaps` and `restoration` on every page. A missing position st
 
 For a bound Designer, `desktop_designer_status` accepts `{"session_id":"S"}` and returns
 observed view information and a passive [command assessment](debugging.md#run-an-open-designer).
-Unknown view values are `null`. Command availability uses `available`, `unavailable` or `unknown`. The bottom panel is not yet established by
-this implementation. The English status-bar action count was observed to follow the active subflow
-and include actions inside a collapsed block. `desktop_designer_update_view` accepts partial changes such as
+Unknown view values are `null`. Command availability uses `available`, `unavailable` or `unknown`.
+In the English Designer, the status bar can count actions in the active subflow
+including actions inside a collapsed block. `desktop_designer_update_view` accepts partial changes such as
 `{"session_id":"S","panels":{"actions":false}}` or
 `{"session_id":"S","panels":{"sidebar":"variables"}}`. It supports selecting a subflow,
 opening or closing Actions, and opening or closing the Variables, UI elements or Images sidebar.
 Changes to the bottom panel are currently refused. Check `applied`, `refused` and `unknown` before
-continuing. Effects are not atomic. Errors and Find results were disabled in the investigated
-Designer and are not bypassed.
+continuing. Changes can take effect independently. The server cannot activate disabled
+Errors or Find results controls.
 
 ## Find, navigate and copy
 
@@ -182,7 +182,7 @@ Pass the following arguments to individual calls. Replace S with the session and
 
 Use one-based logical margins. Insert and Paste accept `start` or `end` without an anchor, or `before` and `after` with a `position`. For example, `{"session_id":"S","subflow":"Main","placement":"after","position":2,"target":"block","robin":"# Outside"}` inserts after the matching closer. The default `line` at the same opening inserts inside. A block requires a supported opener. Ordinary actions, intermediate branches, closers and unresolved spans cannot identify a block.
 
-For structured authoring, call `desktop_action_serialize` first with `{"actions":{"action":"set","variable":"Customer","value":"João"}}`. Review its Robin, dependencies and [compatibility warnings](serialization.md#compatibility-warnings) before execution. A blocking issue in `diagnostics` prevents generation. A successful result can include nonblocking `warnings`. Insert and Replace accept the resulting string or directly authored Robin. Serialization never applies an edit.
+For structured authoring, call `desktop_action_serialize` first with `{"actions":{"action":"set","variable":"Result","value":"Sample text"}}`. Review its Robin, dependencies and [compatibility warnings](serialization.md#compatibility-warnings) before execution. A blocking issue in `diagnostics` prevents generation. A successful result can include nonblocking `warnings`. Insert and Replace accept the resulting string or directly authored Robin. Serialization never applies an edit.
 
 Choose one source with `position`, or an inclusive range with both `start` and `end`. A single current `selection_ref` from `desktop_action_select` can replace `position` as `ref`. Page references from `desktop_action_read` cannot authorize edits. Copy also accepts `"all":true` or distinct `positions` for ordinary actions. Supply complete structures. The Designer can accept code with authoring errors.
 
@@ -194,13 +194,13 @@ Check `dispatched`, `changed`, `start`, `count`, `removed` and both totals. Copy
 
 Use a bound English classic Designer with Power Fx off. These calls can replace the clipboard contents and can change the selection. **Request permission to read private names and notes and to edit the draft.** Read the result before sending another command.
 
-| Tool                         | Arguments                                                                       | Effect                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `desktop_action_properties`  | `{"session_id":"S","subflow":"Main","position":5}`                              | Read one occurrence without returning its Robin source.           |
-| `desktop_action_set_enabled` | `{"session_id":"S","subflow":"Main","start":5,"end":7,"enabled":false}`         | Disable an inclusive selection. Use true to enable.               |
-| `desktop_action_set_logging` | `{"session_id":"S","subflow":"Main","positions":[2,5],"enabled":true}`          | Set logging independently of execution.                           |
-| `desktop_action_set_name`    | `{"session_id":"S","subflow":"Main","position":5,"name":"Initialize customer"}` | Rename one occurrence. Pass `"name":null` to restore its default. |
-| `desktop_action_set_note`    | `{"session_id":"S","subflow":"Main","position":5,"note":"Check the result"}`    | Add or replace an action note. Pass `"note":null` to remove it.   |
+| Tool                         | Arguments                                                                    | Effect                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `desktop_action_properties`  | `{"session_id":"S","subflow":"Main","position":5}`                           | Read one occurrence without returning its Robin source.           |
+| `desktop_action_set_enabled` | `{"session_id":"S","subflow":"Main","start":5,"end":7,"enabled":false}`      | Disable an inclusive selection. Use true to enable.               |
+| `desktop_action_set_logging` | `{"session_id":"S","subflow":"Main","positions":[2,5],"enabled":true}`       | Set logging independently of execution.                           |
+| `desktop_action_set_name`    | `{"session_id":"S","subflow":"Main","position":5,"name":"Initialize input"}` | Rename one occurrence. Pass `"name":null` to restore its default. |
+| `desktop_action_set_note`    | `{"session_id":"S","subflow":"Main","position":5,"note":"Check the result"}` | Add or replace an action note. Pass `"note":null` to remove it.   |
 
 Read `properties.signature` for the native Robin token. A displayed name can be customized. `enabled` and `logging_enabled` describe the occurrence's own settings. They do not predict execution inside a disabled block. `capabilities` records support where known. `available` describes the observed menu. A hidden or disabled command can yield false availability and null capability. Null means insufficient evidence for a Boolean. A missing name or note directive yields null text. Notes can contain multiple lines and are distinct from Comment actions. Empty strings cannot request removal.
 
@@ -271,7 +271,7 @@ These independent MCP `tools/call` parameter objects use `S` for the session ret
 ```jsonl
 {"name":"desktop_designer_status","arguments":{"session_id":"S"}}
 {"name":"desktop_designer_save","arguments":{"session_id":"S"}}
-{"name":"desktop_designer_save_as","arguments":{"session_id":"S","name":"Invoice review copy"}}
+{"name":"desktop_designer_save_as","arguments":{"session_id":"S","name":"Sample Flow Copy"}}
 {"name":"desktop_designer_discard_changes","arguments":{"session_id":"S"}}
 {"name":"desktop_designer_close","arguments":{"session_id":"S","on_unsaved":"refuse"}}
 ```

@@ -2,7 +2,13 @@
   "id": "wait_system.wait_for_process",
   "automation_id": "Wait.System.WaitForProcess",
   "description": "Wait for a process to start or stop, optionally matching its user.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#wait-for-process",
+  "references": [
+    {
+      "title": "Microsoft Learn — System actions",
+      "description": "Official documentation for the Wait for process action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#waitprocessaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

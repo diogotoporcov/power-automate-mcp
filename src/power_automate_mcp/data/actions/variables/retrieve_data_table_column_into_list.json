@@ -2,7 +2,13 @@
   "id": "variables.retrieve_data_table_column_into_list",
   "automation_id": "Variables.RetrieveDataTableColumnIntoList",
   "description": "Copy the values of a selected column into a list.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#retrieve-data-table-column-into-list",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Retrieve data table column into list action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#retrievedatatablecolumnintolist"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",

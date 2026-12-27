@@ -2,7 +2,18 @@
   "id": "web.download_from_web",
   "automation_id": "Web.DownloadFromWeb",
   "description": "Retrieve a page as text or save the response to disk.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web",
+  "references": [
+    {
+      "title": "Microsoft Learn — HTTP actions",
+      "description": "Official documentation for Download from web, covering request methods, redirects and response destinations.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web#downloadfromweb"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "Guidance on choosing a Robin variant by destination, authentication and POST inputs.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

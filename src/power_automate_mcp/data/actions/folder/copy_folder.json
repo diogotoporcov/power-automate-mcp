@@ -2,7 +2,13 @@
   "id": "folder.copy",
   "automation_id": "Folder.Copy",
   "description": "Copy a directory tree into a destination folder.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "references": [
+    {
+      "title": "Microsoft Learn — Folder actions",
+      "description": "Official documentation for the Copy folder action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder#copy"
+    }
+  ],
   "parameters": {
     "folder": {
       "kind": "folder",

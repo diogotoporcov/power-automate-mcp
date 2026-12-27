@@ -2,7 +2,23 @@
   "id": "scripting.run_dot_net_script",
   "automation_id": "Scripting.RunDotNetScript",
   "description": "Run C# or VB.NET code with typed inputs and outputs in a classic desktop flow.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting#rundotnetscript",
+  "references": [
+    {
+      "title": "Microsoft Learn — Scripting actions",
+      "description": "Official documentation for Run .NET script, covering language selection, script parameters and assembly references.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting#rundotnetscript"
+    },
+    {
+      "title": "Power Automate MCP — .NET interoperability",
+      "description": "Guidance on PAD-specific type conversions, binary objects, assembly resolution and integration with desktop flow variables.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/dotnet-script.md"
+    },
+    {
+      "title": "Power Automate MCP — .NET troubleshooting",
+      "description": "Guidance on compilation errors, missing dependencies, incompatible assemblies and unexpected type conversions.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/dotnet/troubleshooting.md"
+    }
+  ],
   "parameters": {
     "description": {
       "kind": "text",

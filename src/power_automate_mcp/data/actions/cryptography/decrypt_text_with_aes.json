@@ -2,7 +2,13 @@
   "id": "cryptography.decrypt_text",
   "automation_id": "Cryptography.DecryptText",
   "description": "Decrypt a string with AES based on a specified key and an encoding format.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography",
+  "references": [
+    {
+      "title": "Microsoft Learn — Cryptography actions",
+      "description": "Official documentation for Decrypt text with AES, covering encoding, padding, salt and initialization vectors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography#decrypttextaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

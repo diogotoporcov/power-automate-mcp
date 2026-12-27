@@ -154,8 +154,10 @@ def _tools() -> list[types.Tool]:
         ),
         types.Tool(
             name=DESCRIBE,
-            description="Inspect action parameters and native signatures "
-            "without desktop access. Omit inputs to see all choices before selecting a variant.",
+            description="Inspect action parameters and native signatures without desktop access. "
+            "Omit inputs to see all choices before selecting a variant. "
+            "Use the returned metadata to configure the action. "
+            "Consult the linked references only when you need additional guidance.",
             input_schema=Describe.model_json_schema(),
             output_schema=Description.model_json_schema(),
         ),

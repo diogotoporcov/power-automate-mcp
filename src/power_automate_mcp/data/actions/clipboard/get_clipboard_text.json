@@ -2,7 +2,13 @@
   "id": "clipboard.get_text",
   "automation_id": "Clipboard.GetText",
   "description": "Read the current text from the Windows clipboard at flow execution.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/clipboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Clipboard actions",
+      "description": "Official documentation for the Get clipboard text action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/clipboard#gettext"
+    }
+  ],
   "parameters": {},
   "outputs": {
     "text": {

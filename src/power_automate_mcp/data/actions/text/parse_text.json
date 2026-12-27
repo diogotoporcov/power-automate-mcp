@@ -2,7 +2,18 @@
   "id": "text.parse_text",
   "automation_id": "Text.ParseText",
   "description": "Locate literal or regex occurrences from a UTF-16 offset. Regex variants can also bind matched text.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#parse-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for Parse text, covering regex searches, starting positions and multiple matches.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#parsetext"
+    },
+    {
+      "title": "Power Automate MCP — Regular expressions",
+      "description": "Examples of .NET captures, UTF-16 positions and first versus all matches.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/regex.md"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

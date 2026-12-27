@@ -2,7 +2,13 @@
   "id": "file.get_temp_path",
   "automation_id": "File.GetTempPath",
   "description": "Ask Windows to allocate a temporary file.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the Get temporary file action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#gettemppath"
+    }
+  ],
   "parameters": {},
   "outputs": {
     "temp_file": {

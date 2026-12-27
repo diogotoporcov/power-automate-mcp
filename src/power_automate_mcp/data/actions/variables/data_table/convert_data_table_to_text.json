@@ -2,7 +2,13 @@
   "id": "variables.convert_data_table_to_csv",
   "automation_id": "Variables.ConvertDataTableToCSV",
   "description": "Write the data table in delimited text form.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#convert-data-table-to-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Convert data table to text, covering headers and custom separators.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#convertdatatabletocsvaction"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",

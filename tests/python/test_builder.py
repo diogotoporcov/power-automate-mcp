@@ -53,6 +53,19 @@ def test_determinism_and_coverage() -> None:
     assert content["lookup"]["technical"]["demo.check"] == content["lookup"]["terms"]["check"]
 
 
+def test_reviewed_documentation() -> None:
+    """Keep documentation order independent of the dataset attribution."""
+    data = _example()
+    links = data["actions"][1]["review"]["definition"]["references"]
+    links.append(links[0] | {"url": "https://example.org/demo#details"})
+
+    content = _compile(data)["content"]
+    check = next(action for action in content["actions"].values() if "review" in action)
+
+    assert check["review"]["definition"]["references"] == links
+    assert content["reference"]["revision"] == data["reference"]["revision"]
+
+
 def test_review_separation() -> None:
     """Approval, technical checks and native evidence are independent."""
     data = _example()

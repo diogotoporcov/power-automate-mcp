@@ -2,7 +2,13 @@
   "id": "folder.rename",
   "automation_id": "Folder.Rename",
   "description": "Change a directory name within its parent.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "references": [
+    {
+      "title": "Microsoft Learn — Folder actions",
+      "description": "Official documentation for the Rename folder action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder#rename"
+    }
+  ],
   "parameters": {
     "folder": {
       "kind": "folder",

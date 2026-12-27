@@ -566,6 +566,17 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             assert '"emission"' not in json.dumps(invoke(name, request))
             invoke(name, request | {"emission": {}}, error=True)
 
+        action = "scripting.run_dot_net_script"
+        hit = invoke(SEARCH, {"query": action})["matches"][0]
+        assert "reference" not in hit and "references" not in hit
+
+        detail = invoke(DESCRIBE, {"action": hit["id"]})
+        assert "reference" not in detail
+        assert len(detail["references"]) > 1
+
+        for link in detail["references"]:
+            assert set(link) == {"title", "description", "url"}
+
         injected = {"action": "clipboard.clear", "emission": {}}
         assert invoke(serializer, {"actions": injected})["status"] == "invalid"
 

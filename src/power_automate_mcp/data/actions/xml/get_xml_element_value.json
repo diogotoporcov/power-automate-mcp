@@ -2,7 +2,13 @@
   "id": "xml.get_xml_element_value",
   "automation_id": "XML.GetXmlElementValue",
   "description": "Read an element value and convert it to the selected output type.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "references": [
+    {
+      "title": "Microsoft Learn — XML actions",
+      "description": "Official documentation for the Get XML element value action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml#getxmlelementvalue"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

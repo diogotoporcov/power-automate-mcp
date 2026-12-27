@@ -2,7 +2,13 @@
   "id": "pdf.extract_tables_from_pdf",
   "automation_id": "Pdf.ExtractTablesFromPDF",
   "description": "Extract tables from a PDF as a list of table information records.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "references": [
+    {
+      "title": "Microsoft Learn — PDF actions",
+      "description": "Official documentation for Extract tables from PDF, covering column headers and tables that span pages.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf#extracttablesfrompdfaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

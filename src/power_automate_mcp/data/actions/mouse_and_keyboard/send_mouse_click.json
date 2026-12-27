@@ -2,7 +2,13 @@
   "id": "mouse_and_keyboard.send_mouse_click",
   "automation_id": "MouseAndKeyboard.SendMouseClick",
   "description": "Sends a mouse click event.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Official documentation for Send mouse click, covering click types and pointer positioning.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#sendmouseclick"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

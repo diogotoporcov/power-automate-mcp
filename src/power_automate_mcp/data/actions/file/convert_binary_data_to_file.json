@@ -2,7 +2,13 @@
   "id": "file.convert_from_binary",
   "automation_id": "File.ConvertFromBinary",
   "description": "Write a binary variable to disk.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the Convert binary data to file action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#convertbinarytofileaction"
+    }
+  ],
   "parameters": {
     "binary_data": {
       "kind": "binary",

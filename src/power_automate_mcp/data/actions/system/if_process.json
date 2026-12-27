@@ -2,7 +2,13 @@
   "id": "if_system.if_process",
   "automation_id": "If.System.IfProcess",
   "description": "Run the then branch when the selected process state holds. An else branch is optional.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#if-process",
+  "references": [
+    {
+      "title": "Microsoft Learn — System actions",
+      "description": "Official documentation for the If process action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#ifprocessaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

@@ -2,7 +2,18 @@
   "id": "text.split_text",
   "automation_id": "Text.SplitText",
   "description": "Divide text by a separator, a regular expression or a fixed interval.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#split-text",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for Split text, covering standard, custom and regex delimiters.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#splittext"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "Compatibility notes on captured delimiters in regex split results.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

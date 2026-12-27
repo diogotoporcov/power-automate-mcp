@@ -75,70 +75,70 @@ This example has no inputs. The second output captures the schema and cell check
 
 | Parameter     | Type      | Direction | Output variable |
 | ------------- | --------- | --------- | --------------- |
-| `outputTable` | Datatable | Out       | `People`        |
+| `outputTable` | Datatable | Out       | `Items`         |
 | `schema`      | String    | Out       | `Check`         |
 
 ```csharp
 var table = new System.Data.DataTable();
 table.Columns.Add("Name", typeof(string));
-table.Columns.Add("Age", typeof(int));
-table.Rows.Add("Sam", 30);
-table.Rows.Add("Alice", 12);
+table.Columns.Add("Value", typeof(int));
+table.Rows.Add("Item A", 30);
+table.Rows.Add("Item B", 12);
 table.Rows.Add("", System.DBNull.Value);
-schema = table.Columns["Age"].DataType.Name + "|" +
-    table.Columns["Age"].Ordinal + "|" +
+schema = table.Columns["Value"].DataType.Name + "|" +
+    table.Columns["Value"].Ordinal + "|" +
     table.Rows[2].IsNull(1) + "|" + table.Rows[2].IsNull(0);
 outputTable = table;
 ```
 
-Expect `Check` to contain `Int32|1|True|False`. The second column has ordinal 1 and type `Int32` inside the script. The last row contains a missing age ([DBNull](https://learn.microsoft.com/en-us/dotnet/api/system.dbnull?view=netframework-4.8)) and a present, empty name.
+Expect `Check` to contain `Int32|1|True|False`. The second column has ordinal 1 and type `Int32` inside the script. The last row contains a missing value ([DBNull](https://learn.microsoft.com/en-us/dotnet/api/system.dbnull?view=netframework-4.8)) and a present, empty name.
 
-Run **Sort data table** on `%People%` by column name `Age` in ascending order. The missing age sorts first. Verify `%People[1][0]%` returns `Alice`. Check column types again if a later conversion depends on them.
+Run **Sort data table** on `%Items%` by column name `Value` in ascending order. The missing value sorts first. Verify `%Items[1][0]%` returns `Item B`. Check column types again if a later conversion depends on them.
 
 ## DataRow
 
 A [System.Data.DataRow](https://learn.microsoft.com/en-us/dotnet/api/system.data.datarow?view=netframework-4.8) represents one record in a table. **Run .NET script** has no separate DataRow parameter type. Use **Dynamic** to receive, return or update a row.
 
-For these examples, create a table called `Customers` with one column, `CustomerId`, and one row containing the text `C01`. Select **C#** and leave imports and references empty.
+For these examples, create a table called `Records` with one column, `ItemId`, and one row containing the text `A01`. Select **C#** and leave imports and references empty.
 
 ### Receive a data row
 
-Use **Set variable** to assign `%Customers[0]%` to `NativeRow`. Add **Run .NET script** with these parameters.
+Use **Set variable** to assign `%Records[0]%` to `NativeRow`. Add **Run .NET script** with these parameters.
 
-| Parameter    | Type    | Direction | Input value   | Output variable |
-| ------------ | ------- | --------- | ------------- | --------------- |
-| `inputRow`   | Dynamic | In        | `%NativeRow%` | —               |
-| `customerId` | String  | Out       | —             | `IdText`        |
+| Parameter  | Type    | Direction | Input value   | Output variable |
+| ---------- | ------- | --------- | ------------- | --------------- |
+| `inputRow` | Dynamic | In        | `%NativeRow%` | —               |
+| `itemId`   | String  | Out       | —             | `IdText`        |
 
 ```csharp
-customerId = inputRow["CustomerId"].ToString();
+itemId = inputRow["ItemId"].ToString();
 ```
 
-`IdText` contains `C01`. Editing the row through an In parameter leaves `NativeRow` and `Customers` unchanged. Use In-Out to return changes.
+`IdText` contains `A01`. Editing the row through an In parameter leaves `NativeRow` and `Records` unchanged. Use In-Out to return changes.
 
 ### Return a data row
 
 Pass a nonempty table to the script and return the first row.
 
-| Parameter    | Type      | Direction | Input value   | Output variable |
-| ------------ | --------- | --------- | ------------- | --------------- |
-| `inputTable` | Datatable | In        | `%Customers%` | —               |
-| `outputRow`  | Dynamic   | Out       | —             | `Row`           |
+| Parameter    | Type      | Direction | Input value | Output variable |
+| ------------ | --------- | --------- | ----------- | --------------- |
+| `inputTable` | Datatable | In        | `%Records%` | —               |
+| `outputRow`  | Dynamic   | Out       | —           | `Row`           |
 
 ```csharp
 outputRow = inputTable.Rows[0];
 ```
 
-To pass the result to another script, use `%Row%` as the Dynamic input in [Receive a data row](#receive-a-data-row). The second script reads the same customer ID.
+To pass the result to another script, use `%Row%` as the Dynamic input in [Receive a data row](#receive-a-data-row). The second script reads the same item ID.
 
 ### Access a data row in Power Automate
 
-Use either expression in **Set variable** to retrieve `C01` from `Row`.
+Use either expression in **Set variable** to retrieve `A01` from `Row`.
 
-| Expression            | Access                           |
-| --------------------- | -------------------------------- |
-| `%Row[0]%`            | First column by zero-based index |
-| `%Row['CustomerId']%` | Column by name                   |
+| Expression        | Access                           |
+| ----------------- | -------------------------------- |
+| `%Row[0]%`        | First column by zero-based index |
+| `%Row['ItemId']%` | Column by name                   |
 
 For more expressions, see [Variable data types](https://learn.microsoft.com/en-us/power-automate/desktop-flows/variable-data-types#datarow).
 
@@ -147,9 +147,9 @@ For more expressions, see [Variable data types](https://learn.microsoft.com/en-u
 Set `currentRow` to **Dynamic**, direction **In-Out**, input `%Row%` and output `UpdatedRow`.
 
 ```csharp
-currentRow["CustomerId"] = "C03";
+currentRow["ItemId"] = "A03";
 ```
 
-Read `%UpdatedRow['CustomerId']%` for `C03`. With this separate destination, `%Row[0]%` and `%Customers[0][0]%` still contain `C01`.
+Read `%UpdatedRow['ItemId']%` for `A03`. With this separate destination, `%Row[0]%` and `%Records[0][0]%` still contain `A01`.
 
 To replace the row variable, use its name as the output. Returning a row to the same variable doesn't update its source table. To change the table, return the entire [DataTable](#datatable) through In-Out or use a native table action.

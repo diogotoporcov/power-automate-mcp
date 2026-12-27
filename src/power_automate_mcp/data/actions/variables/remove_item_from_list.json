@@ -2,7 +2,13 @@
   "id": "variables.remove_item_from_list",
   "automation_id": "Variables.RemoveItemFromList",
   "description": "Modify the list by index or matching value.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#remove-item-from-list",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Remove item from list, covering index and value selectors and repeated items.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#removeitemfromlist"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

@@ -2,7 +2,13 @@
   "id": "xml.read_from_file",
   "automation_id": "XML.ReadFromFile",
   "description": "Load an XML document from a file with the selected encoding.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "references": [
+    {
+      "title": "Microsoft Learn — XML actions",
+      "description": "Official documentation for the Read XML from file action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml#readfromfile"
+    }
+  ],
   "parameters": {
     "file": {
       "kind": "file",

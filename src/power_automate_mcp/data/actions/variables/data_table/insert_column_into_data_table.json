@@ -2,7 +2,13 @@
   "id": "variables.add_column_to_data_table",
   "automation_id": "Variables.AddColumnToDataTable",
   "description": "Insert a named column into the input table.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#insert-column-into-data-table",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Insert column into data table action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#addcolumntodatatableaction"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",

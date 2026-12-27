@@ -2,7 +2,18 @@
   "id": "variables.filter_list",
   "automation_id": "Variables.FilterList",
   "description": "Select matching items into a new list without modifying the source.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables",
+  "references": [
+    {
+      "title": "Microsoft Learn — Power Automate for desktop 2605 release notes",
+      "description": "Release notes introducing Filter list and condition-based filtering in the Variables module.",
+      "url": "https://learn.microsoft.com/en-us/power-platform/released-versions/power-automate-desktop/2605#new-features"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "MCP filter rule syntax for unary operators and compound conditions.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "list_to_filter": {
       "kind": "list",

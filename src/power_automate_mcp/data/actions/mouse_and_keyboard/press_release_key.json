@@ -2,7 +2,13 @@
   "id": "mouse_and_keyboard.press_release_key",
   "automation_id": "MouseAndKeyboard.PressReleaseKey",
   "description": "Press or release a combination of Ctrl, Alt, Shift and Windows keys.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Official documentation for the Press/release key action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#pressreleasekey"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

@@ -2,7 +2,13 @@
   "id": "xml.set_element_value",
   "automation_id": "XML.SetElementValue",
   "description": "Change the selected XML element text in place.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml",
+  "references": [
+    {
+      "title": "Microsoft Learn — XML actions",
+      "description": "Official documentation for the Set XML element value action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/xml#setelementvalue"
+    }
+  ],
   "parameters": {
     "document": {
       "kind": "xml_node",

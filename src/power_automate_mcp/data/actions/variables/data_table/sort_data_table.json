@@ -2,7 +2,13 @@
   "id": "variables.sort_data_table",
   "automation_id": "Variables.SortDataTable",
   "description": "Order the rows in place by a selected column.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#sort-data-table",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for Sort data table, covering column selection and sort order.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#sortdatatableaction"
+    }
+  ],
   "parameters": {
     "data_table": {
       "kind": "data_table",

@@ -3,7 +3,15 @@
 import re
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    FiniteFloat,
+    HttpUrl,
+    field_validator,
+    model_validator,
+)
 
 type Key = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
 type ActionId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")]
@@ -229,13 +237,32 @@ class ActionVariant(Contract):
     outputs: list[Key] = Field(description="Output IDs in binding order.")
 
 
+class ActionReference(Contract):
+    """Help callers choose documentation for a specific task."""
+
+    title: str = Field(pattern=r"\S", description="Source and subject of the document.")
+    description: str = Field(pattern=r"\S", description="When to consult this reference.")
+    url: HttpUrl = Field(description="Public HTTPS documentation URL.")
+
+    @field_validator("url")
+    @classmethod
+    def public_url(cls, url: HttpUrl) -> HttpUrl:
+        """Keep credentials out of public documentation links."""
+        if url.scheme != "https" or url.username or url.password:
+            raise ValueError("Expected an HTTPS URL without credentials")
+
+        return url
+
+
 class ActionRecord(Contract):
     """Keep native identities and English technical documentation together."""
 
     id: ActionId = Field(description="Canonical namespace and action ID.")
     automation_id: str = Field(min_length=1, description="Exact native tree ID.")
     description: str = Field(min_length=1, description="Action behavior.")
-    reference: str = Field(description="Public action documentation URL.")
+    references: list[ActionReference] = Field(
+        min_length=1, description="Official documentation first, followed by optional guides."
+    )
 
     parameters: dict[Key, ParameterDefinition] = Field(
         description="Fields by ID. An empty map confirms zero parameters."
@@ -244,6 +271,15 @@ class ActionRecord(Contract):
     variants: dict[Key, ActionVariant] = Field(
         min_length=1, description="Signatures by variant ID."
     )
+
+    @field_validator("references")
+    @classmethod
+    def unique_links(cls, references: list[ActionReference]) -> list[ActionReference]:
+        """Compare normalized URLs while preserving distinct section fragments."""
+        if len({item.url for item in references}) != len(references):
+            raise ValueError("Duplicate documentation URL")
+
+        return references
 
 
 class ActionDefinition(ActionRecord):

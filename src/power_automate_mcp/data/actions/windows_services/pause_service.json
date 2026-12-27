@@ -2,7 +2,13 @@
   "id": "services.pause",
   "automation_id": "Services.Pause",
   "description": "Request that Windows pause the selected service.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services",
+  "references": [
+    {
+      "title": "Microsoft Learn — Windows service actions",
+      "description": "Official documentation for the Pause service action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/services#pause"
+    }
+  ],
   "parameters": {
     "service_name": {
       "kind": "text",

@@ -2,7 +2,13 @@
   "id": "scripting.run_javascript",
   "automation_id": "Scripting.RunJavascript",
   "description": "Executes some custom JavaScript code and retrieves its output into a variable.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting",
+  "references": [
+    {
+      "title": "Microsoft Learn — Scripting actions",
+      "description": "Official documentation for the Run JavaScript action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting#runjavascript"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

@@ -69,7 +69,7 @@ def test_lookup(query: str) -> None:
 
     for language in ("csharp", "vb_net"):
         detail = CATALOG.describe(Describe(action=ACTION, inputs={"language": language}))
-        assert detail.reference.endswith("/scripting#rundotnetscript")
+        assert str(detail.references[0].url).endswith("/scripting#rundotnetscript")
         assert detail.variants["default"].signature == "Scripting.RunDotNetScript"
         assert detail.parameters["script_parameters"].kind == "dotnet_parameters"
 

@@ -2,7 +2,13 @@
   "id": "folder.get_special_folder",
   "automation_id": "Folder.GetSpecialFolder",
   "description": "Resolve a Windows special folder for the running account.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder",
+  "references": [
+    {
+      "title": "Microsoft Learn — Folder actions",
+      "description": "Official documentation for the Get special folder action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/folder#getspecialfolder"
+    }
+  ],
   "parameters": {
     "special_folder": {
       "kind": "enum",

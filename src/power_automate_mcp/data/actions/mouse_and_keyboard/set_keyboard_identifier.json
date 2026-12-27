@@ -2,7 +2,13 @@
   "id": "mouse_and_keyboard.set_keyboard_layout",
   "automation_id": "MouseAndKeyboard.SetKeyboardLayout",
   "description": "Sets the active keyboard identifier on the machine.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Official documentation for Set keyboard identifier, covering layout selection and decimal identifiers.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#setkeyboardlayout"
+    }
+  ],
   "parameters": {
     "keyboard_layout_id": {
       "kind": "integer",

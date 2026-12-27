@@ -10,7 +10,7 @@ A single Designer action can have several native signatures. Replace text change
 
 ## Decision
 
-Represent reviewed actions with shared typed definitions and separate locale records. Preserve canonical IDs, exact native tree IDs, ordered arguments, outputs and variant conditions. Use common search and description tools for ordinary records.
+Represent reviewed actions with shared typed definitions and separate locale records. Preserve canonical IDs, exact native tree IDs, ordered arguments, outputs and variant conditions. Use common search and description tools for ordinary records. Keep [ordered documentation references](../catalog.md#maintain-action-references) on the shared record and expose them in descriptions. Search returns compact matches so callers can choose an action before retrieving its documentation.
 
 Derive reviewed IDs from native AutomationIds using the [namespace rules](../catalog.md#identity-and-matching). The original layout grouped resources by canonical namespace. Moving an action in the visual hierarchy preserves its public identity. Keep occurrence metadata separate from reusable definitions.
 

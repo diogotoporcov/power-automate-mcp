@@ -2,7 +2,13 @@
   "id": "system.get_environment_variable",
   "automation_id": "System.GetEnvironmentVariable",
   "description": "Get Windows environment variable.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#get-windows-environment-variable",
+  "references": [
+    {
+      "title": "Microsoft Learn — System actions",
+      "description": "Official documentation for the Get Windows environment variable action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/system#getenvironmentvariable"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

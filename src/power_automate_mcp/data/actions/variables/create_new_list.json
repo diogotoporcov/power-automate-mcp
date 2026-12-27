@@ -2,7 +2,13 @@
   "id": "variables.create_new_list",
   "automation_id": "Variables.CreateNewList",
   "description": "Create new list.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#create-new-list",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Create new list action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#createnewlist"
+    }
+  ],
   "parameters": {},
   "outputs": {
     "list": {

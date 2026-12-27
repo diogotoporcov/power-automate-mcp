@@ -13,7 +13,7 @@ Choose a parameter type based on what the next action needs.
 
 ## Prepare the example paths
 
-Create a folder that contains only a UTF-8 text file named `Alice.txt` with the text `Alice` and an empty subfolder named `Nested`. Set `FilePath` to the full path of the file and `FolderPath` to the full path of its parent folder.
+Create a folder that contains only a UTF-8 text file named `file.txt` with the text `Sample text` and an empty subfolder named `Subfolder`. Set `FilePath` to the full path of the file and `FolderPath` to the full path of its parent folder.
 
 For scripts that **construct** an SDK object, use a [reference folder](assemblies.md#locate-the-sdk-and-netstandard-facade) containing `Microsoft.PowerPlatform.PowerAutomate.Desktop.Actions.SDK.dll` and the .NET Framework `netstandard.dll` facade. Creating a path object doesn't create the file or folder on disk.
 
@@ -34,7 +34,7 @@ Choose **C#**, import `Microsoft.PowerPlatform.PowerAutomate.Desktop.Actions.SDK
 outputFile = new FileObject(filePath);
 ```
 
-Use **Read text from file** with `%Document%` and UTF-8 encoding. The result is `Alice`.
+Use **Read text from file** with `%Document%` and UTF-8 encoding. The result is `Sample text`.
 
 ### Receive a file
 
@@ -49,7 +49,7 @@ Use **Get files in folder** on `%FolderPath%` with filter `*` and no recursion. 
 fileName = inputFile.Name;
 ```
 
-`NameFile` contains `Alice.txt`. Use `Directory`, `NameWithoutExtension`, `Extension`, `Size` and `IsReadOnly` for file-specific information. The file size can change between actions. Read `Size` again after writing to the file.
+`NameFile` contains `file.txt`. Use `Directory`, `NameWithoutExtension`, `Extension`, `Size` and `IsReadOnly` for file-specific information. The file size can change between actions. Read `Size` again after writing to the file.
 
 ## FolderObject
 
@@ -68,7 +68,7 @@ Choose **C#**, import `Microsoft.PowerPlatform.PowerAutomate.Desktop.Actions.SDK
 outputFolder = new FolderObject(folderPath);
 ```
 
-Use `%DirectoryRef%` in **Get files in folder** and **Get subfolders in folder**. With filter `*` and no recursion, the lists contain `Alice.txt` and `Nested` respectively.
+Use `%DirectoryRef%` in **Get files in folder** and **Get subfolders in folder**. With filter `*` and no recursion, the lists contain `file.txt` and `Subfolder` respectively.
 
 ### Receive a folder
 
@@ -83,7 +83,7 @@ Store the result of **Get subfolders in folder** in `Folders` and set `NativeFol
 folderName = inputFolder.Name;
 ```
 
-`NameFolder` contains `Nested`. Use `Parent` to access the containing folder and `FilesCount` or `FoldersCount` to check its contents.
+`NameFolder` contains `Subfolder`. Use `Parent` to access the containing folder and `FilesCount` or `FoldersCount` to check its contents.
 
 ## Work with paths
 

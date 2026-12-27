@@ -2,7 +2,23 @@
   "id": "web.invoke_web_service",
   "automation_id": "Web.InvokeWebService",
   "description": "Send an HTTP request and bind its status, headers and selected response destination.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web",
+  "references": [
+    {
+      "title": "Microsoft Learn — HTTP actions",
+      "description": "Official documentation for Invoke web service, covering headers, request bodies, attachment uploads and response handling.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/web#invokewebservicebase"
+    },
+    {
+      "title": "Power Automate MCP — Desktop compatibility",
+      "description": "Compatibility notes on GET requests with a configured body (PAD-002).",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/compatibility.md"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "MCP request modes and the required table structure for attachment uploads.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

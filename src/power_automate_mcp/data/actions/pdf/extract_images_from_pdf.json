@@ -2,7 +2,13 @@
   "id": "pdf.extract_images_from_pdf",
   "automation_id": "Pdf.ExtractImagesFromPDF",
   "description": "Extract images from a PDF file.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf",
+  "references": [
+    {
+      "title": "Microsoft Learn — PDF actions",
+      "description": "Official documentation for Extract images from PDF, covering page ranges and image naming.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf#extractimagesfrompdfaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

@@ -32,6 +32,41 @@ Compare a literal search using ordinal comparison with a regular expression sear
 
 The native signatures are `Text.Replace.ReplaceText` and `Text.Replace.ReplaceTextWithRegex`, respectively. See Microsoft's [Replace text reference](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#replace) for the action itself.
 
+Use the returned parameters, choices and output bindings to configure and serialize conventional actions. Consult `references` only when you need more detail. The official link is `references[0].url`. For example, the regex guide explains replacement escapes, while the serialization guide shows how to supply an empty replacement. Search returns compact matches. Neither tool downloads documentation.
+
+## Maintain action references
+
+Every reviewed action requires a nonempty `references` array. Each entry has three fields.
+
+- `title` identifies the resource using **Source — Subject**. Use the same title for sections of one Microsoft Learn article.
+- `description` tells a reader or agent what the linked section covers and when it helps. For a simple action, “Official documentation for the Clear clipboard contents action.” is enough. Add topics only when they help someone choose a resource. Leave functional behavior to the action description and parameter details to the structured metadata. Keep validation findings out of link descriptions.
+- `url` is a public HTTPS link without credentials. Keep URLs unique within the action. Different sections can share a page.
+
+Put Microsoft Learn first. Verify the final English page, section heading and HTML fragment after redirects. If a dedicated section is missing, link to the closest official explanation and describe its actual scope. For example, the release notes for **Filter list** announce availability.
+
+Add a project guide only when it explains an MCP input structure, serialization rule, interoperability issue, compatibility limit or recovery step that the official section leaves open. Reuse guides across related actions. This excerpt from **Parse text** shows both types of reference.
+
+```json
+{
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for Parse text, covering regex searches, starting positions and multiple matches.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#parsetext"
+    },
+    {
+      "title": "Power Automate MCP — Regular expressions",
+      "description": "Examples of .NET captures, UTF-16 positions and first versus all matches.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/regex.md"
+    }
+  ]
+}
+```
+
+Link to raw Markdown at a published tag that covers the installed behavior. For a new guide under development, use its planned `main` path and read the matching file under `docs/` in the checkout until it is published. Before release, verify each raw URL and pin moving links to a published revision containing the guide. Resolve relative links against the document URL. A fragment doesn't limit a raw download to one section.
+
+The builder's dataset-level `reference` identifies an evidence source. A variant's `emission.references` lists variable inputs. Keep both separate from action documentation.
+
 ## Build and compare records
 
 For reviewed runtime definitions, follow [Enable a catalog variant](serialization.md#enable-a-catalog-variant). A description can remain available with no emission policy. The builder never enables emission from a match or a verification claim.
@@ -136,7 +171,7 @@ Exact observation keys retain field-level differences even across incompatible s
 ## Add a conventional action
 
 1. Identify the native AutomationId and actual English panel category and subcategories. Derive the canonical ID from the technical identity and the path from the English labels.
-2. Create one reviewed JSON resource under `data/actions/`. Specify parameters, types, availability, defaults and output bindings.
+2. Create one reviewed JSON resource under `data/actions/`. Add [action references](#maintain-action-references) and specify parameters, types, availability, defaults and output bindings.
 3. Define each selector, Robin signature, argument order and output order. A description may include variants that have never been emitted.
 4. Add [emission](serialization.md#enable-a-catalog-variant) inside each independently verified variant. Only the package reader accepts that property. Evidence imports remain descriptive.
 5. Add the canonical key and labels to the owning English category pack. Keep native language anchors separate.

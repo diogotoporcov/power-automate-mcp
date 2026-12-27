@@ -2,7 +2,13 @@
   "id": "cryptography.decrypt_to_file",
   "automation_id": "Cryptography.DecryptToFile",
   "description": "Decrypt a string to a file with AES based on a specified key and an encoding format.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography",
+  "references": [
+    {
+      "title": "Microsoft Learn — Cryptography actions",
+      "description": "Official documentation for Decrypt to file with AES, covering decryption settings and destination file conflicts.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography#decrypttofileaction"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

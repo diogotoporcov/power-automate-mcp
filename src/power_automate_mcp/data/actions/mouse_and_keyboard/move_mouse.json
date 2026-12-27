@@ -2,7 +2,13 @@
   "id": "mouse_and_keyboard.move_mouse",
   "automation_id": "MouseAndKeyboard.MoveMouse",
   "description": "Moves the mouse to a specific position.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Official documentation for the Move mouse action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#movemouse"
+    }
+  ],
   "parameters": {
     "x": {
       "kind": "integer",

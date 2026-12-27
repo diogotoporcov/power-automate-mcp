@@ -2,7 +2,18 @@
   "id": "mouse_and_keyboard.send_keys",
   "automation_id": "MouseAndKeyboard.SendKeys",
   "description": "Send text or key combinations to the foreground window or a specified window.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Official documentation for Send keys, covering target selection, timing and hardware key simulation.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#sendkeys"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "Serialization limits for keystrokes sent to captured controls.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a4/docs/serialization.md"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",

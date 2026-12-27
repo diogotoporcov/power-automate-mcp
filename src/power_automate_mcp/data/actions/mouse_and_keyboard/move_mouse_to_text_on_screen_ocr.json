@@ -2,7 +2,13 @@
   "id": "mouse_and_keyboard.move_mouse_to_text_on_screen_with_ocr",
   "automation_id": "MouseAndKeyboard.MoveMouseToTextOnScreenWithOCR",
   "description": "Wait for text anywhere on the screen using Windows OCR and move the pointer to the match.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Official documentation for Move mouse to text on screen (OCR), covering OCR engines, search regions and matching options.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#movemousetotextonscreenwithocraction"
+    }
+  ],
   "parameters": {
     "text_to_find": {
       "kind": "text",

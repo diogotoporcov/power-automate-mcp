@@ -2,7 +2,13 @@
   "id": "variables.convert_json_to_custom_object",
   "automation_id": "Variables.ConvertJsonToCustomObject",
   "description": "Convert JSON to custom object.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#convert-json-to-custom-object",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Official documentation for the Convert JSON to custom object action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#convertjsontocustomobject"
+    }
+  ],
   "parameters": {
     "json": {
       "kind": "text",

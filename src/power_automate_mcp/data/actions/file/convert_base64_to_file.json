@@ -2,7 +2,13 @@
   "id": "file.convert_from_base64",
   "automation_id": "File.ConvertFromBase64",
   "description": "Decode Base64 into a destination file.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file",
+  "references": [
+    {
+      "title": "Microsoft Learn — File actions",
+      "description": "Official documentation for the Convert Base64 to file action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/file#convertbase64tofileaction"
+    }
+  ],
   "parameters": {
     "base64_text": {
       "kind": "text",

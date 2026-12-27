@@ -45,8 +45,8 @@ Import `Microsoft.PowerPlatform.PowerAutomate.Desktop.Actions.SDK.Types` to use 
 | Recipe                                                                                                   | Files to include in the root                                          |
 | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | [Construct a binary value](binary-data.md#create-a-binary-value-with-the-sdk)                            | `Microsoft.PowerPlatform.PowerAutomate.Desktop.Actions.SDK.dll`       |
-| [Create a customer record](custom-objects.md#return-a-record-with-nested-values)                         | SDK DLL and `netstandard.dll` for calls such as `AddOrUpdateProperty` |
-| [Return a file](files-and-folders.md#fileobject) or [return a folder](files-and-folders.md#folderobject) | Use the same SDK and facade pair as for a customer record.            |
+| [Create a record](custom-objects.md#return-a-record-with-nested-values)                                  | SDK DLL and `netstandard.dll` for calls such as `AddOrUpdateProperty` |
+| [Return a file](files-and-folders.md#fileobject) or [return a folder](files-and-folders.md#folderobject) | Use the same SDK and facade pair as for a record.                     |
 
 ### Find the SDK
 

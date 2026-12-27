@@ -2,7 +2,13 @@
   "id": "text.get_subtext",
   "automation_id": "Text.GetSubtext",
   "description": "Extract a range using zero-based character positions.",
-  "reference": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#get-subtext",
+  "references": [
+    {
+      "title": "Microsoft Learn — Text actions",
+      "description": "Official documentation for the Get subtext action.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/text#getsubtextbase"
+    }
+  ],
   "parameters": {
     "variant": {
       "kind": "enum",
