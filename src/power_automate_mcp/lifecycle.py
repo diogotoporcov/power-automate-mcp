@@ -12,7 +12,7 @@ from .view import DesignerStatusRequest
 class Persistence(Contract):
     """Local version evidence. Hidden history leaves pending changes unknown."""
 
-    save_state: Literal["saved", "modified", "saving", "unknown"] = "unknown"
+    save_state: Literal["saved", "modified", "saving", "publishing", "unknown"] = "unknown"
     has_unsaved_changes: bool | None = None
 
     @model_validator(mode="after")
@@ -49,7 +49,7 @@ class SaveAs(DesignerStatusRequest):
         return self
 
 
-type Operation = Literal["save", "save_as", "discard_changes", "close"]
+type Operation = Literal["publish", "save", "save_as", "discard_changes", "close"]
 
 
 class Command(Contract):
@@ -80,6 +80,7 @@ class Result(Contract):
     """Confirmed outcome and any completed step before a close failure."""
 
     status: Literal[
+        "published",
         "saved",
         "already_saved",
         "discarded",
@@ -118,6 +119,7 @@ class Result(Contract):
             return False
 
         routes = {
+            "published": "publish",
             "saved": "save",
             "already_saved": "save",
             "discarded": "discard_changes",
@@ -150,6 +152,7 @@ class Result(Contract):
             return self.dispatched is not False
 
         effect = self.completed_before_close is not None or self.status in (
+            "published",
             "saved",
             "discarded",
             "closed",
@@ -161,6 +164,12 @@ class Result(Contract):
 
 
 TOOLS: dict[str, tuple[Operation, type[DesignerStatusRequest], str]] = {
+    "desktop_designer_publish": (
+        "publish",
+        DesignerStatusRequest,
+        "Publish the open Designer flow for Console and cloud runs. Can republish unchanged "
+        "content. Verify an uncertain outcome before requesting another publication.",
+    ),
     "desktop_designer_save": (
         "save",
         DesignerStatusRequest,

@@ -251,7 +251,7 @@ def test_installed_default_and_export(tmp_path: Path) -> None:
 
     with _client(tmp_path) as send:
         tools = {tool["name"] for tool in send("tools/list", {})["result"]["tools"]}
-        assert len(tools) == (83 if windows else 6)
+        assert len(tools) == (84 if windows else 6)
 
         if not windows:
             assert tools == {
@@ -414,6 +414,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             READ,
             STATUS,
             UPDATE_VIEW,
+            "desktop_designer_publish",
             "desktop_designer_save",
             "desktop_designer_save_as",
             "desktop_designer_discard_changes",
@@ -830,6 +831,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "designer_resume": {"target": "current"},
             "designer_stop": {"target": "current"},
             "designer_wait": {},
+            "designer_publish": {},
             "designer_save": {},
             "designer_save_as": {"name": "New flow"},
             "designer_discard_changes": {},
@@ -1210,13 +1212,24 @@ def test_console_cycle(tmp_path: Path, protocol: str) -> None:
             "flow_rename", console_id=cid, flow_ref=copy["items"][0]["flow_ref"], new_name="Test"
         )
         assert renamed["items"][0]["name"] == "Test"
-        assert call("flow_run", console_id=cid, name="Test")["status"] == "started"
+        started = call("flow_run", console_id=cid, name="Test")
+        assert started["status"] == "started"
+        assert started["items"][0]["execution_identified"] is True
+        assert "private" not in json.dumps(started)
+        missing = dict(started["items"][0])
+        del missing["execution_identified"]
+        assert not schemas["desktop_flow_run"].is_valid(started | {"items": [missing]})
+
+        execution = started["items"][0]["flow_ref"]
         (running,) = call("flow_list", console_id=cid, query="Test")["items"]
         assert running["state"] == "running"
-        assert (
-            call("flow_stop", console_id=cid, flow_ref=running["flow_ref"])["status"] == "stopped"
-        )
+        assert "execution_identified" not in running
+        assert call("flow_stop", console_id=cid, flow_ref=execution)["status"] == "stopped"
         assert call("flow_stop", console_id=cid, name="Test")["status"] == "already_stopped"
+
+        unidentified = call("flow_run", console_id=cid, name="Sample")
+        assert unidentified["status"] == "started"
+        assert unidentified["items"][0]["execution_identified"] is False
 
         blank = call(
             "flow_create",

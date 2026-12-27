@@ -224,7 +224,7 @@ class Designer:
                     status = "renamed"
 
                 elif op == Operation.RUN:
-                    updated = target.model_copy(update={"state": "running", "run": "private"})
+                    updated = target.model_copy(update={"state": "running"})
                     status = "started"
 
                 else:
@@ -233,6 +233,9 @@ class Designer:
 
                 self.flows[self.flows.index(target)] = updated
                 rows = [updated]
+
+                if op == Operation.RUN and target.name != "Sample":
+                    rows = [updated.model_copy(update={"run": "private", "flow_key": "flow"})]
 
         if status in (
             "created",

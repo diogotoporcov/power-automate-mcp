@@ -1,6 +1,6 @@
 # MCP tool reference
 
-The server offers 83 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 157 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
+The server offers 84 MCP tools in full mode. The [catalog](catalog.md#look-up-an-action) describes 157 desktop actions that you can look up through these tools. [Jump to the index](#index) or check [access modes](configuration.md#access-modes).
 
 ## How to read the arguments
 
@@ -20,7 +20,7 @@ Use JSON objects and omit unused options. Each entry lists the modes that actual
 - [Regular expressions](#regular-expressions) (3)
 - [Console and environments](#console-and-environments) (6)
 - [Flows and templates](#flows-and-templates) (9)
-- [Designer sessions and drafts](#designer-sessions-and-drafts) (8)
+- [Designer sessions and drafts](#designer-sessions-and-drafts) (9)
 - [Subflows](#subflows) (12)
 - [Search and navigation](#search-and-navigation) (7)
 - [Panels and UI elements](#panels-and-ui-elements) (6)
@@ -644,7 +644,7 @@ Rename one exact flow persistently. Check for collisions first.
 
 `full`
 
-Create a persistent flow copy and report its observed name. Does not use the clipboard.
+Copy the published flow to a new draft. Check SAVED_UNLISTED before retrying.
 
 - `console_id` — `Token`, required. Opaque Console token from desktop_console_open on this connection.
 - `group` — `Group`, default `"mine"`. Own or shared items. Use the same group as the listing.
@@ -662,7 +662,7 @@ Create a persistent flow copy and report its observed name. Does not use the cli
 
 `full`
 
-Start an authorized flow from the Console. May have external effects. Does not supply inputs or wait for success.
+Start the published flow. May open Properties. When execution_identified is true, keep the returned flow_ref for Stop on this connection. Does not supply inputs or wait for success.
 
 - `console_id` — `Token`, required. Opaque Console token from desktop_console_open on this connection.
 - `group` — `Group`, default `"mine"`. Own or shared items. Use the same group as the listing.
@@ -679,7 +679,7 @@ Start an authorized flow from the Console. May have external effects. Does not s
 
 `full`
 
-Request Stop for the observed execution only. Prefer a fresh running reference. Never kills a process.
+Request Stop only for an identified Console run. Use the flow_run result reference. An unverified run is left active.
 
 - `console_id` — `Token`, required. Opaque Console token from desktop_console_open on this connection.
 - `group` — `Group`, default `"mine"`. Own or shared items. Use the same group as the listing.
@@ -734,6 +734,7 @@ Save one new template from a blank automation or flow. May open a Designer. Neve
 - [`desktop_designer_status`](#desktop_designer_status)
 - [`desktop_designer_update_view`](#desktop_designer_update_view)
 - [`desktop_designer_save`](#desktop_designer_save)
+- [`desktop_designer_publish`](#desktop_designer_publish)
 - [`desktop_designer_save_as`](#desktop_designer_save_as)
 - [`desktop_designer_discard_changes`](#desktop_designer_discard_changes)
 - [`desktop_designer_close`](#desktop_designer_close)
@@ -786,6 +787,14 @@ Update requested Designer panels or the active subflow. Inspect refused and unkn
 `full`
 
 Save local Designer edits as a draft without publishing. May open version history. Reconcile uncertain results before any retry.
+
+- `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
+
+### desktop_designer_publish
+
+`full`
+
+Publish the open Designer flow for Console and cloud runs. Can republish unchanged content. Verify an uncertain outcome before requesting another publication.
 
 - `session_id` — string length ≥ `1` length ≤ `100`, required. Bound Designer session.
 

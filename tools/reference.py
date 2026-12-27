@@ -26,7 +26,7 @@ GROUPS = {
     ),
     "Designer sessions and drafts": (
         "session_discover session_bind designer_status designer_update_view designer_save "
-        "designer_save_as designer_discard_changes designer_close"
+        "designer_publish designer_save_as designer_discard_changes designer_close"
     ),
     "Subflows": (
         "subflow_list subflow_select subflow_read subflow_create subflow_edit "

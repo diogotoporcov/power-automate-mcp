@@ -25,7 +25,9 @@
   "saved": ["Saved"],
   "close": ["Close"],
   "confirm": ["OK", "Create", "Create a copy", "Rename", "Save"],
-  "inputs": ["Input variables", "Enter input variables", "Flow input variables"],
+  "inputs": ["Flow \"{flow}\" inputs"],
+  "general_tab": ["General"],
+  "details_tab": ["Details"],
   "sign_in": ["Sign in", "Sign in to Power Automate"],
   "template_from_flow": [
     "Create template",

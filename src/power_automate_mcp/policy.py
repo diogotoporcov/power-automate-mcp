@@ -68,6 +68,7 @@ EFFECTS: Final[dict[str, Effect]] = {
     "desktop_variable_read": Effect.ADD,
     "desktop_variable_inspect": Effect.ADD,
     "desktop_designer_wait": Effect.WAIT,
+    "desktop_designer_publish": Effect.CHANGE,
     "desktop_designer_save": Effect.CHANGE,
     "desktop_designer_save_as": Effect.ADD,
     "desktop_designer_discard_changes": Effect.CHANGE,

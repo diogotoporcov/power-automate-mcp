@@ -29,6 +29,11 @@
   ],
   "workspace": {
     "history_empty": "There are no other versions",
+    "publish": "Publish",
+    "flow_title": "Power Automate | {flow}, Type: Flow",
+    "publishing": "Status: Publishing flow...",
+    "published": "Status: Published",
+    "draft_saved": "Status: Saved draft",
     "save_draft": "Save draft",
     "unsaved_title": "You have unsaved changes",
     "cancel_close": "Cancel",

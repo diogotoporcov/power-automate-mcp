@@ -204,7 +204,7 @@ Place `--mode` before `export config` or on either side of `doctor`. Local setup
 
 | Mode        | Windows x64 | Supported Linux x86-64 | Tools                                                            |
 | ----------- | ----------- | ---------------------- | ---------------------------------------------------------------- |
-| `full`      | Default     | Unavailable            | 83, including draft edits, persistent changes and execution      |
+| `full`      | Default     | Unavailable            | 84, including draft edits, persistent changes and execution      |
 | `read-only` | Available   | Unavailable            | 9, including local calculations and passive Designer access      |
 | `headless`  | Available   | Default and only mode  | 6, for the action catalog, serialization and regular expressions |
 

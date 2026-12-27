@@ -62,15 +62,33 @@ Opening a closed Designer can take longer than ten seconds. Repeated Edit reques
 
 Creation and Rename names must contain a non-whitespace character and fit within 100 characters. For a blank flow, use `desktop_flow_create` with `{"console_id":"C","source":"blank","name":"Example","mode":"sequence","power_fx":false}`.
 
-For an available published template, use `{"console_id":"C","source":"template","template_ref":"T","name":"Example"}`. A Designer session confirms readiness for authoring. Check `listed`, `saved` and `published` separately. Null means unknown. The server never requests publication. In the Store client, an unsaved flow can appear in the list until you close it. Save the draft in the Designer to retain it.
+For an available published template, use `{"console_id":"C","source":"template","template_ref":"T","name":"Example"}`. A Designer session confirms readiness for authoring. Check `listed`, `saved` and `published` separately. Null means unknown. Creation never requests publication. In the Store client, an unsaved flow can appear in the list until you close it. Save the draft in the Designer to retain it.
 
 Use `new_name` for Rename and optionally for Copy. Rename can create a new draft version when PAD requests confirmation of that exact change. Check the actual copy name and `requested_name_matched`.
 
 For `desktop_template_create`, supply the new template `name` and either `source="blank"` or `source="flow"` with a `flow_ref` or `flow_name`. This authorizes saving a new template. Check `saved` separately from `listed`. An unpublished template can appear in My templates and remain unavailable in the creation picker. Save as can switch the same Designer window to the new template. Rediscover the window after saving. If the only evidence is a library entry, the result is `EFFECT_UNKNOWN`. Verify the draft before trying again.
 
-**Run and Stop have real effects.** Use only authorized targets. Run can be available during editing. Check native availability through the command result. Run returns after observed startup or an input prompt. It supplies no inputs and reports no final success. Check status with a filtered listing. Stop requires evidence of the same execution.
+### Run a published flow
 
-The Console can disable Run and Copy for drafts. A local Designer run can leave the Console in editing state with Stop disabled. Console commands cannot control Designer execution. A running row without an execution identifier returns `UNKNOWN_STATE`. Do not rely on Stop until this has been verified on an authorized test flow. Inspect the application before retrying any command with an uncertain outcome, including a timeout or lost response. See [Console behavior and limitations](architecture.md#console-lifecycle).
+Use full mode and confirm permission for the flow's effects. With version control enabled, Console Run and Copy use the published version even after you save a newer draft. To test local edits, [run the open Designer](debugging.md#run-an-open-designer). To release them, call `desktop_designer_publish` with `{"session_id":"S"}`.
+
+Open the Console and list flows. Pass the stopped flow's reference as `F`. If Run returns `started`, check `items[0].execution_identified` before requesting Stop.
+
+- **True** means Run associated the reference with a specific execution. Keep `items[0].flow_ref` and use it as `R` on the same connection. Stop checks again because the execution can end, change or become inaccessible.
+- **False** means startup was observed without enough evidence to identify the execution. Check the flow in the Console. The reference cannot authorize an active Stop.
+
+Send each call separately.
+
+```jsonl
+{"name":"desktop_flow_run","arguments":{"console_id":"C","flow_ref":"F"}}
+{"name":"desktop_flow_stop","arguments":{"console_id":"C","flow_ref":"R"}}
+```
+
+- `started` confirms startup. Check the flow's outputs to determine success. For `input_required`, complete or cancel the form in Power Automate.
+- Stop requires a verified Console execution. Close the Designer before Run to allow inspection of flow properties. A name or fresh listing alone cannot identify an active run. `UNKNOWN_STATE`, `RUN_CHANGED` and `STALE_REFERENCE` require inspection before proceeding.
+- `already_stopped` indicates an idle flow. `ended` leaves the cause open. `stop_requested` indicates stopping in progress and `stopped` confirms the observed stopping sequence.
+
+To create a separate draft, close the Designer and call `desktop_flow_copy` with `{"console_id":"C","flow_ref":"F","new_name":"Sample Flow Copy"}`. Omit `new_name` to use the suggested name. Inspect My flows for `SAVED_UNLISTED`. Publish the copy separately to make it runnable. For `EFFECT_UNKNOWN` or a lost response, inspect the dialog, list and any external effects before deciding whether another request is safe. A short run can finish between observations.
 
 ### Discover and bind a Designer
 
@@ -257,11 +275,12 @@ References expire after eviction, relevant changes or disconnect. After edits, l
 
 ## Save and close a Designer
 
-Use full mode and one verified session. With [version control](https://learn.microsoft.com/en-us/power-automate/desktop-flows/version-control), a saved draft can still be unpublished. Saving makes edits persistent. Publishing releases an official version and is outside these tools.
+Use full mode and one verified session. With [version control](https://learn.microsoft.com/en-us/power-automate/desktop-flows/version-control), a saved draft can still be unpublished. Saving makes edits persistent. Publish when the reviewed changes are ready for Console and cloud runs. Publishing saves local edits directly. You can publish again without editing.
 
 | Tool                               | Effect                                                                                                                                   |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `desktop_designer_save`            | Save the current draft. A verified clean document returns `already_saved` without a save command.                                        |
+| `desktop_designer_publish`         | Save and release the current flow. Check for `published` before relying on the new version.                                              |
 | `desktop_designer_save_as`         | Create a new personal flow including local edits. Call `desktop_console_open` on the same connection first. Supply an exact unused name. |
 | `desktop_designer_discard_changes` | Remove local edits and reload the last saved content in the open Designer. Obtain explicit authorization first.                          |
 | `desktop_designer_close`           | Close the window. The default `refuse` protects edits. Choose `save` or `discard` only with permission.                                  |
@@ -271,12 +290,13 @@ These independent MCP `tools/call` parameter objects use `S` for the session ret
 ```jsonl
 {"name":"desktop_designer_status","arguments":{"session_id":"S"}}
 {"name":"desktop_designer_save","arguments":{"session_id":"S"}}
+{"name":"desktop_designer_publish","arguments":{"session_id":"S"}}
 {"name":"desktop_designer_save_as","arguments":{"session_id":"S","name":"Sample Flow Copy"}}
 {"name":"desktop_designer_discard_changes","arguments":{"session_id":"S"}}
 {"name":"desktop_designer_close","arguments":{"session_id":"S","on_unsaved":"refuse"}}
 ```
 
-Status remains passive in read-only and full modes. Look for `"persistence":{"save_state":"modified","has_unsaved_changes":true}`. Hidden or inconclusive version history normally returns `unknown` and `null`. A progress marker can establish `saving`. The full-mode operations can open version history and leave it visible. An unsupported or incomplete state can prevent saving or closing.
+Status remains passive in read-only and full modes. Look for `"persistence":{"save_state":"modified","has_unsaved_changes":true}`. Hidden or inconclusive version history normally returns `unknown` and `null`. A progress marker can establish `saving` or `publishing`. The `published` result confirms a new publication receipt. A saved document can still differ from the published version. The full-mode operations can open version history and leave it visible. An unsupported or incomplete state can prevent saving or closing.
 
 A protected close with edits returns `{"status":"UNSAVED_CHANGES","dispatched":false,"session_id":null,"completed_before_close":null}`. A successful save and close can return `{"status":"closed","dispatched":true,"session_id":null,"completed_before_close":"saved"}`. Check the completed step even after a failed close. Dispatch refers to the document command, excluding panel navigation.
 

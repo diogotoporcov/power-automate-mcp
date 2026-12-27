@@ -1012,7 +1012,9 @@ class Sessions:
 
         finally:
             if not result or result.status == "TARGET_CHANGED" or result.dispatched is not False:
-                if job.operation != "save" or (result and result.status == "TARGET_CHANGED"):
+                if job.operation not in ("save", "publish") or (
+                    result and result.status == "TARGET_CHANGED"
+                ):
                     self._forget_target(binding.target)
 
                 if job.operation != "discard_changes":
@@ -1128,6 +1130,9 @@ class Sessions:
             Operation.EDIT,
             Operation.CREATE,
             Operation.TEMPLATE,
+            Operation.RUN,
+            Operation.STOP,
+            Operation.COPY,
             Operation.RENAME,
         )
         timeout = (

@@ -5,7 +5,7 @@ from time import monotonic, sleep
 from typing import Any, Final
 
 from ..console import Blocked
-from ..designer import Control
+from ..designer import Control, designers
 from ..execution import (
     Availability,
     Commands,
@@ -27,7 +27,7 @@ from .properties import state as enabled_state
 from .properties import visible
 from .reading import Changed, Inactive
 from .uia import elements
-from .windows import _execution_status, _inspect
+from .windows import _execution_status, _inspect, status_marker
 from .workspace import Workspace
 
 _PREPARATION_S: Final[float] = 5.0
@@ -100,6 +100,32 @@ def read(uia: Any, lib: Any, bar: Any) -> State:
     """Use the same singleton and visibility checks as passive status."""
     nodes = elements(bar, lib.TreeScope_Descendants, uia.CreateTrueCondition())
     return _execution_status(nodes, lib) or "unknown"
+
+
+def document_status(uia: Any, lib: Any, root: Any) -> tuple[str, str] | None:
+    """Read the unique visible marker in the verified Designer status bar."""
+    bar = _bar(uia, lib, root)
+    marker = status_marker(elements(bar, lib.TreeScope_Descendants, uia.CreateTrueCondition()), lib)
+
+    if not marker or marker.CurrentProcessId != root.CurrentProcessId:
+        return None
+
+    return marker.CurrentAutomationId, marker.CurrentName
+
+
+def receipt(uia: Any, lib: Any, root: Any) -> bool:
+    """Allow lifecycle checks during a recognized completion message."""
+    status = document_status(uia, lib, root)
+    return bool(
+        status
+        and status[0] == Control.SAVED
+        and status[1]
+        and any(
+            status[1] == pack.workspace.get(key)
+            for pack in designers().values()
+            for key in ("published", "draft_saved")
+        )
+    )
 
 
 def idle(uia: Any, lib: Any, root: Any) -> bool:

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Publish the current Designer flow explicitly in full mode. Save draft remains independent of publication.
+- Verify Console copies against the saved receipt and library. Recognize flow input prompts, report `execution_identified` on started flows and recheck the execution before requesting Stop.
+
 ## 0.1.0a5
 
 ### Classic flow authoring

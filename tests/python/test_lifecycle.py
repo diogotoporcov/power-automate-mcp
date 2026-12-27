@@ -11,7 +11,7 @@ from mcp import types
 from pydantic import ValidationError
 from test_console import CONTEXT, FLOW, WINDOW, _desk, _visible
 
-from power_automate_mcp.automation import commands, windows
+from power_automate_mcp.automation import commands, execution, windows
 from power_automate_mcp.automation import lifecycle as native
 from power_automate_mcp.automation.console import Desktop
 from power_automate_mcp.automation.uia import UiaError
@@ -223,6 +223,9 @@ def test_transition(job: Command, case: str, status: str, effects: int, closes: 
     with (
         patch.object(native, "_inspect", side_effect=[scan, after]),
         patch.object(native, "_tab", return_value=("Main", False)),
+        patch.object(
+            execution, "document_status", return_value=(Control.SAVED, "Status: Saved draft")
+        ),
         patch.object(operation, "state", side_effect=observed),
     ):
         try:
@@ -782,3 +785,76 @@ def test_wrong_inventory_route() -> None:
 
     with pytest.raises(ValueError):
         Response(scan=scan, generation=1, sequence=1).checked(request)
+
+
+@pytest.mark.parametrize(
+    ("case", "expected"),
+    [
+        ("direct", "published"),
+        ("late", "published"),
+        ("repeat", "published"),
+        ("stale", "EFFECT_UNKNOWN"),
+        ("wrong", "EFFECT_UNKNOWN"),
+        ("disabled", "COMMAND_DISABLED"),
+        ("template", "STATE_UNKNOWN"),
+        ("modal", "EFFECT_UNKNOWN"),
+    ],
+)
+def test_publication(case: str, expected: str) -> None:
+    """Only a new matching native receipt confirms one publication."""
+    desk = _desk()
+    desk.dispatch.side_effect = lambda *a, **kw: Desktop.dispatch(desk, *a, **kw)
+    desk.pattern.return_value.Invoke.side_effect = OSError("late provider failure")
+    title = f"Power Automate | {_TARGET.flow}, Type: Flow"
+    root = Mock(CurrentName=title if case != "template" else "Template")
+    guard = Mock(return_value=root)
+
+    if case == "modal":
+        guard.side_effect = [root, root, OSError()]
+
+    job = Command(operation="publish")
+    operation = native._Lifecycle(desk, _navigation(job), guard)
+    button = Mock(CurrentIsEnabled=case != "disabled", CurrentName="Publish")
+    receipt = (Control.SAVED, "Status: Published")
+    before = receipt if case in ("repeat", "stale") else (Control.FLOW_STATUS_READY, "Ready")
+    samples = [before]
+
+    if case in ("late", "repeat"):
+        samples.append((Control.SAVING, "Status: Publishing flow..."))
+
+    samples.append((Control.SAVED, "Status: Saved draft") if case == "wrong" else receipt)
+
+    with (
+        patch.object(execution, "toolbar_button", return_value=button),
+        patch.object(execution, "document_status", side_effect=samples),
+    ):
+        try:
+            result = operation.publish()
+
+        except Exception as error:
+            result = operation.failure(error)
+
+    assert result.status == expected and result.compatible(job)
+    assert desk.pattern.return_value.Invoke.call_count == int(result.dispatched is True)
+
+    if expected == "published":
+        assert not result.compatible(Command(operation="save"))
+
+
+def test_populated_history_is_not_clean_evidence() -> None:
+    """A materialized or virtualized version can coexist with the empty banner."""
+    lib = Mock()
+    marker = _visible("Status: Published")
+    marker.CurrentAutomationId = Control.SAVED
+    marker.CurrentClassName = "TextBlock"
+    marker.CurrentControlType = lib.UIA_TextControlTypeId
+    versions = _visible("History")
+    versions.CurrentControlType = lib.UIA_ListControlTypeId
+    banner = _visible("There are no other versions")
+
+    with patch.object(windows, "elements", side_effect=[[versions], [], [], [banner], [Mock()]]):
+        assert windows._persistence(Mock(), lib, Mock(), [marker], True) == Persistence()
+
+    marker.CurrentAutomationId = Control.SAVING
+    marker.CurrentName = "Status: Publishing flow..."
+    assert windows._persistence(Mock(), lib, None, [marker], False).save_state == "publishing"

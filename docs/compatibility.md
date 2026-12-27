@@ -49,7 +49,7 @@ The [recorded CI run](https://github.com/diogotoporcov/power-automate-mcp/action
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Designer session binding | Requires an accessible window and reliable selection evidence. Navigation can change the active tab and open an existing subflow.                                              |
 | Flow mode                | Passive inspection can return `unknown`. Binding does not establish classic Sequence mode or the Power Fx setting.                                                             |
-| Console operations       | Copy, Console Run and active Stop remain unverified in the native evidence.                                                                                                    |
+| Console operations       | See [Console execution](#console-execution) for the limits of execution identification.                                                                                        |
 | Generated Robin          | Serialization checks structure. Designer acceptance, form editing, reopening a draft and execution each require their own evidence. See the [version matrix](#version-matrix). |
 
 ## Scope and evidence
@@ -176,3 +176,9 @@ The viewer showed **List of Text values** and one empty cell for the item source
 For null checks use **Is blank**. To check cardinality, verify the type and inspect `Count` or `RowsCount` where applicable. A skipped numeric assignment displayed zero. A missing preview does not establish that an assignment ran. Immediately before and after stepping over an empty text assignment, the same row had no preview control, an empty current field and disabled View. The editor also looked identical after a skipped text assignment. Inspection leaves the flow untouched and returns `UNAVAILABLE` in these ambiguous cases.
 
 To revalidate, use a fresh synthetic variable for each producer. Read back the inserted expression, run all four [conditional operators](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/conditionals) independently and check both branch markers and completion. Compare [type properties](https://learn.microsoft.com/en-us/power-automate/desktop-flows/datatype-properties) and the [IsEmpty function](https://learn.microsoft.com/en-us/power-automate/desktop-flows/variable-manipulation) separately. Repeat with a breakpoint just before assignment, step once and compare the preview, current and default fields and View availability. Preserve the selected Robin predicate in If, Loop condition and Case even when the results coincide on a fixture.
+
+## Console execution
+
+On Store build 2.75.152.26342 with the English version-controlled Sequence layout, publication reported Published even when version history remained empty. The same status identifier also reported Saved draft. Publishing a disabled assignment was possible. Check the actual button and receipt.
+
+Copy used the published content and produced a separate draft. The Console ran published content while the Designer ran the open draft. Run can require a native input form. Short runs can escape observation. Stop depends on a matching local Store runtime and the reference from Run. Editing, unavailable Properties, other installation layouts, missing process access or multiple candidates can prevent identification. A Console stop cannot control a Designer run.

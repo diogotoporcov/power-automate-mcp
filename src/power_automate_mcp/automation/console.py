@@ -124,7 +124,8 @@ class LibraryControl(StrEnum):
     TEMPLATE_SEARCH = "SearchTemplatesTextField"
     NAME = "FlowNameTextBox"
     STATUS = "ProcessStateStatusLabel"
-    RUN_ID = "RunIdText"
+    PAUSE = "PauseFlowButton"
+    RESUME = "ResumeFlowButton"
     PREMIUM = "SharedFlowsPremiumFeatureLabel"
     ISOLATED = "FlowsListPremiumFeatureLabel"
     PREMIUM_VIEW = "GoPremiumListView"
@@ -304,7 +305,15 @@ class Desktop:
         self._startup_deadline = start + _STARTUP_S
         self.deadline = (
             self._startup_deadline
-            if job.operation in (Operation.OPEN, Operation.TEMPLATE, Operation.RENAME)
+            if job.operation
+            in (
+                Operation.OPEN,
+                Operation.TEMPLATE,
+                Operation.RENAME,
+                Operation.COPY,
+                Operation.RUN,
+                Operation.STOP,
+            )
             else start + _OPERATION_S
         )
 

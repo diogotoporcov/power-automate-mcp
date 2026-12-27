@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from . import authoring, debugging, editing, execution, explore, lifecycle, management, regex_tools
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
-from .console import CREATION, TOOLS, FromTemplate, Operation, Result
+from .console import CREATION, TOOLS, FromTemplate, Operation, Result, RunResult
 from .models import Contract, Describe, Description, Search, SearchResult
 from .modes import Mode
 from .policy import advertised
@@ -267,7 +267,7 @@ def _tools() -> list[types.Tool]:
                 name=op.value,
                 description=description,
                 input_schema=schema,
-                output_schema=Result.model_json_schema(),
+                output_schema=(RunResult if op == Operation.RUN else Result).model_json_schema(),
             )
         )
 

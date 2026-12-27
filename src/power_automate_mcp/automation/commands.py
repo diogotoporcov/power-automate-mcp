@@ -11,10 +11,11 @@ from ..console import Blocked, Job, Operation, Row
 from ..designer import Control as DesignerControl
 from ..sessions import Identity, Scan, Window
 from ..subflows import UnsafeView
+from . import robot
 from .console import Desktop, LibraryControl, Shell, command_labels, key_messages
 from .interaction import WindowInteraction
 from .library import Library, View, resolve, visible
-from .uia import POPUP_CLASS, UiaError, child_windows
+from .uia import POPUP_CLASS, UiaError, child_windows, elements
 from .windows import _inspect
 
 
@@ -39,7 +40,13 @@ class Control(StrEnum):
     INLINE = "editableTextBox"
     RENAME_NAME = "RenameFlowNameTextBox"
     TEMPLATE_NAME = "NewTemplateNameTextBox"
-    COPY_NAME = "SaveAsFlowNameTextBox"
+    PROPERTIES = "PropertiesFlowButton"
+    DETAILS = "ProcessDetailsPanelTabControl"
+    FLOW_ID = "FlowIdTextBlock"
+    RUN_URL = "RunURLText"
+    INPUTS = "InputsList"
+    INPUT_LABEL = "InputLabelName"
+    INPUT_VALUE = "VariableDefaultValueTextBox"
     OK = "OKNewFlowButton"
     SEQUENCE = "DesignerModeFlowDesignerCard"
     FLOWCHART = "DesignerModeFlowchartDesignerCard"
@@ -76,7 +83,7 @@ _MENU: Final[dict[Operation, tuple[Control, str]]] = {
 }
 _DIALOG_S: Final[float] = 2.5
 _SELECTION_S: Final[float] = 1.0
-_COPY_DIALOG_S: Final[float] = 1.0
+_EXECUTION_OBSERVATION_S: Final[float] = 8.5
 _POLL_S: Final[float] = 0.1
 
 
@@ -223,6 +230,11 @@ def _command(library: Library, row: Row, op: Operation, *, selected: Any = None)
     if op in _DIRECT:
         aid, toolbar = _DIRECT[op]
         button = d.find(node, aid)
+
+        if op == Operation.RUN and any(
+            d.find(node, key) for key in (LibraryControl.PAUSE, LibraryControl.RESUME)
+        ):
+            raise Blocked("COMMAND_DISABLED")
 
         if not button or not button.CurrentIsEnabled:
             alternate = d.find(d.root(), toolbar)
@@ -440,10 +452,10 @@ def _submit(
     keys = {
         Operation.CREATE: Control.NAME,
         Operation.RENAME: Control.RENAME_NAME,
-        Operation.COPY: Control.COPY_NAME,
+        Operation.COPY: Control.FLOW_NAME,
         Operation.TEMPLATE: Control.TEMPLATE_NAME,
     }
-    if bool(verify_flow) != (evidence is not None):
+    if save_as and bool(verify_flow) != (evidence is not None):
         raise Blocked("CONTEXT_CHANGED")
 
     if verify_flow:
@@ -500,7 +512,7 @@ def _submit(
         _set_mode(d, dialog, d.job)
 
     button = d.find(dialog, Control.OK) if op == Operation.CREATE else None
-    if verify_flow:
+    if verify_flow or op == Operation.COPY:
         button = d.required(dialog, Control.SAVE_AS)
 
     else:
@@ -575,7 +587,11 @@ def _submit(
     pid = dialog.CurrentProcessId
     d.dispatch(button, effect=True)
 
-    saved = _acknowledge_save(d, dialog, owner, pid, handle, evidence) if save_as else None
+    saved = (
+        _acknowledge_save(d, dialog, owner, pid, handle, evidence)
+        if save_as or op == Operation.COPY
+        else None
+    )
     d.wait(lambda: True if not d.gui.IsWindowVisible(handle) else None, "EFFECT_UNKNOWN")
 
     return saved
@@ -622,7 +638,14 @@ def _acknowledge_save(
     if evidence:
         evidence.saved = True
 
-    d.root()
+    assert d.context
+
+    if owner == d.context.hwnd:
+        d.check(owner, form=dialog)
+
+    else:
+        d.root()
+
     fresh = completed()
 
     if not fresh or not d.uia.CompareElements(receipt, fresh):
@@ -1251,13 +1274,18 @@ def _change(library: Library, job: Job, row: Row, before: View) -> Scan:
         d.dispatch(button, effect=True)
         dialog = _copy_dialog(d)
 
+    evidence = FlowSave()
+
     if dialog:
+        heading = d.required(dialog, Control.HEADING)
+
+        if heading.CurrentName not in command_labels(d, "copy"):
+            raise Blocked("BLOCKED")
+
+        d.sent = False
+        field = d.required(dialog, Control.FLOW_NAME)
+
         if not name:
-            field = d.find(dialog, Control.COPY_NAME)
-
-            if not field:
-                raise Blocked("NOT_MATERIALIZED")
-
             name = d.pattern(field, "Value").CurrentValue
 
             if not name:
@@ -1265,7 +1293,14 @@ def _change(library: Library, job: Job, row: Row, before: View) -> Scan:
 
             _available(before, name)
 
-        _submit(d, dialog, name, job.operation)
+        try:
+            _submit(d, dialog, name, job.operation, evidence=evidence)
+
+        except Exception:
+            if evidence.saved:
+                return d.result("SAVED_UNLISTED", saved=True)
+
+            raise
 
     if not name:
         # Without a destination, even a single new row may belong to another user.
@@ -1283,7 +1318,14 @@ def _change(library: Library, job: Job, row: Row, before: View) -> Scan:
 
         return candidate
 
-    actual = d.wait(confirmed, "EFFECT_UNKNOWN")
+    try:
+        actual = d.wait(confirmed, "EFFECT_UNKNOWN")
+
+    except Exception:
+        if evidence.saved:
+            return d.result("SAVED_UNLISTED", saved=True)
+
+        raise
 
     return d.result(
         "renamed" if rename else "copied",
@@ -1296,7 +1338,7 @@ def _change(library: Library, job: Job, row: Row, before: View) -> Scan:
 
 def _copy_dialog(d: Desktop) -> Any:
     assert d.context
-    limit = min(d.deadline, monotonic() + _COPY_DIALOG_S)
+    limit = min(d.deadline, monotonic() + _DIALOG_S)
 
     while monotonic() < limit:
         found = _owned(d, d.context.hwnd, d.context.pid, False)
@@ -1334,6 +1376,90 @@ def change_evidence(
     return added[0]
 
 
+def _flow_key(library: Library, row: Row) -> str | None:
+    """Capture identity only for a stopped personal flow whose Properties we can open."""
+    d = library.desk
+
+    if row.group != "mine" or row.state != "stopped" or not command_labels(d, "details_tab"):
+        return None
+
+    node = _select(library, row)
+    button = d.find(node, Control.PROPERTIES)
+
+    if not button or not button.CurrentIsEnabled or d.find(d.root(), Shell.CLOSE_PANEL):
+        return None
+
+    d.dispatch(button)
+    panel = d.wait(lambda: d.find(d.root(), Control.DETAILS) or None, "UNAVAILABLE", _DIALOG_S)
+
+    def select(key: str) -> None:
+        tab = _label(d, panel, "TabItem", key)
+
+        if not d.selected(tab):
+            d.dispatch(tab, "SelectionItem")
+
+        d.wait(lambda: True if d.selected(tab) else None, "UNAVAILABLE", _DIALOG_S)
+
+    try:
+        select("general_tab")
+        field = d.required(panel, LibraryControl.NAME)
+
+        if d.pattern(field, "Value").CurrentValue != row.name:
+            raise Blocked("STALE_REFERENCE")
+
+        select("details_tab")
+        identity = d.required(panel, Control.FLOW_ID)
+        url = d.required(panel, Control.RUN_URL)
+
+        if not d.selected(library.locate(row)):
+            raise Blocked("STALE_REFERENCE")
+
+        return robot.flow_key(identity.CurrentName, url.CurrentName)
+
+    finally:
+        root = d.root()
+
+        if d.uia.CompareElements(panel, d.required(root, Control.DETAILS)):
+            d.dispatch(d.required(root, Shell.CLOSE_PANEL))
+            d.wait(lambda: True if not d.find(d.root(), Control.DETAILS) else None)
+
+
+def _inputs(d: Desktop, dialog: Any, name: str) -> bool:
+    """Match the owned form and the exact requested name, including punctuation."""
+    heading = d.find(dialog, Control.HEADING)
+    inputs = d.find(dialog, Control.INPUTS)
+
+    if not heading or not inputs or not visible(heading) or not visible(inputs):
+        return False
+
+    titles = [label.format(flow=name) for label in command_labels(d, "inputs")]
+
+    if heading.CurrentName not in titles:
+        return False
+
+    return any(
+        d.find(item, Control.INPUT_LABEL) and d.find(item, Control.INPUT_VALUE)
+        for item in elements(inputs, d.lib.TreeScope_Children, d.uia.CreateTrueCondition())
+    )
+
+
+def _check_run(d: Desktop, expected: Row | None) -> None:
+    """Fail closed unless this connection witnessed the same Console execution."""
+    identity = expected.execution_identity if expected else None
+
+    if not identity:
+        raise Blocked("UNKNOWN_STATE")
+
+    flow, run = identity
+    current = robot.current(d, flow)
+
+    if not current:
+        raise Blocked("UNKNOWN_STATE")
+
+    if current != run:
+        raise Blocked("RUN_CHANGED")
+
+
 def _execution(library: Library, job: Job, row: Row) -> Scan:
     d = library.desk
     assert d.context
@@ -1352,16 +1478,13 @@ def _execution(library: Library, job: Job, row: Row) -> Scan:
         button = _command(library, row, job.operation)
         raise Blocked("UNKNOWN_STATE" if button.CurrentIsEnabled else "COMMAND_DISABLED")
 
-    if stop and (row.state not in ("running", "paused") or not row.run):
+    if stop and row.state not in ("running", "paused"):
         raise Blocked("UNKNOWN_STATE")
 
-    if (
-        stop
-        and job.expected
-        and (job.expected.state not in ("running", "paused") or job.expected.run != row.run)
-    ):
-        raise Blocked("RUN_CHANGED")
+    if stop:
+        _check_run(d, job.expected)
 
+    flow = None if stop else _flow_key(library, row)
     button = _command(library, row, job.operation)
 
     if not button.CurrentIsEnabled:
@@ -1371,29 +1494,55 @@ def _execution(library: Library, job: Job, row: Row) -> Scan:
     if not stop and row.state not in ("stopped", "editing"):
         raise Blocked("UNKNOWN_STATE" if row.state == "unknown" else "BLOCKED")
 
+    if stop:
+        # Never send a global toolbar action after a potentially slow process lookup.
+        node = library.locate(row)
+
+        if not d.selected(node) or not d.uia.CompareElements(
+            button, d.required(node, Control.STOP)
+        ):
+            raise Blocked("STALE_REFERENCE")
+
+        _check_run(d, job.expected)
+
+        if not d.selected(node):
+            raise Blocked("STALE_REFERENCE")
+
     d.dispatch(button, effect=True)
     pending = False
+    until = min(d.deadline, monotonic() + _EXECUTION_OBSERVATION_S)
 
-    while monotonic() < d.deadline:
+    while monotonic() < until:
         dialog = _owned(d, d.context.hwnd, d.context.pid, False)
 
         if dialog:
-            heading = d.find(dialog, Control.HEADING)
-            title = heading.CurrentName if heading else dialog.CurrentName
-
-            if not stop and title in command_labels(d, "inputs"):
+            if not stop and _inputs(d, dialog, row.name):
                 return d.result("input_required")
 
             raise Blocked("BLOCKED")
 
-        current = library.current(row)
+        try:
+            started_row = None if stop else library.started(row)
+            current = started_row or library.current(row)
+
+        except Blocked as issue:
+            if issue.status not in ("LOADING", "INCOMPLETE_VIEW", "NOT_FOUND"):
+                raise
+
+            sleep(_POLL_S)
+            continue
 
         if not stop and current.state == "running":
-            return d.result("started", rows=[current], changed=True)
+            run = robot.current(d, flow) if flow else None
+            started = current.model_copy(update={"flow_key": flow, "run": run})
+            return d.result("started", rows=[started], changed=True)
 
         if stop:
-            if current.run and current.run != row.run:
-                raise Blocked("RUN_CHANGED")
+            if current.state in ("running", "paused") and job.expected and job.expected.flow_key:
+                observed = robot.current(d, job.expected.flow_key)
+
+                if observed and observed != job.expected.run:
+                    raise Blocked("RUN_CHANGED")
 
             pending |= current.state == "stopping"
 
@@ -1429,7 +1578,14 @@ def execute(library: Library, job: Job) -> Scan:
             target = resolve(before, job.name, job.expected)
             return _change(library, job, target, before)
 
-        target = resolve(library.read(False, job.group, job.name), job.name, job.expected)
+        # PAD recreates the item on pause, resume and termination. Stop binds to the
+        # execution instead of authorizing a replacement by its row coordinates.
+        expected = (
+            None
+            if job.operation == Operation.STOP and job.expected and job.expected.execution_identity
+            else job.expected
+        )
+        target = resolve(library.read(False, job.group, job.name), job.name, expected)
 
         if job.operation == Operation.EDIT:
             window, changed = _edit(library, target)

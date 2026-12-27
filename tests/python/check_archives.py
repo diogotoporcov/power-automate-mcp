@@ -42,6 +42,7 @@ _RUNTIME = {
     "automation/panels.py",
     "automation/properties.py",
     "automation/reading.py",
+    "automation/robot.py",
     "automation/runtime.py",
     "automation/selection.py",
     "automation/trees.py",

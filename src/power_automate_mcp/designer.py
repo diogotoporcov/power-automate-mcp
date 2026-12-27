@@ -75,6 +75,7 @@ class Control(StrEnum):
     DISCARD = "DiscardChangesButton"
     SAVING = "Flow_status_saving_process"
     SAVED = "Flow_status_saved"
+    PUBLISH = "PublishFlowButton"
     DRAFT = "SaveDraftFlowButton"
     RIGHT_PANEL = "RightSidePanel"
     SEARCH_TOOLBAR_TEXT_BOX = "SearchToolbarTextBox"

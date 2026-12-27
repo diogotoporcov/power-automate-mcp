@@ -339,7 +339,7 @@ def test_headless_startup() -> None:
 def test_unknown_tool() -> None:
     """Require exact coverage for new tools even when filtering."""
     tools = server._tools()
-    assert len(tools) == len(policy.EFFECTS) == 83
+    assert len(tools) == len(policy.EFFECTS) == 84
     tools[0].name = "future"
 
     for mode in Mode:

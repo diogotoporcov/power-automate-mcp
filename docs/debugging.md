@@ -4,7 +4,7 @@
 
 ## Run an open Designer
 
-Use full mode and review all reachable subflows first. `desktop_flow_run` and `desktop_flow_stop` use the Console. The following calls operate on the open Designer, including unsaved changes. They never save, publish or retry a command.
+Use full mode and review all reachable subflows first. `desktop_flow_run` and `desktop_flow_stop` use the [published flow in the Console](automation.md#run-a-published-flow). The following calls operate on the open Designer, including unsaved changes. They never save, publish or retry a command.
 
 | Tool                      | Example arguments                                                 | Meaning                                                                   |
 | ------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
