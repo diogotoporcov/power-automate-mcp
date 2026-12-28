@@ -255,6 +255,8 @@ Want to try a different task? [Browse all five examples](https://github.com/diog
 
 ## Security and privacy
 
+Use [local access policies](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/access-policies.md) to restrict desktop data, environments and flows for a connection.
+
 When using AI assistants with access to local resources, sensitive information may become part of the model’s context, depending on the tools used, permissions granted, and client configuration.
 
 Depending on the [selected access mode](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#access-modes), Power Automate MCP may inspect, modify, and run desktop flows. Developing and running automations may expose sensitive information displayed in desktop applications and websites.

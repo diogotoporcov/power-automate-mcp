@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Accept UTF-8 policies with a BOM, explain invalid settings and keep independent Doctor checks available. Allow Console Copy when the only flow exclusions apply to other environments. The diagnostics switch also covers edits that compare Designer errors.
+- Restrict desktop data, environments, flows and templates with an optional [local policy](docs/access-policies.md). Recheck displayed previews before returning a batch and omit contract values from debug representations.
+
 - Inspect arguments, nested properties, binary metadata and selected DataTable and DataRow fields with `desktop_variable_inspect`. Use head, tail or page for bounded projections. List pages now default to five items. Continue lists and property keys with `next_offset` and identify shortened list items by index in `clipped`.
 
 - Publish the current Designer flow explicitly in full mode. Save draft remains independent of publication.

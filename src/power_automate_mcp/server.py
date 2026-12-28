@@ -9,12 +9,13 @@ from mcp.server.stdio import stdio_server
 from pydantic import ValidationError
 
 from . import authoring, debugging, editing, execution, explore, lifecycle, management, regex_tools
+from .access import Refusal
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result, RunResult
 from .models import Contract, Describe, Description, Search, SearchResult
 from .modes import Mode
-from .policy import advertised
+from .policy import advertised, categories
 from .serialization import serialize
 from .sessions import (
     ActionResult,
@@ -41,6 +42,14 @@ READ = "desktop_action_read"
 STATUS = "desktop_designer_status"
 UPDATE_VIEW = "desktop_designer_update_view"
 INVALID = "INVALID_ARGUMENTS: Check required fields, types and bounds in tools/list."
+
+
+class PolicyError(Contract):
+    """A local restriction cannot be overridden by tool arguments."""
+
+    status: str
+    dispatched: bool | None
+    message: str = "Local policy restriction. Ask the server operator to review access."
 
 
 def _error(message: str) -> types.CallToolResult:
@@ -72,8 +81,11 @@ def call(catalog: Catalog, params: types.CallToolRequestParams) -> types.CallToo
 
 
 def _success(result: Contract, *, include_nulls: bool = False) -> types.CallToolResult:
+    data = result.model_dump(mode="json", exclude_none=not include_nulls)
+
     return types.CallToolResult(
-        structured_content=result.model_dump(mode="json", exclude_none=not include_nulls),
+        is_error=isinstance(result, PolicyError) or data.get("status") == "EFFECT_UNKNOWN",
+        structured_content=data,
         content=[types.TextContent(text=result.model_dump_json(exclude_none=not include_nulls))],
     )
 
@@ -349,6 +361,27 @@ async def serve(catalog: Catalog, sessions: Sessions | None, mode: Mode = Mode.F
         if params.name not in allowed:
             raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
 
+        try:
+            required = categories(params.name)
+
+            if sessions is not None and required:
+                sessions.policy.require_data(required)
+
+            return await dispatch(params)
+
+        except Refusal as denied:
+            return _success(
+                PolicyError(status=denied.code, dispatched=denied.dispatched), include_nulls=True
+            )
+
+        except MCPError:
+            raise
+
+        except Exception:
+            # The SDK may otherwise stringify provider errors and invalid inputs.
+            return _error("OPERATION_FAILED. Check the target state before retrying.")
+
+    async def dispatch(params: types.CallToolRequestParams) -> types.CallToolResult:
         if params.name == SERIALIZE:
             reply = _success(serialize(catalog, params.arguments), include_nulls=True)
 

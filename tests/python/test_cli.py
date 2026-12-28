@@ -130,8 +130,12 @@ def test_export_to_file(tmp_path: Path, module: bool, client: str | None) -> Non
 
     destination = tmp_path / "résumé 한글.config"
     argument = str(destination) if module else destination.name
-    printed = _run(tmp_path, *options, module=module)
-    saved = _run(tmp_path, *options, "--output", argument, module=module)
+    policy_file = tmp_path / "São Paulo 漢字.toml"
+    policy_file.write_text(f"[flows]\ndeny=['{_MARKER}']", encoding="utf-8-sig")
+    env = {"POWER_AUTOMATE_MCP_POLICY": str(policy_file)}
+
+    printed = _run(tmp_path, *options, module=module, overrides=env)
+    saved = _run(tmp_path, *options, "--output", argument, module=module, overrides=env)
 
     assert printed.returncode == 0 and not printed.stderr
     assert (saved.returncode, saved.stdout, saved.stderr) == (0, "", "")
@@ -139,14 +143,14 @@ def test_export_to_file(tmp_path: Path, module: bool, client: str | None) -> Non
     assert data == printed.stdout.encode("utf-8")
 
     if client == "codex":
-        assert tomllib.loads(data.decode())["mcp_servers"]["power-automate"]["args"] == [
-            "--mode",
-            "headless",
-        ]
+        config = tomllib.loads(data.decode())["mcp_servers"]["power-automate"]
 
     else:
         key = "servers" if client == "vscode" else "mcpServers"
-        assert json.loads(data)[key]["power-automate"]["args"] == ["--mode", "headless"]
+        config = json.loads(data)[key]["power-automate"]
+
+    assert config["args"] == ["--mode", "headless"]
+    assert config["env"] == env and _MARKER not in printed.stdout
 
 
 def test_export_destination_errors(tmp_path: Path) -> None:
@@ -673,3 +677,42 @@ sys.exit(main())
     server_result = run()
     assert (server_result.returncode == 0) == starts
     assert not server_result.stdout
+
+
+def test_operator_file(tmp_path: Path) -> None:
+    """Preserve policy location in minimal exports and protect diagnostics."""
+    path = tmp_path / "operator.toml"
+    env = {"POWER_AUTOMATE_MCP_POLICY": str(path)}
+    args = ("--mode", "headless")
+
+    for command in ((), ("doctor", "--json"), ("export", "config")):
+        result = _run(tmp_path, *args, *command, overrides=env)
+        assert result.returncode and "INVALID_POLICY" in result.stdout + result.stderr
+        assert path.name not in result.stdout + result.stderr
+
+    path.write_text(f"[flows]\ndeny=['{_MARKER}']", encoding="utf-8-sig")
+    report = _run(tmp_path, *args, "doctor", "--json", overrides=env)
+    assert not report.returncode and _MARKER not in report.stdout
+    assert path.name not in report.stdout
+    export = _run(tmp_path, *args, "export", "config", overrides=env)
+    assert _MARKER not in export.stdout
+    assert json.loads(export.stdout)["mcpServers"]["power-automate"]["env"] == env
+
+    path.write_bytes(b"\xff")
+    failed = _run(tmp_path, *args, overrides=env)
+    assert failed.returncode and "INVALID_POLICY" in failed.stderr
+    assert path.name not in failed.stderr and "Traceback" not in failed.stderr
+
+
+def test_invalid_policy_skips_desktop(tmp_path: Path) -> None:
+    """Continue independent diagnostics without touching a live session."""
+    settings = Settings(Mode.FULL, True, None, str(tmp_path / _MARKER))
+
+    with patch.object(doctor, "_desktop") as desktop, patch.object(doctor, "_regex") as regex:
+        regex.return_value = doctor.Check("Regex", "pass", "OK")
+        checks = doctor.diagnose(settings)
+
+    desktop.assert_not_called()
+    regex.assert_called_once()
+    assert any(check.status == "fail" and "INVALID_POLICY" in check.detail for check in checks)
+    assert _MARKER not in str(checks)

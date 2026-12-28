@@ -12,6 +12,8 @@ Use normal contract validation for invalid inputs. Do not add compatibility adap
 
 ## Follow a request
 
+[ADR 0015](decisions/0015-local-access-policies.md) describes the connection boundary. `access.py` validates the operator snapshot. `policy.py` classifies effects and data requirements. Sessions and Console references check the relevant identity before dispatch and project only authorized inventories.
+
 Consider a client looking for the native signature `Text.Replace.ReplaceTextWithRegex`.
 
 1. **Startup.** The `power-automate-mcp` entry point calls `main()` in `__main__.py`. It resolves immutable settings in `modes.py`. Help and version exit before the catalog or MCP imports. The local `doctor.py` command uses `automation/diagnostics.py` for Windows evidence and the existing isolated regex runtime for a functional check. Server startup loads the catalog once.

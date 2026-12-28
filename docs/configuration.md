@@ -214,6 +214,8 @@ Read-only can observe open Designers, return sensitive names and maintain connec
 
 ## Environment variables
 
+- `POWER_AUTOMATE_MCP_POLICY` selects an absolute path to an operator-owned UTF-8 TOML file with or without a BOM. Both exports preserve this setting. See [Restrict desktop access](access-policies.md).
+
 - `POWER_AUTOMATE_MCP_MODE` accepts the same values as `--mode`. Conflicting selections are errors. Every export pins the effective mode in `args`.
 - `POWER_AUTOMATE_MCP_DESKTOP=disabled` vetoes live desktop access in Windows desktop modes while preserving their tool lists. Both export variants preserve this veto. They omit the default `enabled` value and omit this switch in headless mode.
 - `POWER_AUTOMATE_MCP_LOCALE` accepts a language such as `en` or a tag such as `pt-BR`. It selects preferred resources for desktop sessions without determining the Designer language. `--all` includes an explicitly configured locale in a desktop mode with live access enabled.

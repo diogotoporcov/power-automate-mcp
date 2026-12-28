@@ -88,6 +88,7 @@ def _client(
                 not in {
                     "PYTHONPATH",
                     "PYTHONHOME",
+                    "POWER_AUTOMATE_MCP_POLICY",
                     "POWER_AUTOMATE_MCP_MODE",
                     "POWER_AUTOMATE_MCP_LOCALE",
                 }
@@ -1439,3 +1440,46 @@ def test_regex_matrix(tmp_path: Path) -> None:
             )
             assert result["status"] == ("INVALID_REPLACEMENT" if expected is None else "OK")
             assert result.get("result") == expected
+
+
+def test_policy_snapshot(tmp_path: Path) -> None:
+    """Check both wire projections, immutable permissions and filtered discovery."""
+    path = tmp_path / "operator.toml"
+    path.write_text("[privacy]\nvariable_values=false", encoding="utf-8-sig")
+    env = {"POWER_AUTOMATE_MCP_POLICY": str(path)}
+
+    with _client(tmp_path, synthetic=True, client_env=env) as send:
+        found = send("tools/call", {"name": DISCOVER, "arguments": {}})
+        assert found["result"]["structuredContent"]["candidates"]
+        path.write_text("[flows]\nallow=[]", encoding="utf-8")
+
+        for name in ("desktop_variable_read", "desktop_variable_inspect"):
+            result = send("tools/call", {"name": name, "arguments": {"policy": MARKER}})["result"]
+            assert result["isError"]
+            assert json.loads(result["content"][0]["text"]) == result["structuredContent"]
+            assert result["structuredContent"]["status"] == "DATA_RESTRICTED"
+            assert result["structuredContent"]["dispatched"] is False
+
+    with _client(tmp_path, synthetic=True, mode="read-only", client_env=env) as send:
+        found = send("tools/call", {"name": DISCOVER, "arguments": {}})
+        assert not found["result"]["structuredContent"]["candidates"]
+        assert "Example" not in str(found)
+
+
+def test_policy_refusals(tmp_path: Path) -> None:
+    """Keep resource and destination refusals distinct on the actual MCP wire."""
+    path = tmp_path / "operator.toml"
+    path.write_text("[flows]\nallow=['Example']", encoding="utf-8-sig")
+    env = {"POWER_AUTOMATE_MCP_POLICY": str(path)}
+
+    with _client(tmp_path, synthetic=True, client_env=env) as send:
+        opened = send("tools/call", {"name": "desktop_console_open", "arguments": {}})
+        cid = opened["result"]["structuredContent"]["console_id"]
+
+        for name, reason in ((MARKER, "RESOURCE_DENIED"), ("Example", "IDENTITY_INSUFFICIENT")):
+            params = {"name": "desktop_flow_copy", "arguments": {"console_id": cid, "name": name}}
+            error = send("tools/call", params)["result"]
+            assert error["isError"]
+            data = error["structuredContent"]
+            assert json.loads(error["content"][0]["text"]) == data
+            assert data["status"] == reason and data["dispatched"] is False

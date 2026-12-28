@@ -451,9 +451,37 @@ def _launcher_checks() -> list[Check]:
     return checks
 
 
+def _policy(path: str) -> Check:
+    try:
+        from . import access
+
+    except ImportError:
+        return Check("Local policy", "fail", "Policy validator unavailable", _REINSTALL)
+
+    try:
+        policy = access.load_policy(path)
+
+    except access.InvalidPolicy as error:
+        return Check("Local policy", "fail", str(error))
+
+    restricted = [key for key, enabled in policy.privacy.model_dump().items() if not enabled]
+    summary = (
+        f"Environments={policy.environments.active}, flows={policy.flows.active}, "
+        f"restricted={', '.join(restricted) or 'none'}"
+    )
+
+    return Check("Local policy", "pass", summary)
+
+
 def diagnose(settings: Settings) -> list[Check]:
     """Continue independent probes even after a broken package import."""
     checks = [Check("Operational mode", "info", settings.mode), *_launcher_checks()]
+    valid_policy = True
+
+    if settings.policy_path is not None:
+        policy = _policy(settings.policy_path)
+        checks.append(policy)
+        valid_policy = policy.status == "pass"
 
     try:
         from packaging.version import Version
@@ -486,7 +514,12 @@ def diagnose(settings: Settings) -> list[Check]:
     checks.extend(_languages(settings))
     checks.append(_startup(settings.mode))
     checks.append(_regex())
-    checks.extend(_desktop(settings))
+
+    if valid_policy:
+        checks.extend(_desktop(settings))
+
+    else:
+        checks.append(Check("Desktop automation", "not_applicable", "Policy validation failed"))
 
     return checks
 

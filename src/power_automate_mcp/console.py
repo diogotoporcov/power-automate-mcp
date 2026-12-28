@@ -8,6 +8,7 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import Field, TypeAdapter, model_validator
 
+from .access import UNRESTRICTED, Policy, Refusal
 from .models import Contract
 
 _MAX_PAGES: Final[int] = 64
@@ -475,6 +476,31 @@ class Job(Contract):
     mode: Mode | None = None
     power_fx: bool | None = None
 
+    def authorize(self, policy: Policy) -> None:
+        """Check resolved references and both endpoints before worker submission."""
+        if self.operation == Operation.OPEN:
+            return
+
+        environment = self.context.environment if self.context else None
+        policy.require(environment)
+
+        if self.operation == Operation.SWITCH:
+            policy.require(self.name)
+            return
+
+        if self.name is not None:
+            policy.require(environment, self.name)
+
+        if self.template:
+            policy.require(environment, self.template.name)
+
+        if self.destination is not None:
+            policy.require(environment, self.destination)
+
+        # PAD can copy immediately, without opening a naming dialog.
+        if self.operation == Operation.COPY and policy.restricts_destinations(environment):
+            raise Refusal("IDENTITY_INSUFFICIENT")
+
 
 _FLOW_COMMANDS: Final[frozenset[Operation]] = frozenset(
     {Operation.EDIT, Operation.RENAME, Operation.COPY, Operation.RUN, Operation.STOP}
@@ -880,7 +906,7 @@ class References:
         self.context = None
         self.token = None
 
-    def prepare(self, op: Operation, args: Contract) -> Job:
+    def prepare(self, op: Operation, args: Contract, policy: Policy = UNRESTRICTED) -> Job:
         """Resolve tokens under the shared operation lock."""
         if op == Operation.OPEN:
             return Job(operation=op)
@@ -950,6 +976,8 @@ class References:
             if not cursor or cursor[0] != job:
                 raise Blocked("STALE_CURSOR")
 
+        job.authorize(policy)
+
         if op in (
             Operation.REFRESH,
             Operation.CREATE,
@@ -962,10 +990,23 @@ class References:
 
         return job
 
-    def project(self, job: Job, args: Contract, obs: Observation) -> Result:
+    def project(
+        self, job: Job, args: Contract, obs: Observation, policy: Policy = UNRESTRICTED
+    ) -> Result:
         """Page fresh observations and issue opaque references only for this context."""
         result = obs.result
         op = job.operation
+
+        if policy.flows.active and result.status == "NAME_CONFLICT":
+            # PAD also detects case-insensitive collisions with hidden resources.
+            raise Refusal("DESTINATION_UNAVAILABLE", result.dispatched)
+
+        if obs.context and not policy.environment(obs.context.environment):
+            if result.status == "EFFECT_UNKNOWN":
+                raise Refusal("EFFECT_UNKNOWN", result.dispatched)
+
+            reason = "RESOURCE_DENIED" if obs.context.environment else "IDENTITY_INSUFFICIENT"
+            raise Refusal(reason, result.dispatched)
 
         if op == Operation.SWITCH and result.status == "selected" and result.changed:
             if (
@@ -1004,9 +1045,17 @@ class References:
             return Result(status="CONTEXT_CHANGED", dispatched=result.dispatched)
 
         offset = 0
-        rows = obs.rows
+        environment = self.context.environment if self.context else None
+        rows = [row for row in obs.rows if policy.visible(environment, row.name)]
+
+        if len(rows) != len(obs.rows) and op not in (Operation.FLOWS, Operation.TEMPLATES):
+            raise Refusal(
+                "EFFECT_UNKNOWN" if result.dispatched is not False else "RESOURCE_DENIED",
+                result.dispatched,
+            )
+
         cursor = None
-        environments = result.environments
+        environments = [entry for entry in result.environments if policy.environment(entry.name)]
 
         if isinstance(args, Listing | EnvironmentListing) and result.status in (
             "listed",

@@ -250,6 +250,7 @@ _RUNTIME = {
     "models.py",
     "modes.py",
     "path_setup.py",
+    "access.py",
     "policy.py",
     "regex_engine.py",
     "regex_tools.py",
@@ -266,6 +267,7 @@ _RUNTIME = {
 }
 
 _DOCUMENTATION = {
+    "docs/access-policies.md",
     "docs/architecture.md",
     "docs/automation.md",
     "docs/catalog.md",
@@ -287,6 +289,7 @@ _DOCUMENTATION = {
     "docs/decisions/0012-operational-modes.md",
     "docs/expressions.md",
     "docs/decisions/0014-expression-boundaries.md",
+    "docs/decisions/0015-local-access-policies.md",
     "docs/decisions/0013-local-launcher-setup.md",
     "docs/decisions/README.md",
     "docs/dotnet-script.md",
@@ -355,6 +358,7 @@ _TESTS = {
     "tests/python/test_database.py",
     "tests/python/test_data_table_actions.py",
     "tests/python/test_deadlines.py",
+    "tests/python/test_access.py",
     "tests/python/test_debugging.py",
     "tests/python/test_desktop_actions.py",
     "tests/python/test_docs.py",

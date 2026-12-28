@@ -1109,6 +1109,10 @@ def _variables(
 
         stable()
         check()
+
+        if renewed:
+            renewed()
+
         require(monotonic() < deadline and ui.gui.GetForegroundWindow() == ui.hwnd)
 
         return api.Detail(
@@ -1122,6 +1126,7 @@ def _variables(
         )
 
     results = []
+    displayed: list[tuple[api.Preview, Any]] = []
 
     for selector in job.variables:
         if monotonic() >= deadline:
@@ -1142,6 +1147,9 @@ def _variables(
         except Exception:
             item = api.Preview(variable=selector, status="unavailable")
 
+        if item.status == "displayed":
+            displayed.append((item, node))
+
         results.append(item)
 
     stable()
@@ -1155,6 +1163,19 @@ def _variables(
     (current_list,) = ui.find(container, "ClassName", "ListBox")
     require(ui.uia.CompareElements(listing, current_list))
     require(ui.gui.GetForegroundWindow() == ui.hwnd)
+
+    # A later focus change can invalidate an earlier preview. Reacquire
+    # the exact selector and discard the batch on any disagreement.
+    for result, original in displayed:
+        require(monotonic() < deadline)
+        node = locate(result.variable)
+        require(ui.uia.CompareElements(node, original))
+        require(_preview(ui, node, result.variable) == result)
+        require(ui.uia.CompareElements(node, matching(result.variable)))
+
+    stable()
+    require(ui.uia.CompareElements(listing, variable_list()))
+    require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM)))
 
     return api.Result(
         status="observed",

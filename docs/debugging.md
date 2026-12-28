@@ -84,6 +84,8 @@ The reader skips protected rows and requires positive evidence that sensitivity 
 
 ## Inspect one variable
 
+[Local policy](access-policies.md) can disable both value readers. A change to an earlier displayed preview or its sensitivity during batch confirmation can invalidate the entire result. Protected and unavailable entries carry no preview.
+
 Use `desktop_variable_inspect` in full mode for one authorized variable or argument. Bring the Designer to the foreground, select the intended subflow and Variables scope and leave them undisturbed. The tool focuses the row, opens Edit and View, closes the viewer and cancels the editor. It can change scroll position and keyboard focus. Paused dialogs may offer editing. The tool never sets values or confirms edits. The reader can verify a paused Boolean selection without changing it. No clipboard value extraction, evaluation or file access is involved.
 
 | Request                     | Arguments                                                                      |

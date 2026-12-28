@@ -57,6 +57,10 @@ class Contract(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid", frozen=True, hide_input_in_errors=True)
 
+    def __repr_args__(self) -> tuple[()]:
+        """Keep worker frames, source and nested values out of incidental debug output."""
+        return ()
+
 
 class Search(Contract):
     """Find actions by technical identity or localized terms."""

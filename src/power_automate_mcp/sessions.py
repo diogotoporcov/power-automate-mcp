@@ -14,6 +14,7 @@ from pydantic import Field, TypeAdapter, ValidationError, model_validator
 from . import deadlines, debugging, editing, explore
 from . import execution as runtime
 from . import lifecycle as life
+from .access import UNRESTRICTED, Policy, Refusal
 from .canvas import (
     PAGE_SIZE,
     CanvasOutcome,
@@ -470,9 +471,11 @@ class Sessions:
         configured: str | None = None,
         timeout_s: float = _SCAN_TIMEOUT_S,
         *,
+        policy: Policy = UNRESTRICTED,
         console_scan: Callable[[Job], Awaitable[Scan]] | None = None,
     ) -> None:
         """Set a deadline in seconds including time waiting for the scanner."""
+        self.policy = policy
         self._scanner = scanner
         self._console_scan = console_scan
         self._console = References()
@@ -563,6 +566,10 @@ class Sessions:
         def confirmed(scan: Scan) -> None:
             nonlocal created
             created = scan
+
+        if command:
+            target = command.target
+            self.policy.require(target.environment_name, target.flow)
 
         timeout = self._timeout_s
 
@@ -701,6 +708,9 @@ class Sessions:
         hint = (request.flow_hint or "").strip().casefold()
 
         for window in result.windows:
+            if not self.policy.visible(window.identity.environment_name, window.identity.flow):
+                continue
+
             if hint not in window.identity.flow.casefold():
                 continue
 
@@ -832,6 +842,9 @@ class Sessions:
         )
         scan = await self._scan(command, request.session_id)
 
+        if self._bindings.get(request.session_id) is not binding:
+            return debugging.Detail(status="TARGET_CHANGED")
+
         if isinstance(scan.debug, debugging.Detail) and scan.debug.compatible(job):
             return scan.debug
 
@@ -870,6 +883,12 @@ class Sessions:
             language=binding.language,
         )
         scan = await self._scan(command, request.session_id)
+
+        if (
+            isinstance(job, debugging.Read)
+            and self._bindings.get(request.session_id) is not binding
+        ):
+            return debugging.Result(status="TARGET_CHANGED", dispatched=False)
 
         if isinstance(scan.debug, debugging.Result) and scan.debug.compatible(job):
             return scan.debug
@@ -941,6 +960,9 @@ class Sessions:
         if not binding:
             return life.Result(status="INVALID_SESSION", dispatched=False)
 
+        if isinstance(request, life.SaveAs):
+            self.policy.require(binding.target.environment_name, request.name)
+
         if operation == "save_as" and not self._console.context:
             return life.Result(status="INVALID_CONSOLE", dispatched=False)
 
@@ -954,6 +976,9 @@ class Sessions:
         scan = await self._scan(command, request.session_id)
 
         if scan.lifecycle:
+            if self.policy.flows.active and scan.lifecycle.status == "NAME_CONFLICT":
+                raise Refusal("DESTINATION_UNAVAILABLE", scan.lifecycle.dispatched)
+
             return scan.lifecycle
 
         if scan.failure in ("INVALID_SESSION", "TARGET_CHANGED", "DESIGNER_BLOCKED"):
@@ -1090,6 +1115,10 @@ class Sessions:
 
             return Binding(status="TARGET_CHANGED" if session else "STALE_CANDIDATE")
 
+        if not self.policy.visible(target.environment_name, target.flow):
+            self._forget_target(target)
+            return Binding(status="TARGET_CHANGED")
+
         window = matches[0]
 
         if window.blocked:
@@ -1194,7 +1223,7 @@ class Sessions:
                 if deadlines.expired():
                     return Result(status="AUTOMATION_TIMEOUT", dispatched=False)
 
-                job = self._console.prepare(op, args)
+                job = self._console.prepare(op, args, self.policy)
                 deadline.undispatched = False
                 assert self._console_scan
 
@@ -1241,7 +1270,12 @@ class Sessions:
                 if not scan.console:
                     return Result(status="AUTOMATION_FAILED", dispatched=None)
 
-                result = self._console.project(job, args, scan.console)
+                try:
+                    result = self._console.project(job, args, scan.console, self.policy)
+
+                except Refusal:
+                    self._expire_scope()
+                    raise
 
                 if before and self._console.token != before:
                     if op == Operation.SWITCH and result.status == "selected" and result.changed:
@@ -1301,6 +1335,9 @@ class Sessions:
                     return result.model_copy(update={"status": "BIND_FAILED"})
 
                 return result.model_copy(update={"session_id": binding.session_id})
+
+        except Refusal:
+            raise
 
         except Blocked as problem:
             return Result(status=problem.status)

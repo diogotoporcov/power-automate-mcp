@@ -1,7 +1,6 @@
 """Own one lazy, serialized Windows helper and a bounded private binary pipe."""
 
 import asyncio
-import os
 import subprocess
 import sys
 from contextlib import suppress
@@ -231,14 +230,14 @@ class Worker:
         if self._process is not None and self._process.returncode is None:
             return self._process
 
-        from ..installation import isolated_module_args
+        from ..installation import isolated_module_args, worker_environment
 
         await self._stop()
         self.generation += 1
         self._sequence = 0
         # Bypass the Windows venv redirector so kill and cancellation address the MTA host.
         executable = getattr(sys, "_base_executable", None) or sys.executable
-        environment = os.environ.copy()
+        environment = worker_environment()
         if executable != sys.executable:
             environment["__PYVENV_LAUNCHER__"] = sys.executable
 

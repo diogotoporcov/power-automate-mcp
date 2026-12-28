@@ -162,7 +162,7 @@ class Runtime:
 
     async def _exchange(self, name: str, request: Validate, deadline: float) -> Result:
         if self._process is None:
-            from .installation import isolated_module_args
+            from .installation import isolated_module_args, worker_environment
 
             creationflags = 0
 
@@ -175,6 +175,7 @@ class Runtime:
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,
+                env=worker_environment(),
                 limit=_MAX_REPLY_BYTES,
                 creationflags=creationflags,
             )

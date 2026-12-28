@@ -3,7 +3,7 @@
 import re
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 
@@ -22,6 +22,7 @@ class Settings:
     mode: Mode
     desktop: bool
     locale: str | None
+    policy_path: str | None = field(default=None, repr=False)
 
     @classmethod
     def resolve(
@@ -75,4 +76,9 @@ class Settings:
         if locale is not None and not re.fullmatch(r"[a-z]{2}(?:-[A-Z]{2})?", locale):
             raise ValueError("Use a language tag such as en-US for POWER_AUTOMATE_MCP_LOCALE.")
 
-        return cls(mode, desktop == "enabled" and mode != Mode.HEADLESS, locale)
+        return cls(
+            mode,
+            desktop == "enabled" and mode != Mode.HEADLESS,
+            locale,
+            env.get("POWER_AUTOMATE_MCP_POLICY"),
+        )

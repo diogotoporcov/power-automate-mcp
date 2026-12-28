@@ -876,13 +876,10 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
 
         return str(reply.structured_content)
 
-    for projection in (
-        str(scan),
-        str(result),
-        scan.model_dump_json(),
-        response.model_dump_json(),
-        str(checked),
-    ):
+    for model in (scan, result, checked):
+        assert secret not in str(model) and secret not in repr(model)
+
+    for projection in (scan.model_dump_json(), response.model_dump_json()):
         assert (secret in projection) == allowed
 
     assert (secret.encode() in wire) == allowed

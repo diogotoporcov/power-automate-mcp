@@ -20,9 +20,11 @@ _TARGETS = {
 def _serve(settings: Settings) -> None:
     import asyncio
 
+    from .access import load_policy
     from .catalog import load_catalog
     from .server import serve
 
+    policy = load_policy(settings.policy_path)
     sessions = None
 
     if settings.mode != Mode.HEADLESS:
@@ -30,7 +32,9 @@ def _serve(settings: Settings) -> None:
         from .sessions import Sessions
 
         worker = Worker(enabled=settings.desktop)
-        sessions = Sessions(worker, console_scan=worker.scan, configured=settings.locale)
+        sessions = Sessions(
+            worker, policy=policy, console_scan=worker.scan, configured=settings.locale
+        )
 
     asyncio.run(serve(load_catalog(), sessions, settings.mode))
 
@@ -185,18 +189,24 @@ def main() -> int:
 
         return doctor(settings, args.json)
 
-    if args.command == "export":
-        from .installation import InstallationError
+    from .access import InvalidPolicy
 
-        try:
-            _setup_command(args, settings)
+    try:
+        if args.command == "export":
+            from .installation import InstallationError
 
-        except InstallationError as error:
-            parser.exit(1, f"Error: {error}\n")
+            try:
+                _setup_command(args, settings)
 
-        return 0
+            except InstallationError as error:
+                parser.exit(1, f"Error: {error}\n")
 
-    _serve(settings)
+        else:
+            _serve(settings)
+
+    except InvalidPolicy as error:
+        parser.error(str(error))
+
     return 0
 
 

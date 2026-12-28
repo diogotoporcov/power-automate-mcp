@@ -1,5 +1,7 @@
 # Automate a desktop flow
 
+Check [local access policies](access-policies.md) before discovery. A filtered inventory covers permitted resources only. Confirm both source and destination before requesting a new resource.
+
 Use [full access](configuration.md#access-modes) on a test desktop. Check the account before opening the Console. Keep one connection throughout. Replace C with `console_id` from `desktop_console_open`, F with the chosen `flow_ref` from the listing and S with `session_id` from Edit, Create or Bind. Never reuse these across connections.
 
 1. [Check the environment](#choose-an-environment) and [open a flow](#from-the-console-to-an-active-subflow).

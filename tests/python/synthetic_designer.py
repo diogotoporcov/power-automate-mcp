@@ -1,11 +1,13 @@
 """Run the real stdio transport over a synthetic Designer for process-level tests."""
 
 import asyncio
+import os
 import sys
 from collections.abc import Callable
 from functools import partial
 
 from power_automate_mcp import editing, explore, management
+from power_automate_mcp.access import load_policy
 from power_automate_mcp.automation.library import View, resolve
 from power_automate_mcp.automation.reading import Frame, read
 from power_automate_mcp.automation.reading import Row as CanvasRow
@@ -496,4 +498,6 @@ if __name__ == "__main__":
 
     designer = Designer()
     mode = Mode(sys.argv[1]) if len(sys.argv) > 1 else Mode.FULL
-    asyncio.run(serve(load_catalog(), Sessions(designer, console_scan=designer.console), mode))
+    policy = load_policy(os.environ.get("POWER_AUTOMATE_MCP_POLICY"))
+    sessions = Sessions(designer, policy=policy, console_scan=designer.console)
+    asyncio.run(serve(load_catalog(), sessions, mode))
