@@ -1,0 +1,31 @@
+{
+  "id": "terminal_emulation.close_session",
+  "automation_id": "TerminalEmulation.CloseSession",
+  "description": "End the emulator connection.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Terminal emulation actions",
+      "description": "End the emulator connection.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/terminalemulation#closesession"
+    }
+  ],
+  "parameters": {
+    "session": {
+      "kind": "terminal_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "TerminalEmulation.CloseSession",
+      "when": {},
+      "parameter_order": ["session"],
+      "outputs": [],
+      "emission": {
+        "references": ["session"]
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "excel.run_macro",
+  "automation_id": "Excel.RunMacro",
+  "description": "Run Excel macro.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Macro names, arguments and execution failures.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#runmacro"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "macro": {
+      "kind": "text",
+      "description": "Name of a trusted macro available in the workbook.",
+      "native_name": "Macro"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Excel.RunMacro",
+      "when": {},
+      "parameter_order": ["instance", "macro"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "macro"],
+        "editors": {
+          "macro": "text"
+        }
+      }
+    }
+  }
+}

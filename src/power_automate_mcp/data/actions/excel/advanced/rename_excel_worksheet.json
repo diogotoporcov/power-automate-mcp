@@ -1,0 +1,81 @@
+{
+  "id": "excel.rename_worksheet",
+  "automation_id": "Excel.RenameWorksheet",
+  "description": "Rename Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Locating a sheet before assigning a new name.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#renameworksheet"
+    }
+  ],
+  "parameters": {
+    "find_worksheet_by": {
+      "kind": "enum",
+      "description": "Choose find worksheet by for this operation.",
+      "options": {
+        "index": "Index",
+        "name": "Name"
+      },
+      "default": "name"
+    },
+    "index": {
+      "kind": "integer",
+      "description": "Index.",
+      "native_name": "Index",
+      "available_when": {
+        "find_worksheet_by": "index"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "name": {
+      "kind": "text",
+      "description": "Name.",
+      "native_name": "Name",
+      "available_when": {
+        "find_worksheet_by": "name"
+      }
+    },
+    "new_name": {
+      "kind": "text",
+      "description": "New name.",
+      "native_name": "NewName"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "rename_worksheet_with_index": {
+      "signature": "Excel.RenameWorksheet.RenameWorksheetWithIndex",
+      "when": {
+        "find_worksheet_by": "index"
+      },
+      "parameter_order": ["instance", "index", "new_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "index", "new_name"],
+        "editors": {
+          "new_name": "text"
+        }
+      }
+    },
+    "rename_worksheet_with_name": {
+      "signature": "Excel.RenameWorksheet.RenameWorksheetWithName",
+      "when": {
+        "find_worksheet_by": "name"
+      },
+      "parameter_order": ["instance", "name", "new_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "name", "new_name"],
+        "editors": {
+          "name": "text",
+          "new_name": "text"
+        }
+      }
+    }
+  }
+}

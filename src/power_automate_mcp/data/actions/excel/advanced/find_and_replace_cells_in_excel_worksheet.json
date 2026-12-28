@@ -1,0 +1,191 @@
+{
+  "id": "excel.find_and_replace",
+  "automation_id": "Excel.FindAndReplace",
+  "description": "Find and replace cells in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "First match coordinates and results for multiple matches.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#findandreplaceaction"
+    }
+  ],
+  "parameters": {
+    "all_matches": {
+      "kind": "boolean",
+      "description": "All matches.",
+      "default": false
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "match_case": {
+      "kind": "boolean",
+      "description": "Match case.",
+      "native_name": "MatchCase",
+      "default": false
+    },
+    "match_entire_cell_contents": {
+      "kind": "boolean",
+      "description": "Match entire cell contents.",
+      "native_name": "MatchEntireCellContents",
+      "default": false
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose mode for this operation.",
+      "options": {
+        "find": "Find",
+        "find_and_replace": "FindAndReplace"
+      },
+      "default": "find"
+    },
+    "search_by": {
+      "kind": "enum",
+      "description": "Choose search by for this operation.",
+      "native_name": "SearchBy",
+      "options": {
+        "rows": "Rows",
+        "columns": "Columns"
+      },
+      "default": "rows"
+    },
+    "text_to_find": {
+      "kind": "text",
+      "description": "Search text or pattern.",
+      "native_name": "TextToFind"
+    },
+    "text_to_replace_with": {
+      "kind": "text",
+      "description": "Replacement text.",
+      "native_name": "TextToReplaceWith",
+      "available_when": {
+        "mode": "find_and_replace"
+      }
+    }
+  },
+  "outputs": {
+    "cells": {
+      "native_name": "Cells",
+      "data_type": "data_table",
+      "default_variable": "Cells"
+    },
+    "found_column_index": {
+      "native_name": "FoundColumnIndex",
+      "data_type": "integer",
+      "default_variable": "FoundColumnIndex"
+    },
+    "found_row_index": {
+      "native_name": "FoundRowIndex",
+      "data_type": "integer",
+      "default_variable": "FoundRowIndex"
+    }
+  },
+  "variants": {
+    "find_single": {
+      "signature": "Excel.FindAndReplace.FindSingle",
+      "when": {
+        "mode": "find",
+        "all_matches": false
+      },
+      "parameter_order": [
+        "instance",
+        "text_to_find",
+        "match_case",
+        "match_entire_cell_contents",
+        "search_by"
+      ],
+      "outputs": ["found_column_index", "found_row_index"],
+      "emission": {
+        "references": ["instance", "text_to_find"],
+        "optional_outputs": ["found_column_index", "found_row_index"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "search_by": "Excel.SearchOrder"
+        }
+      }
+    },
+    "find_and_replace_single": {
+      "signature": "Excel.FindAndReplace.FindAndReplaceSingle",
+      "when": {
+        "mode": "find_and_replace",
+        "all_matches": false
+      },
+      "parameter_order": [
+        "instance",
+        "text_to_find",
+        "text_to_replace_with",
+        "match_case",
+        "match_entire_cell_contents",
+        "search_by"
+      ],
+      "outputs": ["found_column_index", "found_row_index"],
+      "emission": {
+        "references": ["instance", "text_to_find", "text_to_replace_with"],
+        "optional_outputs": ["found_column_index", "found_row_index"],
+        "editors": {
+          "text_to_find": "text",
+          "text_to_replace_with": "text"
+        },
+        "option_prefixes": {
+          "search_by": "Excel.SearchOrder"
+        }
+      }
+    },
+    "find_all": {
+      "signature": "Excel.FindAndReplace.FindAll",
+      "when": {
+        "mode": "find",
+        "all_matches": true
+      },
+      "parameter_order": [
+        "instance",
+        "text_to_find",
+        "match_case",
+        "match_entire_cell_contents",
+        "search_by"
+      ],
+      "outputs": ["cells"],
+      "emission": {
+        "references": ["instance", "text_to_find"],
+        "optional_outputs": ["cells"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "search_by": "Excel.SearchOrder"
+        }
+      }
+    },
+    "find_and_replace_all": {
+      "signature": "Excel.FindAndReplace.FindAndReplaceAll",
+      "when": {
+        "mode": "find_and_replace",
+        "all_matches": true
+      },
+      "parameter_order": [
+        "instance",
+        "text_to_find",
+        "text_to_replace_with",
+        "match_case",
+        "match_entire_cell_contents",
+        "search_by"
+      ],
+      "outputs": ["cells"],
+      "emission": {
+        "references": ["instance", "text_to_find", "text_to_replace_with"],
+        "optional_outputs": ["cells"],
+        "editors": {
+          "text_to_find": "text",
+          "text_to_replace_with": "text"
+        },
+        "option_prefixes": {
+          "search_by": "Excel.SearchOrder"
+        }
+      }
+    }
+  }
+}

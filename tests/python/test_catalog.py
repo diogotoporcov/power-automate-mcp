@@ -629,5 +629,21 @@ def test_single_read(monkeypatch: pytest.MonkeyPatch) -> None:
     paths = [entry.args[0] for entry in reader.call_args_list]
 
     assert len(paths) == len(set(paths))
-    assert len(paths) == len(loaded.native_identities()) + 18
+    assert len(paths) == len(loaded.native_identities()) + 26
     assert not {"console.json", "designer.json"}.intersection(path.name for path in paths)
+
+
+def test_selector_membership_matches_variant_conditions() -> None:
+    """A conditional selector must be present in exactly the variants that constrain it."""
+    definition = load_catalog().authoring("ocr.extract_text_with_ocr")
+    assert definition is not None
+    action, _ = definition
+    record = action.model_dump(exclude_unset=True)
+    choices = record["available_in"]["wait_for_image"]
+    inactive = next(key for key in action.variants if key not in choices)
+
+    for invalid in (choices[1:], [*choices, inactive], [*choices, choices[0]]):
+        record["available_in"]["wait_for_image"] = invalid
+
+        with pytest.raises(ValidationError, match="available_in.wait_for_image"):
+            ActionDefinition.model_validate(record)

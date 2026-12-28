@@ -53,7 +53,8 @@ def test_source_selection_and_validation(tmp_path: Path) -> None:
             target.write_bytes(b"Synthetic packaging fixture\n")
 
     excluded = {
-        "R7.22-REPORT.md",
+        "private-notes.md",
+        "docs/decisions/draft.md",
         "merger.txt",
         "unrelated/server.json",
         "unrelated/CHANGELOG.md",
@@ -62,7 +63,6 @@ def test_source_selection_and_validation(tmp_path: Path) -> None:
         ".codex/settings.json",
         ".idea/capture.json",
         "docs/private/experiment.md",
-        "docs/decisions/R7.22-REPORT.md",
         "tests/fixtures/scratch/local.json",
         "tests/python/check_release.py",
         "tests/python/release_candidate.py",

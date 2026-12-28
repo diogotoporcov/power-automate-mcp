@@ -8,7 +8,8 @@ import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from threading import Timer
+from threading import Event, Thread
+from time import monotonic
 from typing import Any
 
 import pytest
@@ -102,13 +103,23 @@ def _client(
         stdin, stdout = proc.stdin, proc.stdout
         assert stdin and stdout and proc.stderr
 
-        timer = Timer(30, proc.kill)
-        timer.start()
+        # Keep the watchdog active while the client validates successive replies.
+        stopped = Event()
+        inactivity_limit = 30
+        deadline = monotonic() + inactivity_limit
 
+        def watch_progress() -> None:
+            while not stopped.wait(max(0, deadline - monotonic())):
+                if monotonic() >= deadline:
+                    proc.kill()
+                    return
+
+        watchdog = Thread(target=watch_progress, daemon=True)
+        watchdog.start()
         sequence = 0
 
         def send(method: str, params: Message) -> Message:
-            nonlocal sequence
+            nonlocal deadline, sequence
             sequence += 1
 
             if protocol != LEGACY:
@@ -127,12 +138,14 @@ def _client(
             if not notification:
                 message["id"] = sequence
 
+            deadline = monotonic() + inactivity_limit
             print(json.dumps(message), file=stdin, flush=True)
 
             if notification:
                 return {}
 
             line = stdout.readline()
+            deadline = monotonic() + inactivity_limit
             assert MARKER not in line
 
             response: Message = json.loads(line)
@@ -144,9 +157,8 @@ def _client(
             yield send
 
         finally:
-            stdin.close()
-
             try:
+                stdin.close()
                 assert proc.wait(timeout=10) == 0
                 assert stdout.read() == ""
 
@@ -155,7 +167,12 @@ def _client(
                 assert not logs
 
             finally:
-                timer.cancel()
+                stopped.set()
+                watchdog.join()
+
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait(timeout=10)
 
 
 @pytest.mark.parametrize("protocol", [LEGACY, MODERN])
@@ -930,7 +947,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
         assert invoke(SEARCH, {"query": "absent"}) == {"matches": [], "total": 0}
 
         page = invoke(SEARCH, {"query": "TEXT", "limit": 100})
-        assert page["total"] == len(page["matches"]) == 31
+        assert page["total"] == len(page["matches"]) == 39
         assert sum(m["id"].startswith("text.") for m in page["matches"]) == 19
 
         for match in page["matches"]:
@@ -1066,7 +1083,20 @@ def test_guide_examples(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "fixture", ["data_table_actions.json", "database.json", "dotnet_script.json"]
+    "fixture",
+    [
+        "data_table_actions.json",
+        "database.json",
+        "dotnet_script.json",
+        "excel.json",
+        "word.json",
+        "ftp.json",
+        "email.json",
+        "cmd_session.json",
+        "ocr.json",
+        "workstation.json",
+        "terminal_emulation.json",
+    ],
 )
 def test_native_fixtures_over_stdio(tmp_path: Path, fixture: str) -> None:
     """Exercise the independent Designer samples through the executable."""

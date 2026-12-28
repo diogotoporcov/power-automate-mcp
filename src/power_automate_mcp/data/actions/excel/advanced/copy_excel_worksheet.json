@@ -1,0 +1,129 @@
+{
+  "id": "excel.copy_excel_worksheet",
+  "automation_id": "Excel.CopyExcelWorksheet",
+  "description": "Copy Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Source and destination workbooks and placement options.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#copyexcelworksheet"
+    },
+    {
+      "title": "Choose a workbook and range",
+      "description": "Reuse workbook variables and select the source and destination for worksheet copies.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/excel.md#choose-a-workbook-and-range"
+    }
+  ],
+  "parameters": {
+    "source_instance": {
+      "kind": "excel_instance",
+      "description": "Workbook instance that owns the original sheet.",
+      "native_name": "SourceInstance"
+    },
+    "find_worksheet_mode": {
+      "kind": "enum",
+      "description": "Choose find worksheet mode for this operation.",
+      "options": {
+        "index": "Index",
+        "name": "Name"
+      },
+      "default": "name"
+    },
+    "source_worksheet_index": {
+      "kind": "integer",
+      "description": "Source worksheet index.",
+      "native_name": "SourceWorksheetIndex",
+      "available_when": {
+        "find_worksheet_mode": "index"
+      }
+    },
+    "source_worksheet_name": {
+      "kind": "text",
+      "description": "Source worksheet name.",
+      "native_name": "SourceWorksheetName",
+      "available_when": {
+        "find_worksheet_mode": "name"
+      }
+    },
+    "target_instance": {
+      "kind": "excel_instance",
+      "description": "Workbook instance to receive the copy.",
+      "native_name": "TargetInstance"
+    },
+    "target_worksheet_name": {
+      "kind": "text",
+      "description": "Target worksheet name.",
+      "native_name": "TargetWorksheetName"
+    },
+    "paste_worksheet_position": {
+      "kind": "enum",
+      "description": "Choose paste worksheet position for this operation.",
+      "native_name": "PasteWorksheetPosition",
+      "options": {
+        "first": "First",
+        "last": "Last"
+      },
+      "default": "first"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "copy_worksheet_with_index": {
+      "signature": "Excel.CopyExcelWorksheet.CopyWorksheetWithIndex",
+      "when": {
+        "find_worksheet_mode": "index"
+      },
+      "parameter_order": [
+        "source_instance",
+        "source_worksheet_index",
+        "target_instance",
+        "target_worksheet_name",
+        "paste_worksheet_position"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "source_instance",
+          "source_worksheet_index",
+          "target_instance",
+          "target_worksheet_name"
+        ],
+        "editors": {
+          "target_worksheet_name": "text"
+        },
+        "option_prefixes": {
+          "paste_worksheet_position": "Excel.WorksheetPosition"
+        }
+      }
+    },
+    "copy_worksheet_with_name": {
+      "signature": "Excel.CopyExcelWorksheet.CopyWorksheetWithName",
+      "when": {
+        "find_worksheet_mode": "name"
+      },
+      "parameter_order": [
+        "source_instance",
+        "source_worksheet_name",
+        "target_instance",
+        "target_worksheet_name",
+        "paste_worksheet_position"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "source_instance",
+          "source_worksheet_name",
+          "target_instance",
+          "target_worksheet_name"
+        ],
+        "editors": {
+          "source_worksheet_name": "text",
+          "target_worksheet_name": "text"
+        },
+        "option_prefixes": {
+          "paste_worksheet_position": "Excel.WorksheetPosition"
+        }
+      }
+    }
+  }
+}

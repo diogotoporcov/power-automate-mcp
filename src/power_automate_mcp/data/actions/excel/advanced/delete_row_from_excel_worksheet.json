@@ -1,0 +1,36 @@
+{
+  "id": "excel.delete_row",
+  "automation_id": "Excel.DeleteRow",
+  "description": "Delete row from Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "How row removal affects subsequent data.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#deleterow"
+    }
+  ],
+  "parameters": {
+    "index": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "Index"
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Excel.DeleteRow",
+      "when": {},
+      "parameter_order": ["instance", "index"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "index"]
+      }
+    }
+  }
+}

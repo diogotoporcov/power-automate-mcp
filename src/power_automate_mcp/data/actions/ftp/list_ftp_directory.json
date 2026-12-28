@@ -1,0 +1,57 @@
+{
+  "id": "ftp.list_directory",
+  "automation_id": "FTP.ListDirectory",
+  "description": "List FTP directory.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Separate file and subdirectory result lists.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#listdirectory"
+    },
+    {
+      "title": "Inspect and synchronize folders",
+      "description": "Read local and remote result properties and check filters before deleting destination files.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/ftp.md#inspect-and-synchronize-folders"
+    }
+  ],
+  "parameters": {
+    "path": {
+      "kind": "text",
+      "description": "Remote directory to list. Omit for the current directory.",
+      "native_name": "Path"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {
+    "directories": {
+      "native_name": "Directories",
+      "data_type": "list",
+      "default_variable": "Directories"
+    },
+    "files": {
+      "native_name": "Files",
+      "data_type": "list",
+      "default_variable": "Files"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "FTP.ListDirectory",
+      "when": {},
+      "parameter_order": ["connection", "path"],
+      "outputs": ["directories", "files"],
+      "emission": {
+        "references": ["connection", "path"],
+        "optional_outputs": ["directories", "files"],
+        "editors": {
+          "path": "text"
+        },
+        "optional": ["path"]
+      }
+    }
+  }
+}

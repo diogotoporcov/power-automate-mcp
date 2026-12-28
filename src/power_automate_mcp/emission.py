@@ -87,7 +87,16 @@ class Emission(Contract):
             key in self.references
             and key not in self.editors
             and key not in self.modifies
-            and definition.parameters[key].kind in ("text", "value", "integer", "column_selector")
+            and definition.parameters[key].kind
+            in (
+                "text",
+                "value",
+                "integer",
+                "column_selector",
+                "excel_column",
+                "excel_row",
+                "mail_messages",
+            )
         )
 
     def checked(self, definition: ActionDefinition, key: str) -> Self:
@@ -149,6 +158,13 @@ class Emission(Contract):
                     "list",
                     "variable",
                     "sql_connection",
+                    "excel_instance",
+                    "word_instance",
+                    "ftp_connection",
+                    "cmd_session",
+                    "terminal_session",
+                    "ocr_engine",
+                    "mail_messages",
                     "custom_object",
                     "datetime",
                     "binary",

@@ -1,0 +1,40 @@
+{
+  "id": "workstation.control_screen_saver",
+  "automation_id": "Workstation.ControlScreenSaver",
+  "description": "Choose how the screen saver is controlled.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Choose how the screen saver is controlled.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#controlscreensaver"
+    }
+  ],
+  "parameters": {
+    "screen_saver_action": {
+      "kind": "enum",
+      "description": "Screen saver action.",
+      "native_name": "ScreenSaverAction",
+      "options": {
+        "enable": "Enable",
+        "disabled": "Disabled",
+        "start": "Start",
+        "stop": "Stop"
+      },
+      "default": "enable"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Workstation.ControlScreenSaver",
+      "when": {},
+      "parameter_order": ["screen_saver_action"],
+      "outputs": [],
+      "emission": {
+        "option_prefixes": {
+          "screen_saver_action": "System.ScreenSaverAction"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "excel.get_first_free_row_on_column",
+  "automation_id": "Excel.GetFirstFreeRowOnColumn",
+  "description": "Get first free row on column from Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "How gaps affect the next available row in a column.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#getfirstfreerowoncolumn"
+    }
+  ],
+  "parameters": {
+    "column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "Column"
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    }
+  },
+  "outputs": {
+    "first_free_row_on_column": {
+      "native_name": "FirstFreeRowOnColumn",
+      "data_type": "integer",
+      "default_variable": "FirstFreeRowOnColumn"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Excel.GetFirstFreeRowOnColumn",
+      "when": {},
+      "parameter_order": ["instance", "column"],
+      "outputs": ["first_free_row_on_column"],
+      "emission": {
+        "references": ["instance", "column"],
+        "optional_outputs": ["first_free_row_on_column"]
+      }
+    }
+  }
+}

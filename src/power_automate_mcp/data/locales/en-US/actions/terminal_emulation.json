@@ -1,0 +1,97 @@
+{
+  "terminal_emulation.close_session": {
+    "name": "Close terminal session",
+    "keywords": ["Terminal emulation"],
+    "parameters": {
+      "session": "Session"
+    }
+  },
+  "terminal_emulation.find_text_from_terminal_session": {
+    "name": "Search for text on terminal session",
+    "keywords": ["Terminal emulation"],
+    "parameters": {
+      "session": "Session",
+      "text": "Text",
+      "is_regex": "Is regex",
+      "column_size": "Column size"
+    }
+  },
+  "terminal_emulation.get_text_from_terminal_session": {
+    "name": "Get text from terminal session",
+    "keywords": ["Terminal emulation"],
+    "parameters": {
+      "column": "Column",
+      "field_label": "Field label",
+      "get_field_by": "Get field by",
+      "get_text_from": "Get text from",
+      "index": "Index",
+      "row": "Row",
+      "session": "Session",
+      "text_length": "Text length"
+    }
+  },
+  "terminal_emulation.move_cursor": {
+    "name": "Move cursor on terminal session",
+    "keywords": ["Terminal emulation"],
+    "parameters": {
+      "column": "Column",
+      "row": "Row",
+      "session": "Session"
+    }
+  },
+  "terminal_emulation.open_terminal_session": {
+    "name": "Open terminal session",
+    "keywords": ["Terminal emulation"],
+    "parameters": {
+      "attach": "Attach",
+      "configuration": "Configuration",
+      "hllapi_path": "Hllapi path",
+      "host": "Host",
+      "host_type": "Host type",
+      "installation_path": "Installation path",
+      "port": "Port",
+      "profile": "Profile",
+      "provider": "Provider",
+      "session_name": "Session name"
+    }
+  },
+  "terminal_emulation.send_key": {
+    "name": "Send key to terminal session",
+    "keywords": ["Terminal emulation"],
+    "parameters": {
+      "control_key": "Control key",
+      "session": "Session"
+    }
+  },
+  "terminal_emulation.set_text_on_terminal_session": {
+    "name": "Set text on terminal session",
+    "keywords": ["Terminal emulation"],
+    "parameters": {
+      "column": "Column",
+      "field_label": "Field label",
+      "get_field_by": "Get field by",
+      "index": "Index",
+      "row": "Row",
+      "session": "Session",
+      "set_text_on": "Set text on",
+      "text": "Text",
+      "treat_at_character_as_literal": "Treat at character as literal"
+    }
+  },
+  "terminal_emulation.wait_for_text_on_terminal_session": {
+    "name": "Wait for text on terminal session",
+    "keywords": ["Terminal emulation"],
+    "parameters": {
+      "column": "Column",
+      "field_label": "Field label",
+      "get_field_by": "Get field by",
+      "index": "Index",
+      "is_regex": "Is regex",
+      "row": "Row",
+      "session": "Session",
+      "text": "Text",
+      "timeout": "Timeout",
+      "wait_for_text_on": "Wait for text on"
+    }
+  }
+}

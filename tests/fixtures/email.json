@@ -1,0 +1,215 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "email.process_emails",
+        "parameters": {
+          "operation": "delete",
+          "imap_server": "A",
+          "port": 25,
+          "enable_ssl": false,
+          "username": "A",
+          "password": {
+            "var": "Secret"
+          },
+          "emails_to_process": {
+            "var": "Items"
+          },
+          "accept_untrusted_certificates": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Email.ProcessEmails.Delete IMAPServer: $'''A''' Port: 25 EnableSSL: False Username: $'''A''' Password: Secret EmailsToProcess: Items AcceptUntrustedCertificates: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "email.process_emails",
+        "parameters": {
+          "operation": "mark_as_unread",
+          "imap_server": "A",
+          "port": 25,
+          "enable_ssl": false,
+          "username": "A",
+          "password": {
+            "var": "Secret"
+          },
+          "emails_to_process": {
+            "var": "Items"
+          },
+          "accept_untrusted_certificates": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Email.ProcessEmails.MarkAsUnread IMAPServer: $'''A''' Port: 25 EnableSSL: False Username: $'''A''' Password: Secret EmailsToProcess: Items AcceptUntrustedCertificates: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "email.process_emails",
+        "parameters": {
+          "operation": "move",
+          "imap_server": "A",
+          "port": 25,
+          "enable_ssl": false,
+          "username": "A",
+          "password": {
+            "var": "Secret"
+          },
+          "emails_to_process": {
+            "var": "Items"
+          },
+          "accept_untrusted_certificates": false,
+          "mail_folder": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Email.ProcessEmails.Move IMAPServer: $'''A''' Port: 25 EnableSSL: False Username: $'''A''' Password: Secret EmailsToProcess: Items AcceptUntrustedCertificates: False MailFolder: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "email.process_emails",
+        "parameters": {
+          "operation": "mark_as_unread_and_move",
+          "imap_server": "A",
+          "port": 25,
+          "enable_ssl": false,
+          "username": "A",
+          "password": {
+            "var": "Secret"
+          },
+          "emails_to_process": {
+            "var": "Items"
+          },
+          "accept_untrusted_certificates": false,
+          "mail_folder": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Email.ProcessEmails.MarkAsUnreadAndMove IMAPServer: $'''A''' Port: 25 EnableSSL: False Username: $'''A''' Password: Secret EmailsToProcess: Items AcceptUntrustedCertificates: False MailFolder: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "email.retrieve_emails",
+        "parameters": {
+          "save_attachments": "do_not_save",
+          "imap_server": "A",
+          "port": 25,
+          "enable_ssl": false,
+          "username": "A",
+          "password": {
+            "var": "Secret"
+          },
+          "mail_folder": "A",
+          "accept_untrusted_certificates": false,
+          "mails_to_retrieve": "all",
+          "mark_as_read": false,
+          "from_contains": "A",
+          "to_contains": "A",
+          "subject_contains": "A",
+          "body_contains": "A"
+        },
+        "outputs": {
+          "retrieved_emails": "RetrievedEmails"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Email.RetrieveEmails.Retrieve IMAPServer: $'''A''' Port: 25 EnableSSL: False Username: $'''A''' Password: Secret MailFolder: $'''A''' AcceptUntrustedCertificates: False MailsToRetrieve: Email.RetrieveMessagesMode.All MarkAsRead: False FromContains: $'''A''' ToContains: $'''A''' SubjectContains: $'''A''' BodyContains: $'''A''' RetrievedEmails=> RetrievedEmails"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "email.retrieve_emails",
+        "parameters": {
+          "save_attachments": "save",
+          "imap_server": "A",
+          "port": 25,
+          "enable_ssl": false,
+          "username": "A",
+          "password": {
+            "var": "Secret"
+          },
+          "mail_folder": "A",
+          "accept_untrusted_certificates": false,
+          "mails_to_retrieve": "all",
+          "mark_as_read": false,
+          "from_contains": "A",
+          "to_contains": "A",
+          "subject_contains": "A",
+          "body_contains": "A",
+          "save_attachments_into": "A"
+        },
+        "outputs": {
+          "retrieved_emails": "RetrievedEmails"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Email.RetrieveEmails.RetrieveAndSaveAttachments IMAPServer: $'''A''' Port: 25 EnableSSL: False Username: $'''A''' Password: Secret MailFolder: $'''A''' AcceptUntrustedCertificates: False MailsToRetrieve: Email.RetrieveMessagesMode.All MarkAsRead: False FromContains: $'''A''' ToContains: $'''A''' SubjectContains: $'''A''' BodyContains: $'''A''' SaveAttachmentsInto: $'''A''' RetrievedEmails=> RetrievedEmails"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "email.send_email",
+        "parameters": {
+          "needs_authentication": false,
+          "smtp_server": "A",
+          "port": 25,
+          "enable_ssl": false,
+          "accept_untrusted_certificates": false,
+          "send_from": "A",
+          "sender_display_name": "A",
+          "send_to": "A",
+          "cc": "A",
+          "bcc": "A",
+          "subject": "A",
+          "body": "A",
+          "is_body_html": false,
+          "attachments": {
+            "var": "Items"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Email.SendEmail.Send SMTPServer: $'''A''' Port: 25 EnableSSL: False AcceptUntrustedCertificates: False SendFrom: $'''A''' SenderDisplayName: $'''A''' SendTo: $'''A''' CC: $'''A''' BCC: $'''A''' Subject: $'''A''' Body: $'''A''' IsBodyHtml: False Attachments: Items"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "email.send_email",
+        "parameters": {
+          "needs_authentication": true,
+          "smtp_server": "A",
+          "port": 25,
+          "enable_ssl": false,
+          "username": "A",
+          "password": {
+            "var": "Secret"
+          },
+          "accept_untrusted_certificates": false,
+          "send_from": "A",
+          "sender_display_name": "A",
+          "send_to": "A",
+          "cc": "A",
+          "bcc": "A",
+          "subject": "A",
+          "body": "A",
+          "is_body_html": false,
+          "attachments": {
+            "var": "Items"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Email.SendEmail.AuthenticateAndSend SMTPServer: $'''A''' Port: 25 EnableSSL: False Username: $'''A''' Password: Secret AcceptUntrustedCertificates: False SendFrom: $'''A''' SenderDisplayName: $'''A''' SendTo: $'''A''' CC: $'''A''' BCC: $'''A''' Subject: $'''A''' Body: $'''A''' IsBodyHtml: False Attachments: Items"
+  }
+]

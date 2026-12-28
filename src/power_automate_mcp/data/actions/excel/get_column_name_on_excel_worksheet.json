@@ -1,0 +1,41 @@
+{
+  "id": "excel.get_column_name",
+  "automation_id": "Excel.GetColumnName",
+  "description": "Get column name on Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Converting a numeric position to column letters.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#getcolumnname"
+    }
+  ],
+  "parameters": {
+    "cell_column_index": {
+      "kind": "integer",
+      "description": "One-based column number to convert to letters.",
+      "native_name": "CellColumnIndex"
+    }
+  },
+  "outputs": {
+    "column_name": {
+      "native_name": "ColumnName",
+      "data_type": "text",
+      "default_variable": "ColumnName"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Excel.GetColumnName",
+      "when": {},
+      "parameter_order": ["cell_column_index"],
+      "outputs": ["column_name"],
+      "emission": {
+        "references": ["cell_column_index"],
+        "optional_outputs": ["column_name"],
+        "minimum": {
+          "cell_column_index": 1
+        }
+      }
+    }
+  }
+}

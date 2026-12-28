@@ -1,0 +1,39 @@
+{
+  "id": "ftp.create_directory",
+  "automation_id": "FTP.CreateDirectory",
+  "description": "Create FTP directory.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Remote path requirements and creation errors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#createdirectory"
+    }
+  ],
+  "parameters": {
+    "directory": {
+      "kind": "text",
+      "description": "Directory.",
+      "native_name": "Directory"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FTP.CreateDirectory",
+      "when": {},
+      "parameter_order": ["connection", "directory"],
+      "outputs": [],
+      "emission": {
+        "references": ["connection", "directory"],
+        "editors": {
+          "directory": "text"
+        }
+      }
+    }
+  }
+}

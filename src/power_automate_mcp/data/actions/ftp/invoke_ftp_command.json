@@ -1,0 +1,63 @@
+{
+  "id": "ftp.invoke_command",
+  "automation_id": "FTP.InvokeCommand",
+  "description": "Invoke FTP command.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Expected server reply codes and returned text.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#invokecommand"
+    },
+    {
+      "title": "Transfer files",
+      "description": "Resolve destination paths and choose transfer options for the connection.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/ftp.md#transfer-files"
+    }
+  ],
+  "parameters": {
+    "command": {
+      "kind": "text",
+      "description": "Command.",
+      "native_name": "Command"
+    },
+    "valid_reply_codes": {
+      "kind": "text",
+      "description": "Valid reply codes.",
+      "native_name": "ValidReplyCodes"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {
+    "reply_code": {
+      "native_name": "ReplyCode",
+      "data_type": "text",
+      "default_variable": "ReplyCode"
+    },
+    "reply_text": {
+      "native_name": "ReplyText",
+      "data_type": "text",
+      "default_variable": "ReplyText"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "FTP.InvokeCommand",
+      "when": {},
+      "parameter_order": ["connection", "command", "valid_reply_codes"],
+      "outputs": ["reply_code", "reply_text"],
+      "emission": {
+        "references": ["connection", "command", "valid_reply_codes"],
+        "optional_outputs": ["reply_code", "reply_text"],
+        "editors": {
+          "command": "text",
+          "valid_reply_codes": "text"
+        },
+        "optional": ["valid_reply_codes"]
+      }
+    }
+  }
+}

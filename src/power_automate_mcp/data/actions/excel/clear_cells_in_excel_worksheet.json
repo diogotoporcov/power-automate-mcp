@@ -1,0 +1,188 @@
+{
+  "id": "excel.clear_cells_from_excel",
+  "automation_id": "Excel.ClearCellsFromExcel",
+  "description": "Clear cells in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Which cells lose their contents for each addressing mode.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#clearcellsfromexcel"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "specify_cells_mode": {
+      "kind": "enum",
+      "description": "Choose specify cells mode for this operation.",
+      "options": {
+        "absolute": "Absolute",
+        "relative": "Relative",
+        "named_cells": "NamedCells",
+        "single_cell": "SingleCell"
+      },
+      "default": "absolute"
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn",
+      "available_when": {
+        "specify_cells_mode": "absolute"
+      }
+    },
+    "horizontal_direction": {
+      "kind": "enum",
+      "description": "Choose horizontal direction for this operation.",
+      "native_name": "HorizontalDirection",
+      "options": {
+        "left": "Left",
+        "right": "Right"
+      },
+      "default": "left",
+      "available_when": {
+        "specify_cells_mode": "relative"
+      }
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow",
+      "available_when": {
+        "specify_cells_mode": "absolute"
+      }
+    },
+    "offset_x": {
+      "kind": "integer",
+      "description": "Offset x.",
+      "native_name": "OffsetX",
+      "available_when": {
+        "specify_cells_mode": "relative"
+      }
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "specify_cells_mode": "absolute"
+      }
+    },
+    "vertical_direction": {
+      "kind": "enum",
+      "description": "Choose vertical direction for this operation.",
+      "native_name": "VerticalDirection",
+      "options": {
+        "above": "Above",
+        "below": "Below"
+      },
+      "default": "above",
+      "available_when": {
+        "specify_cells_mode": "relative"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "specify_cells_mode": "absolute"
+      }
+    },
+    "offset_y": {
+      "kind": "integer",
+      "description": "Offset y.",
+      "native_name": "OffsetY",
+      "available_when": {
+        "specify_cells_mode": "relative"
+      }
+    },
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "specify_cells_mode": "named_cells"
+      }
+    },
+    "single_cell_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "SingleCellColumn",
+      "available_when": {
+        "specify_cells_mode": "single_cell"
+      }
+    },
+    "single_cell_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "SingleCellRow",
+      "available_when": {
+        "specify_cells_mode": "single_cell"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "clear_cells": {
+      "signature": "Excel.ClearCellsFromExcel.ClearCells",
+      "when": {
+        "specify_cells_mode": "absolute"
+      },
+      "parameter_order": ["instance", "start_column", "start_row", "end_column", "end_row"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_column", "start_row", "end_column", "end_row"]
+      }
+    },
+    "clear_cells_relative_to": {
+      "signature": "Excel.ClearCellsFromExcel.ClearCellsRelativeTo",
+      "when": {
+        "specify_cells_mode": "relative"
+      },
+      "parameter_order": [
+        "instance",
+        "horizontal_direction",
+        "offset_x",
+        "vertical_direction",
+        "offset_y"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "offset_x", "offset_y"],
+        "option_prefixes": {
+          "horizontal_direction": "Excel.HorizontalDirection",
+          "vertical_direction": "Excel.VerticalDirection"
+        }
+      }
+    },
+    "clear_named_cell": {
+      "signature": "Excel.ClearCellsFromExcel.ClearNamedCell",
+      "when": {
+        "specify_cells_mode": "named_cells"
+      },
+      "parameter_order": ["instance", "cell_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "cell_name"],
+        "editors": {
+          "cell_name": "text"
+        }
+      }
+    },
+    "clear_single_cell": {
+      "signature": "Excel.ClearCellsFromExcel.ClearSingleCell",
+      "when": {
+        "specify_cells_mode": "single_cell"
+      },
+      "parameter_order": ["instance", "single_cell_column", "single_cell_row"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "single_cell_column", "single_cell_row"]
+      }
+    }
+  }
+}

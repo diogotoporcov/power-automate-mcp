@@ -1,0 +1,168 @@
+{
+  "id": "terminal_emulation.get_text_from_terminal_session",
+  "automation_id": "TerminalEmulation.GetTextFromTerminalSession",
+  "description": "Read by cursor, position, field or screen.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Terminal emulation actions",
+      "description": "Read by cursor, position, field or screen.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/terminalemulation#gettextfromterminalsession"
+    }
+  ],
+  "parameters": {
+    "column": {
+      "kind": "integer",
+      "description": "Column.",
+      "native_name": "Column"
+    },
+    "field_label": {
+      "kind": "text",
+      "description": "Field label.",
+      "native_name": "FieldLabel",
+      "available_when": {
+        "get_field_by": "field_label",
+        "get_text_from": "field"
+      }
+    },
+    "get_field_by": {
+      "kind": "enum",
+      "description": "Get field by.",
+      "options": {
+        "field_label": "FieldLabel",
+        "index": "Index",
+        "position": "Position"
+      },
+      "default": "field_label",
+      "available_when": {
+        "get_text_from": "field"
+      }
+    },
+    "get_text_from": {
+      "kind": "enum",
+      "description": "Get text from.",
+      "options": {
+        "field": "Field",
+        "entire_screen": "EntireScreen",
+        "cursor_position": "CursorPosition",
+        "specific_position": "SpecificPosition"
+      },
+      "default": "field"
+    },
+    "index": {
+      "kind": "integer",
+      "description": "Index.",
+      "native_name": "Index",
+      "available_when": {
+        "get_field_by": "index",
+        "get_text_from": "field"
+      }
+    },
+    "row": {
+      "kind": "integer",
+      "description": "Row.",
+      "native_name": "Row"
+    },
+    "session": {
+      "kind": "terminal_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    },
+    "text_length": {
+      "kind": "integer",
+      "description": "Text length.",
+      "native_name": "TextLength"
+    }
+  },
+  "outputs": {
+    "text": {
+      "native_name": "Text",
+      "data_type": "text",
+      "default_variable": "TerminalText"
+    }
+  },
+  "variants": {
+    "get_text_from_position": {
+      "signature": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromPosition",
+      "when": {
+        "get_text_from": "specific_position"
+      },
+      "parameter_order": ["session", "text_length", "row", "column"],
+      "outputs": ["text"],
+      "emission": {
+        "references": ["session", "text_length", "row", "column"],
+        "optional_outputs": ["text"]
+      }
+    },
+    "get_text_from_field_with_label": {
+      "signature": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromFieldWithLabel",
+      "when": {
+        "get_text_from": "field",
+        "get_field_by": "field_label"
+      },
+      "parameter_order": ["session", "field_label"],
+      "outputs": ["text"],
+      "emission": {
+        "references": ["session", "field_label"],
+        "optional_outputs": ["text"],
+        "editors": {
+          "field_label": "text"
+        }
+      }
+    },
+    "get_text_from_field_with_index": {
+      "signature": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromFieldWithIndex",
+      "when": {
+        "get_text_from": "field",
+        "get_field_by": "index"
+      },
+      "parameter_order": ["session", "index"],
+      "outputs": ["text"],
+      "emission": {
+        "references": ["session", "index"],
+        "optional_outputs": ["text"]
+      }
+    },
+    "get_text_from_field_at_position": {
+      "signature": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromFieldAtPosition",
+      "when": {
+        "get_text_from": "field",
+        "get_field_by": "position"
+      },
+      "parameter_order": ["session", "row", "column"],
+      "outputs": ["text"],
+      "emission": {
+        "references": ["session", "row", "column"],
+        "optional_outputs": ["text"]
+      }
+    },
+    "get_text_from_screen": {
+      "signature": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromScreen",
+      "when": {
+        "get_text_from": "entire_screen"
+      },
+      "parameter_order": ["session"],
+      "outputs": ["text"],
+      "emission": {
+        "references": ["session"],
+        "optional_outputs": ["text"]
+      }
+    },
+    "get_text_from_cursor_position": {
+      "signature": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromCursorPosition",
+      "when": {
+        "get_text_from": "cursor_position"
+      },
+      "parameter_order": ["session", "text_length"],
+      "outputs": ["text"],
+      "emission": {
+        "references": ["session", "text_length"],
+        "optional_outputs": ["text"]
+      }
+    }
+  },
+  "available_in": {
+    "column": ["get_text_from_position", "get_text_from_field_at_position"],
+    "row": ["get_text_from_position", "get_text_from_field_at_position"],
+    "text_length": ["get_text_from_position", "get_text_from_cursor_position"]
+  }
+}

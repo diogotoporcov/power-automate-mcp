@@ -1,0 +1,141 @@
+{
+  "id": "terminal_emulation.set_text_on_terminal_session",
+  "automation_id": "TerminalEmulation.SetTextOnTerminalSession",
+  "description": "Address an input field and control literal at signs.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Terminal emulation actions",
+      "description": "Address an input field and control literal at signs.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/terminalemulation#settextonterminalsession"
+    }
+  ],
+  "parameters": {
+    "column": {
+      "kind": "integer",
+      "description": "Column.",
+      "native_name": "Column",
+      "available_when": {
+        "get_field_by": "position",
+        "set_text_on": "field"
+      }
+    },
+    "field_label": {
+      "kind": "text",
+      "description": "Field label.",
+      "native_name": "FieldLabel",
+      "available_when": {
+        "get_field_by": "field_label",
+        "set_text_on": "field"
+      }
+    },
+    "get_field_by": {
+      "kind": "enum",
+      "description": "Get field by.",
+      "options": {
+        "field_label": "FieldLabel",
+        "index": "Index",
+        "position": "Position"
+      },
+      "default": "field_label",
+      "available_when": {
+        "set_text_on": "field"
+      }
+    },
+    "index": {
+      "kind": "integer",
+      "description": "Index.",
+      "native_name": "Index",
+      "available_when": {
+        "get_field_by": "index",
+        "set_text_on": "field"
+      }
+    },
+    "row": {
+      "kind": "integer",
+      "description": "Row.",
+      "native_name": "Row",
+      "available_when": {
+        "get_field_by": "position",
+        "set_text_on": "field"
+      }
+    },
+    "session": {
+      "kind": "terminal_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    },
+    "set_text_on": {
+      "kind": "enum",
+      "description": "Set text on.",
+      "options": {
+        "cursor_position": "CursorPosition",
+        "field": "Field"
+      },
+      "default": "field"
+    },
+    "text": {
+      "kind": "variable",
+      "description": "Direct variable reference only. Keep sensitive text outside the source.",
+      "native_name": "Text"
+    },
+    "treat_at_character_as_literal": {
+      "kind": "boolean",
+      "description": "Treat at character as literal.",
+      "native_name": "TreatAtCharacterAsLiteral",
+      "default": false
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "set_text_on_cursor_position": {
+      "signature": "TerminalEmulation.SetTextOnTerminalSession.SetTextOnCursorPosition",
+      "when": {
+        "set_text_on": "cursor_position"
+      },
+      "parameter_order": ["session", "text", "treat_at_character_as_literal"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "text"]
+      }
+    },
+    "set_text_on_field_with_label": {
+      "signature": "TerminalEmulation.SetTextOnTerminalSession.SetTextOnFieldWithLabel",
+      "when": {
+        "set_text_on": "field",
+        "get_field_by": "field_label"
+      },
+      "parameter_order": ["session", "text", "field_label", "treat_at_character_as_literal"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "text", "field_label"],
+        "editors": {
+          "field_label": "text"
+        }
+      }
+    },
+    "set_text_on_field_with_index": {
+      "signature": "TerminalEmulation.SetTextOnTerminalSession.SetTextOnFieldWithIndex",
+      "when": {
+        "set_text_on": "field",
+        "get_field_by": "index"
+      },
+      "parameter_order": ["session", "text", "index", "treat_at_character_as_literal"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "text", "index"]
+      }
+    },
+    "set_text_on_field_at_position": {
+      "signature": "TerminalEmulation.SetTextOnTerminalSession.SetTextOnFieldAtPosition",
+      "when": {
+        "set_text_on": "field",
+        "get_field_by": "position"
+      },
+      "parameter_order": ["session", "text", "row", "column", "treat_at_character_as_literal"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "text", "row", "column"]
+      }
+    }
+  }
+}

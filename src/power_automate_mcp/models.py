@@ -121,6 +121,36 @@ class Labels(Contract):
     options: dict[Key, dict[Key, str]] = Field(default_factory=dict)
 
 
+_EXCEL_MAX_ROW = 1_048_576
+_EXCEL_MAX_COLUMN = 16_384
+
+
+def _worksheet_index(value: Scalar, limit: int) -> bool:
+    """Accept one-based indices, including decimal text with leading zeros."""
+    if type(value) is int:
+        return 1 <= value <= limit
+
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]+", value):
+        return False
+
+    digits = value.lstrip("0")
+    return 0 < len(digits) <= len(str(limit)) and int(digits) <= limit
+
+
+def _worksheet_column(value: Scalar) -> bool:
+    """Keep cell addresses and whole-row writes out of column fields."""
+    if not isinstance(value, str):
+        return _worksheet_index(value, _EXCEL_MAX_COLUMN)
+
+    column = value.strip(" ")
+
+    if re.fullmatch(r"\$?[A-Za-z]{1,3}", column):
+        letters = column.removeprefix("$").upper()
+        return len(letters) < 3 or letters <= "XFD"
+
+    return _worksheet_index(column.removeprefix("+"), _EXCEL_MAX_COLUMN)
+
+
 class ParameterDefinition(Contract):
     """Describe a configurable field, including selectors without native arguments."""
 
@@ -134,6 +164,11 @@ class ParameterDefinition(Contract):
         "list",
         "datetime",
         "sql_connection",
+        "excel_instance",
+        "word_instance",
+        "ftp_connection",
+        "cmd_session",
+        "terminal_session",
         "custom_object",
         "value",
         "variable",
@@ -154,6 +189,11 @@ class ParameterDefinition(Contract):
         "table_filter_rules",
         "table_join_rules",
         "column_selector",
+        "ocr_engine",
+        "mail_messages",
+        "excel_column",
+        "excel_row",
+        "rgb_hex",
     ] = Field(description="Accepted value family.")
     native_name: str | None = Field(
         default=None, description="Native argument, absent for selectors."
@@ -174,6 +214,15 @@ class ParameterDefinition(Contract):
 
         if self.kind == "integer":
             return type(value) is int
+
+        if self.kind == "rgb_hex":
+            return isinstance(value, str) and re.fullmatch("[0-9A-Fa-f]{6}", value) is not None
+
+        if self.kind == "excel_column":
+            return _worksheet_column(value)
+
+        if self.kind == "excel_row":
+            return _worksheet_index(value, _EXCEL_MAX_ROW)
 
         if self.kind == "column_selector":
             return isinstance(value, str) and bool(value) or type(value) is int and value >= 0
@@ -218,6 +267,11 @@ class OutputDefinition(Contract):
         "datetime",
         "list",
         "sql_connection",
+        "excel_instance",
+        "word_instance",
+        "ftp_connection",
+        "cmd_session",
+        "terminal_session",
         "custom_object",
         "data_table",
         "file",
@@ -324,7 +378,10 @@ class ActionDefinition(ActionRecord):
 
             if (
                 not field
-                or not field.native_name
+                or (
+                    not field.native_name
+                    and set(choices) != {k for k, v in self.variants.items() if key in v.when}
+                )
                 or field.available_when
                 or not choices
                 or len(set(choices)) != len(choices)

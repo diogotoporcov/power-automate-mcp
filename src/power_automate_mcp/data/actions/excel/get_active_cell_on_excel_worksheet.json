@@ -1,0 +1,43 @@
+{
+  "id": "excel.get_active_cell",
+  "automation_id": "Excel.GetActiveCell",
+  "description": "Get active cell on Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "One-based coordinates of the current cell.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#getactivecell"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    }
+  },
+  "outputs": {
+    "active_cell_column_index": {
+      "native_name": "ActiveCellColumnIndex",
+      "data_type": "integer",
+      "default_variable": "ActiveCellColumnIndex"
+    },
+    "active_cell_row_index": {
+      "native_name": "ActiveCellRowIndex",
+      "data_type": "integer",
+      "default_variable": "ActiveCellRowIndex"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Excel.GetActiveCell",
+      "when": {},
+      "parameter_order": ["instance"],
+      "outputs": ["active_cell_column_index", "active_cell_row_index"],
+      "emission": {
+        "references": ["instance"],
+        "optional_outputs": ["active_cell_column_index", "active_cell_row_index"]
+      }
+    }
+  }
+}

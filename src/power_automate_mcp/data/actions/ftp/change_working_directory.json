@@ -1,0 +1,39 @@
+{
+  "id": "ftp.change_working_directory",
+  "automation_id": "FTP.ChangeWorkingDirectory",
+  "description": "Change working directory.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Relative path resolution and navigation failures.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#changeworkingdirectory"
+    }
+  ],
+  "parameters": {
+    "set_working_directory_to": {
+      "kind": "text",
+      "description": "Set working directory to.",
+      "native_name": "SetWorkingDirectoryTo"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FTP.ChangeWorkingDirectory",
+      "when": {},
+      "parameter_order": ["connection", "set_working_directory_to"],
+      "outputs": [],
+      "emission": {
+        "references": ["connection", "set_working_directory_to"],
+        "editors": {
+          "set_working_directory_to": "text"
+        }
+      }
+    }
+  }
+}

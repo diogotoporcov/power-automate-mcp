@@ -1,0 +1,63 @@
+{
+  "id": "terminal_emulation.find_text_from_terminal_session",
+  "automation_id": "TerminalEmulation.FindTextFromTerminalSession",
+  "description": "Search the presentation space using a string or regular expression.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Terminal emulation actions",
+      "description": "Search the presentation space using a string or regular expression.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/terminalemulation#searchfortextonterminalsession"
+    },
+    {
+      "title": "Connect to an emulator",
+      "description": "Distinguish Reflection and HLLAPI inputs and reuse a session.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/terminal-emulation.md#connect-to-an-emulator"
+    }
+  ],
+  "parameters": {
+    "session": {
+      "kind": "terminal_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    },
+    "text": {
+      "kind": "text",
+      "description": "Text.",
+      "native_name": "Text"
+    },
+    "is_regex": {
+      "kind": "boolean",
+      "description": "Is regex.",
+      "native_name": "IsRegEx",
+      "default": false
+    },
+    "column_size": {
+      "kind": "integer",
+      "description": "Column size.",
+      "native_name": "ColumnSize",
+      "default": 80
+    }
+  },
+  "outputs": {
+    "results": {
+      "native_name": "Results",
+      "data_type": "data_table",
+      "default_variable": "FindResults"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "TerminalEmulation.FindTextFromTerminalSession",
+      "when": {},
+      "parameter_order": ["session", "text", "is_regex", "column_size"],
+      "outputs": ["results"],
+      "emission": {
+        "references": ["session", "text", "column_size"],
+        "optional_outputs": ["results"],
+        "editors": {
+          "text": "text"
+        }
+      }
+    }
+  }
+}

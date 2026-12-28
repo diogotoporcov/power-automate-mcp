@@ -1,0 +1,81 @@
+{
+  "id": "ftp.download_files",
+  "automation_id": "FTP.DownloadFiles",
+  "description": "Download file(s) from FTP.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Local destinations, transfer modes and file conflicts.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#downloadfiles"
+    },
+    {
+      "title": "Transfer files",
+      "description": "Resolve destination paths and choose transfer options for the connection.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/ftp.md#transfer-files"
+    }
+  ],
+  "parameters": {
+    "download_into": {
+      "kind": "folder",
+      "description": "Local destination folder.",
+      "native_name": "DownloadInto"
+    },
+    "if_file_exists": {
+      "kind": "enum",
+      "description": "Choose if file exists for this operation.",
+      "native_name": "IfFileExists",
+      "options": {
+        "overwrite": "Overwrite",
+        "skip": "Skip",
+        "transfer_with_unique_name": "TransferWithUniqueName"
+      },
+      "default": "overwrite"
+    },
+    "remote_file_paths": {
+      "kind": "file_collection",
+      "description": "Remote file paths.",
+      "native_name": "RemoteFilePaths"
+    },
+    "transfer_type": {
+      "kind": "enum",
+      "description": "Choose transfer type for this operation.",
+      "native_name": "TransferType",
+      "options": {
+        "auto": "Auto",
+        "binary": "Binary",
+        "ascii": "Ascii"
+      },
+      "default": "auto"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FTP.DownloadFiles",
+      "when": {},
+      "parameter_order": [
+        "connection",
+        "download_into",
+        "remote_file_paths",
+        "transfer_type",
+        "if_file_exists"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["connection", "download_into", "remote_file_paths"],
+        "editors": {
+          "download_into": "text"
+        },
+        "option_prefixes": {
+          "transfer_type": "FTP.FtpTransferType",
+          "if_file_exists": "FTP.IfFtpFileExists"
+        }
+      }
+    }
+  }
+}

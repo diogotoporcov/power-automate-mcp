@@ -1,0 +1,36 @@
+{
+  "id": "excel.insert_column",
+  "automation_id": "Excel.InsertColumn",
+  "description": "Insert column to Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Column identifiers and insertion errors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#insertcolumn"
+    }
+  ],
+  "parameters": {
+    "column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "Column"
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Excel.InsertColumn",
+      "when": {},
+      "parameter_order": ["instance", "column"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column"]
+      }
+    }
+  }
+}

@@ -1,0 +1,405 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.close_session",
+        "parameters": {
+          "session": {
+            "var": "Session"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.CloseSession Session: Session"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.find_text_from_terminal_session",
+        "parameters": {
+          "session": {
+            "var": "Session"
+          },
+          "text": "A",
+          "is_regex": false,
+          "column_size": 1
+        },
+        "outputs": {
+          "results": "FindResults"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.FindTextFromTerminalSession Session: Session Text: $'''A''' IsRegEx: False ColumnSize: 1 Results=> FindResults"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.get_text_from_terminal_session",
+        "parameters": {
+          "get_text_from": "specific_position",
+          "session": {
+            "var": "Session"
+          },
+          "text_length": 1,
+          "row": 1,
+          "column": 1
+        },
+        "outputs": {
+          "text": "TerminalText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromPosition Session: Session TextLength: 1 Row: 1 Column: 1 Text=> TerminalText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.get_text_from_terminal_session",
+        "parameters": {
+          "get_text_from": "field",
+          "get_field_by": "field_label",
+          "session": {
+            "var": "Session"
+          },
+          "field_label": "A"
+        },
+        "outputs": {
+          "text": "TerminalText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromFieldWithLabel Session: Session FieldLabel: $'''A''' Text=> TerminalText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.get_text_from_terminal_session",
+        "parameters": {
+          "get_text_from": "field",
+          "get_field_by": "index",
+          "session": {
+            "var": "Session"
+          },
+          "index": 1
+        },
+        "outputs": {
+          "text": "TerminalText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromFieldWithIndex Session: Session Index: 1 Text=> TerminalText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.get_text_from_terminal_session",
+        "parameters": {
+          "get_text_from": "field",
+          "get_field_by": "position",
+          "session": {
+            "var": "Session"
+          },
+          "row": 1,
+          "column": 1
+        },
+        "outputs": {
+          "text": "TerminalText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromFieldAtPosition Session: Session Row: 1 Column: 1 Text=> TerminalText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.get_text_from_terminal_session",
+        "parameters": {
+          "get_text_from": "entire_screen",
+          "session": {
+            "var": "Session"
+          }
+        },
+        "outputs": {
+          "text": "TerminalText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromScreen Session: Session Text=> TerminalText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.get_text_from_terminal_session",
+        "parameters": {
+          "get_text_from": "cursor_position",
+          "session": {
+            "var": "Session"
+          },
+          "text_length": 1
+        },
+        "outputs": {
+          "text": "TerminalText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.GetTextFromTerminalSession.GetTextFromCursorPosition Session: Session TextLength: 1 Text=> TerminalText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.move_cursor",
+        "parameters": {
+          "session": {
+            "var": "Session"
+          },
+          "row": 1,
+          "column": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.MoveCursor Session: Session Row: 1 Column: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.open_terminal_session",
+        "parameters": {
+          "provider": "hllapi",
+          "hllapi_path": "A",
+          "session_name": "A"
+        },
+        "outputs": {
+          "session": "TerminalSession"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.OpenTerminalSession.OpenSession HllapiPath: $'''A''' SessionName: $'''A''' Session=> TerminalSession"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.open_terminal_session",
+        "parameters": {
+          "provider": "reflection",
+          "configuration": "existing_profile",
+          "installation_path": "A",
+          "profile": "A",
+          "attach": false
+        },
+        "outputs": {
+          "session": "TerminalSession"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.OpenTerminalSession.OpenSessionUsingReflectionProfile InstallationPath: $'''A''' Profile: $'''A''' Attach: False Session=> TerminalSession"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.open_terminal_session",
+        "parameters": {
+          "provider": "reflection",
+          "configuration": "specify_connection",
+          "installation_path": "A",
+          "host_type": "ibm3270",
+          "host": "A",
+          "port": 25,
+          "attach": false
+        },
+        "outputs": {
+          "session": "TerminalSession"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.OpenTerminalSession.OpenSessionUsingReflection InstallationPath: $'''A''' HostType: TerminalEmulation.HostType.IBM3270 Host: $'''A''' Port: 25 Attach: False Session=> TerminalSession"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.send_key",
+        "parameters": {
+          "session": {
+            "var": "Session"
+          },
+          "control_key": "transmit"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.SendKey Session: Session ControlKey: TerminalEmulation.ControlKey.Transmit"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.set_text_on_terminal_session",
+        "parameters": {
+          "set_text_on": "cursor_position",
+          "session": {
+            "var": "Session"
+          },
+          "text": {
+            "var": "Secret"
+          },
+          "treat_at_character_as_literal": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.SetTextOnTerminalSession.SetTextOnCursorPosition Session: Session Text: Secret TreatAtCharacterAsLiteral: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.set_text_on_terminal_session",
+        "parameters": {
+          "set_text_on": "field",
+          "get_field_by": "field_label",
+          "session": {
+            "var": "Session"
+          },
+          "text": {
+            "var": "Secret"
+          },
+          "field_label": "A",
+          "treat_at_character_as_literal": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.SetTextOnTerminalSession.SetTextOnFieldWithLabel Session: Session Text: Secret FieldLabel: $'''A''' TreatAtCharacterAsLiteral: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.set_text_on_terminal_session",
+        "parameters": {
+          "set_text_on": "field",
+          "get_field_by": "index",
+          "session": {
+            "var": "Session"
+          },
+          "text": {
+            "var": "Secret"
+          },
+          "index": 1,
+          "treat_at_character_as_literal": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.SetTextOnTerminalSession.SetTextOnFieldWithIndex Session: Session Text: Secret Index: 1 TreatAtCharacterAsLiteral: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.set_text_on_terminal_session",
+        "parameters": {
+          "set_text_on": "field",
+          "get_field_by": "position",
+          "session": {
+            "var": "Session"
+          },
+          "text": {
+            "var": "Secret"
+          },
+          "row": 1,
+          "column": 1,
+          "treat_at_character_as_literal": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.SetTextOnTerminalSession.SetTextOnFieldAtPosition Session: Session Text: Secret Row: 1 Column: 1 TreatAtCharacterAsLiteral: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.wait_for_text_on_terminal_session",
+        "parameters": {
+          "wait_for_text_on": "screen",
+          "session": {
+            "var": "Session"
+          },
+          "text": "A",
+          "is_regex": false,
+          "timeout": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.WaitForTextOnTerminalSession.WaitForTextOnScreen Session: Session Text: $'''A''' IsRegEx: False Timeout: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.wait_for_text_on_terminal_session",
+        "parameters": {
+          "wait_for_text_on": "field",
+          "get_field_by": "field_label",
+          "session": {
+            "var": "Session"
+          },
+          "text": "A",
+          "is_regex": false,
+          "field_label": "A",
+          "timeout": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.WaitForTextOnTerminalSession.WaitForTextOnFieldWithLabel Session: Session Text: $'''A''' IsRegEx: False FieldLabel: $'''A''' Timeout: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.wait_for_text_on_terminal_session",
+        "parameters": {
+          "wait_for_text_on": "field",
+          "get_field_by": "index",
+          "session": {
+            "var": "Session"
+          },
+          "text": "A",
+          "is_regex": false,
+          "index": 1,
+          "timeout": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.WaitForTextOnTerminalSession.WaitForTextOnFieldWithIndex Session: Session Text: $'''A''' IsRegEx: False Index: 1 Timeout: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "terminal_emulation.wait_for_text_on_terminal_session",
+        "parameters": {
+          "wait_for_text_on": "field",
+          "get_field_by": "position",
+          "session": {
+            "var": "Session"
+          },
+          "text": "A",
+          "is_regex": false,
+          "row": 1,
+          "column": 1,
+          "timeout": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "TerminalEmulation.WaitForTextOnTerminalSession.WaitForTextOnFieldAtPosition Session: Session Text: $'''A''' IsRegEx: False Row: 1 Column: 1 Timeout: 1"
+  }
+]

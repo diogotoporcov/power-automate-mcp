@@ -1,0 +1,2743 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "whole",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          }
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromScreen OCREngine: Engine OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "whole",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "language": "english",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromScreenWithTesseract Language: OCR.TesseractLanguage.English ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "whole",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromScreenWithCustomTesseract LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "whole",
+          "ocr_engine_type": "windows_ocr",
+          "windows_ocr_language": "english",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromScreenWithWindowsOcr WindowsOcrLanguage: OCR.WindowsOcrLanguage.English ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfScreen OCREngine: Engine X1: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "language": "english",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfScreenWithTesseract Language: OCR.TesseractLanguage.English ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfScreenWithCustomTesseract LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "windows_ocr",
+          "windows_ocr_language": "english",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfScreenWithWindowsOcr WindowsOcrLanguage: OCR.WindowsOcrLanguage.English ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": true,
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "timeout": 1,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromScreenRelativeToImage OCREngine: Engine Images: Items Tolerance: 1 X1: 1 X2: 10 Y1: 1 Y2: 10 Timeout: 1 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": true,
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "timeout": 1,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromScreenRelativeToImageWithTesseract Language: OCR.TesseractLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 Timeout: 1 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": true,
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "language_abbreviation": "A",
+          "images": {
+            "var": "Items"
+          },
+          "language_data_path": "A",
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "timeout": 1,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromScreenRelativeToImageWithCustomTesseract LanguageAbbreviation: $'''A''' Images: Items LanguageDataPath: $'''A''' Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 Timeout: 1 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": true,
+          "ocr_engine_type": "windows_ocr",
+          "windows_ocr_language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "timeout": 1,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromScreenRelativeToImageWithWindowsOcr WindowsOcrLanguage: OCR.WindowsOcrLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 Timeout: 1 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": false,
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromScreenRelativeToImage OCREngine: Engine Images: Items Tolerance: 1 X1: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": false,
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromScreenRelativeToImageWithTesseract Language: OCR.TesseractLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": false,
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "language_abbreviation": "A",
+          "images": {
+            "var": "Items"
+          },
+          "language_data_path": "A",
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromScreenRelativeToImageWithCustomTesseract LanguageAbbreviation: $'''A''' Images: Items LanguageDataPath: $'''A''' Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "screen",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": false,
+          "ocr_engine_type": "windows_ocr",
+          "windows_ocr_language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromScreenRelativeToImageWithWindowsOcr WindowsOcrLanguage: OCR.WindowsOcrLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "whole",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          }
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindow OCREngine: Engine OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "whole",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "language": "english",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowWithTesseract Language: OCR.TesseractLanguage.English ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "whole",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowWithCustomTesseract LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "whole",
+          "ocr_engine_type": "windows_ocr",
+          "windows_ocr_language": "english",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowWithWindowsOcr WindowsOcrLanguage: OCR.WindowsOcrLanguage.English ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": true,
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "timeout": 1,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromForegroundWindowRelativeToImage OCREngine: Engine Images: Items Tolerance: 1 X1: 1 X2: 10 Y1: 1 Y2: 10 Timeout: 1 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": true,
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "timeout": 1,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromForegroundWindowRelativeToImageWithTesseract Language: OCR.TesseractLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 Timeout: 1 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": true,
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "language_abbreviation": "A",
+          "images": {
+            "var": "Items"
+          },
+          "language_data_path": "A",
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "timeout": 1,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromForegroundWindowRelativeToImageWithCustomTesseract LanguageAbbreviation: $'''A''' Images: Items LanguageDataPath: $'''A''' Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 Timeout: 1 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": true,
+          "ocr_engine_type": "windows_ocr",
+          "windows_ocr_language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "timeout": 1,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromForegroundWindowRelativeToImageWithWindowsOcr WindowsOcrLanguage: OCR.WindowsOcrLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 Timeout: 1 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": false,
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowRelativeToImage OCREngine: Engine Images: Items Tolerance: 1 X1: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": false,
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowRelativeToImageWithTesseract Language: OCR.TesseractLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": false,
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "language_abbreviation": "A",
+          "images": {
+            "var": "Items"
+          },
+          "language_data_path": "A",
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowRelativeToImageWithCustomTesseract LanguageAbbreviation: $'''A''' Images: Items LanguageDataPath: $'''A''' Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "region_relative_to_image",
+          "wait_for_image": false,
+          "ocr_engine_type": "windows_ocr",
+          "windows_ocr_language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowRelativeToImageWithWindowsOcr WindowsOcrLanguage: OCR.WindowsOcrLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfForegroundWindow OCREngine: Engine X1: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "language": "english",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfForegroundWindowWithTesseract Language: OCR.TesseractLanguage.English ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfForegroundWindowWithCustomTesseract LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "foreground_window",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "windows_ocr",
+          "windows_ocr_language": "english",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfForegroundWindowWithWindowsOcr WindowsOcrLanguage: OCR.WindowsOcrLanguage.English ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "whole",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "image_file": "A"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromFile OCREngine: Engine ImageFile: $'''A''' OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "whole",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "image_file": "A",
+          "language": "english",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromFileWithTesseract ImageFile: $'''A''' Language: OCR.TesseractLanguage.English ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "whole",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "image_file": "A",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromFileWithCustomTesseract ImageFile: $'''A''' LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "whole",
+          "ocr_engine_type": "windows_ocr",
+          "image_file": "A",
+          "windows_ocr_language": "english",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromFileWithWindowsOcr ImageFile: $'''A''' WindowsOcrLanguage: OCR.WindowsOcrLanguage.English ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "region_relative_to_image",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "image_file": "A",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromFileRelativeToImage OCREngine: Engine ImageFile: $'''A''' Images: Items Tolerance: 1 X1: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "region_relative_to_image",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "image_file": "A",
+          "language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromFileRelativeToImageWithTesseract ImageFile: $'''A''' Language: OCR.TesseractLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "region_relative_to_image",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "image_file": "A",
+          "language_abbreviation": "A",
+          "images": {
+            "var": "Items"
+          },
+          "language_data_path": "A",
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromFileRelativeToImageWithCustomTesseract ImageFile: $'''A''' LanguageAbbreviation: $'''A''' Images: Items LanguageDataPath: $'''A''' Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "region_relative_to_image",
+          "ocr_engine_type": "windows_ocr",
+          "image_file": "A",
+          "windows_ocr_language": "english",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromFileRelativeToImageWithWindowsOcr ImageFile: $'''A''' WindowsOcrLanguage: OCR.WindowsOcrLanguage.English Images: Items Tolerance: 1 ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "image_file": "A",
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfFile OCREngine: Engine ImageFile: $'''A''' X1: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "image_file": "A",
+          "language": "english",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfFileWithTesseract ImageFile: $'''A''' Language: OCR.TesseractLanguage.English ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "image_file": "A",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfFileWithCustomTesseract ImageFile: $'''A''' LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ocr.extract_text_with_ocr",
+        "parameters": {
+          "ocr_source": "file",
+          "search_mode": "specific_subregion",
+          "ocr_engine_type": "windows_ocr",
+          "image_file": "A",
+          "windows_ocr_language": "english",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10
+        },
+        "outputs": {
+          "ocr_text": "OcrText"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfFileWithWindowsOcr ImageFile: $'''A''' WindowsOcrLanguage: OCR.WindowsOcrLanguage.English ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 X2: 10 Y1: 1 Y2: 10 OcrText=> OcrText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "check_mode": "exists",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnScreenExists OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "check_mode": "exists",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnScreenExistsWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "check_mode": "exists",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnScreenExistsWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "check_mode": "exists",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnScreenExistsWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "check_mode": "exists",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "x1": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionOfScreenExists OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen X1: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "check_mode": "exists",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionOfScreenExistsWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "check_mode": "exists",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionOfScreenExistsWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "check_mode": "exists",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionOfScreenExistsWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "check_mode": "exists",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenExists OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen Images: Items Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "check_mode": "exists",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenExistsWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "check_mode": "exists",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenExistsWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "check_mode": "exists",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenExistsWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnScreenDoesNotExist OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnScreenDoesNotExistWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnScreenDoesNotExistWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnScreenDoesNotExistWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "x1": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionOfScreenDoesNotExist OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen X1: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionOfScreenDoesNotExistWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionOfScreenDoesNotExistWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionOfScreenDoesNotExistWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenDoesNotExist OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen Images: Items Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenDoesNotExistWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenDoesNotExistWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "check_mode": "does_not_exist",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenDoesNotExistWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "wait_for": "appear",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnScreenToAppear OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "wait_for": "appear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnScreenToAppearWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "wait_for": "appear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnScreenToAppearWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "wait_for": "appear",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnScreenToAppearWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "wait_for": "appear",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "x1": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionOfScreenToAppear OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen X1: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "wait_for": "appear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionOfScreenToAppearWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "wait_for": "appear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionOfScreenToAppearWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "wait_for": "appear",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionOfScreenToAppearWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "wait_for": "appear",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionRelativeToImageOnScreenToAppear OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen Images: Items Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "wait_for": "appear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionRelativeToImageOnScreenToAppearWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "wait_for": "appear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionRelativeToImageOnScreenToAppearWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "wait_for": "appear",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionRelativeToImageOnScreenToAppearWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "wait_for": "disappear",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnScreenToDisappear OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "wait_for": "disappear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnScreenToDisappearWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "wait_for": "disappear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnScreenToDisappearWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "whole",
+          "wait_for": "disappear",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnScreenToDisappearWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 ImageHeightMultiplier: 1 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "wait_for": "disappear",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "x1": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionOfScreenToDisappear OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen X1: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "wait_for": "disappear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionOfScreenToDisappearWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "wait_for": "disappear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionOfScreenToDisappearWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "specific_subregion",
+          "wait_for": "disappear",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "x1": 1,
+          "image_height_multiplier": 1,
+          "y1": 1,
+          "x2": 10,
+          "y2": 10
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionOfScreenToDisappearWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 X1: 1 ImageHeightMultiplier: 1 Y1: 1 X2: 10 Y2: 10 TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "wait_for": "disappear",
+          "ocr_engine_type": "predefined",
+          "ocr_engine": {
+            "var": "Engine"
+          },
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "images": {
+            "var": "Items"
+          },
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionRelativeToImageOnScreenToDisappear OCREngine: Engine TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen Images: Items Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "wait_for": "disappear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": false,
+          "text_to_find": "A",
+          "is_regex": false,
+          "language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionRelativeToImageOnScreenToDisappearWithTesseract TextToFind: $'''A''' IsRegex: False Language: OCR.TesseractLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "wait_for": "disappear",
+          "ocr_engine_type": "tesseract",
+          "use_other_language": true,
+          "text_to_find": "A",
+          "is_regex": false,
+          "search_for_text_on": "entire_screen",
+          "language_abbreviation": "A",
+          "language_data_path": "A",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionRelativeToImageOnScreenToDisappearWithCustomTesseract TextToFind: $'''A''' IsRegex: False SearchForTextOn: OCR.SearchTarget.EntireScreen LanguageAbbreviation: $'''A''' LanguageDataPath: $'''A''' ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {
+          "search_mode": "region_relative_to_image",
+          "wait_for": "disappear",
+          "ocr_engine_type": "windows_ocr",
+          "text_to_find": "A",
+          "is_regex": false,
+          "windows_ocr_language": "english",
+          "search_for_text_on": "entire_screen",
+          "image_width_multiplier": 1,
+          "images": {
+            "var": "Items"
+          },
+          "image_height_multiplier": 1,
+          "tolerance": 1,
+          "image_x1": 1,
+          "image_y1": 1,
+          "image_x2": 10,
+          "image_y2": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "text_location_x": "LocationOfTextFoundX",
+          "text_location_y": "LocationOfTextFoundY"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (OCR.WaitForTextOnScreen.TextOnSubregionRelativeToImageOnScreenToDisappearWithWindowsOcr TextToFind: $'''A''' IsRegex: False WindowsOcrLanguage: OCR.WindowsOcrLanguage.English SearchForTextOn: OCR.SearchTarget.EntireScreen ImageWidthMultiplier: 1 Images: Items ImageHeightMultiplier: 1 Tolerance: 1 ImageX1: 1 ImageY1: 1 ImageX2: 10 ImageY2: 10 SearchAlgorithm: OCR.ImageFinderAlgorithm.Legacy TextLocationX=> LocationOfTextFoundX TextLocationY=> LocationOfTextFoundY) FOR 3"
+  }
+]

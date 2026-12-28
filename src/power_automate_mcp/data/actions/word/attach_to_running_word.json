@@ -1,0 +1,46 @@
+{
+  "id": "word.attach",
+  "automation_id": "Word.Attach",
+  "description": "Attach to running Word.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Word actions",
+      "description": "How document names identify an existing Word session.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/word#attachtorunningword"
+    },
+    {
+      "title": "Select the document and position",
+      "description": "Bind a document variable and choose insertion points for text and images.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/word.md#select-the-document-and-position"
+    }
+  ],
+  "parameters": {
+    "document_name": {
+      "kind": "file",
+      "description": "Name or path of the open document to attach to.",
+      "native_name": "DocumentName"
+    }
+  },
+  "outputs": {
+    "instance": {
+      "native_name": "Instance",
+      "data_type": "word_instance",
+      "default_variable": "WordInstance"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Word.Attach",
+      "when": {},
+      "parameter_order": ["document_name"],
+      "outputs": ["instance"],
+      "emission": {
+        "references": ["document_name"],
+        "optional_outputs": ["instance"],
+        "editors": {
+          "document_name": "text"
+        }
+      }
+    }
+  }
+}

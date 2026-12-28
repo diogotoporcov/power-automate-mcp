@@ -1,0 +1,102 @@
+{
+  "id": "word.read_from_word",
+  "automation_id": "Word.ReadFromWord",
+  "description": "Read from Word document.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Word actions",
+      "description": "Page and bookmark scopes and the resulting text.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/word#readfromword"
+    },
+    {
+      "title": "Read and replace text",
+      "description": "Account for paragraph and table marks, page ranges and wildcard options.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/word.md#read-and-replace-text"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "word_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "read_mode": {
+      "kind": "enum",
+      "description": "Choose read mode for this operation.",
+      "options": {
+        "whole_document": "WholeDocument",
+        "page": "Page",
+        "bookmark": "Bookmark"
+      },
+      "default": "whole_document"
+    },
+    "pages": {
+      "kind": "text",
+      "description": "Pages.",
+      "native_name": "Pages",
+      "default": "1",
+      "available_when": {
+        "read_mode": "page"
+      }
+    },
+    "bookmark": {
+      "kind": "text",
+      "description": "Bookmark.",
+      "native_name": "Bookmark",
+      "available_when": {
+        "read_mode": "bookmark"
+      }
+    }
+  },
+  "outputs": {
+    "word_data": {
+      "native_name": "WordData",
+      "data_type": "text",
+      "default_variable": "WordData"
+    }
+  },
+  "variants": {
+    "read": {
+      "signature": "Word.ReadFromWord.Read",
+      "when": {
+        "read_mode": "whole_document"
+      },
+      "parameter_order": ["instance"],
+      "outputs": ["word_data"],
+      "emission": {
+        "references": ["instance"],
+        "optional_outputs": ["word_data"]
+      }
+    },
+    "read_page": {
+      "signature": "Word.ReadFromWord.ReadPage",
+      "when": {
+        "read_mode": "page"
+      },
+      "parameter_order": ["instance", "pages"],
+      "outputs": ["word_data"],
+      "emission": {
+        "references": ["instance", "pages"],
+        "optional_outputs": ["word_data"],
+        "editors": {
+          "pages": "text"
+        }
+      }
+    },
+    "read_bookmark": {
+      "signature": "Word.ReadFromWord.ReadBookmark",
+      "when": {
+        "read_mode": "bookmark"
+      },
+      "parameter_order": ["instance", "bookmark"],
+      "outputs": ["word_data"],
+      "emission": {
+        "references": ["instance", "bookmark"],
+        "optional_outputs": ["word_data"],
+        "editors": {
+          "bookmark": "text"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "id": "excel.copy_cells_from_excel",
+  "automation_id": "Excel.CopyCellsFromExcel",
+  "description": "Copy cells from Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Clipboard contents for a cell, selection or used area.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#copycellsfromexcel"
+    }
+  ],
+  "parameters": {
+    "copy_mode": {
+      "kind": "enum",
+      "description": "Choose copy mode for this operation.",
+      "options": {
+        "single_cell": "SingleCell",
+        "range_of_cells": "RangeOfCells",
+        "selection": "Selection",
+        "all_cells": "AllCells",
+        "named_cells": "NamedCells"
+      },
+      "default": "single_cell"
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "copy_mode": "range_of_cells"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "copy_mode": "range_of_cells"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn"
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow"
+    },
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "copy_mode": "named_cells"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "copy": {
+      "signature": "Excel.CopyCellsFromExcel.Copy",
+      "when": {
+        "copy_mode": "selection"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "copy_cell": {
+      "signature": "Excel.CopyCellsFromExcel.CopyCell",
+      "when": {
+        "copy_mode": "single_cell"
+      },
+      "parameter_order": ["instance", "start_column", "start_row"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_column", "start_row"]
+      }
+    },
+    "copy_cells": {
+      "signature": "Excel.CopyCellsFromExcel.CopyCells",
+      "when": {
+        "copy_mode": "range_of_cells"
+      },
+      "parameter_order": ["instance", "start_column", "start_row", "end_column", "end_row"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_column", "start_row", "end_column", "end_row"]
+      }
+    },
+    "copy_all_cells": {
+      "signature": "Excel.CopyCellsFromExcel.CopyAllCells",
+      "when": {
+        "copy_mode": "all_cells"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "copy_named_cell": {
+      "signature": "Excel.CopyCellsFromExcel.CopyNamedCell",
+      "when": {
+        "copy_mode": "named_cells"
+      },
+      "parameter_order": ["instance", "cell_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "cell_name"],
+        "editors": {
+          "cell_name": "text"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "start_column": ["copy_cell", "copy_cells"],
+    "start_row": ["copy_cell", "copy_cells"]
+  }
+}

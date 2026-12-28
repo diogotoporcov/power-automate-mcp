@@ -159,7 +159,7 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 
 **`Conventional`** — object. Bind canonical parameter and output IDs using a reviewed catalog variant.
 
-- `action` — `ActionId` excluding (`"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"scripting.run_dot_net_script"`), required.
+- `action` — `ActionId` excluding (`"if_ocr.if_text_on_screen"` or `"wait_ocr.wait_for_text_on_screen"` or `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"scripting.run_dot_net_script"`), required.
 - `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
 - `outputs` — object values `Name` keys ≤ `64`, default `{}`.
 
@@ -296,7 +296,22 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 
 **`Name`** — string length ≤ `128` pattern `^[A-Za-z][A-Za-z0-9_]*$`.
 
-**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
+**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `OcrCondition` or `OcrWait` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
+
+**`OcrCondition`** — object. Bind text coordinates within the branch guarded by the OCR predicate.
+
+- `action` — string `"if_ocr.if_text_on_screen"`, required.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
+- `outputs` — object values `Name` keys ≤ `64`, default `{}`.
+- `then` — `Body`, required.
+- `else` — `Body`, default `[]`.
+
+**`OcrWait`** — object. Wait for an OCR match or its disappearance and bind native coordinates.
+
+- `action` — string `"wait_ocr.wait_for_text_on_screen"`, required.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
+- `outputs` — object values `Name` keys ≤ `64`, default `{}`.
+- `timeout_seconds` — any of (integer ≤ `2147483647` > `0` or `Variable` or null), default `null`.
 
 **`Predicate`** — string `"contains"` or `"not_contains"` or `"starts_with"` or `"not_starts_with"` or `"ends_with"` or `"not_ends_with"`.
 

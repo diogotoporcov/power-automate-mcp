@@ -1,0 +1,34 @@
+{
+  "id": "workstation.set_default_printer",
+  "automation_id": "Workstation.SetDefaultPrinter",
+  "description": "Choose a printer by name.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Choose a printer by name.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#setdefaultprinter"
+    }
+  ],
+  "parameters": {
+    "printer_name": {
+      "kind": "text",
+      "description": "Printer name.",
+      "native_name": "PrinterName"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Workstation.SetDefaultPrinter",
+      "when": {},
+      "parameter_order": ["printer_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["printer_name"],
+        "editors": {
+          "printer_name": "text"
+        }
+      }
+    }
+  }
+}

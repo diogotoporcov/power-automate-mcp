@@ -1,0 +1,34 @@
+{
+  "id": "workstation.print_document",
+  "automation_id": "Workstation.PrintDocument",
+  "description": "Send a document to the default printer.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Send a document to the default printer.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#printdocument"
+    }
+  ],
+  "parameters": {
+    "document_path": {
+      "kind": "file",
+      "description": "Document path.",
+      "native_name": "DocumentPath"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Workstation.PrintDocument",
+      "when": {},
+      "parameter_order": ["document_path"],
+      "outputs": [],
+      "emission": {
+        "references": ["document_path"],
+        "editors": {
+          "document_path": "text"
+        }
+      }
+    }
+  }
+}

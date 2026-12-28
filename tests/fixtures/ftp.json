@@ -1,0 +1,495 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.change_working_directory",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "set_working_directory_to": "A"
+        }
+      }
+    },
+    "robin": "FTP.ChangeWorkingDirectory Connection: FTPConnection SetWorkingDirectoryTo: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.close_connection",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          }
+        }
+      }
+    },
+    "robin": "FTP.CloseConnection Connection: FTPConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.create_directory",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "directory": "A"
+        }
+      }
+    },
+    "robin": "FTP.CreateDirectory Connection: FTPConnection Directory: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.delete_directory",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "directory": "A"
+        }
+      }
+    },
+    "robin": "FTP.DeleteDirectory Connection: FTPConnection Directory: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.delete_files",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "files": {
+            "var": "LabItems"
+          }
+        }
+      }
+    },
+    "robin": "FTP.DeleteFiles Connection: FTPConnection Files: LabItems"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.download_files",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "download_into": "A",
+          "remote_file_paths": {
+            "var": "LabItems"
+          },
+          "transfer_type": "auto",
+          "if_file_exists": "overwrite"
+        }
+      }
+    },
+    "robin": "FTP.DownloadFiles Connection: FTPConnection DownloadInto: $'''A''' RemoteFilePaths: LabItems TransferType: FTP.FtpTransferType.Auto IfFileExists: FTP.IfFtpFileExists.Overwrite"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.download_folders",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "remote_path": {
+            "var": "LabItems"
+          },
+          "download_into": "A"
+        }
+      }
+    },
+    "robin": "FTP.DownloadFolders Connection: FTPConnection RemotePath: LabItems DownloadInto: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.invoke_command",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "command": "A",
+          "valid_reply_codes": "A"
+        },
+        "outputs": {
+          "reply_code": "ReplyCode",
+          "reply_text": "ReplyText"
+        }
+      }
+    },
+    "robin": "FTP.InvokeCommand Connection: FTPConnection Command: $'''A''' ValidReplyCodes: $'''A''' ReplyCode=> ReplyCode ReplyText=> ReplyText"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.list_directory",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "path": "A"
+        },
+        "outputs": {
+          "directories": "Directories",
+          "files": "Files"
+        }
+      }
+    },
+    "robin": "FTP.ListDirectory Connection: FTPConnection Path: $'''A''' Directories=> Directories Files=> Files"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.open_connection",
+        "parameters": {
+          "host": "A",
+          "port": 1,
+          "active_mode": false,
+          "username": "A",
+          "password": {
+            "var": "LabPassword"
+          },
+          "timeout": 1
+        },
+        "outputs": {
+          "connection": "FTPConnection"
+        }
+      }
+    },
+    "robin": "FTP.OpenConnection Host: $'''A''' Port: 1 ActiveMode: False Username: $'''A''' Password: LabPassword Timeout: 1 Connection=> FTPConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.open_secure_connection",
+        "parameters": {
+          "secure_ftp_protocol": "sftp",
+          "authentication_method": "username_and_password",
+          "host": "A",
+          "port": 1,
+          "username": "A",
+          "password": {
+            "var": "LabPassword"
+          },
+          "timeout": 1
+        },
+        "outputs": {
+          "sftp_connection": "SftpConnection"
+        }
+      }
+    },
+    "robin": "FTP.OpenSecureConnection.ConnectWithSftpUsernameAndPassword Host: $'''A''' Port: 1 Username: $'''A''' Password: LabPassword Timeout: 1 SftpConnection=> SftpConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.open_secure_connection",
+        "parameters": {
+          "secure_ftp_protocol": "sftp",
+          "authentication_method": "private_key",
+          "host": "A",
+          "port": 1,
+          "username": "A",
+          "path_to_private_key": "A",
+          "timeout": 1
+        },
+        "outputs": {
+          "sftp_connection": "SftpConnection"
+        }
+      }
+    },
+    "robin": "FTP.OpenSecureConnection.ConnectWithSftpPrivateKey Host: $'''A''' Port: 1 Username: $'''A''' PathToPrivateKey: $'''A''' Timeout: 1 SftpConnection=> SftpConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.open_secure_connection",
+        "parameters": {
+          "secure_ftp_protocol": "sftp",
+          "authentication_method": "private_key_and_passphrase",
+          "host": "A",
+          "port": 1,
+          "username": "A",
+          "path_to_private_key": "A",
+          "private_key_pass_phrase": {
+            "var": "LabPassword"
+          },
+          "timeout": 1
+        },
+        "outputs": {
+          "sftp_connection": "SftpConnection"
+        }
+      }
+    },
+    "robin": "FTP.OpenSecureConnection.ConnectWithSftpPrivateKeyAndPassPhrase Host: $'''A''' Port: 1 Username: $'''A''' PathToPrivateKey: $'''A''' PrivateKeyPassPhrase: LabPassword Timeout: 1 SftpConnection=> SftpConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.open_secure_connection",
+        "parameters": {
+          "secure_ftp_protocol": "ftps_explicit",
+          "host": "A",
+          "port": 1,
+          "active_mode": false,
+          "username": "A",
+          "password": {
+            "var": "LabPassword"
+          },
+          "accept_untrusted_certificates": false,
+          "timeout": 1
+        },
+        "outputs": {
+          "sftp_connection": "SftpConnection"
+        }
+      }
+    },
+    "robin": "FTP.OpenSecureConnection.ConnectWithFtpsExplicit Host: $'''A''' Port: 1 ActiveMode: False Username: $'''A''' Password: LabPassword AcceptUntrustedCertificates: False Timeout: 1 SftpConnection=> SftpConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.open_secure_connection",
+        "parameters": {
+          "secure_ftp_protocol": "ftps_implicit",
+          "host": "A",
+          "port": 1,
+          "active_mode": false,
+          "username": "A",
+          "password": {
+            "var": "LabPassword"
+          },
+          "accept_untrusted_certificates": false,
+          "timeout": 1
+        },
+        "outputs": {
+          "sftp_connection": "SftpConnection"
+        }
+      }
+    },
+    "robin": "FTP.OpenSecureConnection.ConnectWithFtpsImplicit Host: $'''A''' Port: 1 ActiveMode: False Username: $'''A''' Password: LabPassword AcceptUntrustedCertificates: False Timeout: 1 SftpConnection=> SftpConnection"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.rename_file",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "file_to_rename": "A",
+          "new_file_name": "A"
+        }
+      }
+    },
+    "robin": "FTP.RenameFile Connection: FTPConnection FileToRename: $'''A''' NewFileName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.synchronize_directory",
+        "parameters": {
+          "synchronization_direction": "upload",
+          "files_to_sync": "all",
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "local_folder": "A",
+          "ftp_directory": "A",
+          "delete_if_source_absent": false,
+          "include_subdirectories": false,
+          "time_difference_hours": 1,
+          "time_difference_minutes": 1,
+          "time_difference_ahead": false
+        },
+        "outputs": {
+          "ftp_files_added": "FtpFilesAdded",
+          "ftp_files_modified": "FtpFilesModified",
+          "ftp_files_deleted": "FtpFilesDeleted"
+        }
+      }
+    },
+    "robin": "FTP.SynchronizeDirectory.SynchronizeUploadAll Connection: FTPConnection LocalFolder: $'''A''' FtpDirectory: $'''A''' DeleteIfSourceAbsent: False IncludeSubdirectories: False TimeDifferenceHours: 1 TimeDifferenceMinutes: 1 TimeDifferenceAhead: False FtpFilesAdded=> FtpFilesAdded FtpFilesModified=> FtpFilesModified FtpFilesDeleted=> FtpFilesDeleted"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.synchronize_directory",
+        "parameters": {
+          "synchronization_direction": "upload",
+          "files_to_sync": "include_filter",
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "file_filter": "A",
+          "local_folder": "A",
+          "ftp_directory": "A",
+          "delete_if_source_absent": false,
+          "include_subdirectories": false,
+          "time_difference_hours": 1,
+          "time_difference_minutes": 1,
+          "time_difference_ahead": false
+        },
+        "outputs": {
+          "ftp_files_added": "FtpFilesAdded",
+          "ftp_files_modified": "FtpFilesModified",
+          "ftp_files_deleted": "FtpFilesDeleted"
+        }
+      }
+    },
+    "robin": "FTP.SynchronizeDirectory.SynchronizeUploadIncludeFilter Connection: FTPConnection FileFilter: $'''A''' LocalFolder: $'''A''' FtpDirectory: $'''A''' DeleteIfSourceAbsent: False IncludeSubdirectories: False TimeDifferenceHours: 1 TimeDifferenceMinutes: 1 TimeDifferenceAhead: False FtpFilesAdded=> FtpFilesAdded FtpFilesModified=> FtpFilesModified FtpFilesDeleted=> FtpFilesDeleted"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.synchronize_directory",
+        "parameters": {
+          "synchronization_direction": "upload",
+          "files_to_sync": "exclude_filter",
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "file_filter": "A",
+          "local_folder": "A",
+          "ftp_directory": "A",
+          "delete_if_source_absent": false,
+          "include_subdirectories": false,
+          "time_difference_hours": 1,
+          "time_difference_minutes": 1,
+          "time_difference_ahead": false
+        },
+        "outputs": {
+          "ftp_files_added": "FtpFilesAdded",
+          "ftp_files_modified": "FtpFilesModified",
+          "ftp_files_deleted": "FtpFilesDeleted"
+        }
+      }
+    },
+    "robin": "FTP.SynchronizeDirectory.SynchronizeUploadExcludeFilter Connection: FTPConnection FileFilter: $'''A''' LocalFolder: $'''A''' FtpDirectory: $'''A''' DeleteIfSourceAbsent: False IncludeSubdirectories: False TimeDifferenceHours: 1 TimeDifferenceMinutes: 1 TimeDifferenceAhead: False FtpFilesAdded=> FtpFilesAdded FtpFilesModified=> FtpFilesModified FtpFilesDeleted=> FtpFilesDeleted"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.synchronize_directory",
+        "parameters": {
+          "synchronization_direction": "download",
+          "files_to_sync": "all",
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "local_folder": "A",
+          "ftp_directory": "A",
+          "delete_if_source_absent": false,
+          "include_subdirectories": false,
+          "time_difference_hours": 1,
+          "time_difference_minutes": 1,
+          "time_difference_ahead": false
+        },
+        "outputs": {
+          "files_added": "FilesAdded",
+          "files_modified": "FilesModified",
+          "files_deleted": "FilesDeleted"
+        }
+      }
+    },
+    "robin": "FTP.SynchronizeDirectory.SynchronizeDownloadAll Connection: FTPConnection LocalFolder: $'''A''' FtpDirectory: $'''A''' DeleteIfSourceAbsent: False IncludeSubdirectories: False TimeDifferenceHours: 1 TimeDifferenceMinutes: 1 TimeDifferenceAhead: False FilesAdded=> FilesAdded FilesModified=> FilesModified FilesDeleted=> FilesDeleted"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.synchronize_directory",
+        "parameters": {
+          "synchronization_direction": "download",
+          "files_to_sync": "include_filter",
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "file_filter": "A",
+          "local_folder": "A",
+          "ftp_directory": "A",
+          "delete_if_source_absent": false,
+          "include_subdirectories": false,
+          "time_difference_hours": 1,
+          "time_difference_minutes": 1,
+          "time_difference_ahead": false
+        },
+        "outputs": {
+          "files_added": "FilesAdded",
+          "files_modified": "FilesModified",
+          "files_deleted": "FilesDeleted"
+        }
+      }
+    },
+    "robin": "FTP.SynchronizeDirectory.SynchronizeDownloadIncludeFilter Connection: FTPConnection FileFilter: $'''A''' LocalFolder: $'''A''' FtpDirectory: $'''A''' DeleteIfSourceAbsent: False IncludeSubdirectories: False TimeDifferenceHours: 1 TimeDifferenceMinutes: 1 TimeDifferenceAhead: False FilesAdded=> FilesAdded FilesModified=> FilesModified FilesDeleted=> FilesDeleted"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.synchronize_directory",
+        "parameters": {
+          "synchronization_direction": "download",
+          "files_to_sync": "exclude_filter",
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "file_filter": "A",
+          "local_folder": "A",
+          "ftp_directory": "A",
+          "delete_if_source_absent": false,
+          "include_subdirectories": false,
+          "time_difference_hours": 1,
+          "time_difference_minutes": 1,
+          "time_difference_ahead": false
+        },
+        "outputs": {
+          "files_added": "FilesAdded",
+          "files_modified": "FilesModified",
+          "files_deleted": "FilesDeleted"
+        }
+      }
+    },
+    "robin": "FTP.SynchronizeDirectory.SynchronizeDownloadExcludeFilter Connection: FTPConnection FileFilter: $'''A''' LocalFolder: $'''A''' FtpDirectory: $'''A''' DeleteIfSourceAbsent: False IncludeSubdirectories: False TimeDifferenceHours: 1 TimeDifferenceMinutes: 1 TimeDifferenceAhead: False FilesAdded=> FilesAdded FilesModified=> FilesModified FilesDeleted=> FilesDeleted"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.upload_files",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "files": {
+            "var": "LabItems"
+          },
+          "remote_location": "A",
+          "transfer_type": "auto",
+          "if_file_exists": "overwrite"
+        }
+      }
+    },
+    "robin": "FTP.UploadFiles Connection: FTPConnection Files: LabItems RemoteLocation: $'''A''' TransferType: FTP.FtpTransferType.Auto IfFileExists: FTP.IfFtpFileExists.Overwrite"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ftp.upload_folders",
+        "parameters": {
+          "connection": {
+            "var": "FTPConnection"
+          },
+          "folders": {
+            "var": "LabItems"
+          },
+          "remote_location": "A"
+        }
+      }
+    },
+    "robin": "FTP.UploadFolders Connection: FTPConnection Folders: LabItems RemoteLocation: $'''A'''"
+  }
+]

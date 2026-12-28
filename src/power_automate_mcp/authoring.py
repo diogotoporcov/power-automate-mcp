@@ -541,6 +541,8 @@ class Conventional(Contract):
         json_schema_extra={
             "not": {
                 "enum": [
+                    "if_ocr.if_text_on_screen",
+                    "wait_ocr.wait_for_text_on_screen",
                     "if_system.if_process",
                     "if_file.if_file",
                     "if_folder.if_folder_exists",
@@ -557,6 +559,21 @@ class Conventional(Contract):
     )
     parameters: dict[str, Argument] = Field(default_factory=dict, max_length=64)
     outputs: dict[str, Name] = Field(default_factory=dict, max_length=64)
+
+
+class OcrCondition(Conventional):
+    """Bind text coordinates within the branch guarded by the OCR predicate."""
+
+    action: Literal["if_ocr.if_text_on_screen"]
+    then: "Body"
+    otherwise: "Body" = Field(default_factory=list, alias="else")
+
+
+class OcrWait(Conventional):
+    """Wait for an OCR match or its disappearance and bind native coordinates."""
+
+    action: Literal["wait_ocr.wait_for_text_on_screen"]
+    timeout_seconds: Annotated[int, Field(gt=0, le=_INT_MAX)] | Variable | None = None
 
 
 class ScriptMetadata(Contract):
@@ -609,6 +626,8 @@ def _action_tag(value: object) -> str:
         "block",
         "switch",
         "loop_condition",
+        "if_ocr.if_text_on_screen",
+        "wait_ocr.wait_for_text_on_screen",
         "if_system.if_process",
     )
 
@@ -628,6 +647,8 @@ type Node = Annotated[
     | Annotated[While, Tag("node_loop_condition")]
     | Annotated[LoopControl, Tag("loop_control")]
     | Annotated[Process, Tag("node_if_system.if_process")]
+    | Annotated[OcrCondition, Tag("node_if_ocr.if_text_on_screen")]
+    | Annotated[OcrWait, Tag("node_wait_ocr.wait_for_text_on_screen")]
     | Annotated[Label, Tag("node_label")]
     | Annotated[Goto, Tag("node_go_to")]
     | Annotated[Return, Tag("node_exit_subflow")]

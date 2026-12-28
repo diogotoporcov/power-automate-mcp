@@ -203,7 +203,7 @@ def test_atomic(change: dict[str, Any], code: str, path: str) -> None:
 def test_references() -> None:
     """Separate declared, unresolved and locally bound names."""
     params = {
-        "text": {"var": "Input"},
+        "text": {"var": "SourceText"},
         "mode": "between",
         "start_flag": {"var": "Opening"},
         "end_flag": {"var": "Closing"},
@@ -212,12 +212,12 @@ def test_references() -> None:
     read = REVERSE | {"parameters": {"text": {"var": "Content"}}}
     actions = [CROP | {"parameters": params}, read]
     response = serialize(CATALOG, {"actions": actions, "context": {"variables": ["Opening"]}})
-    assert response.dependencies.variables == ["Input", "Opening", "Closing"]
-    assert response.dependencies.unresolved_variables == ["Input", "Closing"]
-    assert response.dependencies.used == ["Input", "Opening", "Closing", "Content"]
+    assert response.dependencies.variables == ["SourceText", "Opening", "Closing"]
+    assert response.dependencies.unresolved_variables == ["SourceText", "Closing"]
+    assert response.dependencies.used == ["SourceText", "Opening", "Closing", "Content"]
     assert (
         response.robin
-        and "Text: Input FromFlag: Opening ToFlag: Closing IgnoreCase: True" in response.robin
+        and "Text: SourceText FromFlag: Opening ToFlag: Closing IgnoreCase: True" in response.robin
     )
 
 
@@ -321,8 +321,8 @@ def test_warning_scope() -> None:
     """Avoid guessing variable values or warning on other text actions."""
     literal = "🙂"
     actions = [
-        {"action": "set", "variable": "Input", "value": literal},
-        REVERSE | {"parameters": {"text": {"var": "Input"}}},
+        {"action": "set", "variable": "SourceText", "value": literal},
+        REVERSE | {"parameters": {"text": {"var": "SourceText"}}},
         REVERSE | {"parameters": {"text": {"var": "External"}}},
     ]
 
@@ -339,7 +339,7 @@ def test_warning_scope() -> None:
 
     result = serialize(CATALOG, {"actions": actions})
     assert result.status == "complete" and not result.warnings
-    assert result.dependencies.used == ["Input", "External"]
+    assert result.dependencies.used == ["SourceText", "External"]
     assert result.dependencies.unresolved_variables == ["External"]
 
 

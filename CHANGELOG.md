@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.0a7
+
+### Classic desktop actions
+
+- Author 96 more actions through the existing search, description and serialization tools. The catalog now covers 253 actions and 644 Robin signatures.
+- Work with [Excel](docs/excel.md) workbooks and [Word](docs/word.md) documents. Validate worksheet coordinates separately from table headers and reuse Office instances across actions.
+- Transfer and synchronize files over [FTP, SFTP and FTPS](docs/ftp.md). Send and process [email](docs/email.md) with SMTP and IMAP. Pass passwords and key passphrases by direct variable reference.
+- Extract text and build [OCR](docs/ocr.md) conditions and waits. A wait can read a timeout variable before assigning a coordinate to the same variable.
+- Author [workstation](docs/workstation.md) actions and manage [CMD](docs/cmd.md) and [terminal emulation](docs/terminal-emulation.md) sessions. Execution requires the corresponding Desktop resources or providers.
+
+### Breaking changes
+
+- Classic reserves `From`, `Input`, `Output` and `To` regardless of case. Rename variables that use these words. Use quoted keys such as `Messages[0]['From']` and `Messages[0]['To'][0]` to read properties. Literal text is unchanged.
+
+### Testing and distribution
+
+- Detect inactive stdio clients while allowing active requests to complete. Limit packaged decision records to the index and numbered documents.
+
 ## 0.1.0a6
 
 ### Designer and Console

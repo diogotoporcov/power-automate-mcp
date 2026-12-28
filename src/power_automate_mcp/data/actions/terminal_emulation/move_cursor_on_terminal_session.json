@@ -1,0 +1,41 @@
+{
+  "id": "terminal_emulation.move_cursor",
+  "automation_id": "TerminalEmulation.MoveCursor",
+  "description": "Specify the target row and column.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Terminal emulation actions",
+      "description": "Specify the target row and column.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/terminalemulation#movecursor"
+    }
+  ],
+  "parameters": {
+    "column": {
+      "kind": "integer",
+      "description": "Column.",
+      "native_name": "Column"
+    },
+    "row": {
+      "kind": "integer",
+      "description": "Row.",
+      "native_name": "Row"
+    },
+    "session": {
+      "kind": "terminal_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "TerminalEmulation.MoveCursor",
+      "when": {},
+      "parameter_order": ["session", "row", "column"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "row", "column"]
+      }
+    }
+  }
+}

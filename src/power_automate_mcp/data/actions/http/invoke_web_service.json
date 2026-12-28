@@ -11,12 +11,12 @@
     {
       "title": "Power Automate MCP — Desktop compatibility",
       "description": "Compatibility notes on GET requests with a configured body (PAD-002).",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a6/docs/compatibility.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/compatibility.md"
     },
     {
       "title": "Power Automate MCP — Classic Robin serialization",
       "description": "MCP request modes and the required table structure for attachment uploads.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a6/docs/serialization.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/serialization.md"
     }
   ],
   "parameters": {

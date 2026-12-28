@@ -1,0 +1,137 @@
+{
+  "id": "excel.auto_fill_cells",
+  "automation_id": "Excel.AutoFillCells",
+  "description": "Auto fill cells in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Source patterns and destination ranges.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#autofillcells"
+    }
+  ],
+  "parameters": {
+    "destination_cell_name": {
+      "kind": "text",
+      "description": "Destination cell name.",
+      "native_name": "DestinationCellName",
+      "available_when": {
+        "mode": "named_cells"
+      }
+    },
+    "destination_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "DestinationColumn",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "destination_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "DestinationRow",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose mode for this operation.",
+      "options": {
+        "named_cells": "NamedCells",
+        "cell_coordinates": "CellCoordinates"
+      },
+      "default": "named_cells"
+    },
+    "source_cell_name": {
+      "kind": "text",
+      "description": "Source cell name.",
+      "native_name": "SourceCellName",
+      "available_when": {
+        "mode": "named_cells"
+      }
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "auto_fill_named_cells": {
+      "signature": "Excel.AutoFillCells.AutoFillNamedCells",
+      "when": {
+        "mode": "named_cells"
+      },
+      "parameter_order": ["instance", "source_cell_name", "destination_cell_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "source_cell_name", "destination_cell_name"],
+        "editors": {
+          "source_cell_name": "text",
+          "destination_cell_name": "text"
+        }
+      }
+    },
+    "auto_fill_cells_from_coordinates": {
+      "signature": "Excel.AutoFillCells.AutoFillCellsFromCoordinates",
+      "when": {
+        "mode": "cell_coordinates"
+      },
+      "parameter_order": [
+        "instance",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row",
+        "destination_column",
+        "destination_row"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "instance",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row",
+          "destination_column",
+          "destination_row"
+        ]
+      }
+    }
+  }
+}

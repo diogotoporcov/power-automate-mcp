@@ -1,0 +1,235 @@
+{
+  "id": "excel.lookup_range",
+  "automation_id": "Excel.LookupRange",
+  "description": "Lookup range in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Array and vector forms and result values.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#lookuprange"
+    }
+  ],
+  "parameters": {
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "mode": "named_cells"
+      }
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "is_array_form": {
+      "kind": "boolean",
+      "description": "Is array form.",
+      "default": false
+    },
+    "lookup_value": {
+      "kind": "value",
+      "description": "Lookup value.",
+      "native_name": "LookupValue"
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose mode for this operation.",
+      "options": {
+        "named_cells": "NamedCells",
+        "cell_coordinates": "CellCoordinates"
+      },
+      "default": "named_cells"
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "values_cell_name": {
+      "kind": "text",
+      "description": "Values cell name.",
+      "native_name": "ValuesCellName",
+      "available_when": {
+        "is_array_form": false,
+        "mode": "named_cells"
+      }
+    },
+    "values_end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "ValuesEndColumn",
+      "available_when": {
+        "is_array_form": false,
+        "mode": "cell_coordinates"
+      }
+    },
+    "values_end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "ValuesEndRow",
+      "available_when": {
+        "is_array_form": false,
+        "mode": "cell_coordinates"
+      }
+    },
+    "values_start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "ValuesStartColumn",
+      "available_when": {
+        "is_array_form": false,
+        "mode": "cell_coordinates"
+      }
+    },
+    "values_start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "ValuesStartRow",
+      "available_when": {
+        "is_array_form": false,
+        "mode": "cell_coordinates"
+      }
+    }
+  },
+  "outputs": {
+    "result": {
+      "native_name": "Result",
+      "data_type": "value",
+      "default_variable": "LookupResult"
+    }
+  },
+  "variants": {
+    "lookup_range_named_cell_non_array": {
+      "signature": "Excel.LookupRange.LookupRangeNamedCellNonArray",
+      "when": {
+        "mode": "named_cells",
+        "is_array_form": false
+      },
+      "parameter_order": ["instance", "lookup_value", "cell_name", "values_cell_name"],
+      "outputs": ["result"],
+      "emission": {
+        "references": ["instance", "lookup_value", "cell_name", "values_cell_name"],
+        "optional_outputs": ["result"],
+        "editors": {
+          "lookup_value": "multiline",
+          "cell_name": "text",
+          "values_cell_name": "text"
+        }
+      }
+    },
+    "lookup_range_named_cell_array": {
+      "signature": "Excel.LookupRange.LookupRangeNamedCellArray",
+      "when": {
+        "mode": "named_cells",
+        "is_array_form": true
+      },
+      "parameter_order": ["instance", "lookup_value", "cell_name"],
+      "outputs": ["result"],
+      "emission": {
+        "references": ["instance", "lookup_value", "cell_name"],
+        "optional_outputs": ["result"],
+        "editors": {
+          "lookup_value": "multiline",
+          "cell_name": "text"
+        }
+      }
+    },
+    "lookup_range_coordinates_non_array": {
+      "signature": "Excel.LookupRange.LookupRangeCoordinatesNonArray",
+      "when": {
+        "mode": "cell_coordinates",
+        "is_array_form": false
+      },
+      "parameter_order": [
+        "instance",
+        "lookup_value",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row",
+        "values_start_column",
+        "values_start_row",
+        "values_end_column",
+        "values_end_row"
+      ],
+      "outputs": ["result"],
+      "emission": {
+        "references": [
+          "instance",
+          "lookup_value",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row",
+          "values_start_column",
+          "values_start_row",
+          "values_end_column",
+          "values_end_row"
+        ],
+        "optional_outputs": ["result"],
+        "editors": {
+          "lookup_value": "multiline"
+        }
+      }
+    },
+    "lookup_range_coordinates_array": {
+      "signature": "Excel.LookupRange.LookupRangeCoordinatesArray",
+      "when": {
+        "mode": "cell_coordinates",
+        "is_array_form": true
+      },
+      "parameter_order": [
+        "instance",
+        "lookup_value",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row"
+      ],
+      "outputs": ["result"],
+      "emission": {
+        "references": [
+          "instance",
+          "lookup_value",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row"
+        ],
+        "optional_outputs": ["result"],
+        "editors": {
+          "lookup_value": "multiline"
+        }
+      }
+    }
+  }
+}

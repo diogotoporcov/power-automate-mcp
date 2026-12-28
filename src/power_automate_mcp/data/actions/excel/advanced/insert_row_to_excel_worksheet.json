@@ -1,0 +1,36 @@
+{
+  "id": "excel.insert_row",
+  "automation_id": "Excel.InsertRow",
+  "description": "Insert row to Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Row insertion positions and invalid indexes.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#insertrow"
+    }
+  ],
+  "parameters": {
+    "index": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "Index"
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Excel.InsertRow",
+      "when": {},
+      "parameter_order": ["instance", "index"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "index"]
+      }
+    }
+  }
+}

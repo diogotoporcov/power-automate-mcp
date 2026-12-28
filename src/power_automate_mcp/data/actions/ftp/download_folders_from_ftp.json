@@ -1,0 +1,44 @@
+{
+  "id": "ftp.download_folders",
+  "automation_id": "FTP.DownloadFolders",
+  "description": "Download folder(s) from FTP.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Folder paths and local destination requirements.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#downloadfolders"
+    }
+  ],
+  "parameters": {
+    "download_into": {
+      "kind": "folder",
+      "description": "Local destination folder.",
+      "native_name": "DownloadInto"
+    },
+    "remote_path": {
+      "kind": "file_collection",
+      "description": "Remote path.",
+      "native_name": "RemotePath"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FTP.DownloadFolders",
+      "when": {},
+      "parameter_order": ["connection", "remote_path", "download_into"],
+      "outputs": [],
+      "emission": {
+        "references": ["connection", "remote_path", "download_into"],
+        "editors": {
+          "download_into": "text"
+        }
+      }
+    }
+  }
+}

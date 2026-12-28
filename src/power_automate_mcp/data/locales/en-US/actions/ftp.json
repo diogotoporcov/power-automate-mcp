@@ -1,0 +1,153 @@
+{
+  "ftp.change_working_directory": {
+    "name": "Change working directory",
+    "keywords": ["FTP"],
+    "parameters": {
+      "set_working_directory_to": "Set working directory to",
+      "connection": "Connection"
+    }
+  },
+  "ftp.close_connection": {
+    "name": "Close connection",
+    "keywords": ["FTP"],
+    "parameters": {
+      "connection": "Connection"
+    }
+  },
+  "ftp.create_directory": {
+    "name": "Create FTP directory",
+    "keywords": ["FTP"],
+    "parameters": {
+      "directory": "Directory",
+      "connection": "Connection"
+    }
+  },
+  "ftp.delete_directory": {
+    "name": "Delete FTP directory",
+    "keywords": ["FTP"],
+    "parameters": {
+      "directory": "Directory",
+      "connection": "Connection"
+    }
+  },
+  "ftp.delete_files": {
+    "name": "Delete FTP file",
+    "keywords": ["FTP"],
+    "parameters": {
+      "files": "Files",
+      "connection": "Connection"
+    }
+  },
+  "ftp.download_files": {
+    "name": "Download file(s) from FTP",
+    "keywords": ["FTP"],
+    "parameters": {
+      "download_into": "Download into",
+      "if_file_exists": "If file exists",
+      "remote_file_paths": "Remote file paths",
+      "transfer_type": "Transfer type",
+      "connection": "Connection"
+    }
+  },
+  "ftp.download_folders": {
+    "name": "Download folder(s) from FTP",
+    "keywords": ["FTP"],
+    "parameters": {
+      "download_into": "Download into",
+      "remote_path": "Remote path",
+      "connection": "Connection"
+    }
+  },
+  "ftp.invoke_command": {
+    "name": "Invoke FTP command",
+    "keywords": ["FTP"],
+    "parameters": {
+      "command": "Command",
+      "valid_reply_codes": "Valid reply codes",
+      "connection": "Connection"
+    }
+  },
+  "ftp.list_directory": {
+    "name": "List FTP directory",
+    "keywords": ["FTP"],
+    "parameters": {
+      "path": "Path",
+      "connection": "Connection"
+    }
+  },
+  "ftp.open_connection": {
+    "name": "Open FTP connection",
+    "keywords": ["FTP"],
+    "parameters": {
+      "active_mode": "Active mode",
+      "host": "Host",
+      "password": "Password",
+      "port": "Port",
+      "timeout": "Timeout",
+      "username": "Username"
+    }
+  },
+  "ftp.open_secure_connection": {
+    "name": "Open secure FTP connection",
+    "keywords": ["FTP"],
+    "parameters": {
+      "accept_untrusted_certificates": "Accept untrusted certificates",
+      "active_mode": "Active mode",
+      "authentication_method": "Authentication method",
+      "host": "Host",
+      "password": "Password",
+      "path_to_private_key": "Path to private key",
+      "port": "Port",
+      "private_key_pass_phrase": "Private key pass phrase",
+      "secure_ftp_protocol": "Secure ftp protocol",
+      "timeout": "Timeout",
+      "username": "Username"
+    }
+  },
+  "ftp.rename_file": {
+    "name": "Rename FTP File",
+    "keywords": ["FTP"],
+    "parameters": {
+      "file_to_rename": "File to rename",
+      "new_file_name": "New file name",
+      "connection": "Connection"
+    }
+  },
+  "ftp.synchronize_directory": {
+    "name": "Synchronize directories",
+    "keywords": ["FTP"],
+    "parameters": {
+      "delete_if_source_absent": "Delete if source absent",
+      "file_filter": "File filter",
+      "files_to_sync": "Files to sync",
+      "ftp_directory": "Ftp directory",
+      "include_subdirectories": "Include subdirectories",
+      "local_folder": "Local folder",
+      "synchronization_direction": "Synchronization direction",
+      "time_difference_ahead": "Time difference ahead",
+      "time_difference_hours": "Time difference hours",
+      "time_difference_minutes": "Time difference minutes",
+      "connection": "Connection"
+    }
+  },
+  "ftp.upload_files": {
+    "name": "Upload File(s) to FTP",
+    "keywords": ["FTP"],
+    "parameters": {
+      "files": "Files",
+      "if_file_exists": "If file exists",
+      "remote_location": "Remote location",
+      "transfer_type": "Transfer type",
+      "connection": "Connection"
+    }
+  },
+  "ftp.upload_folders": {
+    "name": "Upload folder(s) to FTP",
+    "keywords": ["FTP"],
+    "parameters": {
+      "folders": "Folders",
+      "remote_location": "Remote location",
+      "connection": "Connection"
+    }
+  }
+}

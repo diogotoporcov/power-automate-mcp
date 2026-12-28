@@ -1,0 +1,98 @@
+{
+  "workstation.control_screen_saver": {
+    "name": "Control screen saver",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "screen_saver_action": "Screen saver action"
+    }
+  },
+  "workstation.empty_recycle_bin": {
+    "name": "Empty recycle bin",
+    "keywords": ["Workstation"],
+    "parameters": {}
+  },
+  "workstation.get_default_printer": {
+    "name": "Get default printer",
+    "keywords": ["Workstation"],
+    "parameters": {}
+  },
+  "workstation.get_screen_resolution": {
+    "name": "Get screen resolution",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "monitor_number": "Monitor number"
+    }
+  },
+  "workstation.lock_workstation": {
+    "name": "Lock workstation",
+    "keywords": ["Workstation"],
+    "parameters": {}
+  },
+  "workstation.play_sound": {
+    "name": "Play sound",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "play_sound_from": "Play sound from",
+      "system_sound": "System sound",
+      "wav_file": "Wav file"
+    }
+  },
+  "workstation.print_document": {
+    "name": "Print document",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "document_path": "Document path"
+    }
+  },
+  "workstation.set_default_printer": {
+    "name": "Set default printer",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "printer_name": "Printer name"
+    }
+  },
+  "workstation.set_screen_resolution": {
+    "name": "Set screen resolution",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "monitor_bit_count": "Monitor bit count",
+      "monitor_frequency": "Monitor frequency",
+      "monitor_height": "Monitor height",
+      "monitor_number": "Monitor number",
+      "monitor_width": "Monitor width"
+    }
+  },
+  "workstation.show_desktop": {
+    "name": "Show desktop",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "desktop_operation": "Desktop operation"
+    }
+  },
+  "workstation.take_screenshot": {
+    "name": "Take screenshot",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "capture_option": "Capture option",
+      "file": "File",
+      "image_format": "Image format",
+      "screen_to_capture": "Screen to capture",
+      "store_screenshot_into": "Store screenshot into"
+    }
+  },
+  "language_constructs.log_off_user": {
+    "name": "Log off user",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "force": "Force"
+    }
+  },
+  "language_constructs.shutdown_computer": {
+    "name": "Shutdown computer",
+    "keywords": ["Workstation"],
+    "parameters": {
+      "force": "Force",
+      "operation": "Operation"
+    }
+  }
+}

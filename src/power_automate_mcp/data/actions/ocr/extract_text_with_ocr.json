@@ -1,0 +1,2019 @@
+{
+  "id": "ocr.extract_text_with_ocr",
+  "automation_id": "OCR.ExtractTextWithOCR",
+  "description": "Choose an image source, language and region for text extraction.",
+  "references": [
+    {
+      "title": "Microsoft Learn — OCR actions",
+      "description": "Choose an image source, language and region for text extraction.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ocr#extracttextwithocr"
+    },
+    {
+      "title": "Select an OCR engine",
+      "description": "Select compatible language fields, scale and search regions.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/ocr.md#select-an-ocr-engine"
+    }
+  ],
+  "parameters": {
+    "image_file": {
+      "kind": "file",
+      "description": "Path to the image file.",
+      "native_name": "ImageFile",
+      "available_when": {
+        "ocr_source": "file"
+      }
+    },
+    "images": {
+      "kind": "list",
+      "description": "Variable for a compatible image collection. Image repository entries must already exist.",
+      "native_name": "Images",
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "ocr_source": {
+      "kind": "enum",
+      "description": "Ocr source.",
+      "options": {
+        "screen": "Screen",
+        "foreground_window": "ForegroundWindow",
+        "file": "File"
+      },
+      "default": "screen"
+    },
+    "search_algorithm": {
+      "kind": "enum",
+      "description": "Search algorithm.",
+      "native_name": "SearchAlgorithm",
+      "options": {
+        "legacy": "Legacy",
+        "template": "Template"
+      },
+      "default": "legacy",
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "search_mode": {
+      "kind": "enum",
+      "description": "Search mode.",
+      "options": {
+        "whole": "Whole",
+        "specific_subregion": "SpecificSubregion",
+        "region_relative_to_image": "RegionRelativeToImage"
+      },
+      "default": "whole"
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Wait limit in seconds.",
+      "native_name": "Timeout",
+      "default": 5,
+      "available_when": {
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": true
+      }
+    },
+    "tolerance": {
+      "kind": "integer",
+      "description": "Tolerance.",
+      "native_name": "Tolerance",
+      "default": 10,
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "wait_for_image": {
+      "kind": "boolean",
+      "description": "Wait for image.",
+      "default": true
+    },
+    "x1": {
+      "kind": "integer",
+      "description": "X1.",
+      "native_name": "X1"
+    },
+    "x2": {
+      "kind": "integer",
+      "description": "X2.",
+      "native_name": "X2"
+    },
+    "y1": {
+      "kind": "integer",
+      "description": "Y1.",
+      "native_name": "Y1"
+    },
+    "y2": {
+      "kind": "integer",
+      "description": "Y2.",
+      "native_name": "Y2"
+    },
+    "ocr_engine": {
+      "kind": "ocr_engine",
+      "description": "Direct reference to an existing OCR engine.",
+      "native_name": "OCREngine",
+      "available_when": {
+        "ocr_engine_type": "predefined"
+      }
+    },
+    "ocr_engine_type": {
+      "kind": "enum",
+      "description": "Ocr engine type.",
+      "options": {
+        "windows_ocr": "WindowsOcr",
+        "tesseract": "Tesseract",
+        "predefined": "Predefined"
+      },
+      "default": "windows_ocr"
+    },
+    "image_height_multiplier": {
+      "kind": "integer",
+      "description": "Vertical image scaling factor.",
+      "native_name": "ImageHeightMultiplier",
+      "default": 1
+    },
+    "image_width_multiplier": {
+      "kind": "integer",
+      "description": "Horizontal image scaling factor.",
+      "native_name": "ImageWidthMultiplier",
+      "default": 1
+    },
+    "language": {
+      "kind": "enum",
+      "description": "Language.",
+      "native_name": "Language",
+      "options": {
+        "english": "English",
+        "german": "German",
+        "spanish": "Spanish",
+        "french": "French",
+        "italian": "Italian"
+      },
+      "default": "english",
+      "available_when": {
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      }
+    },
+    "language_abbreviation": {
+      "kind": "text",
+      "description": "Language code matching the trained data file.",
+      "native_name": "LanguageAbbreviation",
+      "available_when": {
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      }
+    },
+    "language_data_path": {
+      "kind": "folder",
+      "description": "Folder containing the Tesseract language data.",
+      "native_name": "LanguageDataPath",
+      "available_when": {
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      }
+    },
+    "use_other_language": {
+      "kind": "boolean",
+      "description": "Use other language.",
+      "default": false,
+      "available_when": {
+        "ocr_engine_type": "tesseract"
+      }
+    },
+    "windows_ocr_language": {
+      "kind": "enum",
+      "description": "Windows ocr language.",
+      "native_name": "WindowsOcrLanguage",
+      "options": {
+        "chinese_simplified": "ChineseSimplified",
+        "chinese_traditional": "ChineseTraditional",
+        "czech": "Czech",
+        "danish": "Danish",
+        "dutch": "Dutch",
+        "english": "English",
+        "finnish": "Finnish",
+        "french": "French",
+        "german": "German",
+        "greek": "Greek",
+        "hungarian": "Hungarian",
+        "italian": "Italian",
+        "japanese": "Japanese",
+        "korean": "Korean",
+        "norwegian": "Norwegian",
+        "polish": "Polish",
+        "portuguese": "Portuguese",
+        "romanian": "Romanian",
+        "russian": "Russian",
+        "serbian_cyrillic": "SerbianCyrillic",
+        "serbian_latin": "SerbianLatin",
+        "slovak": "Slovak",
+        "spanish": "Spanish",
+        "swedish": "Swedish",
+        "turkish": "Turkish"
+      },
+      "default": "english",
+      "available_when": {
+        "ocr_engine_type": "windows_ocr"
+      }
+    }
+  },
+  "outputs": {
+    "ocr_text": {
+      "native_name": "OcrText",
+      "data_type": "text",
+      "default_variable": "OcrText"
+    }
+  },
+  "variants": {
+    "extract_text_from_screen": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromScreen",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "whole",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": ["ocr_engine"],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine"],
+        "optional_outputs": ["ocr_text"]
+      }
+    },
+    "extract_text_from_screen_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromScreenWithTesseract",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "whole",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": ["language", "image_width_multiplier", "image_height_multiplier"],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "extract_text_from_screen_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromScreenWithCustomTesseract",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "whole",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "image_height_multiplier"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "extract_text_from_screen_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromScreenWithWindowsOcr",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "whole",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "windows_ocr_language",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "extract_text_from_region_of_screen": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfScreen",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": ["ocr_engine", "x1", "x2", "y1", "y2"],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine", "x1", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_screen_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfScreenWithTesseract",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "language",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_width_multiplier", "x1", "image_height_multiplier", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_screen_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfScreenWithCustomTesseract",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_screen_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfScreenWithWindowsOcr",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "windows_ocr_language",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_width_multiplier", "x1", "image_height_multiplier", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "wait_and_extract_text_from_screen_relative_to_image": {
+      "signature": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromScreenRelativeToImage",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": true,
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": [
+        "ocr_engine",
+        "images",
+        "tolerance",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine", "images", "tolerance", "x1", "x2", "y1", "y2", "timeout"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "wait_and_extract_text_from_screen_relative_to_image_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromScreenRelativeToImageWithTesseract",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": true,
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2",
+          "timeout"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1,
+          "timeout": 0
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "wait_and_extract_text_from_screen_relative_to_image_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromScreenRelativeToImageWithCustomTesseract",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": true,
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "language_abbreviation",
+        "images",
+        "language_data_path",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "language_abbreviation",
+          "images",
+          "language_data_path",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2",
+          "timeout"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1,
+          "timeout": 0
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "wait_and_extract_text_from_screen_relative_to_image_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromScreenRelativeToImageWithWindowsOcr",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": true,
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "windows_ocr_language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2",
+          "timeout"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1,
+          "timeout": 0
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_screen_relative_to_image": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromScreenRelativeToImage",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": false,
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": [
+        "ocr_engine",
+        "images",
+        "tolerance",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine", "images", "tolerance", "x1", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_screen_relative_to_image_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromScreenRelativeToImageWithTesseract",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": false,
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_screen_relative_to_image_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromScreenRelativeToImageWithCustomTesseract",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": false,
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "language_abbreviation",
+        "images",
+        "language_data_path",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "language_abbreviation",
+          "images",
+          "language_data_path",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_screen_relative_to_image_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromScreenRelativeToImageWithWindowsOcr",
+      "when": {
+        "ocr_source": "screen",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": false,
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "windows_ocr_language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_foreground_window": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindow",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "whole",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": ["ocr_engine"],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine"],
+        "optional_outputs": ["ocr_text"]
+      }
+    },
+    "extract_text_from_foreground_window_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowWithTesseract",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "whole",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": ["language", "image_width_multiplier", "image_height_multiplier"],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "extract_text_from_foreground_window_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowWithCustomTesseract",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "whole",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "image_height_multiplier"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "extract_text_from_foreground_window_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowWithWindowsOcr",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "whole",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "windows_ocr_language",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "wait_and_extract_text_from_foreground_window_relative_to_image": {
+      "signature": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromForegroundWindowRelativeToImage",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": true,
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": [
+        "ocr_engine",
+        "images",
+        "tolerance",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine", "images", "tolerance", "x1", "x2", "y1", "y2", "timeout"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "wait_and_extract_text_from_foreground_window_relative_to_image_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromForegroundWindowRelativeToImageWithTesseract",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": true,
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2",
+          "timeout"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1,
+          "timeout": 0
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "wait_and_extract_text_from_foreground_window_relative_to_image_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromForegroundWindowRelativeToImageWithCustomTesseract",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": true,
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "language_abbreviation",
+        "images",
+        "language_data_path",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "language_abbreviation",
+          "images",
+          "language_data_path",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2",
+          "timeout"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1,
+          "timeout": 0
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "wait_and_extract_text_from_foreground_window_relative_to_image_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.WaitAndExtractTextFromForegroundWindowRelativeToImageWithWindowsOcr",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": true,
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "windows_ocr_language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2",
+          "timeout"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1,
+          "timeout": 0
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_foreground_window_relative_to_image": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowRelativeToImage",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": false,
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": [
+        "ocr_engine",
+        "images",
+        "tolerance",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine", "images", "tolerance", "x1", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_foreground_window_relative_to_image_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowRelativeToImageWithTesseract",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": false,
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_foreground_window_relative_to_image_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowRelativeToImageWithCustomTesseract",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": false,
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "language_abbreviation",
+        "images",
+        "language_data_path",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "language_abbreviation",
+          "images",
+          "language_data_path",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_foreground_window_relative_to_image_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromForegroundWindowRelativeToImageWithWindowsOcr",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "region_relative_to_image",
+        "wait_for_image": false,
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "windows_ocr_language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_foreground_window": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfForegroundWindow",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": ["ocr_engine", "x1", "x2", "y1", "y2"],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine", "x1", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_foreground_window_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfForegroundWindowWithTesseract",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "language",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_width_multiplier", "x1", "image_height_multiplier", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_foreground_window_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfForegroundWindowWithCustomTesseract",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_foreground_window_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfForegroundWindowWithWindowsOcr",
+      "when": {
+        "ocr_source": "foreground_window",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "windows_ocr_language",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_width_multiplier", "x1", "image_height_multiplier", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_file": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromFile",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "whole",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": ["ocr_engine", "image_file"],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine", "image_file"],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text"
+        }
+      }
+    },
+    "extract_text_from_file_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromFileWithTesseract",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "whole",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "image_file",
+        "language",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_file", "image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text"
+        },
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "extract_text_from_file_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromFileWithCustomTesseract",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "whole",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "image_file",
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "image_file",
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "image_height_multiplier"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text",
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "extract_text_from_file_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromFileWithWindowsOcr",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "whole",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "image_file",
+        "windows_ocr_language",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["image_file", "image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text"
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "extract_text_from_file_relative_to_image": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromFileRelativeToImage",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "region_relative_to_image",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": [
+        "ocr_engine",
+        "image_file",
+        "images",
+        "tolerance",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine", "image_file", "images", "tolerance", "x1", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text"
+        },
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_file_relative_to_image_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromFileRelativeToImageWithTesseract",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "region_relative_to_image",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "image_file",
+        "language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "image_file",
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text"
+        },
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_file_relative_to_image_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromFileRelativeToImageWithCustomTesseract",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "region_relative_to_image",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "image_file",
+        "language_abbreviation",
+        "images",
+        "language_data_path",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "image_file",
+          "language_abbreviation",
+          "images",
+          "language_data_path",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text",
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_file_relative_to_image_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromFileRelativeToImageWithWindowsOcr",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "region_relative_to_image",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "image_file",
+        "windows_ocr_language",
+        "images",
+        "tolerance",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2",
+        "search_algorithm"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "image_file",
+          "images",
+          "tolerance",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text"
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_file": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfFile",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": ["ocr_engine", "image_file", "x1", "x2", "y1", "y2"],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": ["ocr_engine", "image_file", "x1", "x2", "y1", "y2"],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text"
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_file_with_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfFileWithTesseract",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "image_file",
+        "language",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "image_file",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text"
+        },
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_file_with_custom_tesseract": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfFileWithCustomTesseract",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "image_file",
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "image_file",
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text",
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    },
+    "extract_text_from_region_of_file_with_windows_ocr": {
+      "signature": "OCR.ExtractTextWithOCR.ExtractTextFromRegionOfFileWithWindowsOcr",
+      "when": {
+        "ocr_source": "file",
+        "search_mode": "specific_subregion",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "image_file",
+        "windows_ocr_language",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "outputs": ["ocr_text"],
+      "emission": {
+        "references": [
+          "image_file",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "optional_outputs": ["ocr_text"],
+        "editors": {
+          "image_file": "text"
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "x2", "y1", "y2"]
+      }
+    }
+  },
+  "available_in": {
+    "wait_for_image": [
+      "wait_and_extract_text_from_screen_relative_to_image",
+      "wait_and_extract_text_from_screen_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "extract_text_from_screen_relative_to_image",
+      "extract_text_from_screen_relative_to_image_with_tesseract",
+      "extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "wait_and_extract_text_from_foreground_window_relative_to_image",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_foreground_window_relative_to_image",
+      "extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_windows_ocr"
+    ],
+    "x1": [
+      "extract_text_from_region_of_screen",
+      "extract_text_from_region_of_screen_with_tesseract",
+      "extract_text_from_region_of_screen_with_custom_tesseract",
+      "extract_text_from_region_of_screen_with_windows_ocr",
+      "wait_and_extract_text_from_screen_relative_to_image",
+      "wait_and_extract_text_from_screen_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "extract_text_from_screen_relative_to_image",
+      "extract_text_from_screen_relative_to_image_with_tesseract",
+      "extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "wait_and_extract_text_from_foreground_window_relative_to_image",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_foreground_window_relative_to_image",
+      "extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_foreground_window",
+      "extract_text_from_region_of_foreground_window_with_tesseract",
+      "extract_text_from_region_of_foreground_window_with_custom_tesseract",
+      "extract_text_from_region_of_foreground_window_with_windows_ocr",
+      "extract_text_from_file_relative_to_image",
+      "extract_text_from_file_relative_to_image_with_tesseract",
+      "extract_text_from_file_relative_to_image_with_custom_tesseract",
+      "extract_text_from_file_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_file",
+      "extract_text_from_region_of_file_with_tesseract",
+      "extract_text_from_region_of_file_with_custom_tesseract",
+      "extract_text_from_region_of_file_with_windows_ocr"
+    ],
+    "x2": [
+      "extract_text_from_region_of_screen",
+      "extract_text_from_region_of_screen_with_tesseract",
+      "extract_text_from_region_of_screen_with_custom_tesseract",
+      "extract_text_from_region_of_screen_with_windows_ocr",
+      "wait_and_extract_text_from_screen_relative_to_image",
+      "wait_and_extract_text_from_screen_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "extract_text_from_screen_relative_to_image",
+      "extract_text_from_screen_relative_to_image_with_tesseract",
+      "extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "wait_and_extract_text_from_foreground_window_relative_to_image",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_foreground_window_relative_to_image",
+      "extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_foreground_window",
+      "extract_text_from_region_of_foreground_window_with_tesseract",
+      "extract_text_from_region_of_foreground_window_with_custom_tesseract",
+      "extract_text_from_region_of_foreground_window_with_windows_ocr",
+      "extract_text_from_file_relative_to_image",
+      "extract_text_from_file_relative_to_image_with_tesseract",
+      "extract_text_from_file_relative_to_image_with_custom_tesseract",
+      "extract_text_from_file_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_file",
+      "extract_text_from_region_of_file_with_tesseract",
+      "extract_text_from_region_of_file_with_custom_tesseract",
+      "extract_text_from_region_of_file_with_windows_ocr"
+    ],
+    "y1": [
+      "extract_text_from_region_of_screen",
+      "extract_text_from_region_of_screen_with_tesseract",
+      "extract_text_from_region_of_screen_with_custom_tesseract",
+      "extract_text_from_region_of_screen_with_windows_ocr",
+      "wait_and_extract_text_from_screen_relative_to_image",
+      "wait_and_extract_text_from_screen_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "extract_text_from_screen_relative_to_image",
+      "extract_text_from_screen_relative_to_image_with_tesseract",
+      "extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "wait_and_extract_text_from_foreground_window_relative_to_image",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_foreground_window_relative_to_image",
+      "extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_foreground_window",
+      "extract_text_from_region_of_foreground_window_with_tesseract",
+      "extract_text_from_region_of_foreground_window_with_custom_tesseract",
+      "extract_text_from_region_of_foreground_window_with_windows_ocr",
+      "extract_text_from_file_relative_to_image",
+      "extract_text_from_file_relative_to_image_with_tesseract",
+      "extract_text_from_file_relative_to_image_with_custom_tesseract",
+      "extract_text_from_file_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_file",
+      "extract_text_from_region_of_file_with_tesseract",
+      "extract_text_from_region_of_file_with_custom_tesseract",
+      "extract_text_from_region_of_file_with_windows_ocr"
+    ],
+    "y2": [
+      "extract_text_from_region_of_screen",
+      "extract_text_from_region_of_screen_with_tesseract",
+      "extract_text_from_region_of_screen_with_custom_tesseract",
+      "extract_text_from_region_of_screen_with_windows_ocr",
+      "wait_and_extract_text_from_screen_relative_to_image",
+      "wait_and_extract_text_from_screen_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "extract_text_from_screen_relative_to_image",
+      "extract_text_from_screen_relative_to_image_with_tesseract",
+      "extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "wait_and_extract_text_from_foreground_window_relative_to_image",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_foreground_window_relative_to_image",
+      "extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_foreground_window",
+      "extract_text_from_region_of_foreground_window_with_tesseract",
+      "extract_text_from_region_of_foreground_window_with_custom_tesseract",
+      "extract_text_from_region_of_foreground_window_with_windows_ocr",
+      "extract_text_from_file_relative_to_image",
+      "extract_text_from_file_relative_to_image_with_tesseract",
+      "extract_text_from_file_relative_to_image_with_custom_tesseract",
+      "extract_text_from_file_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_file",
+      "extract_text_from_region_of_file_with_tesseract",
+      "extract_text_from_region_of_file_with_custom_tesseract",
+      "extract_text_from_region_of_file_with_windows_ocr"
+    ],
+    "image_height_multiplier": [
+      "extract_text_from_screen_with_tesseract",
+      "extract_text_from_screen_with_custom_tesseract",
+      "extract_text_from_screen_with_windows_ocr",
+      "extract_text_from_region_of_screen_with_tesseract",
+      "extract_text_from_region_of_screen_with_custom_tesseract",
+      "extract_text_from_region_of_screen_with_windows_ocr",
+      "wait_and_extract_text_from_screen_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "extract_text_from_screen_relative_to_image_with_tesseract",
+      "extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "extract_text_from_foreground_window_with_tesseract",
+      "extract_text_from_foreground_window_with_custom_tesseract",
+      "extract_text_from_foreground_window_with_windows_ocr",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_foreground_window_with_tesseract",
+      "extract_text_from_region_of_foreground_window_with_custom_tesseract",
+      "extract_text_from_region_of_foreground_window_with_windows_ocr",
+      "extract_text_from_file_with_tesseract",
+      "extract_text_from_file_with_custom_tesseract",
+      "extract_text_from_file_with_windows_ocr",
+      "extract_text_from_file_relative_to_image_with_tesseract",
+      "extract_text_from_file_relative_to_image_with_custom_tesseract",
+      "extract_text_from_file_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_file_with_tesseract",
+      "extract_text_from_region_of_file_with_custom_tesseract",
+      "extract_text_from_region_of_file_with_windows_ocr"
+    ],
+    "image_width_multiplier": [
+      "extract_text_from_screen_with_tesseract",
+      "extract_text_from_screen_with_custom_tesseract",
+      "extract_text_from_screen_with_windows_ocr",
+      "extract_text_from_region_of_screen_with_tesseract",
+      "extract_text_from_region_of_screen_with_custom_tesseract",
+      "extract_text_from_region_of_screen_with_windows_ocr",
+      "wait_and_extract_text_from_screen_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "extract_text_from_screen_relative_to_image_with_tesseract",
+      "extract_text_from_screen_relative_to_image_with_custom_tesseract",
+      "extract_text_from_screen_relative_to_image_with_windows_ocr",
+      "extract_text_from_foreground_window_with_tesseract",
+      "extract_text_from_foreground_window_with_custom_tesseract",
+      "extract_text_from_foreground_window_with_windows_ocr",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "wait_and_extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_foreground_window_relative_to_image_with_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_custom_tesseract",
+      "extract_text_from_foreground_window_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_foreground_window_with_tesseract",
+      "extract_text_from_region_of_foreground_window_with_custom_tesseract",
+      "extract_text_from_region_of_foreground_window_with_windows_ocr",
+      "extract_text_from_file_with_tesseract",
+      "extract_text_from_file_with_custom_tesseract",
+      "extract_text_from_file_with_windows_ocr",
+      "extract_text_from_file_relative_to_image_with_tesseract",
+      "extract_text_from_file_relative_to_image_with_custom_tesseract",
+      "extract_text_from_file_relative_to_image_with_windows_ocr",
+      "extract_text_from_region_of_file_with_tesseract",
+      "extract_text_from_region_of_file_with_custom_tesseract",
+      "extract_text_from_region_of_file_with_windows_ocr"
+    ]
+  }
+}

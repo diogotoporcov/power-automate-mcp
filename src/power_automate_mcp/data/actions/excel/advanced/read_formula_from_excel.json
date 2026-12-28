@@ -1,0 +1,93 @@
+{
+  "id": "excel.read_cell_formula",
+  "automation_id": "Excel.ReadCellFormula",
+  "description": "Read formula from Excel.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Formula text versus calculated cell values.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#readcellformula"
+    },
+    {
+      "title": "Interpret worksheet values",
+      "description": "Compare typed and displayed results, formula errors and formatted empty cells.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/excel.md#interpret-worksheet-values"
+    }
+  ],
+  "parameters": {
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "mode": "named_cell"
+      }
+    },
+    "column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "Column",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose mode for this operation.",
+      "options": {
+        "cell_coordinates": "CellCoordinates",
+        "named_cell": "NamedCell"
+      },
+      "default": "cell_coordinates"
+    },
+    "row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "Row",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    }
+  },
+  "outputs": {
+    "cell_formula": {
+      "native_name": "CellFormula",
+      "data_type": "text",
+      "default_variable": "CellFormula"
+    }
+  },
+  "variants": {
+    "read_formula_from_cell_coordinates": {
+      "signature": "Excel.ReadCellFormula.ReadFormulaFromCellCoordinates",
+      "when": {
+        "mode": "cell_coordinates"
+      },
+      "parameter_order": ["instance", "column", "row"],
+      "outputs": ["cell_formula"],
+      "emission": {
+        "references": ["instance", "column", "row"],
+        "optional_outputs": ["cell_formula"]
+      }
+    },
+    "read_formula_from_named_cell": {
+      "signature": "Excel.ReadCellFormula.ReadFormulaFromNamedCell",
+      "when": {
+        "mode": "named_cell"
+      },
+      "parameter_order": ["instance", "cell_name"],
+      "outputs": ["cell_formula"],
+      "emission": {
+        "references": ["instance", "cell_name"],
+        "optional_outputs": ["cell_formula"],
+        "editors": {
+          "cell_name": "text"
+        }
+      }
+    }
+  }
+}

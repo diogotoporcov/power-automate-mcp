@@ -1,0 +1,80 @@
+{
+  "id": "ftp.open_connection",
+  "automation_id": "FTP.OpenConnection",
+  "description": "Open FTP connection.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Port, timeout and data connection settings.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#openconnection"
+    },
+    {
+      "title": "Choose a protocol",
+      "description": "Set the service port, authentication fields and data mode for each protocol.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/ftp.md#choose-a-protocol"
+    }
+  ],
+  "parameters": {
+    "active_mode": {
+      "kind": "boolean",
+      "description": "Request a server-initiated data connection. Leave off for passive mode.",
+      "native_name": "ActiveMode",
+      "default": false
+    },
+    "host": {
+      "kind": "text",
+      "description": "Server name or address without a URI scheme.",
+      "native_name": "Host"
+    },
+    "password": {
+      "kind": "variable",
+      "description": "Variable holding the server password. Literal secrets are rejected.",
+      "native_name": "Password"
+    },
+    "port": {
+      "kind": "integer",
+      "description": "TCP port on the transfer server.",
+      "native_name": "Port",
+      "default": 21
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Connection timeout in seconds.",
+      "native_name": "Timeout",
+      "default": 10
+    },
+    "username": {
+      "kind": "text",
+      "description": "Account name on the transfer server.",
+      "native_name": "Username"
+    }
+  },
+  "outputs": {
+    "connection": {
+      "native_name": "Connection",
+      "data_type": "ftp_connection",
+      "default_variable": "FTPConnection"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "FTP.OpenConnection",
+      "when": {},
+      "parameter_order": ["host", "port", "active_mode", "username", "password", "timeout"],
+      "outputs": ["connection"],
+      "emission": {
+        "references": ["host", "port", "username", "password", "timeout"],
+        "optional_outputs": ["connection"],
+        "editors": {
+          "host": "text",
+          "username": "text"
+        },
+        "minimum": {
+          "port": 1,
+          "timeout": 0
+        },
+        "optional": ["password"]
+      }
+    }
+  }
+}

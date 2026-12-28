@@ -1,0 +1,118 @@
+{
+  "id": "excel.write_to_excel",
+  "automation_id": "Excel.WriteToExcel",
+  "description": "Write to Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Placement of scalar and tabular data.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#writetoexcel"
+    },
+    {
+      "title": "Specify worksheet coordinates",
+      "description": "Separate column letters, row numbers and defined names to avoid writing to the wrong cells.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/excel.md#specify-worksheet-coordinates"
+    }
+  ],
+  "parameters": {
+    "column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "Column",
+      "available_when": {
+        "write_mode": "specified_cell"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "Row",
+      "available_when": {
+        "write_mode": "specified_cell"
+      }
+    },
+    "value": {
+      "kind": "value",
+      "description": "Scalar or variable containing the data to write.",
+      "native_name": "Value"
+    },
+    "write_mode": {
+      "kind": "enum",
+      "description": "Choose write mode for this operation.",
+      "options": {
+        "specified_cell": "SpecifiedCell",
+        "active_cell": "ActiveCell",
+        "named_cells": "NamedCells"
+      },
+      "default": "specified_cell"
+    },
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "write_mode": "named_cells"
+      }
+    },
+    "write_to_all_cells": {
+      "kind": "boolean",
+      "description": "Write to all cells.",
+      "native_name": "WriteToAllCells",
+      "default": false,
+      "available_when": {
+        "write_mode": "named_cells"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "write": {
+      "signature": "Excel.WriteToExcel.Write",
+      "when": {
+        "write_mode": "active_cell"
+      },
+      "parameter_order": ["instance", "value"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "value"],
+        "editors": {
+          "value": "multiline"
+        }
+      }
+    },
+    "write_cell": {
+      "signature": "Excel.WriteToExcel.WriteCell",
+      "when": {
+        "write_mode": "specified_cell"
+      },
+      "parameter_order": ["instance", "value", "column", "row"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "value", "column", "row"],
+        "editors": {
+          "value": "multiline"
+        }
+      }
+    },
+    "write_named_cell": {
+      "signature": "Excel.WriteToExcel.WriteNamedCell",
+      "when": {
+        "write_mode": "named_cells"
+      },
+      "parameter_order": ["instance", "value", "cell_name", "write_to_all_cells"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "value", "cell_name"],
+        "editors": {
+          "value": "multiline",
+          "cell_name": "text"
+        }
+      }
+    }
+  }
+}

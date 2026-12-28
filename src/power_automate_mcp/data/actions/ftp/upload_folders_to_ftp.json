@@ -1,0 +1,45 @@
+{
+  "id": "ftp.upload_folders",
+  "automation_id": "FTP.UploadFolders",
+  "description": "Upload folder(s) to FTP.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Local directory inputs and remote placement.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#uploadfolders"
+    }
+  ],
+  "parameters": {
+    "folders": {
+      "kind": "file_collection",
+      "description": "Folders.",
+      "native_name": "Folders"
+    },
+    "remote_location": {
+      "kind": "text",
+      "description": "Destination directory on the server.",
+      "native_name": "RemoteLocation"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FTP.UploadFolders",
+      "when": {},
+      "parameter_order": ["connection", "folders", "remote_location"],
+      "outputs": [],
+      "emission": {
+        "references": ["connection", "folders", "remote_location"],
+        "editors": {
+          "remote_location": "text"
+        },
+        "optional": ["remote_location"]
+      }
+    }
+  }
+}

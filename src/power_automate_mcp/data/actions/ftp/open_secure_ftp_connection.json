@@ -1,0 +1,262 @@
+{
+  "id": "ftp.open_secure_connection",
+  "automation_id": "FTP.OpenSecureConnection",
+  "description": "Open secure FTP connection.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Protocol choices, authentication methods and TLS settings.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#opensecureconnection"
+    },
+    {
+      "title": "Choose a protocol",
+      "description": "Set the service port, authentication fields and data mode for each protocol.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/ftp.md#choose-a-protocol"
+    }
+  ],
+  "parameters": {
+    "accept_untrusted_certificates": {
+      "kind": "boolean",
+      "description": "Keep disabled to require a trusted server certificate.",
+      "native_name": "AcceptUntrustedCertificates",
+      "default": false
+    },
+    "active_mode": {
+      "kind": "boolean",
+      "description": "Use active FTPS data connections. Set false for passive FTPS.",
+      "native_name": "ActiveMode",
+      "default": true
+    },
+    "authentication_method": {
+      "kind": "enum",
+      "description": "Choose authentication method for this operation.",
+      "options": {
+        "username_and_password": "UsernameAndPassword",
+        "private_key": "PrivateKey",
+        "private_key_and_passphrase": "PrivateKeyAndPassphrase"
+      },
+      "default": "username_and_password",
+      "available_when": {
+        "secure_ftp_protocol": "sftp"
+      }
+    },
+    "host": {
+      "kind": "text",
+      "description": "Server name or address without a URI scheme.",
+      "native_name": "Host"
+    },
+    "password": {
+      "kind": "variable",
+      "description": "Variable holding the server password. Literal secrets are rejected.",
+      "native_name": "Password"
+    },
+    "path_to_private_key": {
+      "kind": "text",
+      "description": "Local path to the SSH private key file.",
+      "native_name": "PathToPrivateKey"
+    },
+    "port": {
+      "kind": "integer",
+      "description": "Defaults to 22 for all protocols. Specify the service port explicitly for FTPS.",
+      "native_name": "Port",
+      "default": 22
+    },
+    "private_key_pass_phrase": {
+      "kind": "variable",
+      "description": "Direct variable reference only. Keep the secret outside the Robin source.",
+      "native_name": "PrivateKeyPassPhrase",
+      "available_when": {
+        "authentication_method": "private_key_and_passphrase",
+        "secure_ftp_protocol": "sftp"
+      }
+    },
+    "secure_ftp_protocol": {
+      "kind": "enum",
+      "description": "Choose secure ftp protocol for this operation.",
+      "options": {
+        "sftp": "SFTP",
+        "ftps_explicit": "FTPSExplicit",
+        "ftps_implicit": "FTPSImplicit"
+      },
+      "default": "sftp"
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Connection timeout in seconds.",
+      "native_name": "Timeout",
+      "default": 10
+    },
+    "username": {
+      "kind": "text",
+      "description": "Account name on the transfer server.",
+      "native_name": "Username"
+    }
+  },
+  "outputs": {
+    "sftp_connection": {
+      "native_name": "SftpConnection",
+      "data_type": "ftp_connection",
+      "default_variable": "SftpConnection"
+    }
+  },
+  "variants": {
+    "connect_with_sftp_username_and_password": {
+      "signature": "FTP.OpenSecureConnection.ConnectWithSftpUsernameAndPassword",
+      "when": {
+        "secure_ftp_protocol": "sftp",
+        "authentication_method": "username_and_password"
+      },
+      "parameter_order": ["host", "port", "username", "password", "timeout"],
+      "outputs": ["sftp_connection"],
+      "emission": {
+        "references": ["host", "port", "username", "password", "timeout"],
+        "optional_outputs": ["sftp_connection"],
+        "editors": {
+          "host": "text",
+          "username": "text"
+        },
+        "minimum": {
+          "port": 1,
+          "timeout": 0
+        },
+        "optional": ["password"]
+      }
+    },
+    "connect_with_sftp_private_key": {
+      "signature": "FTP.OpenSecureConnection.ConnectWithSftpPrivateKey",
+      "when": {
+        "secure_ftp_protocol": "sftp",
+        "authentication_method": "private_key"
+      },
+      "parameter_order": ["host", "port", "username", "path_to_private_key", "timeout"],
+      "outputs": ["sftp_connection"],
+      "emission": {
+        "references": ["host", "port", "username", "path_to_private_key", "timeout"],
+        "optional_outputs": ["sftp_connection"],
+        "editors": {
+          "host": "text",
+          "username": "text",
+          "path_to_private_key": "text"
+        },
+        "minimum": {
+          "port": 1,
+          "timeout": 0
+        }
+      }
+    },
+    "connect_with_sftp_private_key_and_pass_phrase": {
+      "signature": "FTP.OpenSecureConnection.ConnectWithSftpPrivateKeyAndPassPhrase",
+      "when": {
+        "secure_ftp_protocol": "sftp",
+        "authentication_method": "private_key_and_passphrase"
+      },
+      "parameter_order": [
+        "host",
+        "port",
+        "username",
+        "path_to_private_key",
+        "private_key_pass_phrase",
+        "timeout"
+      ],
+      "outputs": ["sftp_connection"],
+      "emission": {
+        "references": [
+          "host",
+          "port",
+          "username",
+          "path_to_private_key",
+          "private_key_pass_phrase",
+          "timeout"
+        ],
+        "optional_outputs": ["sftp_connection"],
+        "editors": {
+          "host": "text",
+          "username": "text",
+          "path_to_private_key": "text"
+        },
+        "minimum": {
+          "port": 1,
+          "timeout": 0
+        },
+        "optional": ["private_key_pass_phrase"]
+      }
+    },
+    "connect_with_ftps_explicit": {
+      "signature": "FTP.OpenSecureConnection.ConnectWithFtpsExplicit",
+      "when": {
+        "secure_ftp_protocol": "ftps_explicit"
+      },
+      "parameter_order": [
+        "host",
+        "port",
+        "active_mode",
+        "username",
+        "password",
+        "accept_untrusted_certificates",
+        "timeout"
+      ],
+      "outputs": ["sftp_connection"],
+      "emission": {
+        "references": ["host", "port", "username", "password", "timeout"],
+        "optional_outputs": ["sftp_connection"],
+        "editors": {
+          "host": "text",
+          "username": "text"
+        },
+        "minimum": {
+          "port": 1,
+          "timeout": 0
+        },
+        "optional": ["password"],
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    },
+    "connect_with_ftps_implicit": {
+      "signature": "FTP.OpenSecureConnection.ConnectWithFtpsImplicit",
+      "when": {
+        "secure_ftp_protocol": "ftps_implicit"
+      },
+      "parameter_order": [
+        "host",
+        "port",
+        "active_mode",
+        "username",
+        "password",
+        "accept_untrusted_certificates",
+        "timeout"
+      ],
+      "outputs": ["sftp_connection"],
+      "emission": {
+        "references": ["host", "port", "username", "password", "timeout"],
+        "optional_outputs": ["sftp_connection"],
+        "editors": {
+          "host": "text",
+          "username": "text"
+        },
+        "minimum": {
+          "port": 1,
+          "timeout": 0
+        },
+        "optional": ["password"],
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    }
+  },
+  "available_in": {
+    "accept_untrusted_certificates": ["connect_with_ftps_explicit", "connect_with_ftps_implicit"],
+    "active_mode": ["connect_with_ftps_explicit", "connect_with_ftps_implicit"],
+    "password": [
+      "connect_with_sftp_username_and_password",
+      "connect_with_ftps_explicit",
+      "connect_with_ftps_implicit"
+    ],
+    "path_to_private_key": [
+      "connect_with_sftp_private_key",
+      "connect_with_sftp_private_key_and_pass_phrase"
+    ]
+  }
+}

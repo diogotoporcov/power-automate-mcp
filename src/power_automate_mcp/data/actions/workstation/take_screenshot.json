@@ -1,0 +1,188 @@
+{
+  "id": "workstation.take_screenshot",
+  "automation_id": "Workstation.TakeScreenshot",
+  "description": "Select a capture target and a file or clipboard destination.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Select a capture target and a file or clipboard destination.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#takescreenshotbase"
+    },
+    {
+      "title": "Choose a capture target",
+      "description": "Limit the captured area and select a destination.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/workstation.md#choose-a-capture-target"
+    }
+  ],
+  "parameters": {
+    "capture_option": {
+      "kind": "enum",
+      "description": "Capture option.",
+      "options": {
+        "all_screens": "AllScreens",
+        "primary_screen": "PrimaryScreen",
+        "select_screen": "SelectScreen",
+        "foreground_window": "ForegroundWindow"
+      },
+      "default": "all_screens"
+    },
+    "file": {
+      "kind": "file",
+      "description": "File.",
+      "native_name": "File",
+      "available_when": {
+        "store_screenshot_into": "file"
+      }
+    },
+    "image_format": {
+      "kind": "enum",
+      "description": "Image format.",
+      "native_name": "ImageFormat",
+      "options": {
+        "bmp": "Bmp",
+        "gif": "Gif",
+        "jpg": "Jpg",
+        "png": "Png",
+        "tiff": "Tiff"
+      },
+      "default": "bmp",
+      "available_when": {
+        "store_screenshot_into": "file"
+      }
+    },
+    "screen_to_capture": {
+      "kind": "integer",
+      "description": "Screen number for a single-monitor capture.",
+      "native_name": "ScreenToCapture",
+      "available_when": {
+        "capture_option": "select_screen"
+      }
+    },
+    "store_screenshot_into": {
+      "kind": "enum",
+      "description": "Store screenshot into.",
+      "options": {
+        "clipboard": "Clipboard",
+        "file": "File"
+      },
+      "default": "clipboard"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "take_screenshot": {
+      "signature": "Workstation.TakeScreenshot.TakeScreenshot",
+      "when": {
+        "store_screenshot_into": "clipboard",
+        "capture_option": "all_screens"
+      },
+      "parameter_order": [],
+      "outputs": [],
+      "emission": {}
+    },
+    "take_screenshot_and_save_to_file": {
+      "signature": "Workstation.TakeScreenshot.TakeScreenshotAndSaveToFile",
+      "when": {
+        "store_screenshot_into": "file",
+        "capture_option": "all_screens"
+      },
+      "parameter_order": ["file", "image_format"],
+      "outputs": [],
+      "emission": {
+        "references": ["file"],
+        "editors": {
+          "file": "text"
+        },
+        "option_prefixes": {
+          "image_format": "System.ImageFormat"
+        }
+      }
+    },
+    "take_screenshot_of_primary_screen": {
+      "signature": "Workstation.TakeScreenshot.TakeScreenshotOfPrimaryScreen",
+      "when": {
+        "store_screenshot_into": "clipboard",
+        "capture_option": "primary_screen"
+      },
+      "parameter_order": [],
+      "outputs": [],
+      "emission": {}
+    },
+    "take_screenshot_of_primary_screen_and_save_to_file": {
+      "signature": "Workstation.TakeScreenshot.TakeScreenshotOfPrimaryScreenAndSaveToFile",
+      "when": {
+        "store_screenshot_into": "file",
+        "capture_option": "primary_screen"
+      },
+      "parameter_order": ["file", "image_format"],
+      "outputs": [],
+      "emission": {
+        "references": ["file"],
+        "editors": {
+          "file": "text"
+        },
+        "option_prefixes": {
+          "image_format": "System.ImageFormat"
+        }
+      }
+    },
+    "take_screenshot_of_screen": {
+      "signature": "Workstation.TakeScreenshot.TakeScreenshotOfScreen",
+      "when": {
+        "store_screenshot_into": "clipboard",
+        "capture_option": "select_screen"
+      },
+      "parameter_order": ["screen_to_capture"],
+      "outputs": [],
+      "emission": {
+        "references": ["screen_to_capture"]
+      }
+    },
+    "take_screenshot_of_screen_and_save_to_file": {
+      "signature": "Workstation.TakeScreenshot.TakeScreenshotOfScreenAndSaveToFile",
+      "when": {
+        "store_screenshot_into": "file",
+        "capture_option": "select_screen"
+      },
+      "parameter_order": ["screen_to_capture", "file", "image_format"],
+      "outputs": [],
+      "emission": {
+        "references": ["screen_to_capture", "file"],
+        "editors": {
+          "file": "text"
+        },
+        "option_prefixes": {
+          "image_format": "System.ImageFormat"
+        }
+      }
+    },
+    "take_screenshot_of_foreground_window": {
+      "signature": "Workstation.TakeScreenshot.TakeScreenshotOfForegroundWindow",
+      "when": {
+        "store_screenshot_into": "clipboard",
+        "capture_option": "foreground_window"
+      },
+      "parameter_order": [],
+      "outputs": [],
+      "emission": {}
+    },
+    "take_screenshot_of_foreground_window_and_save_to_file": {
+      "signature": "Workstation.TakeScreenshot.TakeScreenshotOfForegroundWindowAndSaveToFile",
+      "when": {
+        "store_screenshot_into": "file",
+        "capture_option": "foreground_window"
+      },
+      "parameter_order": ["file", "image_format"],
+      "outputs": [],
+      "emission": {
+        "references": ["file"],
+        "editors": {
+          "file": "text"
+        },
+        "option_prefixes": {
+          "image_format": "System.ImageFormat"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "workstation.get_default_printer",
+  "automation_id": "Workstation.GetDefaultPrinter",
+  "description": "Read the current printer selection.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Read the current printer selection.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#getdefaultprinter"
+    }
+  ],
+  "parameters": {},
+  "outputs": {
+    "printer_name": {
+      "native_name": "PrinterName",
+      "data_type": "text",
+      "default_variable": "DefaultPrinterName"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Workstation.GetDefaultPrinter",
+      "when": {},
+      "parameter_order": [],
+      "outputs": ["printer_name"],
+      "emission": {
+        "optional_outputs": ["printer_name"]
+      }
+    }
+  }
+}

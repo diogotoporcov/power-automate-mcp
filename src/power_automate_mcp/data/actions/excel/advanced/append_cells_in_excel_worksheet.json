@@ -1,0 +1,131 @@
+{
+  "id": "excel.append_cells",
+  "automation_id": "Excel.AppendCells",
+  "description": "Append cells in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Header and column choices for extending data.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#appendcells"
+    },
+    {
+      "title": "Append and sort rows",
+      "description": "Prepare copied cells and a sort table with the direction tokens Asc and Desc.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/excel.md#append-and-sort-rows"
+    }
+  ],
+  "parameters": {
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "mode": "named_cell"
+      }
+    },
+    "column_name": {
+      "kind": "text",
+      "description": "Starting column for the copied cells. Omit to start at the first column.",
+      "native_name": "ColumnName",
+      "available_when": {
+        "has_headers": false
+      }
+    },
+    "header_name": {
+      "kind": "text",
+      "description": "Starting header for the copied cells. Omit to start at the first column.",
+      "native_name": "HeaderName",
+      "available_when": {
+        "has_headers": true
+      }
+    },
+    "has_headers": {
+      "kind": "boolean",
+      "description": "Has headers.",
+      "default": false
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose mode for this operation.",
+      "options": {
+        "active_sheet": "ActiveSheet",
+        "named_cell": "NamedCell"
+      },
+      "default": "active_sheet"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "append_cells_active_sheet_header": {
+      "signature": "Excel.AppendCells.AppendCellsActiveSheetHeader",
+      "when": {
+        "mode": "active_sheet",
+        "has_headers": true
+      },
+      "parameter_order": ["instance", "header_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "header_name"],
+        "optional": ["header_name"],
+        "editors": {
+          "header_name": "text"
+        }
+      }
+    },
+    "append_cells_active_sheet_column": {
+      "signature": "Excel.AppendCells.AppendCellsActiveSheetColumn",
+      "when": {
+        "mode": "active_sheet",
+        "has_headers": false
+      },
+      "parameter_order": ["instance", "column_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column_name"],
+        "optional": ["column_name"],
+        "editors": {
+          "column_name": "text"
+        }
+      }
+    },
+    "append_cells_named_cell_header": {
+      "signature": "Excel.AppendCells.AppendCellsNamedCellHeader",
+      "when": {
+        "mode": "named_cell",
+        "has_headers": true
+      },
+      "parameter_order": ["instance", "cell_name", "header_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "cell_name", "header_name"],
+        "optional": ["header_name"],
+        "editors": {
+          "cell_name": "text",
+          "header_name": "text"
+        }
+      }
+    },
+    "append_cells_named_cell_column": {
+      "signature": "Excel.AppendCells.AppendCellsNamedCellColumn",
+      "when": {
+        "mode": "named_cell",
+        "has_headers": false
+      },
+      "parameter_order": ["instance", "cell_name", "column_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "cell_name", "column_name"],
+        "optional": ["column_name"],
+        "editors": {
+          "cell_name": "text",
+          "column_name": "text"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,486 @@
+{
+  "excel.activate_cell_in_excel": {
+    "name": "Activate cell in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "column": "Column",
+      "direction": "Direction",
+      "instance": "Instance",
+      "offset_from_active_cell": "Offset from active cell",
+      "row": "Row",
+      "specify_cells_mode": "Specify cells mode",
+      "cell_name": "Cell name"
+    }
+  },
+  "excel.add_worksheet": {
+    "name": "Add new worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "name": "Name",
+      "worksheet_position": "Worksheet position"
+    }
+  },
+  "excel.append_cells": {
+    "name": "Append cells in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "cell_name": "Cell name",
+      "column_name": "Column name",
+      "header_name": "Header name",
+      "has_headers": "Has headers",
+      "instance": "Instance",
+      "mode": "Mode"
+    }
+  },
+  "excel.attach": {
+    "name": "Attach to running Excel",
+    "keywords": ["Excel"],
+    "parameters": {
+      "document_name": "Document name"
+    }
+  },
+  "excel.auto_fill_cells": {
+    "name": "Auto fill cells in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "destination_cell_name": "Destination cell name",
+      "destination_column": "Destination column",
+      "destination_row": "Destination row",
+      "end_column": "End column",
+      "end_row": "End row",
+      "instance": "Instance",
+      "mode": "Mode",
+      "source_cell_name": "Source cell name",
+      "start_column": "Start column",
+      "start_row": "Start row"
+    }
+  },
+  "excel.clear_cells_from_excel": {
+    "name": "Clear cells in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "specify_cells_mode": "Specify cells mode",
+      "start_column": "Start column",
+      "horizontal_direction": "Horizontal direction",
+      "start_row": "Start row",
+      "offset_x": "Offset x",
+      "end_column": "End column",
+      "vertical_direction": "Vertical direction",
+      "end_row": "End row",
+      "offset_y": "Offset y",
+      "cell_name": "Cell name",
+      "single_cell_column": "Single cell column",
+      "single_cell_row": "Single cell row"
+    }
+  },
+  "excel.clear_filter_from_excel": {
+    "name": "Clear filters in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "clear_filter_mode": "Clear filter mode",
+      "table_name": "Table name",
+      "clear_filters_specific_column": "Clear filters specific column",
+      "column": "Column"
+    }
+  },
+  "excel.close_excel": {
+    "name": "Close Excel",
+    "keywords": ["Excel"],
+    "parameters": {
+      "close_mode": "Close mode",
+      "document_format": "Document format",
+      "document_path": "Document path",
+      "instance": "Instance"
+    }
+  },
+  "excel.copy_cells_from_excel": {
+    "name": "Copy cells from Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "copy_mode": "Copy mode",
+      "end_column": "End column",
+      "end_row": "End row",
+      "instance": "Instance",
+      "start_column": "Start column",
+      "start_row": "Start row",
+      "cell_name": "Cell name"
+    }
+  },
+  "excel.copy_excel_worksheet": {
+    "name": "Copy Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "source_instance": "Source instance",
+      "find_worksheet_mode": "Find worksheet mode",
+      "source_worksheet_index": "Source worksheet index",
+      "source_worksheet_name": "Source worksheet name",
+      "target_instance": "Target instance",
+      "target_worksheet_name": "Target worksheet name",
+      "paste_worksheet_position": "Paste worksheet position"
+    }
+  },
+  "excel.delete_cells": {
+    "name": "Delete from Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "delete_cells_mode": "Delete cells mode",
+      "start_column": "Start column",
+      "start_row": "Start row",
+      "end_column": "End column",
+      "end_row": "End row",
+      "shift_cells_direction": "Shift cells direction"
+    }
+  },
+  "excel.delete_column": {
+    "name": "Delete column from Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "column": "Column",
+      "instance": "Instance"
+    }
+  },
+  "excel.delete_row": {
+    "name": "Delete row from Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "index": "Index",
+      "instance": "Instance"
+    }
+  },
+  "excel.delete_worksheet": {
+    "name": "Delete Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "find_worksheet_by": "Find worksheet by",
+      "index": "Index",
+      "instance": "Instance",
+      "name": "Name"
+    }
+  },
+  "excel.filter_cells_from_excel": {
+    "name": "Filter cells in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "column": "Column",
+      "filter_mode": "Filter mode",
+      "filter_range_mode": "Filter range mode",
+      "table_name": "Table name",
+      "named_cell": "Named cell",
+      "start_column": "Start column",
+      "start_row": "Start row",
+      "end_column": "End column",
+      "end_row": "End row",
+      "advanced_filter_first_condition_operator": "Advanced filter first condition operator",
+      "advanced_filter_first_condition_value": "Advanced filter first condition value",
+      "advanced_filter_second_condition_operator": "Advanced filter second condition operator",
+      "advanced_filter_second_condition_value": "Advanced filter second condition value",
+      "advanced_filter_logical_operator": "Advanced filter logical operator",
+      "simple_filter_values": "Simple filter values",
+      "is_advanced_filter": "Is advanced filter"
+    }
+  },
+  "excel.find_and_replace": {
+    "name": "Find and replace cells in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "all_matches": "All matches",
+      "instance": "Instance",
+      "match_case": "Match case",
+      "match_entire_cell_contents": "Match entire cell contents",
+      "mode": "Mode",
+      "search_by": "Search by",
+      "text_to_find": "Text to find",
+      "text_to_replace_with": "Text to replace with"
+    }
+  },
+  "excel.get_active_cell": {
+    "name": "Get active cell on Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance"
+    }
+  },
+  "excel.get_active_worksheet": {
+    "name": "Get active Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance"
+    }
+  },
+  "excel.get_all_worksheets": {
+    "name": "Get all Excel worksheets",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance"
+    }
+  },
+  "excel.get_column_name": {
+    "name": "Get column name on Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "cell_column_index": "Cell column index"
+    }
+  },
+  "excel.get_first_free_column_row": {
+    "name": "Get first free column/row from Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance"
+    }
+  },
+  "excel.get_first_free_row_on_column": {
+    "name": "Get first free row on column from Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "column": "Column",
+      "instance": "Instance"
+    }
+  },
+  "excel.get_selected_cell_range": {
+    "name": "Get selected cell range from Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance"
+    }
+  },
+  "excel.get_table_range": {
+    "name": "Get table range from Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "is_pivot": "Is pivot",
+      "table_name": "Table name"
+    }
+  },
+  "excel.insert_column": {
+    "name": "Insert column to Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "column": "Column",
+      "instance": "Instance"
+    }
+  },
+  "excel.insert_row": {
+    "name": "Insert row to Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "index": "Index",
+      "instance": "Instance"
+    }
+  },
+  "excel.launch_excel": {
+    "name": "Launch Excel",
+    "keywords": ["Excel"],
+    "parameters": {
+      "launch_excel_mode": "Launch excel mode",
+      "launch_in_new_instance": "Launch in new instance",
+      "load_add_ins_and_macros": "Load add ins and macros",
+      "read_protection_password": "Read protection password",
+      "write_protection_password": "Write protection password",
+      "use_machine_locale": "Use machine locale",
+      "path": "Path",
+      "read_only": "Read only",
+      "visible": "Visible"
+    }
+  },
+  "excel.lookup_range": {
+    "name": "Lookup range in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "cell_name": "Cell name",
+      "end_column": "End column",
+      "end_row": "End row",
+      "instance": "Instance",
+      "is_array_form": "Is array form",
+      "lookup_value": "Lookup value",
+      "mode": "Mode",
+      "start_column": "Start column",
+      "start_row": "Start row",
+      "values_cell_name": "Values cell name",
+      "values_end_column": "Values end column",
+      "values_end_row": "Values end row",
+      "values_start_column": "Values start column",
+      "values_start_row": "Values start row"
+    }
+  },
+  "excel.paste_cells_to_excel": {
+    "name": "Paste cells to Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "column": "Column",
+      "instance": "Instance",
+      "paste_mode": "Paste mode",
+      "row": "Row",
+      "cell_name": "Cell name"
+    }
+  },
+  "excel.read_cell_formula": {
+    "name": "Read formula from Excel",
+    "keywords": ["Excel"],
+    "parameters": {
+      "cell_name": "Cell name",
+      "column": "Column",
+      "instance": "Instance",
+      "mode": "Mode",
+      "row": "Row"
+    }
+  },
+  "excel.read_from_excel": {
+    "name": "Read from Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "end_column": "End column",
+      "end_row": "End row",
+      "first_line_is_header": "First line is header",
+      "instance": "Instance",
+      "get_cell_contents_mode": "Get cell contents mode",
+      "read_mode": "Read mode",
+      "start_column": "Start column",
+      "start_row": "Start row",
+      "cell_name": "Cell name",
+      "trim_empty_cells": "Trim empty cells"
+    }
+  },
+  "excel.rename_worksheet": {
+    "name": "Rename Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "find_worksheet_by": "Find worksheet by",
+      "index": "Index",
+      "instance": "Instance",
+      "name": "Name",
+      "new_name": "New name"
+    }
+  },
+  "excel.resize_columns_or_rows": {
+    "name": "Resize columns/rows in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "resize_target": "Resize target",
+      "selection_range": "Selection range",
+      "column": "Column",
+      "row": "Row",
+      "start_column": "Start column",
+      "end_column": "End column",
+      "start_row": "Start row",
+      "end_row": "End row",
+      "resize_type": "Resize type",
+      "width": "Width",
+      "height": "Height"
+    }
+  },
+  "excel.run_macro": {
+    "name": "Run Excel macro",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "macro": "Macro"
+    }
+  },
+  "excel.save_excel": {
+    "name": "Save Excel",
+    "keywords": ["Excel"],
+    "parameters": {
+      "document_format": "Document format",
+      "document_path": "Document path",
+      "instance": "Instance",
+      "save_mode": "Save mode"
+    }
+  },
+  "excel.select_cells_from_excel": {
+    "name": "Select cells in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "end_column": "End column",
+      "end_row": "End row",
+      "horizontal_direction": "Horizontal direction",
+      "instance": "Instance",
+      "offset_x": "Offset x",
+      "offset_y": "Offset y",
+      "specify_cells_mode": "Specify cells mode",
+      "start_column": "Start column",
+      "start_row": "Start row",
+      "vertical_direction": "Vertical direction",
+      "cell_name": "Cell name"
+    }
+  },
+  "excel.set_active_worksheet": {
+    "name": "Set active Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "find_worksheet_by": "Find worksheet by",
+      "index": "Index",
+      "instance": "Instance",
+      "name": "Name"
+    }
+  },
+  "excel.set_color": {
+    "name": "Set color of cells in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "cell_name": "Cell name",
+      "color_hex_value": "Color hex value",
+      "color_name": "Color name",
+      "color_mode": "Color mode",
+      "end_column": "End column",
+      "end_row": "End row",
+      "instance": "Instance",
+      "mode": "Mode",
+      "start_column": "Start column",
+      "start_row": "Start row"
+    }
+  },
+  "excel.sort_cells_from_excel": {
+    "name": "Sort cells in Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "sort_mode": "Sort mode",
+      "sort_range_mode": "Sort range mode",
+      "table_name": "Table name",
+      "named_cell": "Named cell",
+      "start_column": "Start column",
+      "start_row": "Start row",
+      "end_column": "End column",
+      "end_row": "End row",
+      "sort_parameters": "Sort parameters",
+      "first_row_is_header": "First row is header"
+    }
+  },
+  "excel.write_to_excel": {
+    "name": "Write to Excel worksheet",
+    "keywords": ["Excel"],
+    "parameters": {
+      "column": "Column",
+      "instance": "Instance",
+      "row": "Row",
+      "value": "Value",
+      "write_mode": "Write mode",
+      "cell_name": "Cell name",
+      "write_to_all_cells": "Write to all cells"
+    }
+  },
+  "excel.get_empty_cell_from_excel": {
+    "name": "Get empty cell",
+    "keywords": ["Excel"],
+    "parameters": {
+      "instance": "Instance",
+      "empty_cells_operation": "Empty cells operation",
+      "empty_cells_search_direction": "Empty cells search direction",
+      "search_column": "Search column",
+      "search_row": "Search row",
+      "get_empty_cells_range_mode": "Get empty cells range mode",
+      "named_cell": "Named cell",
+      "start_column": "Start column",
+      "start_row": "Start row",
+      "end_column": "End column",
+      "end_row": "End row"
+    }
+  }
+}

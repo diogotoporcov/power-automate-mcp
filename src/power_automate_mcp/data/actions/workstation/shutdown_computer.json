@@ -1,0 +1,70 @@
+{
+  "id": "language_constructs.shutdown_computer",
+  "automation_id": "LanguageConstructs.ShutdownComputer",
+  "description": "Choose a power operation and review its effect on applications.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Choose a power operation and review its effect on applications.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#shutdowncomputer"
+    }
+  ],
+  "parameters": {
+    "force": {
+      "kind": "boolean",
+      "description": "Force applications to close. Unsaved work can be lost.",
+      "native_name": "Force",
+      "default": false
+    },
+    "operation": {
+      "kind": "enum",
+      "description": "Operation.",
+      "options": {
+        "shutdown": "Shutdown",
+        "restart": "Restart",
+        "sleep": "Sleep",
+        "hibernate": "Hibernate"
+      },
+      "default": "shutdown"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "shutdown": {
+      "signature": "External.ShutdownComputer.Shutdown",
+      "when": {
+        "operation": "shutdown"
+      },
+      "parameter_order": ["force"],
+      "outputs": [],
+      "emission": {}
+    },
+    "restart": {
+      "signature": "External.ShutdownComputer.Restart",
+      "when": {
+        "operation": "restart"
+      },
+      "parameter_order": ["force"],
+      "outputs": [],
+      "emission": {}
+    },
+    "sleep": {
+      "signature": "External.ShutdownComputer.Sleep",
+      "when": {
+        "operation": "sleep"
+      },
+      "parameter_order": ["force"],
+      "outputs": [],
+      "emission": {}
+    },
+    "hibernate": {
+      "signature": "External.ShutdownComputer.Hibernate",
+      "when": {
+        "operation": "hibernate"
+      },
+      "parameter_order": ["force"],
+      "outputs": [],
+      "emission": {}
+    }
+  }
+}

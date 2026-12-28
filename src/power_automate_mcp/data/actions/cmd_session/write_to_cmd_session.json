@@ -1,0 +1,50 @@
+{
+  "id": "cmd.write",
+  "automation_id": "Cmd.Write",
+  "description": "Submit text to a running interpreter and control the Enter key.",
+  "references": [
+    {
+      "title": "Microsoft Learn — CMD session actions",
+      "description": "Submit text to a running interpreter and control the Enter key.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cmd#write"
+    },
+    {
+      "title": "Read command output",
+      "description": "Handle the session buffer, Enter and percent expansion.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/cmd.md#read-command-output"
+    }
+  ],
+  "parameters": {
+    "command": {
+      "kind": "text",
+      "description": "Command text. CMD expands environment references after Classic evaluates the text.",
+      "native_name": "Command"
+    },
+    "send_enter": {
+      "kind": "boolean",
+      "description": "Press Enter after writing the text.",
+      "native_name": "SendEnter",
+      "default": true
+    },
+    "session": {
+      "kind": "cmd_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Cmd.Write",
+      "when": {},
+      "parameter_order": ["session", "command", "send_enter"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "command"],
+        "editors": {
+          "command": "multiline"
+        }
+      }
+    }
+  }
+}

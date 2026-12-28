@@ -1,0 +1,113 @@
+{
+  "id": "excel.close_excel",
+  "automation_id": "Excel.CloseExcel",
+  "description": "Close Excel.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Save choices before releasing a workbook.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#closeexcel"
+    }
+  ],
+  "parameters": {
+    "close_mode": {
+      "kind": "enum",
+      "description": "Choose close mode for this operation.",
+      "options": {
+        "do_not_save": "DoNotSave",
+        "save": "Save",
+        "save_as": "SaveAs"
+      },
+      "default": "do_not_save"
+    },
+    "document_format": {
+      "kind": "enum",
+      "description": "Choose document format for this operation.",
+      "native_name": "DocumentFormat",
+      "options": {
+        "from_extension": "FromExtension",
+        "open_xml_workbook": "OpenXmlWorkbook",
+        "open_xml_workbook_macro_enabled": "OpenXmlWorkbookMacroEnabled",
+        "excel8": "Excel8",
+        "web_page": "WebPage",
+        "template": "Template",
+        "template_macro_enabled": "TemplateMacroEnabled",
+        "template8": "Template8",
+        "text": "Text",
+        "unicode_text": "UnicodeText",
+        "text_macintosh": "TextMacintosh",
+        "text_dos": "TextDOS",
+        "xml_spreadsheet": "XMLSpreadsheet",
+        "excel595": "Excel595",
+        "csv": "CSV",
+        "dif": "DIF",
+        "sylk": "SYLK",
+        "excel_add_in": "ExcelAddIn",
+        "excel972003_add_in": "Excel972003AddIn",
+        "strict_open_xml_workbook": "StrictOpenXmlWorkbook",
+        "open_document_spreadsheet": "OpenDocumentSpreadsheet",
+        "xml_data": "XmlData",
+        "excel_binary_workbook": "ExcelBinaryWorkbook"
+      },
+      "default": "from_extension",
+      "available_when": {
+        "close_mode": "save_as"
+      }
+    },
+    "document_path": {
+      "kind": "file",
+      "description": "Destination file path for Save As.",
+      "native_name": "DocumentPath",
+      "available_when": {
+        "close_mode": "save_as"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "close": {
+      "signature": "Excel.CloseExcel.Close",
+      "when": {
+        "close_mode": "do_not_save"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "close_and_save": {
+      "signature": "Excel.CloseExcel.CloseAndSave",
+      "when": {
+        "close_mode": "save"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "close_and_save_as": {
+      "signature": "Excel.CloseExcel.CloseAndSaveAs",
+      "when": {
+        "close_mode": "save_as"
+      },
+      "parameter_order": ["instance", "document_format", "document_path"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "document_path"],
+        "editors": {
+          "document_path": "text"
+        },
+        "option_prefixes": {
+          "document_format": "Excel.ExcelFormat"
+        }
+      }
+    }
+  }
+}

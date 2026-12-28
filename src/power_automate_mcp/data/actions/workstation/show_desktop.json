@@ -1,0 +1,38 @@
+{
+  "id": "workstation.show_desktop",
+  "automation_id": "Workstation.ShowDesktop",
+  "description": "Minimize or restore windows.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Minimize or restore windows.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#showdesktop"
+    }
+  ],
+  "parameters": {
+    "desktop_operation": {
+      "kind": "enum",
+      "description": "Desktop operation.",
+      "native_name": "DesktopOperation",
+      "options": {
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "default": "show"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Workstation.ShowDesktop",
+      "when": {},
+      "parameter_order": ["desktop_operation"],
+      "outputs": [],
+      "emission": {
+        "option_prefixes": {
+          "desktop_operation": "System.DesktopOperation"
+        }
+      }
+    }
+  }
+}

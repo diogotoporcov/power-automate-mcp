@@ -1,0 +1,65 @@
+{
+  "id": "cmd.wait_for_text",
+  "automation_id": "Cmd.WaitForText",
+  "description": "Configure pattern matching, case handling and the wait limit.",
+  "references": [
+    {
+      "title": "Microsoft Learn — CMD session actions",
+      "description": "Configure pattern matching, case handling and the wait limit.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cmd#waitfortext"
+    },
+    {
+      "title": "Read command output",
+      "description": "Handle the session buffer, Enter and percent expansion.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/cmd.md#read-command-output"
+    }
+  ],
+  "parameters": {
+    "ignore_case": {
+      "kind": "boolean",
+      "description": "Ignore case.",
+      "native_name": "IgnoreCase",
+      "default": true
+    },
+    "is_regex": {
+      "kind": "boolean",
+      "description": "Is regex.",
+      "native_name": "IsRegEx",
+      "default": false
+    },
+    "session": {
+      "kind": "cmd_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    },
+    "text": {
+      "kind": "text",
+      "description": "Text.",
+      "native_name": "Text"
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Wait limit in seconds.",
+      "native_name": "Timeout",
+      "default": 0
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Cmd.WaitForText",
+      "when": {},
+      "parameter_order": ["session", "text", "is_regex", "ignore_case", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "text", "timeout"],
+        "editors": {
+          "text": "text"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

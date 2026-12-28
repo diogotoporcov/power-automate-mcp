@@ -1,0 +1,115 @@
+{
+  "id": "word.write_to_word",
+  "automation_id": "Word.WriteToWord",
+  "description": "Write to Word document.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Word actions",
+      "description": "Insertion positions and paragraph breaks.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/word#writetoword"
+    },
+    {
+      "title": "Select the document and position",
+      "description": "Bind a document variable and choose insertion points for text and images.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/word.md#select-the-document-and-position"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "word_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "text": {
+      "kind": "text",
+      "description": "Text to insert at the selected position.",
+      "native_name": "Text"
+    },
+    "append_new_line": {
+      "kind": "boolean",
+      "description": "Add a line break after the inserted text.",
+      "native_name": "AppendNewLine",
+      "default": false
+    },
+    "write_mode": {
+      "kind": "enum",
+      "description": "Choose write mode for this operation.",
+      "options": {
+        "start_of_document": "StartOfDocument",
+        "end_of_document": "EndOfDocument",
+        "start_of_bookmark": "StartOfBookmark",
+        "end_of_bookmark": "EndOfBookmark"
+      },
+      "default": "start_of_document"
+    },
+    "bookmark": {
+      "kind": "text",
+      "description": "Bookmark.",
+      "native_name": "Bookmark"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "write_start_of_document": {
+      "signature": "Word.WriteToWord.WriteStartOfDocument",
+      "when": {
+        "write_mode": "start_of_document"
+      },
+      "parameter_order": ["instance", "text", "append_new_line"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text"],
+        "editors": {
+          "text": "text"
+        }
+      }
+    },
+    "write_end_of_document": {
+      "signature": "Word.WriteToWord.WriteEndOfDocument",
+      "when": {
+        "write_mode": "end_of_document"
+      },
+      "parameter_order": ["instance", "text", "append_new_line"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text"],
+        "editors": {
+          "text": "text"
+        }
+      }
+    },
+    "write_start_of_bookmark": {
+      "signature": "Word.WriteToWord.WriteStartOfBookmark",
+      "when": {
+        "write_mode": "start_of_bookmark"
+      },
+      "parameter_order": ["instance", "text", "append_new_line", "bookmark"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text", "bookmark"],
+        "editors": {
+          "text": "text",
+          "bookmark": "text"
+        }
+      }
+    },
+    "write_end_of_bookmark": {
+      "signature": "Word.WriteToWord.WriteEndOfBookmark",
+      "when": {
+        "write_mode": "end_of_bookmark"
+      },
+      "parameter_order": ["instance", "text", "append_new_line", "bookmark"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text", "bookmark"],
+        "editors": {
+          "text": "text",
+          "bookmark": "text"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "bookmark": ["write_start_of_bookmark", "write_end_of_bookmark"]
+  }
+}

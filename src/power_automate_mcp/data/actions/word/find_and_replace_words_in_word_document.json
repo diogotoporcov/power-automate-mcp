@@ -1,0 +1,145 @@
+{
+  "id": "word.find_and_replace_word",
+  "automation_id": "Word.FindAndReplaceWord",
+  "description": "Find and replace words in Word document.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Word actions",
+      "description": "Wildcard matching, case and replacement scope.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/word#findandreplaceword"
+    },
+    {
+      "title": "Read and replace text",
+      "description": "Account for paragraph and table marks, page ranges and wildcard options.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/word.md#read-and-replace-text"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "word_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "all_matches": {
+      "kind": "boolean",
+      "description": "All matches.",
+      "default": false
+    },
+    "text_to_find": {
+      "kind": "text",
+      "description": "Search text or pattern.",
+      "native_name": "TextToFind"
+    },
+    "text_to_replace_with": {
+      "kind": "text",
+      "description": "Replacement text. Supply an empty string to remove matching text.",
+      "native_name": "TextToReplaceWith"
+    },
+    "match_wild_cards": {
+      "kind": "boolean",
+      "description": "Match wild cards.",
+      "default": false
+    },
+    "match_case": {
+      "kind": "boolean",
+      "description": "Match case.",
+      "native_name": "MatchCase",
+      "default": false,
+      "available_when": {
+        "match_wild_cards": false
+      }
+    },
+    "match_entire_word": {
+      "kind": "boolean",
+      "description": "Match entire word.",
+      "native_name": "MatchEntireWord",
+      "default": false,
+      "available_when": {
+        "match_wild_cards": false
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "find_and_replace_single": {
+      "signature": "Word.FindAndReplaceWord.FindAndReplaceSingle",
+      "when": {
+        "all_matches": false,
+        "match_wild_cards": false
+      },
+      "parameter_order": [
+        "instance",
+        "text_to_find",
+        "text_to_replace_with",
+        "match_case",
+        "match_entire_word"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text_to_find", "text_to_replace_with"],
+        "editors": {
+          "text_to_find": "text",
+          "text_to_replace_with": "text"
+        },
+        "allow_empty": ["text_to_replace_with"]
+      }
+    },
+    "find_and_replace_single_wildcards": {
+      "signature": "Word.FindAndReplaceWord.FindAndReplaceSingleWildcards",
+      "when": {
+        "all_matches": false,
+        "match_wild_cards": true
+      },
+      "parameter_order": ["instance", "text_to_find", "text_to_replace_with"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text_to_find", "text_to_replace_with"],
+        "editors": {
+          "text_to_find": "text",
+          "text_to_replace_with": "text"
+        },
+        "allow_empty": ["text_to_replace_with"]
+      }
+    },
+    "find_and_replace_all_wildcards": {
+      "signature": "Word.FindAndReplaceWord.FindAndReplaceAllWildcards",
+      "when": {
+        "all_matches": true,
+        "match_wild_cards": true
+      },
+      "parameter_order": ["instance", "text_to_find", "text_to_replace_with"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text_to_find", "text_to_replace_with"],
+        "editors": {
+          "text_to_find": "text",
+          "text_to_replace_with": "text"
+        },
+        "allow_empty": ["text_to_replace_with"]
+      }
+    },
+    "find_and_replace_all_without_wildcards": {
+      "signature": "Word.FindAndReplaceWord.FindAndReplaceAllWithoutWildcards",
+      "when": {
+        "all_matches": true,
+        "match_wild_cards": false
+      },
+      "parameter_order": [
+        "instance",
+        "text_to_find",
+        "text_to_replace_with",
+        "match_case",
+        "match_entire_word"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text_to_find", "text_to_replace_with"],
+        "editors": {
+          "text_to_find": "text",
+          "text_to_replace_with": "text"
+        },
+        "allow_empty": ["text_to_replace_with"]
+      }
+    }
+  }
+}
