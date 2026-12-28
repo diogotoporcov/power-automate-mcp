@@ -11,7 +11,7 @@
     {
       "title": "Work with messages",
       "description": "Use message properties, attachments and IMAP identifiers across actions.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/email.md#work-with-messages"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/email.md#work-with-messages"
     }
   ],
   "parameters": {

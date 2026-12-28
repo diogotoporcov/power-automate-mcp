@@ -11,7 +11,7 @@
     {
       "title": "Specify worksheet coordinates",
       "description": "Separate column letters, row numbers and defined names to avoid writing to the wrong cells.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/excel.md#specify-worksheet-coordinates"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/excel.md#specify-worksheet-coordinates"
     }
   ],
   "parameters": {

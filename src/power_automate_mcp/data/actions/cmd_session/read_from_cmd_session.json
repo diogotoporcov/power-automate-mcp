@@ -11,7 +11,7 @@
     {
       "title": "Read command output",
       "description": "Handle the session buffer, Enter and percent expansion.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/cmd.md#read-command-output"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/cmd.md#read-command-output"
     }
   ],
   "parameters": {

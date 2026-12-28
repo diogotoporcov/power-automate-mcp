@@ -11,7 +11,7 @@
     {
       "title": "Transfer files",
       "description": "Resolve destination paths and choose transfer options for the connection.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/ftp.md#transfer-files"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/ftp.md#transfer-files"
     }
   ],
   "parameters": {
