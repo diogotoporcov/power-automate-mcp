@@ -6,7 +6,7 @@ Call `desktop_action_serialize` to generate a complete fragment for classic Sequ
 
 ## Classic desktop actions
 
-Use [email](email.md) objects through variable references.
+Use [email](email.md) objects through variable references. For [OCR](ocr.md) predicates, provide a nonempty `then` body and an optional `else` body. The serializer emits the complete conditional.
 
 ## Office and file transfer actions
 

@@ -161,6 +161,7 @@ class Emission(Contract):
                     "excel_instance",
                     "word_instance",
                     "ftp_connection",
+                    "ocr_engine",
                     "mail_messages",
                     "custom_object",
                     "datetime",

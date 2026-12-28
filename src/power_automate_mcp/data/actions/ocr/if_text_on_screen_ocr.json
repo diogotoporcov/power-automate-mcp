@@ -1,0 +1,1316 @@
+{
+  "id": "if_ocr.if_text_on_screen",
+  "automation_id": "If.OCR.IfTextOnScreen",
+  "description": "Match text within a region and branch on its presence.",
+  "references": [
+    {
+      "title": "Microsoft Learn — OCR actions",
+      "description": "Match text within a region and branch on its presence.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ocr#iftextonscreenaction"
+    },
+    {
+      "title": "Select an OCR engine",
+      "description": "Select compatible language fields, scale and search regions.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/ocr.md#select-an-ocr-engine"
+    }
+  ],
+  "parameters": {
+    "check_mode": {
+      "kind": "enum",
+      "description": "Check mode.",
+      "options": {
+        "exists": "Exists",
+        "does_not_exist": "DoesNotExist"
+      },
+      "default": "exists"
+    },
+    "images": {
+      "kind": "list",
+      "description": "Variable for a compatible image collection. Image repository entries must already exist.",
+      "native_name": "Images",
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "image_x1": {
+      "kind": "integer",
+      "description": "Image x1.",
+      "native_name": "ImageX1",
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "image_x2": {
+      "kind": "integer",
+      "description": "Image x2.",
+      "native_name": "ImageX2",
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "image_y1": {
+      "kind": "integer",
+      "description": "Image y1.",
+      "native_name": "ImageY1",
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "image_y2": {
+      "kind": "integer",
+      "description": "Image y2.",
+      "native_name": "ImageY2",
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "is_regex": {
+      "kind": "boolean",
+      "description": "Is regex.",
+      "native_name": "IsRegex",
+      "default": false
+    },
+    "search_algorithm": {
+      "kind": "enum",
+      "description": "Search algorithm.",
+      "native_name": "SearchAlgorithm",
+      "options": {
+        "legacy": "Legacy",
+        "template": "Template"
+      },
+      "default": "legacy",
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "search_for_text_on": {
+      "kind": "enum",
+      "description": "Search for text on.",
+      "native_name": "SearchForTextOn",
+      "options": {
+        "entire_screen": "EntireScreen",
+        "foreground_window": "ForegroundWindow"
+      },
+      "default": "entire_screen"
+    },
+    "search_mode": {
+      "kind": "enum",
+      "description": "Search mode.",
+      "options": {
+        "whole": "Whole",
+        "specific_subregion": "SpecificSubregion",
+        "region_relative_to_image": "RegionRelativeToImage"
+      },
+      "default": "whole"
+    },
+    "text_to_find": {
+      "kind": "text",
+      "description": "Literal search text or pattern when regular expressions are enabled.",
+      "native_name": "TextToFind"
+    },
+    "tolerance": {
+      "kind": "integer",
+      "description": "Tolerance.",
+      "native_name": "Tolerance",
+      "default": 10,
+      "available_when": {
+        "search_mode": "region_relative_to_image"
+      }
+    },
+    "x1": {
+      "kind": "integer",
+      "description": "X1.",
+      "native_name": "X1",
+      "available_when": {
+        "search_mode": "specific_subregion"
+      }
+    },
+    "x2": {
+      "kind": "integer",
+      "description": "X2.",
+      "native_name": "X2",
+      "available_when": {
+        "search_mode": "specific_subregion"
+      }
+    },
+    "y1": {
+      "kind": "integer",
+      "description": "Y1.",
+      "native_name": "Y1",
+      "available_when": {
+        "search_mode": "specific_subregion"
+      }
+    },
+    "y2": {
+      "kind": "integer",
+      "description": "Y2.",
+      "native_name": "Y2",
+      "available_when": {
+        "search_mode": "specific_subregion"
+      }
+    },
+    "ocr_engine": {
+      "kind": "ocr_engine",
+      "description": "Direct reference to an existing OCR engine.",
+      "native_name": "OCREngine",
+      "available_when": {
+        "ocr_engine_type": "predefined"
+      }
+    },
+    "ocr_engine_type": {
+      "kind": "enum",
+      "description": "Ocr engine type.",
+      "options": {
+        "windows_ocr": "WindowsOcr",
+        "tesseract": "Tesseract",
+        "predefined": "Predefined"
+      },
+      "default": "windows_ocr"
+    },
+    "image_height_multiplier": {
+      "kind": "integer",
+      "description": "Vertical image scaling factor.",
+      "native_name": "ImageHeightMultiplier",
+      "default": 1
+    },
+    "image_width_multiplier": {
+      "kind": "integer",
+      "description": "Horizontal image scaling factor.",
+      "native_name": "ImageWidthMultiplier",
+      "default": 1
+    },
+    "language": {
+      "kind": "enum",
+      "description": "Language.",
+      "native_name": "Language",
+      "options": {
+        "english": "English",
+        "german": "German",
+        "spanish": "Spanish",
+        "french": "French",
+        "italian": "Italian"
+      },
+      "default": "english",
+      "available_when": {
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      }
+    },
+    "language_abbreviation": {
+      "kind": "text",
+      "description": "Language code matching the trained data file.",
+      "native_name": "LanguageAbbreviation",
+      "available_when": {
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      }
+    },
+    "language_data_path": {
+      "kind": "folder",
+      "description": "Folder containing the Tesseract language data.",
+      "native_name": "LanguageDataPath",
+      "available_when": {
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      }
+    },
+    "use_other_language": {
+      "kind": "boolean",
+      "description": "Use other language.",
+      "default": false,
+      "available_when": {
+        "ocr_engine_type": "tesseract"
+      }
+    },
+    "windows_ocr_language": {
+      "kind": "enum",
+      "description": "Windows ocr language.",
+      "native_name": "WindowsOcrLanguage",
+      "options": {
+        "chinese_simplified": "ChineseSimplified",
+        "chinese_traditional": "ChineseTraditional",
+        "czech": "Czech",
+        "danish": "Danish",
+        "dutch": "Dutch",
+        "english": "English",
+        "finnish": "Finnish",
+        "french": "French",
+        "german": "German",
+        "greek": "Greek",
+        "hungarian": "Hungarian",
+        "italian": "Italian",
+        "japanese": "Japanese",
+        "korean": "Korean",
+        "norwegian": "Norwegian",
+        "polish": "Polish",
+        "portuguese": "Portuguese",
+        "romanian": "Romanian",
+        "russian": "Russian",
+        "serbian_cyrillic": "SerbianCyrillic",
+        "serbian_latin": "SerbianLatin",
+        "slovak": "Slovak",
+        "spanish": "Spanish",
+        "swedish": "Swedish",
+        "turkish": "Turkish"
+      },
+      "default": "english",
+      "available_when": {
+        "ocr_engine_type": "windows_ocr"
+      }
+    }
+  },
+  "outputs": {
+    "text_location_x": {
+      "native_name": "TextLocationX",
+      "data_type": "integer",
+      "default_variable": "LocationOfTextFoundX"
+    },
+    "text_location_y": {
+      "native_name": "TextLocationY",
+      "data_type": "integer",
+      "default_variable": "LocationOfTextFoundY"
+    }
+  },
+  "variants": {
+    "text_on_screen_exists": {
+      "signature": "OCR.IfTextOnScreen.TextOnScreenExists",
+      "when": {
+        "search_mode": "whole",
+        "check_mode": "exists",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": ["ocr_engine", "text_to_find", "is_regex", "search_for_text_on"],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": ["ocr_engine", "text_to_find"],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget"
+        }
+      }
+    },
+    "text_on_screen_exists_with_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnScreenExistsWithTesseract",
+      "when": {
+        "search_mode": "whole",
+        "check_mode": "exists",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": ["text_to_find", "image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "text_on_screen_exists_with_custom_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnScreenExistsWithCustomTesseract",
+      "when": {
+        "search_mode": "whole",
+        "check_mode": "exists",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "image_height_multiplier"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text",
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "text_on_screen_exists_with_windows_ocr": {
+      "signature": "OCR.IfTextOnScreen.TextOnScreenExistsWithWindowsOcr",
+      "when": {
+        "search_mode": "whole",
+        "check_mode": "exists",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "windows_ocr_language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": ["text_to_find", "image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "text_on_subregion_of_screen_exists": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionOfScreenExists",
+      "when": {
+        "search_mode": "specific_subregion",
+        "check_mode": "exists",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": [
+        "ocr_engine",
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": ["ocr_engine", "text_to_find", "x1", "y1", "x2", "y2"],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "optional": ["x1", "y1", "x2", "y2"]
+      }
+    },
+    "text_on_subregion_of_screen_exists_with_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionOfScreenExistsWithTesseract",
+      "when": {
+        "search_mode": "specific_subregion",
+        "check_mode": "exists",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "y1",
+          "x2",
+          "y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "y1", "x2", "y2"]
+      }
+    },
+    "text_on_subregion_of_screen_exists_with_custom_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionOfScreenExistsWithCustomTesseract",
+      "when": {
+        "search_mode": "specific_subregion",
+        "check_mode": "exists",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "y1",
+          "x2",
+          "y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text",
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "y1", "x2", "y2"]
+      }
+    },
+    "text_on_subregion_of_screen_exists_with_windows_ocr": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionOfScreenExistsWithWindowsOcr",
+      "when": {
+        "search_mode": "specific_subregion",
+        "check_mode": "exists",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "windows_ocr_language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "y1",
+          "x2",
+          "y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "y1", "x2", "y2"]
+      }
+    },
+    "text_on_subregion_relative_to_image_on_screen_exists": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenExists",
+      "when": {
+        "search_mode": "region_relative_to_image",
+        "check_mode": "exists",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": [
+        "ocr_engine",
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "images",
+        "tolerance",
+        "image_x1",
+        "image_y1",
+        "image_x2",
+        "image_y2",
+        "search_algorithm"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "ocr_engine",
+          "text_to_find",
+          "images",
+          "tolerance",
+          "image_x1",
+          "image_y1",
+          "image_x2",
+          "image_y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "optional": ["image_x1", "image_y1", "image_x2", "image_y2"]
+      }
+    },
+    "text_on_subregion_relative_to_image_on_screen_exists_with_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenExistsWithTesseract",
+      "when": {
+        "search_mode": "region_relative_to_image",
+        "check_mode": "exists",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "images",
+        "image_height_multiplier",
+        "tolerance",
+        "image_x1",
+        "image_y1",
+        "image_x2",
+        "image_y2",
+        "search_algorithm"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "image_width_multiplier",
+          "images",
+          "image_height_multiplier",
+          "tolerance",
+          "image_x1",
+          "image_y1",
+          "image_x2",
+          "image_y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_for_text_on": "OCR.SearchTarget",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["image_x1", "image_y1", "image_x2", "image_y2"]
+      }
+    },
+    "text_on_subregion_relative_to_image_on_screen_exists_with_custom_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenExistsWithCustomTesseract",
+      "when": {
+        "search_mode": "region_relative_to_image",
+        "check_mode": "exists",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "images",
+        "image_height_multiplier",
+        "tolerance",
+        "image_x1",
+        "image_y1",
+        "image_x2",
+        "image_y2",
+        "search_algorithm"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "images",
+          "image_height_multiplier",
+          "tolerance",
+          "image_x1",
+          "image_y1",
+          "image_x2",
+          "image_y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text",
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["image_x1", "image_y1", "image_x2", "image_y2"]
+      }
+    },
+    "text_on_subregion_relative_to_image_on_screen_exists_with_windows_ocr": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenExistsWithWindowsOcr",
+      "when": {
+        "search_mode": "region_relative_to_image",
+        "check_mode": "exists",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "windows_ocr_language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "images",
+        "image_height_multiplier",
+        "tolerance",
+        "image_x1",
+        "image_y1",
+        "image_x2",
+        "image_y2",
+        "search_algorithm"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "image_width_multiplier",
+          "images",
+          "image_height_multiplier",
+          "tolerance",
+          "image_x1",
+          "image_y1",
+          "image_x2",
+          "image_y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_for_text_on": "OCR.SearchTarget",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["image_x1", "image_y1", "image_x2", "image_y2"]
+      }
+    },
+    "text_on_screen_does_not_exist": {
+      "signature": "OCR.IfTextOnScreen.TextOnScreenDoesNotExist",
+      "when": {
+        "search_mode": "whole",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": ["ocr_engine", "text_to_find", "is_regex", "search_for_text_on"],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": ["ocr_engine", "text_to_find"],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget"
+        }
+      }
+    },
+    "text_on_screen_does_not_exist_with_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnScreenDoesNotExistWithTesseract",
+      "when": {
+        "search_mode": "whole",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": ["text_to_find", "image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "text_on_screen_does_not_exist_with_custom_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnScreenDoesNotExistWithCustomTesseract",
+      "when": {
+        "search_mode": "whole",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "image_height_multiplier"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text",
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "text_on_screen_does_not_exist_with_windows_ocr": {
+      "signature": "OCR.IfTextOnScreen.TextOnScreenDoesNotExistWithWindowsOcr",
+      "when": {
+        "search_mode": "whole",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "windows_ocr_language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "image_height_multiplier"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": ["text_to_find", "image_width_multiplier", "image_height_multiplier"],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        }
+      }
+    },
+    "text_on_subregion_of_screen_does_not_exist": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionOfScreenDoesNotExist",
+      "when": {
+        "search_mode": "specific_subregion",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": [
+        "ocr_engine",
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": ["ocr_engine", "text_to_find", "x1", "y1", "x2", "y2"],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "optional": ["x1", "y1", "x2", "y2"]
+      }
+    },
+    "text_on_subregion_of_screen_does_not_exist_with_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionOfScreenDoesNotExistWithTesseract",
+      "when": {
+        "search_mode": "specific_subregion",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "y1",
+          "x2",
+          "y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "y1", "x2", "y2"]
+      }
+    },
+    "text_on_subregion_of_screen_does_not_exist_with_custom_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionOfScreenDoesNotExistWithCustomTesseract",
+      "when": {
+        "search_mode": "specific_subregion",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "y1",
+          "x2",
+          "y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text",
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "y1", "x2", "y2"]
+      }
+    },
+    "text_on_subregion_of_screen_does_not_exist_with_windows_ocr": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionOfScreenDoesNotExistWithWindowsOcr",
+      "when": {
+        "search_mode": "specific_subregion",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "windows_ocr_language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "x1",
+        "image_height_multiplier",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "image_width_multiplier",
+          "x1",
+          "image_height_multiplier",
+          "y1",
+          "x2",
+          "y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_for_text_on": "OCR.SearchTarget"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["x1", "y1", "x2", "y2"]
+      }
+    },
+    "text_on_subregion_relative_to_image_on_screen_does_not_exist": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenDoesNotExist",
+      "when": {
+        "search_mode": "region_relative_to_image",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "predefined"
+      },
+      "parameter_order": [
+        "ocr_engine",
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "images",
+        "tolerance",
+        "image_x1",
+        "image_y1",
+        "image_x2",
+        "image_y2",
+        "search_algorithm"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "ocr_engine",
+          "text_to_find",
+          "images",
+          "tolerance",
+          "image_x1",
+          "image_y1",
+          "image_x2",
+          "image_y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "optional": ["image_x1", "image_y1", "image_x2", "image_y2"]
+      }
+    },
+    "text_on_subregion_relative_to_image_on_screen_does_not_exist_with_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenDoesNotExistWithTesseract",
+      "when": {
+        "search_mode": "region_relative_to_image",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": false
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "images",
+        "image_height_multiplier",
+        "tolerance",
+        "image_x1",
+        "image_y1",
+        "image_x2",
+        "image_y2",
+        "search_algorithm"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "image_width_multiplier",
+          "images",
+          "image_height_multiplier",
+          "tolerance",
+          "image_x1",
+          "image_y1",
+          "image_x2",
+          "image_y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "language": "OCR.TesseractLanguage",
+          "search_for_text_on": "OCR.SearchTarget",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["image_x1", "image_y1", "image_x2", "image_y2"]
+      }
+    },
+    "text_on_subregion_relative_to_image_on_screen_does_not_exist_with_custom_tesseract": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenDoesNotExistWithCustomTesseract",
+      "when": {
+        "search_mode": "region_relative_to_image",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "tesseract",
+        "use_other_language": true
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "search_for_text_on",
+        "language_abbreviation",
+        "language_data_path",
+        "image_width_multiplier",
+        "images",
+        "image_height_multiplier",
+        "tolerance",
+        "image_x1",
+        "image_y1",
+        "image_x2",
+        "image_y2",
+        "search_algorithm"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "language_abbreviation",
+          "language_data_path",
+          "image_width_multiplier",
+          "images",
+          "image_height_multiplier",
+          "tolerance",
+          "image_x1",
+          "image_y1",
+          "image_x2",
+          "image_y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text",
+          "language_abbreviation": "text",
+          "language_data_path": "text"
+        },
+        "option_prefixes": {
+          "search_for_text_on": "OCR.SearchTarget",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["image_x1", "image_y1", "image_x2", "image_y2"]
+      }
+    },
+    "text_on_subregion_relative_to_image_on_screen_does_not_exist_with_windows_ocr": {
+      "signature": "OCR.IfTextOnScreen.TextOnSubregionRelativeToImageOnScreenDoesNotExistWithWindowsOcr",
+      "when": {
+        "search_mode": "region_relative_to_image",
+        "check_mode": "does_not_exist",
+        "ocr_engine_type": "windows_ocr"
+      },
+      "parameter_order": [
+        "text_to_find",
+        "is_regex",
+        "windows_ocr_language",
+        "search_for_text_on",
+        "image_width_multiplier",
+        "images",
+        "image_height_multiplier",
+        "tolerance",
+        "image_x1",
+        "image_y1",
+        "image_x2",
+        "image_y2",
+        "search_algorithm"
+      ],
+      "outputs": ["text_location_x", "text_location_y"],
+      "emission": {
+        "references": [
+          "text_to_find",
+          "image_width_multiplier",
+          "images",
+          "image_height_multiplier",
+          "tolerance",
+          "image_x1",
+          "image_y1",
+          "image_x2",
+          "image_y2"
+        ],
+        "optional_outputs": ["text_location_x", "text_location_y"],
+        "editors": {
+          "text_to_find": "text"
+        },
+        "option_prefixes": {
+          "windows_ocr_language": "OCR.WindowsOcrLanguage",
+          "search_for_text_on": "OCR.SearchTarget",
+          "search_algorithm": "OCR.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "image_width_multiplier": 1,
+          "image_height_multiplier": 1
+        },
+        "optional": ["image_x1", "image_y1", "image_x2", "image_y2"]
+      }
+    }
+  },
+  "available_in": {
+    "image_height_multiplier": [
+      "text_on_screen_exists_with_tesseract",
+      "text_on_screen_exists_with_custom_tesseract",
+      "text_on_screen_exists_with_windows_ocr",
+      "text_on_subregion_of_screen_exists_with_tesseract",
+      "text_on_subregion_of_screen_exists_with_custom_tesseract",
+      "text_on_subregion_of_screen_exists_with_windows_ocr",
+      "text_on_subregion_relative_to_image_on_screen_exists_with_tesseract",
+      "text_on_subregion_relative_to_image_on_screen_exists_with_custom_tesseract",
+      "text_on_subregion_relative_to_image_on_screen_exists_with_windows_ocr",
+      "text_on_screen_does_not_exist_with_tesseract",
+      "text_on_screen_does_not_exist_with_custom_tesseract",
+      "text_on_screen_does_not_exist_with_windows_ocr",
+      "text_on_subregion_of_screen_does_not_exist_with_tesseract",
+      "text_on_subregion_of_screen_does_not_exist_with_custom_tesseract",
+      "text_on_subregion_of_screen_does_not_exist_with_windows_ocr",
+      "text_on_subregion_relative_to_image_on_screen_does_not_exist_with_tesseract",
+      "text_on_subregion_relative_to_image_on_screen_does_not_exist_with_custom_tesseract",
+      "text_on_subregion_relative_to_image_on_screen_does_not_exist_with_windows_ocr"
+    ],
+    "image_width_multiplier": [
+      "text_on_screen_exists_with_tesseract",
+      "text_on_screen_exists_with_custom_tesseract",
+      "text_on_screen_exists_with_windows_ocr",
+      "text_on_subregion_of_screen_exists_with_tesseract",
+      "text_on_subregion_of_screen_exists_with_custom_tesseract",
+      "text_on_subregion_of_screen_exists_with_windows_ocr",
+      "text_on_subregion_relative_to_image_on_screen_exists_with_tesseract",
+      "text_on_subregion_relative_to_image_on_screen_exists_with_custom_tesseract",
+      "text_on_subregion_relative_to_image_on_screen_exists_with_windows_ocr",
+      "text_on_screen_does_not_exist_with_tesseract",
+      "text_on_screen_does_not_exist_with_custom_tesseract",
+      "text_on_screen_does_not_exist_with_windows_ocr",
+      "text_on_subregion_of_screen_does_not_exist_with_tesseract",
+      "text_on_subregion_of_screen_does_not_exist_with_custom_tesseract",
+      "text_on_subregion_of_screen_does_not_exist_with_windows_ocr",
+      "text_on_subregion_relative_to_image_on_screen_does_not_exist_with_tesseract",
+      "text_on_subregion_relative_to_image_on_screen_does_not_exist_with_custom_tesseract",
+      "text_on_subregion_relative_to_image_on_screen_does_not_exist_with_windows_ocr"
+    ]
+  }
+}

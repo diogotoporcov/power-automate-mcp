@@ -765,11 +765,15 @@ class Document:
         elif isinstance(node, a.Switch):
             self._switch(node, path, scope, depth, level)
 
-        elif isinstance(node, a.Process):
-            predicate = a.Conventional(action=node.action, parameters=dict(node.parameters))
-            statement = self._conventional(predicate, path, scope)
-            self._line(depth, f"IF ({statement}) THEN")
+        elif isinstance(node, a.Process | a.OcrCondition):
             branch = scope.copy()
+            predicate = (
+                node
+                if isinstance(node, a.OcrCondition)
+                else a.Conventional(action=node.action, parameters=dict(node.parameters))
+            )
+            statement = self._conventional(predicate, path, branch)
+            self._line(depth, f"IF ({statement}) THEN")
             self._body(node.then, path + "/then", branch, depth + 1, level + 1)
 
             if node.otherwise:
@@ -807,13 +811,19 @@ class Document:
             else:
                 self._card(node, path, scope, depth)
 
-        elif isinstance(node, a.EventWait):
-            event = a.Conventional(action=node.action, parameters=dict(node.parameters))
+        elif isinstance(node, a.EventWait | a.OcrWait):
+            event = (
+                node
+                if isinstance(node, a.OcrWait)
+                else a.Conventional(action=node.action, parameters=dict(node.parameters))
+            )
+            # FOR follows the output bindings in Robin, but reads the incoming scope.
+            timeout_scope = scope.copy() if isinstance(node.timeout_seconds, a.Variable) else scope
             statement = self._conventional(event, path, scope)
 
             if node.timeout_seconds is not None:
                 statement += " FOR " + self._value(
-                    node.timeout_seconds, path + "/timeout_seconds", scope
+                    node.timeout_seconds, path + "/timeout_seconds", timeout_scope
                 )
 
             self._line(depth, statement)

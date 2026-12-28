@@ -1,4 +1,4 @@
-"""Exercise Classic selectors and message bindings."""
+"""Exercise Classic selectors, structured OCR and session boundaries."""
 
 import json
 from pathlib import Path
@@ -14,7 +14,7 @@ CATALOG = load_catalog()
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
-@pytest.mark.parametrize("family", ["email"])
+@pytest.mark.parametrize("family", ["email", "ocr"])
 def test_captured_variants(family: str) -> None:
     """Resolve and emit all captured variants, including block and wait headers."""
     cases = json.loads((FIXTURES / f"{family}.json").read_bytes())
@@ -31,7 +31,7 @@ def test_captured_variants(family: str) -> None:
     for case in cases:
         request = case["request"]
         source = case["robin"]
-        signature = source.split()[0]
+        signature = source.removeprefix("IF (").removeprefix("WAIT (").split()[0]
         assert remaining.pop(signature) == request["actions"]["action"]
 
         assert serialize(CATALOG, request).robin == source
@@ -60,6 +60,9 @@ def test_indexed_message() -> None:
 @pytest.mark.parametrize(
     ("action", "parameters"),
     [
+        ("ocr.extract_text_with_ocr", {"ocr_source": "file"}),
+        ("ocr.extract_text_with_ocr", {"ocr_engine_type": "predefined", "ocr_engine": "Engine"}),
+        ("if_ocr.if_text_on_screen", {"text_to_find": "Report"}),
         (
             "email.send_email",
             {
@@ -76,3 +79,94 @@ def test_incomplete_or_incompatible(action: str, parameters: dict[str, Any]) -> 
     """Reject inactive selectors, missing bodies and literal handles."""
     request = {"actions": {"action": action, "parameters": parameters}}
     assert serialize(CATALOG, request).status == "invalid"
+
+
+def test_ocr_wait_inside_condition() -> None:
+    """Keep the wait timeout and the two closing delimiters at their own nesting levels."""
+    args = {"text_to_find": "Report"}
+    wait = {"action": "wait_ocr.wait_for_text_on_screen", "parameters": args, "timeout_seconds": 5}
+    inner = {"action": "if_ocr.if_text_on_screen", "parameters": args, "then": [wait]}
+    outer = {**inner, "then": [inner]}
+    result = serialize(CATALOG, {"actions": outer, "separator": "lf"})
+
+    assert result.robin and result.robin.endswith(") FOR 5\n    END\nEND")
+
+
+def _wait(timeout: object, **outputs: str) -> dict[str, Any]:
+    return {
+        "action": "wait_ocr.wait_for_text_on_screen",
+        "parameters": {"text_to_find": "Report"},
+        "outputs": outputs,
+        "timeout_seconds": timeout,
+    }
+
+
+@pytest.mark.parametrize("coordinate", ["text_location_x", "text_location_y"])
+def test_wait_reads_timeout_before_binding_coordinates(coordinate: str) -> None:
+    """A coordinate cannot initialize its own timeout."""
+    node = _wait({"var": "Position"}, **{coordinate: "Position"})
+    result = serialize(CATALOG, {"actions": node})
+
+    assert result.robin and result.robin.endswith("=> Position) FOR Position")
+    assert result.dependencies.used == ["Position"]
+    assert result.dependencies.produced == ["Position"]
+    assert result.dependencies.variables == ["Position"]
+    assert result.dependencies.unresolved_variables == ["Position"]
+
+    strict = serialize(CATALOG, {"actions": node, "context": {"complete": True}})
+    assert strict.diagnostics[0].code == "UNRESOLVED_REFERENCE"
+    assert strict.diagnostics[0].path == "/actions/timeout_seconds/var"
+
+
+def test_wait_input_order() -> None:
+    """Read text dependencies first and record repeated references only once."""
+    node = _wait({"var": "Limit"}, text_location_x="Limit", text_location_y="Height")
+    node["parameters"]["text_to_find"] = ["Report ", {"expr": "Row.Name"}]
+    result = serialize(CATALOG, {"actions": node})
+
+    assert result.dependencies.used == ["Row", "Limit"]
+    assert result.dependencies.unresolved_variables == ["Row", "Limit"]
+    assert result.dependencies.produced == ["Limit", "Height"]
+
+    node["parameters"]["text_to_find"].append({"expr": "Limit"})
+    repeated = serialize(CATALOG, {"actions": node})
+    assert repeated.dependencies == result.dependencies
+
+
+def test_wait_without_coordinates() -> None:
+    """Accept literals and declared external variables without producing outputs."""
+    literal = serialize(CATALOG, {"actions": _wait(3)})
+    assert literal.robin and literal.robin.endswith(") FOR 3")
+    assert not literal.dependencies.used
+    assert not literal.dependencies.produced
+
+    context = {"variables": ["Limit"], "complete": True}
+    request = {"actions": _wait({"var": "Limit"}), "context": context}
+    external = serialize(CATALOG, request)
+    assert external.dependencies.variables == ["Limit"]
+    assert not external.dependencies.unresolved_variables
+    assert not external.dependencies.produced
+
+    invalid = serialize(CATALOG, {"actions": _wait(0)})
+    assert invalid.diagnostics[0].path == "/actions/timeout_seconds"
+
+
+def test_wait_timeout_scope() -> None:
+    """Only assignments on every reaching path satisfy the timeout."""
+    initialize = {"action": "set", "variable": "Position", "value": 5}
+    wait = _wait({"var": "Position"}, text_location_x="Position")
+    condition = {"left": 1, "operator": "=", "right": 1}
+    branch = {"action": "if", "condition": condition, "then": [initialize]}
+    loop = {"action": "loop", "index": "Index", "from": 1, "to": 2, "step": 1, "body": [wait]}
+
+    for actions in (
+        [initialize, wait],
+        [initialize, loop],
+        [branch | {"else": [initialize]}, wait],
+    ):
+        local = serialize(CATALOG, {"actions": actions})
+        assert local.robin and not local.dependencies.variables
+
+    for actions in ([branch, wait], [branch | {"then": [wait]}], [loop]):
+        partial = serialize(CATALOG, {"actions": actions})
+        assert partial.dependencies.unresolved_variables == ["Position"]

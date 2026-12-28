@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Reject the Classic keywords `From`, `Input`, `Output` and `To` as identifiers while preserving quoted keys and literal text.
+- Resolve OCR wait timeouts before applying coordinate outputs. Reject the Classic keywords `From`, `Input`, `Output` and `To` as identifiers while preserving quoted keys and literal text.
 
-- Author [email](docs/email.md) actions.
+- Author [email](docs/email.md) and [ocr](docs/ocr.md) actions. Build balanced OCR conditions and bounded waits.
 
 - Author 41 [Excel](docs/excel.md), eight [Word](docs/word.md) and 15 [FTP](docs/ftp.md) actions through the existing catalog and Classic serializer. Validate literal worksheet coordinates separately from table headers. Use variable references for passwords and key passphrases.
 

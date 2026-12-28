@@ -2,7 +2,7 @@
 
 ## Classic desktop actions
 
-[Email](email.md) requires a compatible mail server for execution. Discovery and serialization work without these runtime resources.
+[Email](email.md) requires a compatible mail server for execution. [OCR](ocr.md) depends on local language resources. Discovery and serialization work without these runtime resources.
 
 ## Office and file transfer actions
 

@@ -187,6 +187,7 @@ class ParameterDefinition(Contract):
         "table_filter_rules",
         "table_join_rules",
         "column_selector",
+        "ocr_engine",
         "mail_messages",
         "excel_column",
         "excel_row",
@@ -373,7 +374,10 @@ class ActionDefinition(ActionRecord):
 
             if (
                 not field
-                or not field.native_name
+                or (
+                    not field.native_name
+                    and set(choices) != {k for k, v in self.variants.items() if key in v.when}
+                )
                 or field.available_when
                 or not choices
                 or len(set(choices)) != len(choices)
