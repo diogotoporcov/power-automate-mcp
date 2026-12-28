@@ -1,0 +1,289 @@
+{
+  "id": "excel.get_empty_cell_from_excel",
+  "automation_id": "Excel.GetEmptyCellFromExcel",
+  "description": "Get empty cell.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Search direction and results for one or all blank cells.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#getemptycellfromexcel"
+    },
+    {
+      "title": "Interpret worksheet values",
+      "description": "Compare typed and displayed results, formula errors and formatted empty cells.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/excel.md#interpret-worksheet-values"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "empty_cells_operation": {
+      "kind": "enum",
+      "description": "Choose empty cells operation for this operation.",
+      "options": {
+        "first_empty_cell": "FirstEmptyCell",
+        "first_empty_cell_in_column": "FirstEmptyCellInColumn",
+        "first_empty_cell_in_row": "FirstEmptyCellInRow",
+        "all_empty_cells": "AllEmptyCells"
+      },
+      "default": "first_empty_cell"
+    },
+    "empty_cells_search_direction": {
+      "kind": "enum",
+      "description": "Choose empty cells search direction for this operation.",
+      "native_name": "EmptyCellsSearchDirection",
+      "options": {
+        "rows": "Rows",
+        "columns": "Columns"
+      },
+      "default": "rows",
+      "available_when": {
+        "empty_cells_operation": "first_empty_cell"
+      }
+    },
+    "search_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "SearchColumn",
+      "available_when": {
+        "empty_cells_operation": "first_empty_cell_in_column"
+      }
+    },
+    "search_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "SearchRow",
+      "available_when": {
+        "empty_cells_operation": "first_empty_cell_in_row"
+      }
+    },
+    "get_empty_cells_range_mode": {
+      "kind": "enum",
+      "description": "Choose get empty cells range mode for this operation.",
+      "options": {
+        "named_cell": "NamedCell",
+        "coordinates": "Coordinates"
+      },
+      "default": "named_cell"
+    },
+    "named_cell": {
+      "kind": "text",
+      "description": "Named cell.",
+      "native_name": "NamedCell",
+      "available_when": {
+        "get_empty_cells_range_mode": "named_cell"
+      }
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn",
+      "available_when": {
+        "get_empty_cells_range_mode": "coordinates"
+      }
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow",
+      "available_when": {
+        "get_empty_cells_range_mode": "coordinates"
+      }
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "get_empty_cells_range_mode": "coordinates"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "get_empty_cells_range_mode": "coordinates"
+      }
+    }
+  },
+  "outputs": {
+    "empty_cell_column_index": {
+      "native_name": "EmptyCellColumnIndex",
+      "data_type": "integer",
+      "default_variable": "EmptyCellColumnIndex"
+    },
+    "empty_cell_row_index": {
+      "native_name": "EmptyCellRowIndex",
+      "data_type": "integer",
+      "default_variable": "EmptyCellRowIndex"
+    },
+    "empty_cells": {
+      "native_name": "EmptyCells",
+      "data_type": "data_table",
+      "default_variable": "EmptyCells"
+    }
+  },
+  "variants": {
+    "get_empty_cells_named_cell_first_empty_cell": {
+      "signature": "Excel.GetEmptyCellFromExcel.GetEmptyCellsNamedCellFirstEmptyCell",
+      "when": {
+        "get_empty_cells_range_mode": "named_cell",
+        "empty_cells_operation": "first_empty_cell"
+      },
+      "parameter_order": ["instance", "empty_cells_search_direction", "named_cell"],
+      "outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+      "emission": {
+        "references": ["instance", "named_cell"],
+        "optional_outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+        "editors": {
+          "named_cell": "text"
+        },
+        "option_prefixes": {
+          "empty_cells_search_direction": "Excel.EmptyCellsSearchDirection"
+        }
+      }
+    },
+    "get_empty_cells_named_cell_first_empty_cell_in_row": {
+      "signature": "Excel.GetEmptyCellFromExcel.GetEmptyCellsNamedCellFirstEmptyCellInRow",
+      "when": {
+        "get_empty_cells_range_mode": "named_cell",
+        "empty_cells_operation": "first_empty_cell_in_row"
+      },
+      "parameter_order": ["instance", "search_row", "named_cell"],
+      "outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+      "emission": {
+        "references": ["instance", "search_row", "named_cell"],
+        "optional_outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+        "editors": {
+          "named_cell": "text"
+        }
+      }
+    },
+    "get_empty_cells_named_cell_first_empty_cell_in_column": {
+      "signature": "Excel.GetEmptyCellFromExcel.GetEmptyCellsNamedCellFirstEmptyCellInColumn",
+      "when": {
+        "get_empty_cells_range_mode": "named_cell",
+        "empty_cells_operation": "first_empty_cell_in_column"
+      },
+      "parameter_order": ["instance", "search_column", "named_cell"],
+      "outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+      "emission": {
+        "references": ["instance", "search_column", "named_cell"],
+        "optional_outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+        "editors": {
+          "named_cell": "text"
+        }
+      }
+    },
+    "get_empty_cells_named_cell_all_empty_cells": {
+      "signature": "Excel.GetEmptyCellFromExcel.GetEmptyCellsNamedCellAllEmptyCells",
+      "when": {
+        "get_empty_cells_range_mode": "named_cell",
+        "empty_cells_operation": "all_empty_cells"
+      },
+      "parameter_order": ["instance", "named_cell"],
+      "outputs": ["empty_cells"],
+      "emission": {
+        "references": ["instance", "named_cell"],
+        "optional_outputs": ["empty_cells"],
+        "editors": {
+          "named_cell": "text"
+        }
+      }
+    },
+    "get_empty_cells_absolute_range_first_empty_cell": {
+      "signature": "Excel.GetEmptyCellFromExcel.GetEmptyCellsAbsoluteRangeFirstEmptyCell",
+      "when": {
+        "get_empty_cells_range_mode": "coordinates",
+        "empty_cells_operation": "first_empty_cell"
+      },
+      "parameter_order": [
+        "instance",
+        "empty_cells_search_direction",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row"
+      ],
+      "outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+      "emission": {
+        "references": ["instance", "start_column", "start_row", "end_column", "end_row"],
+        "optional_outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+        "option_prefixes": {
+          "empty_cells_search_direction": "Excel.EmptyCellsSearchDirection"
+        }
+      }
+    },
+    "get_empty_cells_absolute_range_first_empty_cell_in_row": {
+      "signature": "Excel.GetEmptyCellFromExcel.GetEmptyCellsAbsoluteRangeFirstEmptyCellInRow",
+      "when": {
+        "get_empty_cells_range_mode": "coordinates",
+        "empty_cells_operation": "first_empty_cell_in_row"
+      },
+      "parameter_order": [
+        "instance",
+        "search_row",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row"
+      ],
+      "outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+      "emission": {
+        "references": [
+          "instance",
+          "search_row",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row"
+        ],
+        "optional_outputs": ["empty_cell_column_index", "empty_cell_row_index"]
+      }
+    },
+    "get_empty_cells_absolute_range_first_empty_cell_in_column": {
+      "signature": "Excel.GetEmptyCellFromExcel.GetEmptyCellsAbsoluteRangeFirstEmptyCellInColumn",
+      "when": {
+        "get_empty_cells_range_mode": "coordinates",
+        "empty_cells_operation": "first_empty_cell_in_column"
+      },
+      "parameter_order": [
+        "instance",
+        "search_column",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row"
+      ],
+      "outputs": ["empty_cell_column_index", "empty_cell_row_index"],
+      "emission": {
+        "references": [
+          "instance",
+          "search_column",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row"
+        ],
+        "optional_outputs": ["empty_cell_column_index", "empty_cell_row_index"]
+      }
+    },
+    "get_empty_cells_absolute_range_all_empty_cells": {
+      "signature": "Excel.GetEmptyCellFromExcel.GetEmptyCellsAbsoluteRangeAllEmptyCells",
+      "when": {
+        "get_empty_cells_range_mode": "coordinates",
+        "empty_cells_operation": "all_empty_cells"
+      },
+      "parameter_order": ["instance", "start_column", "start_row", "end_column", "end_row"],
+      "outputs": ["empty_cells"],
+      "emission": {
+        "references": ["instance", "start_column", "start_row", "end_column", "end_row"],
+        "optional_outputs": ["empty_cells"]
+      }
+    }
+  }
+}

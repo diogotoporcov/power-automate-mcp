@@ -1,0 +1,72 @@
+{
+  "id": "excel.delete_worksheet",
+  "automation_id": "Excel.DeleteWorksheet",
+  "description": "Delete Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Target selection and restrictions on sheet removal.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#deleteworksheet"
+    }
+  ],
+  "parameters": {
+    "find_worksheet_by": {
+      "kind": "enum",
+      "description": "Choose find worksheet by for this operation.",
+      "options": {
+        "index": "Index",
+        "name": "Name"
+      },
+      "default": "name"
+    },
+    "index": {
+      "kind": "integer",
+      "description": "Index.",
+      "native_name": "Index",
+      "available_when": {
+        "find_worksheet_by": "index"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "name": {
+      "kind": "text",
+      "description": "Name.",
+      "native_name": "Name",
+      "available_when": {
+        "find_worksheet_by": "name"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "delete_worksheet_by_index": {
+      "signature": "Excel.DeleteWorksheet.DeleteWorksheetByIndex",
+      "when": {
+        "find_worksheet_by": "index"
+      },
+      "parameter_order": ["instance", "index"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "index"]
+      }
+    },
+    "delete_worksheet_by_name": {
+      "signature": "Excel.DeleteWorksheet.DeleteWorksheetByName",
+      "when": {
+        "find_worksheet_by": "name"
+      },
+      "parameter_order": ["instance", "name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "name"],
+        "editors": {
+          "name": "text"
+        }
+      }
+    }
+  }
+}

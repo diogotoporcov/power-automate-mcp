@@ -1,0 +1,2141 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "excel.activate_cell_in_excel",
+        "parameters": {
+          "specify_cells_mode": "absolute",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "row": 1
+        }
+      }
+    },
+    "robin": "Excel.ActivateCellInExcel.ActivateCell Instance: ExcelInstance Column: $'''A''' Row: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.activate_cell_in_excel",
+        "parameters": {
+          "specify_cells_mode": "relative",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "direction": "left",
+          "offset_from_active_cell": 1
+        }
+      }
+    },
+    "robin": "Excel.ActivateCellInExcel.ActivateCellRelativeTo Instance: ExcelInstance Direction: Excel.TwoDimensionalDirection.Left OffsetFromActiveCell: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.activate_cell_in_excel",
+        "parameters": {
+          "specify_cells_mode": "named_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.ActivateCellInExcel.ActivateNamedCell Instance: ExcelInstance CellName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.add_worksheet",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "name": "A",
+          "worksheet_position": "first"
+        }
+      }
+    },
+    "robin": "Excel.AddWorksheet Instance: ExcelInstance Name: $'''A''' WorksheetPosition: Excel.WorksheetPosition.First"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.append_cells",
+        "parameters": {
+          "mode": "active_sheet",
+          "has_headers": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "header_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.AppendCells.AppendCellsActiveSheetHeader Instance: ExcelInstance HeaderName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.append_cells",
+        "parameters": {
+          "mode": "active_sheet",
+          "has_headers": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.AppendCells.AppendCellsActiveSheetColumn Instance: ExcelInstance ColumnName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.append_cells",
+        "parameters": {
+          "mode": "named_cell",
+          "has_headers": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A",
+          "header_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.AppendCells.AppendCellsNamedCellHeader Instance: ExcelInstance CellName: $'''A''' HeaderName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.append_cells",
+        "parameters": {
+          "mode": "named_cell",
+          "has_headers": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A",
+          "column_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.AppendCells.AppendCellsNamedCellColumn Instance: ExcelInstance CellName: $'''A''' ColumnName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.attach",
+        "parameters": {
+          "document_name": "A"
+        },
+        "outputs": {
+          "instance": "ExcelInstance"
+        }
+      }
+    },
+    "robin": "Excel.Attach DocumentName: $'''A''' Instance=> ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.auto_fill_cells",
+        "parameters": {
+          "mode": "named_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "source_cell_name": "A",
+          "destination_cell_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.AutoFillCells.AutoFillNamedCells Instance: ExcelInstance SourceCellName: $'''A''' DestinationCellName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.auto_fill_cells",
+        "parameters": {
+          "mode": "cell_coordinates",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1,
+          "destination_column": "A",
+          "destination_row": 1
+        }
+      }
+    },
+    "robin": "Excel.AutoFillCells.AutoFillCellsFromCoordinates Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 DestinationColumn: $'''A''' DestinationRow: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.clear_cells_from_excel",
+        "parameters": {
+          "specify_cells_mode": "absolute",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1
+        }
+      }
+    },
+    "robin": "Excel.ClearCellsFromExcel.ClearCells Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.clear_cells_from_excel",
+        "parameters": {
+          "specify_cells_mode": "relative",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "horizontal_direction": "left",
+          "offset_x": 1,
+          "vertical_direction": "above",
+          "offset_y": 1
+        }
+      }
+    },
+    "robin": "Excel.ClearCellsFromExcel.ClearCellsRelativeTo Instance: ExcelInstance HorizontalDirection: Excel.HorizontalDirection.Left OffsetX: 1 VerticalDirection: Excel.VerticalDirection.Above OffsetY: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.clear_cells_from_excel",
+        "parameters": {
+          "specify_cells_mode": "named_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.ClearCellsFromExcel.ClearNamedCell Instance: ExcelInstance CellName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.clear_cells_from_excel",
+        "parameters": {
+          "specify_cells_mode": "single_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "single_cell_column": "A",
+          "single_cell_row": 1
+        }
+      }
+    },
+    "robin": "Excel.ClearCellsFromExcel.ClearSingleCell Instance: ExcelInstance SingleCellColumn: $'''A''' SingleCellRow: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.clear_filter_from_excel",
+        "parameters": {
+          "clear_filter_mode": "active_sheet",
+          "clear_filters_specific_column": false,
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        }
+      }
+    },
+    "robin": "Excel.ClearFilterFromExcel.ClearFilterWorksheet Instance: ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.clear_filter_from_excel",
+        "parameters": {
+          "clear_filter_mode": "active_sheet",
+          "clear_filters_specific_column": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A"
+        }
+      }
+    },
+    "robin": "Excel.ClearFilterFromExcel.ClearFilterSpecificColumnWorksheet Instance: ExcelInstance Column: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.clear_filter_from_excel",
+        "parameters": {
+          "clear_filter_mode": "table",
+          "clear_filters_specific_column": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "table_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.ClearFilterFromExcel.ClearFilterTable Instance: ExcelInstance TableName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.clear_filter_from_excel",
+        "parameters": {
+          "clear_filter_mode": "table",
+          "clear_filters_specific_column": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "table_name": "A",
+          "column": "A"
+        }
+      }
+    },
+    "robin": "Excel.ClearFilterFromExcel.ClearFilterTableSpecificColumn Instance: ExcelInstance TableName: $'''A''' Column: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.close_excel",
+        "parameters": {
+          "close_mode": "do_not_save",
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        }
+      }
+    },
+    "robin": "Excel.CloseExcel.Close Instance: ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.close_excel",
+        "parameters": {
+          "close_mode": "save",
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        }
+      }
+    },
+    "robin": "Excel.CloseExcel.CloseAndSave Instance: ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.close_excel",
+        "parameters": {
+          "close_mode": "save_as",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "document_format": "from_extension",
+          "document_path": "A"
+        }
+      }
+    },
+    "robin": "Excel.CloseExcel.CloseAndSaveAs Instance: ExcelInstance DocumentFormat: Excel.ExcelFormat.FromExtension DocumentPath: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.copy_cells_from_excel",
+        "parameters": {
+          "copy_mode": "selection",
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        }
+      }
+    },
+    "robin": "Excel.CopyCellsFromExcel.Copy Instance: ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.copy_cells_from_excel",
+        "parameters": {
+          "copy_mode": "single_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1
+        }
+      }
+    },
+    "robin": "Excel.CopyCellsFromExcel.CopyCell Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.copy_cells_from_excel",
+        "parameters": {
+          "copy_mode": "range_of_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1
+        }
+      }
+    },
+    "robin": "Excel.CopyCellsFromExcel.CopyCells Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.copy_cells_from_excel",
+        "parameters": {
+          "copy_mode": "all_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        }
+      }
+    },
+    "robin": "Excel.CopyCellsFromExcel.CopyAllCells Instance: ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.copy_cells_from_excel",
+        "parameters": {
+          "copy_mode": "named_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.CopyCellsFromExcel.CopyNamedCell Instance: ExcelInstance CellName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.copy_excel_worksheet",
+        "parameters": {
+          "find_worksheet_mode": "index",
+          "source_instance": {
+            "var": "ExcelInstance"
+          },
+          "source_worksheet_index": 1,
+          "target_instance": {
+            "var": "ExcelInstance"
+          },
+          "target_worksheet_name": "A",
+          "paste_worksheet_position": "first"
+        }
+      }
+    },
+    "robin": "Excel.CopyExcelWorksheet.CopyWorksheetWithIndex SourceInstance: ExcelInstance SourceWorksheetIndex: 1 TargetInstance: ExcelInstance TargetWorksheetName: $'''A''' PasteWorksheetPosition: Excel.WorksheetPosition.First"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.copy_excel_worksheet",
+        "parameters": {
+          "find_worksheet_mode": "name",
+          "source_instance": {
+            "var": "ExcelInstance"
+          },
+          "source_worksheet_name": "A",
+          "target_instance": {
+            "var": "ExcelInstance"
+          },
+          "target_worksheet_name": "A",
+          "paste_worksheet_position": "first"
+        }
+      }
+    },
+    "robin": "Excel.CopyExcelWorksheet.CopyWorksheetWithName SourceInstance: ExcelInstance SourceWorksheetName: $'''A''' TargetInstance: ExcelInstance TargetWorksheetName: $'''A''' PasteWorksheetPosition: Excel.WorksheetPosition.First"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.delete_cells",
+        "parameters": {
+          "delete_cells_mode": "single_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "shift_cells_direction": "left"
+        }
+      }
+    },
+    "robin": "Excel.DeleteCells.DeleteCell Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 ShiftCellsDirection: Excel.ShiftCellsDirection.Left"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.delete_cells",
+        "parameters": {
+          "delete_cells_mode": "range_of_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1,
+          "shift_cells_direction": "left"
+        }
+      }
+    },
+    "robin": "Excel.DeleteCells.DeleteCells Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 ShiftCellsDirection: Excel.ShiftCellsDirection.Left"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.delete_column",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A"
+        }
+      }
+    },
+    "robin": "Excel.DeleteColumn Instance: ExcelInstance Column: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.delete_row",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "index": 1
+        }
+      }
+    },
+    "robin": "Excel.DeleteRow Instance: ExcelInstance Index: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.delete_worksheet",
+        "parameters": {
+          "find_worksheet_by": "index",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "index": 1
+        }
+      }
+    },
+    "robin": "Excel.DeleteWorksheet.DeleteWorksheetByIndex Instance: ExcelInstance Index: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.delete_worksheet",
+        "parameters": {
+          "find_worksheet_by": "name",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "name": "A"
+        }
+      }
+    },
+    "robin": "Excel.DeleteWorksheet.DeleteWorksheetByName Instance: ExcelInstance Name: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.filter_cells_from_excel",
+        "parameters": {
+          "filter_mode": "active_sheet",
+          "is_advanced_filter": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "simple_filter_values": {
+            "var": "LabItems"
+          }
+        }
+      }
+    },
+    "robin": "Excel.FilterCellsFromExcel.FilterSimpleWorksheet Instance: ExcelInstance Column: $'''A''' SimpleFilterValues: LabItems"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.filter_cells_from_excel",
+        "parameters": {
+          "filter_mode": "active_sheet",
+          "is_advanced_filter": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "advanced_filter_first_condition_operator": "none",
+          "advanced_filter_first_condition_value": "A",
+          "advanced_filter_second_condition_operator": "none",
+          "advanced_filter_second_condition_value": "A",
+          "advanced_filter_logical_operator": "is_or"
+        }
+      }
+    },
+    "robin": "Excel.FilterCellsFromExcel.FilterAdvancedWorksheet Instance: ExcelInstance Column: $'''A''' AdvancedFilterFirstConditionOperator: Excel.FilterConditionOperator.None AdvancedFilterFirstConditionValue: $'''A''' AdvancedFilterSecondConditionOperator: Excel.FilterConditionOperator.None AdvancedFilterSecondConditionValue: $'''A''' AdvancedFilterLogicalOperator: Excel.FilterLogicalOperator.IsOr"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.filter_cells_from_excel",
+        "parameters": {
+          "filter_mode": "table",
+          "is_advanced_filter": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "table_name": "A",
+          "simple_filter_values": {
+            "var": "LabItems"
+          }
+        }
+      }
+    },
+    "robin": "Excel.FilterCellsFromExcel.FilterSimpleTable Instance: ExcelInstance Column: $'''A''' TableName: $'''A''' SimpleFilterValues: LabItems"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.filter_cells_from_excel",
+        "parameters": {
+          "filter_mode": "table",
+          "is_advanced_filter": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "table_name": "A",
+          "advanced_filter_first_condition_operator": "none",
+          "advanced_filter_first_condition_value": "A",
+          "advanced_filter_second_condition_operator": "none",
+          "advanced_filter_second_condition_value": "A",
+          "advanced_filter_logical_operator": "is_or"
+        }
+      }
+    },
+    "robin": "Excel.FilterCellsFromExcel.FilterAdvancedTable Instance: ExcelInstance Column: $'''A''' TableName: $'''A''' AdvancedFilterFirstConditionOperator: Excel.FilterConditionOperator.None AdvancedFilterFirstConditionValue: $'''A''' AdvancedFilterSecondConditionOperator: Excel.FilterConditionOperator.None AdvancedFilterSecondConditionValue: $'''A''' AdvancedFilterLogicalOperator: Excel.FilterLogicalOperator.IsOr"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.filter_cells_from_excel",
+        "parameters": {
+          "filter_mode": "range",
+          "filter_range_mode": "named_cell",
+          "is_advanced_filter": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "named_cell": "A",
+          "simple_filter_values": {
+            "var": "LabItems"
+          }
+        }
+      }
+    },
+    "robin": "Excel.FilterCellsFromExcel.FilterSimpleRangeNamedCell Instance: ExcelInstance Column: $'''A''' NamedCell: $'''A''' SimpleFilterValues: LabItems"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.filter_cells_from_excel",
+        "parameters": {
+          "filter_mode": "range",
+          "filter_range_mode": "named_cell",
+          "is_advanced_filter": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "named_cell": "A",
+          "advanced_filter_first_condition_operator": "none",
+          "advanced_filter_first_condition_value": "A",
+          "advanced_filter_second_condition_operator": "none",
+          "advanced_filter_second_condition_value": "A",
+          "advanced_filter_logical_operator": "is_or"
+        }
+      }
+    },
+    "robin": "Excel.FilterCellsFromExcel.FilterAdvancedRangeNamedCell Instance: ExcelInstance Column: $'''A''' NamedCell: $'''A''' AdvancedFilterFirstConditionOperator: Excel.FilterConditionOperator.None AdvancedFilterFirstConditionValue: $'''A''' AdvancedFilterSecondConditionOperator: Excel.FilterConditionOperator.None AdvancedFilterSecondConditionValue: $'''A''' AdvancedFilterLogicalOperator: Excel.FilterLogicalOperator.IsOr"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.filter_cells_from_excel",
+        "parameters": {
+          "filter_mode": "range",
+          "filter_range_mode": "coordinates",
+          "is_advanced_filter": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1,
+          "simple_filter_values": {
+            "var": "LabItems"
+          }
+        }
+      }
+    },
+    "robin": "Excel.FilterCellsFromExcel.FilterSimpleRangeCoordinates Instance: ExcelInstance Column: $'''A''' StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 SimpleFilterValues: LabItems"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.filter_cells_from_excel",
+        "parameters": {
+          "filter_mode": "range",
+          "filter_range_mode": "coordinates",
+          "is_advanced_filter": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1,
+          "advanced_filter_first_condition_operator": "none",
+          "advanced_filter_first_condition_value": "A",
+          "advanced_filter_second_condition_operator": "none",
+          "advanced_filter_second_condition_value": "A",
+          "advanced_filter_logical_operator": "is_or"
+        }
+      }
+    },
+    "robin": "Excel.FilterCellsFromExcel.FilterAdvancedRangeCoordinates Instance: ExcelInstance Column: $'''A''' StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 AdvancedFilterFirstConditionOperator: Excel.FilterConditionOperator.None AdvancedFilterFirstConditionValue: $'''A''' AdvancedFilterSecondConditionOperator: Excel.FilterConditionOperator.None AdvancedFilterSecondConditionValue: $'''A''' AdvancedFilterLogicalOperator: Excel.FilterLogicalOperator.IsOr"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.find_and_replace",
+        "parameters": {
+          "mode": "find",
+          "all_matches": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "text_to_find": "A",
+          "match_case": false,
+          "match_entire_cell_contents": false,
+          "search_by": "rows"
+        },
+        "outputs": {
+          "found_column_index": "FoundColumnIndex",
+          "found_row_index": "FoundRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.FindAndReplace.FindSingle Instance: ExcelInstance TextToFind: $'''A''' MatchCase: False MatchEntireCellContents: False SearchBy: Excel.SearchOrder.Rows FoundColumnIndex=> FoundColumnIndex FoundRowIndex=> FoundRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.find_and_replace",
+        "parameters": {
+          "mode": "find_and_replace",
+          "all_matches": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "text_to_find": "A",
+          "text_to_replace_with": "A",
+          "match_case": false,
+          "match_entire_cell_contents": false,
+          "search_by": "rows"
+        },
+        "outputs": {
+          "found_column_index": "FoundColumnIndex",
+          "found_row_index": "FoundRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.FindAndReplace.FindAndReplaceSingle Instance: ExcelInstance TextToFind: $'''A''' TextToReplaceWith: $'''A''' MatchCase: False MatchEntireCellContents: False SearchBy: Excel.SearchOrder.Rows FoundColumnIndex=> FoundColumnIndex FoundRowIndex=> FoundRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.find_and_replace",
+        "parameters": {
+          "mode": "find",
+          "all_matches": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "text_to_find": "A",
+          "match_case": false,
+          "match_entire_cell_contents": false,
+          "search_by": "rows"
+        },
+        "outputs": {
+          "cells": "Cells"
+        }
+      }
+    },
+    "robin": "Excel.FindAndReplace.FindAll Instance: ExcelInstance TextToFind: $'''A''' MatchCase: False MatchEntireCellContents: False SearchBy: Excel.SearchOrder.Rows Cells=> Cells"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.find_and_replace",
+        "parameters": {
+          "mode": "find_and_replace",
+          "all_matches": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "text_to_find": "A",
+          "text_to_replace_with": "A",
+          "match_case": false,
+          "match_entire_cell_contents": false,
+          "search_by": "rows"
+        },
+        "outputs": {
+          "cells": "Cells"
+        }
+      }
+    },
+    "robin": "Excel.FindAndReplace.FindAndReplaceAll Instance: ExcelInstance TextToFind: $'''A''' TextToReplaceWith: $'''A''' MatchCase: False MatchEntireCellContents: False SearchBy: Excel.SearchOrder.Rows Cells=> Cells"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_active_cell",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        },
+        "outputs": {
+          "active_cell_column_index": "ActiveCellColumnIndex",
+          "active_cell_row_index": "ActiveCellRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetActiveCell Instance: ExcelInstance ActiveCellColumnIndex=> ActiveCellColumnIndex ActiveCellRowIndex=> ActiveCellRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_active_worksheet",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        },
+        "outputs": {
+          "name": "SheetName",
+          "index": "SheetIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetActiveWorksheet Instance: ExcelInstance Name=> SheetName Index=> SheetIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_all_worksheets",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        },
+        "outputs": {
+          "worksheets": "SheetNames"
+        }
+      }
+    },
+    "robin": "Excel.GetAllWorksheets Instance: ExcelInstance Worksheets=> SheetNames"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_column_name",
+        "parameters": {
+          "cell_column_index": 1
+        },
+        "outputs": {
+          "column_name": "ColumnName"
+        }
+      }
+    },
+    "robin": "Excel.GetColumnName CellColumnIndex: 1 ColumnName=> ColumnName"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_first_free_column_row",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        },
+        "outputs": {
+          "first_free_column": "FirstFreeColumn",
+          "first_free_row": "FirstFreeRow"
+        }
+      }
+    },
+    "robin": "Excel.GetFirstFreeColumnRow Instance: ExcelInstance FirstFreeColumn=> FirstFreeColumn FirstFreeRow=> FirstFreeRow"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_first_free_row_on_column",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A"
+        },
+        "outputs": {
+          "first_free_row_on_column": "FirstFreeRowOnColumn"
+        }
+      }
+    },
+    "robin": "Excel.GetFirstFreeRowOnColumn Instance: ExcelInstance Column: $'''A''' FirstFreeRowOnColumn=> FirstFreeRowOnColumn"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_selected_cell_range",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        },
+        "outputs": {
+          "first_column_index": "FirstColumnIndex",
+          "first_row_index": "FirstRowIndex",
+          "last_column_index": "LastColumnIndex",
+          "last_row_index": "LastRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetSelectedCellRange Instance: ExcelInstance FirstColumnIndex=> FirstColumnIndex FirstRowIndex=> FirstRowIndex LastColumnIndex=> LastColumnIndex LastRowIndex=> LastRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_table_range",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "table_name": "A",
+          "is_pivot": false
+        },
+        "outputs": {
+          "first_column_index": "FirstColumnIndex",
+          "first_row_index": "FirstRowIndex",
+          "last_column_index": "LastColumnIndex",
+          "last_row_index": "LastRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetTableRange Instance: ExcelInstance TableName: $'''A''' IsPivot: False FirstColumnIndex=> FirstColumnIndex FirstRowIndex=> FirstRowIndex LastColumnIndex=> LastColumnIndex LastRowIndex=> LastRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.insert_column",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A"
+        }
+      }
+    },
+    "robin": "Excel.InsertColumn Instance: ExcelInstance Column: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.insert_row",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "index": 1
+        }
+      }
+    },
+    "robin": "Excel.InsertRow Instance: ExcelInstance Index: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.launch_excel",
+        "parameters": {
+          "launch_excel_mode": "new_document",
+          "launch_in_new_instance": true,
+          "visible": false,
+          "load_add_ins_and_macros": false,
+          "use_machine_locale": false
+        },
+        "outputs": {
+          "instance": "ExcelInstance"
+        }
+      }
+    },
+    "robin": "Excel.LaunchExcel.Launch Visible: False LoadAddInsAndMacros: False UseMachineLocale: False Instance=> ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.launch_excel",
+        "parameters": {
+          "launch_excel_mode": "stored_document",
+          "launch_in_new_instance": true,
+          "path": "A",
+          "visible": false,
+          "read_only": false,
+          "read_protection_password": {
+            "var": "LabPassword"
+          },
+          "write_protection_password": {
+            "var": "LabPassword"
+          },
+          "load_add_ins_and_macros": false,
+          "use_machine_locale": false
+        },
+        "outputs": {
+          "instance": "ExcelInstance"
+        }
+      }
+    },
+    "robin": "Excel.LaunchExcel.LaunchAndOpen Path: $'''A''' Visible: False ReadOnly: False ReadProtectionPassword: LabPassword WriteProtectionPassword: LabPassword LoadAddInsAndMacros: False UseMachineLocale: False Instance=> ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.launch_excel",
+        "parameters": {
+          "launch_excel_mode": "new_document",
+          "launch_in_new_instance": false,
+          "visible": false,
+          "use_machine_locale": false
+        },
+        "outputs": {
+          "instance": "ExcelInstance"
+        }
+      }
+    },
+    "robin": "Excel.LaunchExcel.LaunchUnderExistingProcess Visible: False UseMachineLocale: False Instance=> ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.launch_excel",
+        "parameters": {
+          "launch_excel_mode": "stored_document",
+          "launch_in_new_instance": false,
+          "path": "A",
+          "visible": false,
+          "read_only": false,
+          "read_protection_password": {
+            "var": "LabPassword"
+          },
+          "write_protection_password": {
+            "var": "LabPassword"
+          },
+          "use_machine_locale": false
+        },
+        "outputs": {
+          "instance": "ExcelInstance"
+        }
+      }
+    },
+    "robin": "Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess Path: $'''A''' Visible: False ReadOnly: False ReadProtectionPassword: LabPassword WriteProtectionPassword: LabPassword UseMachineLocale: False Instance=> ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.lookup_range",
+        "parameters": {
+          "mode": "named_cells",
+          "is_array_form": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "lookup_value": "A",
+          "cell_name": "A",
+          "values_cell_name": "A"
+        },
+        "outputs": {
+          "result": "LookupResult"
+        }
+      }
+    },
+    "robin": "Excel.LookupRange.LookupRangeNamedCellNonArray Instance: ExcelInstance LookupValue: $'''A''' CellName: $'''A''' ValuesCellName: $'''A''' Result=> LookupResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.lookup_range",
+        "parameters": {
+          "mode": "named_cells",
+          "is_array_form": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "lookup_value": "A",
+          "cell_name": "A"
+        },
+        "outputs": {
+          "result": "LookupResult"
+        }
+      }
+    },
+    "robin": "Excel.LookupRange.LookupRangeNamedCellArray Instance: ExcelInstance LookupValue: $'''A''' CellName: $'''A''' Result=> LookupResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.lookup_range",
+        "parameters": {
+          "mode": "cell_coordinates",
+          "is_array_form": false,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "lookup_value": "A",
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1,
+          "values_start_column": "A",
+          "values_start_row": 1,
+          "values_end_column": "A",
+          "values_end_row": 1
+        },
+        "outputs": {
+          "result": "LookupResult"
+        }
+      }
+    },
+    "robin": "Excel.LookupRange.LookupRangeCoordinatesNonArray Instance: ExcelInstance LookupValue: $'''A''' StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 ValuesStartColumn: $'''A''' ValuesStartRow: 1 ValuesEndColumn: $'''A''' ValuesEndRow: 1 Result=> LookupResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.lookup_range",
+        "parameters": {
+          "mode": "cell_coordinates",
+          "is_array_form": true,
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "lookup_value": "A",
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1
+        },
+        "outputs": {
+          "result": "LookupResult"
+        }
+      }
+    },
+    "robin": "Excel.LookupRange.LookupRangeCoordinatesArray Instance: ExcelInstance LookupValue: $'''A''' StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 Result=> LookupResult"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.paste_cells_to_excel",
+        "parameters": {
+          "paste_mode": "active_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        }
+      }
+    },
+    "robin": "Excel.PasteCellsToExcel.Paste Instance: ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.paste_cells_to_excel",
+        "parameters": {
+          "paste_mode": "specified_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "row": 1
+        }
+      }
+    },
+    "robin": "Excel.PasteCellsToExcel.PasteAt Instance: ExcelInstance Column: $'''A''' Row: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.paste_cells_to_excel",
+        "parameters": {
+          "paste_mode": "named_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.PasteCellsToExcel.PasteAtNamedCell Instance: ExcelInstance CellName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.read_cell_formula",
+        "parameters": {
+          "mode": "cell_coordinates",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "row": 1
+        },
+        "outputs": {
+          "cell_formula": "CellFormula"
+        }
+      }
+    },
+    "robin": "Excel.ReadCellFormula.ReadFormulaFromCellCoordinates Instance: ExcelInstance Column: $'''A''' Row: 1 CellFormula=> CellFormula"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.read_cell_formula",
+        "parameters": {
+          "mode": "named_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A"
+        },
+        "outputs": {
+          "cell_formula": "CellFormula"
+        }
+      }
+    },
+    "robin": "Excel.ReadCellFormula.ReadFormulaFromNamedCell Instance: ExcelInstance CellName: $'''A''' CellFormula=> CellFormula"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.read_from_excel",
+        "parameters": {
+          "read_mode": "selection",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "get_cell_contents_mode": "typed_values",
+          "first_line_is_header": false
+        },
+        "outputs": {
+          "range_value": "ExcelData"
+        }
+      }
+    },
+    "robin": "Excel.ReadFromExcel.Read Instance: ExcelInstance GetCellContentsMode: Excel.GetCellContentsMode.TypedValues FirstLineIsHeader: False RangeValue=> ExcelData"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.read_from_excel",
+        "parameters": {
+          "read_mode": "single_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "get_cell_contents_mode": "typed_values"
+        },
+        "outputs": {
+          "cell_value": "ExcelData"
+        }
+      }
+    },
+    "robin": "Excel.ReadFromExcel.ReadCell Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 GetCellContentsMode: Excel.GetCellContentsMode.TypedValues CellValue=> ExcelData"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.read_from_excel",
+        "parameters": {
+          "read_mode": "range_of_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1,
+          "get_cell_contents_mode": "typed_values",
+          "first_line_is_header": false
+        },
+        "outputs": {
+          "range_value": "ExcelData"
+        }
+      }
+    },
+    "robin": "Excel.ReadFromExcel.ReadCells Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 GetCellContentsMode: Excel.GetCellContentsMode.TypedValues FirstLineIsHeader: False RangeValue=> ExcelData"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.read_from_excel",
+        "parameters": {
+          "read_mode": "all_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "get_cell_contents_mode": "typed_values",
+          "first_line_is_header": false
+        },
+        "outputs": {
+          "range_value": "ExcelData"
+        }
+      }
+    },
+    "robin": "Excel.ReadFromExcel.ReadAllCells Instance: ExcelInstance GetCellContentsMode: Excel.GetCellContentsMode.TypedValues FirstLineIsHeader: False RangeValue=> ExcelData"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.read_from_excel",
+        "parameters": {
+          "read_mode": "named_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A",
+          "get_cell_contents_mode": "typed_values",
+          "trim_empty_cells": false
+        },
+        "outputs": {
+          "range_value": "ExcelData"
+        }
+      }
+    },
+    "robin": "Excel.ReadFromExcel.ReadNamedCell Instance: ExcelInstance CellName: $'''A''' GetCellContentsMode: Excel.GetCellContentsMode.TypedValues TrimEmptyCells: False RangeValue=> ExcelData"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.rename_worksheet",
+        "parameters": {
+          "find_worksheet_by": "index",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "index": 1,
+          "new_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.RenameWorksheet.RenameWorksheetWithIndex Instance: ExcelInstance Index: 1 NewName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.rename_worksheet",
+        "parameters": {
+          "find_worksheet_by": "name",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "name": "A",
+          "new_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.RenameWorksheet.RenameWorksheetWithName Instance: ExcelInstance Name: $'''A''' NewName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "column",
+          "selection_range": "all_available",
+          "resize_type": "autofit",
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.AutofitAllColumns Instance: ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "column",
+          "selection_range": "range",
+          "resize_type": "autofit",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "end_column": "A"
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.AutofitRangeOfColumns Instance: ExcelInstance StartColumn: $'''A''' EndColumn: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "column",
+          "selection_range": "single",
+          "resize_type": "autofit",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A"
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.AutofitSingleColumn Instance: ExcelInstance Column: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "column",
+          "selection_range": "all_available",
+          "resize_type": "custom_size",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "width": 1
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.ResizeAllColumns Instance: ExcelInstance Width: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "column",
+          "selection_range": "range",
+          "resize_type": "custom_size",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "end_column": "A",
+          "width": 1
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.ResizeRangeOfColumns Instance: ExcelInstance StartColumn: $'''A''' EndColumn: $'''A''' Width: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "column",
+          "selection_range": "single",
+          "resize_type": "custom_size",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "column": "A",
+          "width": 1
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.ResizeSingleColumn Instance: ExcelInstance Column: $'''A''' Width: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "row",
+          "selection_range": "all_available",
+          "resize_type": "autofit",
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.AutofitAllRows Instance: ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "row",
+          "selection_range": "range",
+          "resize_type": "autofit",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_row": 1,
+          "end_row": 1
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.AutofitRangeOfRows Instance: ExcelInstance StartRow: 1 EndRow: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "row",
+          "selection_range": "single",
+          "resize_type": "autofit",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "row": 1
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.AutofitSingleRow Instance: ExcelInstance Row: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "row",
+          "selection_range": "all_available",
+          "resize_type": "custom_size",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "height": 1
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.ResizeAllRows Instance: ExcelInstance Height: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "row",
+          "selection_range": "range",
+          "resize_type": "custom_size",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_row": 1,
+          "end_row": 1,
+          "height": 1
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.ResizeRangeOfRows Instance: ExcelInstance StartRow: 1 EndRow: 1 Height: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.resize_columns_or_rows",
+        "parameters": {
+          "resize_target": "row",
+          "selection_range": "single",
+          "resize_type": "custom_size",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "row": 1,
+          "height": 1
+        }
+      }
+    },
+    "robin": "Excel.ResizeColumnsOrRows.ResizeSingleRow Instance: ExcelInstance Row: 1 Height: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.run_macro",
+        "parameters": {
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "macro": "A"
+        }
+      }
+    },
+    "robin": "Excel.RunMacro Instance: ExcelInstance Macro: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.save_excel",
+        "parameters": {
+          "save_mode": "save",
+          "instance": {
+            "var": "ExcelInstance"
+          }
+        }
+      }
+    },
+    "robin": "Excel.SaveExcel.Save Instance: ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.save_excel",
+        "parameters": {
+          "save_mode": "save_as",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "document_format": "from_extension",
+          "document_path": "A"
+        }
+      }
+    },
+    "robin": "Excel.SaveExcel.SaveAs Instance: ExcelInstance DocumentFormat: Excel.ExcelFormat.FromExtension DocumentPath: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.select_cells_from_excel",
+        "parameters": {
+          "specify_cells_mode": "absolute",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1
+        }
+      }
+    },
+    "robin": "Excel.SelectCellsFromExcel.SelectCells Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.select_cells_from_excel",
+        "parameters": {
+          "specify_cells_mode": "relative",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "horizontal_direction": "left",
+          "offset_x": 1,
+          "vertical_direction": "above",
+          "offset_y": 1
+        }
+      }
+    },
+    "robin": "Excel.SelectCellsFromExcel.SelectCellsRelativeTo Instance: ExcelInstance HorizontalDirection: Excel.HorizontalDirection.Left OffsetX: 1 VerticalDirection: Excel.VerticalDirection.Above OffsetY: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.select_cells_from_excel",
+        "parameters": {
+          "specify_cells_mode": "named_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.SelectCellsFromExcel.SelectNamedCell Instance: ExcelInstance CellName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.set_active_worksheet",
+        "parameters": {
+          "find_worksheet_by": "index",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "index": 1
+        }
+      }
+    },
+    "robin": "Excel.SetActiveWorksheet.ActivateWorksheetByIndex Instance: ExcelInstance Index: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.set_active_worksheet",
+        "parameters": {
+          "find_worksheet_by": "name",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "name": "A"
+        }
+      }
+    },
+    "robin": "Excel.SetActiveWorksheet.ActivateWorksheetByName Instance: ExcelInstance Name: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.set_color",
+        "parameters": {
+          "mode": "single_cell",
+          "color_mode": "name",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "color_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.SetColor.SetColorSingleCellPredefined Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 ColorName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.set_color",
+        "parameters": {
+          "mode": "single_cell",
+          "color_mode": "hex_value",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "color_hex_value": "00FF00"
+        }
+      }
+    },
+    "robin": "Excel.SetColor.SetColorSingleCellHex Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 ColorHexValue: $'''00FF00'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.set_color",
+        "parameters": {
+          "mode": "cell_coordinates",
+          "color_mode": "name",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1,
+          "color_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.SetColor.SetColorRangePredefined Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 ColorName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.set_color",
+        "parameters": {
+          "mode": "cell_coordinates",
+          "color_mode": "hex_value",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1,
+          "color_hex_value": "00FF00"
+        }
+      }
+    },
+    "robin": "Excel.SetColor.SetColorRangeHex Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 ColorHexValue: $'''00FF00'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.set_color",
+        "parameters": {
+          "mode": "named_cell",
+          "color_mode": "name",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A",
+          "color_name": "A"
+        }
+      }
+    },
+    "robin": "Excel.SetColor.SetColorNamedCellPredefined Instance: ExcelInstance CellName: $'''A''' ColorName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.set_color",
+        "parameters": {
+          "mode": "named_cell",
+          "color_mode": "hex_value",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "cell_name": "A",
+          "color_hex_value": "00FF00"
+        }
+      }
+    },
+    "robin": "Excel.SetColor.SetColorNamedCellHex Instance: ExcelInstance CellName: $'''A''' ColorHexValue: $'''00FF00'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.sort_cells_from_excel",
+        "parameters": {
+          "sort_mode": "sheet",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "sort_parameters": {
+            "var": "LabItems"
+          },
+          "first_row_is_header": false
+        }
+      }
+    },
+    "robin": "Excel.SortCellsFromExcel.SortWorksheet Instance: ExcelInstance SortParameters: LabItems FirstRowIsHeader: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.sort_cells_from_excel",
+        "parameters": {
+          "sort_mode": "table",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "table_name": "A",
+          "sort_parameters": {
+            "var": "LabItems"
+          }
+        }
+      }
+    },
+    "robin": "Excel.SortCellsFromExcel.SortTable Instance: ExcelInstance TableName: $'''A''' SortParameters: LabItems"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.sort_cells_from_excel",
+        "parameters": {
+          "sort_mode": "range",
+          "sort_range_mode": "named_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "named_cell": "A",
+          "sort_parameters": {
+            "var": "LabItems"
+          },
+          "first_row_is_header": false
+        }
+      }
+    },
+    "robin": "Excel.SortCellsFromExcel.SortRangeNamedCell Instance: ExcelInstance NamedCell: $'''A''' SortParameters: LabItems FirstRowIsHeader: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.sort_cells_from_excel",
+        "parameters": {
+          "sort_mode": "range",
+          "sort_range_mode": "coordinates",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1,
+          "sort_parameters": {
+            "var": "LabItems"
+          },
+          "first_row_is_header": false
+        }
+      }
+    },
+    "robin": "Excel.SortCellsFromExcel.SortRangeCoordinates Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 SortParameters: LabItems FirstRowIsHeader: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.write_to_excel",
+        "parameters": {
+          "write_mode": "active_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "value": "A"
+        }
+      }
+    },
+    "robin": "Excel.WriteToExcel.Write Instance: ExcelInstance Value: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.write_to_excel",
+        "parameters": {
+          "write_mode": "specified_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "value": "A",
+          "column": "A",
+          "row": 1
+        }
+      }
+    },
+    "robin": "Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: $'''A''' Column: $'''A''' Row: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.write_to_excel",
+        "parameters": {
+          "write_mode": "named_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "value": "A",
+          "cell_name": "A",
+          "write_to_all_cells": false
+        }
+      }
+    },
+    "robin": "Excel.WriteToExcel.WriteNamedCell Instance: ExcelInstance Value: $'''A''' CellName: $'''A''' WriteToAllCells: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_empty_cell_from_excel",
+        "parameters": {
+          "get_empty_cells_range_mode": "named_cell",
+          "empty_cells_operation": "first_empty_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "empty_cells_search_direction": "rows",
+          "named_cell": "A"
+        },
+        "outputs": {
+          "empty_cell_column_index": "EmptyCellColumnIndex",
+          "empty_cell_row_index": "EmptyCellRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetEmptyCellFromExcel.GetEmptyCellsNamedCellFirstEmptyCell Instance: ExcelInstance EmptyCellsSearchDirection: Excel.EmptyCellsSearchDirection.Rows NamedCell: $'''A''' EmptyCellColumnIndex=> EmptyCellColumnIndex EmptyCellRowIndex=> EmptyCellRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_empty_cell_from_excel",
+        "parameters": {
+          "get_empty_cells_range_mode": "named_cell",
+          "empty_cells_operation": "first_empty_cell_in_row",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "search_row": 1,
+          "named_cell": "A"
+        },
+        "outputs": {
+          "empty_cell_column_index": "EmptyCellColumnIndex",
+          "empty_cell_row_index": "EmptyCellRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetEmptyCellFromExcel.GetEmptyCellsNamedCellFirstEmptyCellInRow Instance: ExcelInstance SearchRow: 1 NamedCell: $'''A''' EmptyCellColumnIndex=> EmptyCellColumnIndex EmptyCellRowIndex=> EmptyCellRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_empty_cell_from_excel",
+        "parameters": {
+          "get_empty_cells_range_mode": "named_cell",
+          "empty_cells_operation": "first_empty_cell_in_column",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "search_column": "A",
+          "named_cell": "A"
+        },
+        "outputs": {
+          "empty_cell_column_index": "EmptyCellColumnIndex",
+          "empty_cell_row_index": "EmptyCellRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetEmptyCellFromExcel.GetEmptyCellsNamedCellFirstEmptyCellInColumn Instance: ExcelInstance SearchColumn: $'''A''' NamedCell: $'''A''' EmptyCellColumnIndex=> EmptyCellColumnIndex EmptyCellRowIndex=> EmptyCellRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_empty_cell_from_excel",
+        "parameters": {
+          "get_empty_cells_range_mode": "named_cell",
+          "empty_cells_operation": "all_empty_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "named_cell": "A"
+        },
+        "outputs": {
+          "empty_cells": "EmptyCells"
+        }
+      }
+    },
+    "robin": "Excel.GetEmptyCellFromExcel.GetEmptyCellsNamedCellAllEmptyCells Instance: ExcelInstance NamedCell: $'''A''' EmptyCells=> EmptyCells"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_empty_cell_from_excel",
+        "parameters": {
+          "get_empty_cells_range_mode": "coordinates",
+          "empty_cells_operation": "first_empty_cell",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "empty_cells_search_direction": "rows",
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1
+        },
+        "outputs": {
+          "empty_cell_column_index": "EmptyCellColumnIndex",
+          "empty_cell_row_index": "EmptyCellRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetEmptyCellFromExcel.GetEmptyCellsAbsoluteRangeFirstEmptyCell Instance: ExcelInstance EmptyCellsSearchDirection: Excel.EmptyCellsSearchDirection.Rows StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 EmptyCellColumnIndex=> EmptyCellColumnIndex EmptyCellRowIndex=> EmptyCellRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_empty_cell_from_excel",
+        "parameters": {
+          "get_empty_cells_range_mode": "coordinates",
+          "empty_cells_operation": "first_empty_cell_in_row",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "search_row": 1,
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1
+        },
+        "outputs": {
+          "empty_cell_column_index": "EmptyCellColumnIndex",
+          "empty_cell_row_index": "EmptyCellRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetEmptyCellFromExcel.GetEmptyCellsAbsoluteRangeFirstEmptyCellInRow Instance: ExcelInstance SearchRow: 1 StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 EmptyCellColumnIndex=> EmptyCellColumnIndex EmptyCellRowIndex=> EmptyCellRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_empty_cell_from_excel",
+        "parameters": {
+          "get_empty_cells_range_mode": "coordinates",
+          "empty_cells_operation": "first_empty_cell_in_column",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "search_column": "A",
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1
+        },
+        "outputs": {
+          "empty_cell_column_index": "EmptyCellColumnIndex",
+          "empty_cell_row_index": "EmptyCellRowIndex"
+        }
+      }
+    },
+    "robin": "Excel.GetEmptyCellFromExcel.GetEmptyCellsAbsoluteRangeFirstEmptyCellInColumn Instance: ExcelInstance SearchColumn: $'''A''' StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 EmptyCellColumnIndex=> EmptyCellColumnIndex EmptyCellRowIndex=> EmptyCellRowIndex"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "excel.get_empty_cell_from_excel",
+        "parameters": {
+          "get_empty_cells_range_mode": "coordinates",
+          "empty_cells_operation": "all_empty_cells",
+          "instance": {
+            "var": "ExcelInstance"
+          },
+          "start_column": "A",
+          "start_row": 1,
+          "end_column": "A",
+          "end_row": 1
+        },
+        "outputs": {
+          "empty_cells": "EmptyCells"
+        }
+      }
+    },
+    "robin": "Excel.GetEmptyCellFromExcel.GetEmptyCellsAbsoluteRangeAllEmptyCells Instance: ExcelInstance StartColumn: $'''A''' StartRow: 1 EndColumn: $'''A''' EndRow: 1 EmptyCells=> EmptyCells"
+  }
+]

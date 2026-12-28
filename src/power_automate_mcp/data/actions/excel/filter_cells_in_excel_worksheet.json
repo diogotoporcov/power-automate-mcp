@@ -1,0 +1,444 @@
+{
+  "id": "excel.filter_cells_from_excel",
+  "automation_id": "Excel.FilterCellsFromExcel",
+  "description": "Filter cells in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Simple value lists and compound filter conditions.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#filtercellsfromexcel"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "column": {
+      "kind": "column_selector",
+      "description": "Column letters, a one-based column number or a table header in table mode.",
+      "native_name": "Column"
+    },
+    "filter_mode": {
+      "kind": "enum",
+      "description": "Choose filter mode for this operation.",
+      "options": {
+        "active_sheet": "ActiveSheet",
+        "table": "Table",
+        "range": "Range"
+      },
+      "default": "active_sheet"
+    },
+    "filter_range_mode": {
+      "kind": "enum",
+      "description": "Choose filter range mode for this operation.",
+      "options": {
+        "named_cell": "NamedCell",
+        "coordinates": "Coordinates"
+      },
+      "default": "named_cell",
+      "available_when": {
+        "filter_mode": "range"
+      }
+    },
+    "table_name": {
+      "kind": "text",
+      "description": "Table name.",
+      "native_name": "TableName",
+      "available_when": {
+        "filter_mode": "table"
+      }
+    },
+    "named_cell": {
+      "kind": "text",
+      "description": "Named cell.",
+      "native_name": "NamedCell",
+      "available_when": {
+        "filter_mode": "range",
+        "filter_range_mode": "named_cell"
+      }
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn",
+      "available_when": {
+        "filter_mode": "range",
+        "filter_range_mode": "coordinates"
+      }
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow",
+      "available_when": {
+        "filter_mode": "range",
+        "filter_range_mode": "coordinates"
+      }
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "filter_mode": "range",
+        "filter_range_mode": "coordinates"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "filter_mode": "range",
+        "filter_range_mode": "coordinates"
+      }
+    },
+    "advanced_filter_first_condition_operator": {
+      "kind": "enum",
+      "description": "Choose advanced filter first condition operator for this operation.",
+      "native_name": "AdvancedFilterFirstConditionOperator",
+      "options": {
+        "none": "None",
+        "equal": "Equal",
+        "greater_than": "GreaterThan",
+        "greater_than_or_equal": "GreaterThanOrEqual",
+        "less_than": "LessThan",
+        "less_than_or_equal": "LessThanOrEqual",
+        "not_equal": "NotEqual",
+        "is_empty": "IsEmpty",
+        "is_not_empty": "IsNotEmpty",
+        "starts_with": "StartsWith",
+        "ends_with": "EndsWith",
+        "contains": "Contains",
+        "not_starts_with": "NotStartsWith",
+        "not_ends_with": "NotEndsWith",
+        "not_contains": "NotContains"
+      },
+      "default": "equal",
+      "available_when": {
+        "is_advanced_filter": true
+      }
+    },
+    "advanced_filter_first_condition_value": {
+      "kind": "text",
+      "description": "Advanced filter first condition value.",
+      "native_name": "AdvancedFilterFirstConditionValue",
+      "available_when": {
+        "is_advanced_filter": true
+      }
+    },
+    "advanced_filter_second_condition_operator": {
+      "kind": "enum",
+      "description": "Choose advanced filter second condition operator for this operation.",
+      "native_name": "AdvancedFilterSecondConditionOperator",
+      "options": {
+        "none": "None",
+        "equal": "Equal",
+        "greater_than": "GreaterThan",
+        "greater_than_or_equal": "GreaterThanOrEqual",
+        "less_than": "LessThan",
+        "less_than_or_equal": "LessThanOrEqual",
+        "not_equal": "NotEqual",
+        "is_empty": "IsEmpty",
+        "is_not_empty": "IsNotEmpty",
+        "starts_with": "StartsWith",
+        "ends_with": "EndsWith",
+        "contains": "Contains",
+        "not_starts_with": "NotStartsWith",
+        "not_ends_with": "NotEndsWith",
+        "not_contains": "NotContains"
+      },
+      "default": "none",
+      "available_when": {
+        "is_advanced_filter": true
+      }
+    },
+    "advanced_filter_second_condition_value": {
+      "kind": "text",
+      "description": "Advanced filter second condition value.",
+      "native_name": "AdvancedFilterSecondConditionValue",
+      "available_when": {
+        "is_advanced_filter": true
+      }
+    },
+    "advanced_filter_logical_operator": {
+      "kind": "enum",
+      "description": "Choose advanced filter logical operator for this operation.",
+      "native_name": "AdvancedFilterLogicalOperator",
+      "options": {
+        "is_or": "IsOr",
+        "is_and": "IsAnd"
+      },
+      "default": "is_or",
+      "available_when": {
+        "is_advanced_filter": true
+      }
+    },
+    "simple_filter_values": {
+      "kind": "list",
+      "description": "Simple filter values.",
+      "native_name": "SimpleFilterValues",
+      "available_when": {
+        "is_advanced_filter": false
+      }
+    },
+    "is_advanced_filter": {
+      "kind": "boolean",
+      "description": "Is advanced filter.",
+      "default": false
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "filter_simple_worksheet": {
+      "signature": "Excel.FilterCellsFromExcel.FilterSimpleWorksheet",
+      "when": {
+        "filter_mode": "active_sheet",
+        "is_advanced_filter": false
+      },
+      "parameter_order": ["instance", "column", "simple_filter_values"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column", "simple_filter_values"],
+        "minimum": {
+          "column": 1
+        }
+      }
+    },
+    "filter_advanced_worksheet": {
+      "signature": "Excel.FilterCellsFromExcel.FilterAdvancedWorksheet",
+      "when": {
+        "filter_mode": "active_sheet",
+        "is_advanced_filter": true
+      },
+      "parameter_order": [
+        "instance",
+        "column",
+        "advanced_filter_first_condition_operator",
+        "advanced_filter_first_condition_value",
+        "advanced_filter_second_condition_operator",
+        "advanced_filter_second_condition_value",
+        "advanced_filter_logical_operator"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "instance",
+          "column",
+          "advanced_filter_first_condition_value",
+          "advanced_filter_second_condition_value"
+        ],
+        "editors": {
+          "advanced_filter_first_condition_value": "text",
+          "advanced_filter_second_condition_value": "text"
+        },
+        "option_prefixes": {
+          "advanced_filter_first_condition_operator": "Excel.FilterConditionOperator",
+          "advanced_filter_second_condition_operator": "Excel.FilterConditionOperator",
+          "advanced_filter_logical_operator": "Excel.FilterLogicalOperator"
+        },
+        "minimum": {
+          "column": 1
+        }
+      }
+    },
+    "filter_simple_table": {
+      "signature": "Excel.FilterCellsFromExcel.FilterSimpleTable",
+      "when": {
+        "filter_mode": "table",
+        "is_advanced_filter": false
+      },
+      "parameter_order": ["instance", "column", "table_name", "simple_filter_values"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column", "table_name", "simple_filter_values"],
+        "editors": {
+          "table_name": "text"
+        },
+        "minimum": {
+          "column": 1
+        }
+      }
+    },
+    "filter_advanced_table": {
+      "signature": "Excel.FilterCellsFromExcel.FilterAdvancedTable",
+      "when": {
+        "filter_mode": "table",
+        "is_advanced_filter": true
+      },
+      "parameter_order": [
+        "instance",
+        "column",
+        "table_name",
+        "advanced_filter_first_condition_operator",
+        "advanced_filter_first_condition_value",
+        "advanced_filter_second_condition_operator",
+        "advanced_filter_second_condition_value",
+        "advanced_filter_logical_operator"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "instance",
+          "column",
+          "table_name",
+          "advanced_filter_first_condition_value",
+          "advanced_filter_second_condition_value"
+        ],
+        "editors": {
+          "table_name": "text",
+          "advanced_filter_first_condition_value": "text",
+          "advanced_filter_second_condition_value": "text"
+        },
+        "option_prefixes": {
+          "advanced_filter_first_condition_operator": "Excel.FilterConditionOperator",
+          "advanced_filter_second_condition_operator": "Excel.FilterConditionOperator",
+          "advanced_filter_logical_operator": "Excel.FilterLogicalOperator"
+        },
+        "minimum": {
+          "column": 1
+        }
+      }
+    },
+    "filter_simple_range_named_cell": {
+      "signature": "Excel.FilterCellsFromExcel.FilterSimpleRangeNamedCell",
+      "when": {
+        "filter_mode": "range",
+        "filter_range_mode": "named_cell",
+        "is_advanced_filter": false
+      },
+      "parameter_order": ["instance", "column", "named_cell", "simple_filter_values"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column", "named_cell", "simple_filter_values"],
+        "editors": {
+          "named_cell": "text"
+        },
+        "minimum": {
+          "column": 1
+        }
+      }
+    },
+    "filter_advanced_range_named_cell": {
+      "signature": "Excel.FilterCellsFromExcel.FilterAdvancedRangeNamedCell",
+      "when": {
+        "filter_mode": "range",
+        "filter_range_mode": "named_cell",
+        "is_advanced_filter": true
+      },
+      "parameter_order": [
+        "instance",
+        "column",
+        "named_cell",
+        "advanced_filter_first_condition_operator",
+        "advanced_filter_first_condition_value",
+        "advanced_filter_second_condition_operator",
+        "advanced_filter_second_condition_value",
+        "advanced_filter_logical_operator"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "instance",
+          "column",
+          "named_cell",
+          "advanced_filter_first_condition_value",
+          "advanced_filter_second_condition_value"
+        ],
+        "editors": {
+          "named_cell": "text",
+          "advanced_filter_first_condition_value": "text",
+          "advanced_filter_second_condition_value": "text"
+        },
+        "option_prefixes": {
+          "advanced_filter_first_condition_operator": "Excel.FilterConditionOperator",
+          "advanced_filter_second_condition_operator": "Excel.FilterConditionOperator",
+          "advanced_filter_logical_operator": "Excel.FilterLogicalOperator"
+        },
+        "minimum": {
+          "column": 1
+        }
+      }
+    },
+    "filter_simple_range_coordinates": {
+      "signature": "Excel.FilterCellsFromExcel.FilterSimpleRangeCoordinates",
+      "when": {
+        "filter_mode": "range",
+        "filter_range_mode": "coordinates",
+        "is_advanced_filter": false
+      },
+      "parameter_order": [
+        "instance",
+        "column",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row",
+        "simple_filter_values"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "instance",
+          "column",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row",
+          "simple_filter_values"
+        ],
+        "minimum": {
+          "column": 1
+        }
+      }
+    },
+    "filter_advanced_range_coordinates": {
+      "signature": "Excel.FilterCellsFromExcel.FilterAdvancedRangeCoordinates",
+      "when": {
+        "filter_mode": "range",
+        "filter_range_mode": "coordinates",
+        "is_advanced_filter": true
+      },
+      "parameter_order": [
+        "instance",
+        "column",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row",
+        "advanced_filter_first_condition_operator",
+        "advanced_filter_first_condition_value",
+        "advanced_filter_second_condition_operator",
+        "advanced_filter_second_condition_value",
+        "advanced_filter_logical_operator"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "instance",
+          "column",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row",
+          "advanced_filter_first_condition_value",
+          "advanced_filter_second_condition_value"
+        ],
+        "editors": {
+          "advanced_filter_first_condition_value": "text",
+          "advanced_filter_second_condition_value": "text"
+        },
+        "option_prefixes": {
+          "advanced_filter_first_condition_operator": "Excel.FilterConditionOperator",
+          "advanced_filter_second_condition_operator": "Excel.FilterConditionOperator",
+          "advanced_filter_logical_operator": "Excel.FilterLogicalOperator"
+        },
+        "minimum": {
+          "column": 1
+        }
+      }
+    }
+  }
+}

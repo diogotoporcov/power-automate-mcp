@@ -1083,7 +1083,13 @@ def test_guide_examples(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "fixture", ["data_table_actions.json", "database.json", "dotnet_script.json"]
+    "fixture",
+    [
+        "data_table_actions.json",
+        "database.json",
+        "dotnet_script.json",
+        "excel.json",
+    ],
 )
 def test_native_fixtures_over_stdio(tmp_path: Path, fixture: str) -> None:
     """Exercise the independent Designer samples through the executable."""

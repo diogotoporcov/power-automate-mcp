@@ -1,0 +1,52 @@
+{
+  "id": "excel.add_worksheet",
+  "automation_id": "Excel.AddWorksheet",
+  "description": "Add new worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Sheet placement and duplicate name errors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#addworksheet"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "name": {
+      "kind": "text",
+      "description": "Name.",
+      "native_name": "Name"
+    },
+    "worksheet_position": {
+      "kind": "enum",
+      "description": "Choose worksheet position for this operation.",
+      "native_name": "WorksheetPosition",
+      "options": {
+        "first": "First",
+        "last": "Last"
+      },
+      "default": "first"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Excel.AddWorksheet",
+      "when": {},
+      "parameter_order": ["instance", "name", "worksheet_position"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "name"],
+        "editors": {
+          "name": "text"
+        },
+        "option_prefixes": {
+          "worksheet_position": "Excel.WorksheetPosition"
+        }
+      }
+    }
+  }
+}

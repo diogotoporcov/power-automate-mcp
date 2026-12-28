@@ -1,0 +1,58 @@
+{
+  "id": "excel.get_selected_cell_range",
+  "automation_id": "Excel.GetSelectedCellRange",
+  "description": "Get selected cell range from Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "First and last row and column indexes.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#getselectedcellrange"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    }
+  },
+  "outputs": {
+    "first_column_index": {
+      "native_name": "FirstColumnIndex",
+      "data_type": "integer",
+      "default_variable": "FirstColumnIndex"
+    },
+    "first_row_index": {
+      "native_name": "FirstRowIndex",
+      "data_type": "integer",
+      "default_variable": "FirstRowIndex"
+    },
+    "last_column_index": {
+      "native_name": "LastColumnIndex",
+      "data_type": "integer",
+      "default_variable": "LastColumnIndex"
+    },
+    "last_row_index": {
+      "native_name": "LastRowIndex",
+      "data_type": "integer",
+      "default_variable": "LastRowIndex"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Excel.GetSelectedCellRange",
+      "when": {},
+      "parameter_order": ["instance"],
+      "outputs": ["first_column_index", "first_row_index", "last_column_index", "last_row_index"],
+      "emission": {
+        "references": ["instance"],
+        "optional_outputs": [
+          "first_column_index",
+          "first_row_index",
+          "last_column_index",
+          "last_row_index"
+        ]
+      }
+    }
+  }
+}

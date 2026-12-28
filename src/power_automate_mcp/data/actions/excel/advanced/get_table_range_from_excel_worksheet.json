@@ -1,0 +1,72 @@
+{
+  "id": "excel.get_table_range",
+  "automation_id": "Excel.GetTableRange",
+  "description": "Get table range from Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Table boundaries and pivot table handling.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#gettablerange"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "is_pivot": {
+      "kind": "boolean",
+      "description": "Is pivot.",
+      "native_name": "IsPivot",
+      "default": false
+    },
+    "table_name": {
+      "kind": "text",
+      "description": "Table name.",
+      "native_name": "TableName"
+    }
+  },
+  "outputs": {
+    "first_column_index": {
+      "native_name": "FirstColumnIndex",
+      "data_type": "integer",
+      "default_variable": "FirstColumnIndex"
+    },
+    "first_row_index": {
+      "native_name": "FirstRowIndex",
+      "data_type": "integer",
+      "default_variable": "FirstRowIndex"
+    },
+    "last_column_index": {
+      "native_name": "LastColumnIndex",
+      "data_type": "integer",
+      "default_variable": "LastColumnIndex"
+    },
+    "last_row_index": {
+      "native_name": "LastRowIndex",
+      "data_type": "integer",
+      "default_variable": "LastRowIndex"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Excel.GetTableRange",
+      "when": {},
+      "parameter_order": ["instance", "table_name", "is_pivot"],
+      "outputs": ["first_column_index", "first_row_index", "last_column_index", "last_row_index"],
+      "emission": {
+        "references": ["instance", "table_name"],
+        "optional_outputs": [
+          "first_column_index",
+          "first_row_index",
+          "last_column_index",
+          "last_row_index"
+        ],
+        "editors": {
+          "table_name": "text"
+        }
+      }
+    }
+  }
+}

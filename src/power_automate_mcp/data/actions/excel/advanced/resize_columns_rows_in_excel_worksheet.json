@@ -1,0 +1,278 @@
+{
+  "id": "excel.resize_columns_or_rows",
+  "automation_id": "Excel.ResizeColumnsOrRows",
+  "description": "Resize columns/rows in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Automatic sizing and explicit widths or heights.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#resizecolumnsorrowsaction"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "resize_target": {
+      "kind": "enum",
+      "description": "Choose resize target for this operation.",
+      "options": {
+        "column": "Column",
+        "row": "Row"
+      },
+      "default": "column"
+    },
+    "selection_range": {
+      "kind": "enum",
+      "description": "Choose selection range for this operation.",
+      "options": {
+        "single": "Single",
+        "range": "Range",
+        "all_available": "AllAvailable"
+      },
+      "default": "single"
+    },
+    "column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "Column",
+      "available_when": {
+        "resize_target": "column",
+        "selection_range": "single"
+      }
+    },
+    "row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "Row",
+      "available_when": {
+        "resize_target": "row",
+        "selection_range": "single"
+      }
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn",
+      "available_when": {
+        "resize_target": "column",
+        "selection_range": "range"
+      }
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "resize_target": "column",
+        "selection_range": "range"
+      }
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow",
+      "available_when": {
+        "resize_target": "row",
+        "selection_range": "range"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "resize_target": "row",
+        "selection_range": "range"
+      }
+    },
+    "resize_type": {
+      "kind": "enum",
+      "description": "Choose resize type for this operation.",
+      "options": {
+        "autofit": "Autofit",
+        "custom_size": "CustomSize"
+      },
+      "default": "autofit"
+    },
+    "width": {
+      "kind": "integer",
+      "description": "Width.",
+      "native_name": "Width",
+      "available_when": {
+        "resize_target": "column",
+        "resize_type": "custom_size"
+      }
+    },
+    "height": {
+      "kind": "integer",
+      "description": "Height.",
+      "native_name": "Height",
+      "available_when": {
+        "resize_target": "row",
+        "resize_type": "custom_size"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "autofit_all_columns": {
+      "signature": "Excel.ResizeColumnsOrRows.AutofitAllColumns",
+      "when": {
+        "resize_target": "column",
+        "selection_range": "all_available",
+        "resize_type": "autofit"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "autofit_range_of_columns": {
+      "signature": "Excel.ResizeColumnsOrRows.AutofitRangeOfColumns",
+      "when": {
+        "resize_target": "column",
+        "selection_range": "range",
+        "resize_type": "autofit"
+      },
+      "parameter_order": ["instance", "start_column", "end_column"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_column", "end_column"]
+      }
+    },
+    "autofit_single_column": {
+      "signature": "Excel.ResizeColumnsOrRows.AutofitSingleColumn",
+      "when": {
+        "resize_target": "column",
+        "selection_range": "single",
+        "resize_type": "autofit"
+      },
+      "parameter_order": ["instance", "column"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column"]
+      }
+    },
+    "resize_all_columns": {
+      "signature": "Excel.ResizeColumnsOrRows.ResizeAllColumns",
+      "when": {
+        "resize_target": "column",
+        "selection_range": "all_available",
+        "resize_type": "custom_size"
+      },
+      "parameter_order": ["instance", "width"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "width"]
+      }
+    },
+    "resize_range_of_columns": {
+      "signature": "Excel.ResizeColumnsOrRows.ResizeRangeOfColumns",
+      "when": {
+        "resize_target": "column",
+        "selection_range": "range",
+        "resize_type": "custom_size"
+      },
+      "parameter_order": ["instance", "start_column", "end_column", "width"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_column", "end_column", "width"]
+      }
+    },
+    "resize_single_column": {
+      "signature": "Excel.ResizeColumnsOrRows.ResizeSingleColumn",
+      "when": {
+        "resize_target": "column",
+        "selection_range": "single",
+        "resize_type": "custom_size"
+      },
+      "parameter_order": ["instance", "column", "width"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column", "width"]
+      }
+    },
+    "autofit_all_rows": {
+      "signature": "Excel.ResizeColumnsOrRows.AutofitAllRows",
+      "when": {
+        "resize_target": "row",
+        "selection_range": "all_available",
+        "resize_type": "autofit"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "autofit_range_of_rows": {
+      "signature": "Excel.ResizeColumnsOrRows.AutofitRangeOfRows",
+      "when": {
+        "resize_target": "row",
+        "selection_range": "range",
+        "resize_type": "autofit"
+      },
+      "parameter_order": ["instance", "start_row", "end_row"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_row", "end_row"]
+      }
+    },
+    "autofit_single_row": {
+      "signature": "Excel.ResizeColumnsOrRows.AutofitSingleRow",
+      "when": {
+        "resize_target": "row",
+        "selection_range": "single",
+        "resize_type": "autofit"
+      },
+      "parameter_order": ["instance", "row"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "row"]
+      }
+    },
+    "resize_all_rows": {
+      "signature": "Excel.ResizeColumnsOrRows.ResizeAllRows",
+      "when": {
+        "resize_target": "row",
+        "selection_range": "all_available",
+        "resize_type": "custom_size"
+      },
+      "parameter_order": ["instance", "height"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "height"]
+      }
+    },
+    "resize_range_of_rows": {
+      "signature": "Excel.ResizeColumnsOrRows.ResizeRangeOfRows",
+      "when": {
+        "resize_target": "row",
+        "selection_range": "range",
+        "resize_type": "custom_size"
+      },
+      "parameter_order": ["instance", "start_row", "end_row", "height"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_row", "end_row", "height"]
+      }
+    },
+    "resize_single_row": {
+      "signature": "Excel.ResizeColumnsOrRows.ResizeSingleRow",
+      "when": {
+        "resize_target": "row",
+        "selection_range": "single",
+        "resize_type": "custom_size"
+      },
+      "parameter_order": ["instance", "row", "height"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "row", "height"]
+      }
+    }
+  }
+}

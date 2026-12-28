@@ -1,0 +1,38 @@
+{
+  "id": "excel.get_all_worksheets",
+  "automation_id": "Excel.GetAllWorksheets",
+  "description": "Get all Excel worksheets.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "The worksheet name list and retrieval errors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#getallworksheets"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    }
+  },
+  "outputs": {
+    "worksheets": {
+      "native_name": "Worksheets",
+      "data_type": "list",
+      "default_variable": "SheetNames"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Excel.GetAllWorksheets",
+      "when": {},
+      "parameter_order": ["instance"],
+      "outputs": ["worksheets"],
+      "emission": {
+        "references": ["instance"],
+        "optional_outputs": ["worksheets"]
+      }
+    }
+  }
+}

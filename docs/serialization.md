@@ -4,6 +4,10 @@
 
 Call `desktop_action_serialize` to generate a complete fragment for classic Sequence flows. The tool runs in Python with packaged data, including when `POWER_AUTOMATE_MCP_DESKTOP=disabled`. It needs no session, Power Automate installation, network, regex engine or clipboard. A successful result establishes only that the fragment passed the supported encoding and boundary checks. Designer acceptance, successful execution and the intended runtime result each need separate evidence.
 
+## Office actions
+
+Bind an output once and pass it as a variable to subsequent operations. Use `excel_instance` fields with a direct reference such as `{"var":"Book"}`. For complete fragments, see [Excel](excel.md). Passwords also require direct references. For worksheet coordinates, `excel_column` accepts column letters or a one-based index and `excel_row` accepts a one-based row. These fields use worksheet limits. Table headers and DataTable selectors have separate rules.
+
 ## How the examples were authored
 
 The [Paid Orders](../examples/paid-orders/README.md) draft uses structured actions for the supplied report layout. [File Organizer](../examples/file-organizer/README.md) and [Multi-Format File Processor](../examples/multi-format-file-processor/README.md) combine structured actions with hand-written Robin for operations such as property access and interpolation. Review generated drafts independently. Assistant responses can vary.

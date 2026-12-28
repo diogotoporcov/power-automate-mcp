@@ -1,0 +1,102 @@
+{
+  "id": "excel.delete_cells",
+  "automation_id": "Excel.DeleteCells",
+  "description": "Delete from Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "How adjacent cells shift after removal.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#deletecellsaction"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "delete_cells_mode": {
+      "kind": "enum",
+      "description": "Choose delete cells mode for this operation.",
+      "options": {
+        "single_cell": "SingleCell",
+        "range_of_cells": "RangeOfCells"
+      },
+      "default": "single_cell"
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn"
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow"
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "delete_cells_mode": "range_of_cells"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "delete_cells_mode": "range_of_cells"
+      }
+    },
+    "shift_cells_direction": {
+      "kind": "enum",
+      "description": "Choose shift cells direction for this operation.",
+      "native_name": "ShiftCellsDirection",
+      "options": {
+        "left": "Left",
+        "up": "Up"
+      },
+      "default": "left"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "delete_cell": {
+      "signature": "Excel.DeleteCells.DeleteCell",
+      "when": {
+        "delete_cells_mode": "single_cell"
+      },
+      "parameter_order": ["instance", "start_column", "start_row", "shift_cells_direction"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_column", "start_row"],
+        "option_prefixes": {
+          "shift_cells_direction": "Excel.ShiftCellsDirection"
+        }
+      }
+    },
+    "delete_cells": {
+      "signature": "Excel.DeleteCells.DeleteCells",
+      "when": {
+        "delete_cells_mode": "range_of_cells"
+      },
+      "parameter_order": [
+        "instance",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row",
+        "shift_cells_direction"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_column", "start_row", "end_column", "end_row"],
+        "option_prefixes": {
+          "shift_cells_direction": "Excel.ShiftCellsDirection"
+        }
+      }
+    }
+  }
+}

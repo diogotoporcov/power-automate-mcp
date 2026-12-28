@@ -1,0 +1,201 @@
+{
+  "id": "excel.read_from_excel",
+  "automation_id": "Excel.ReadFromExcel",
+  "description": "Read from Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Cell content conversion modes and table headers.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#readfromexcel"
+    },
+    {
+      "title": "Interpret worksheet values",
+      "description": "Compare typed and displayed results, formula errors and formatted empty cells.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/excel.md#interpret-worksheet-values"
+    }
+  ],
+  "parameters": {
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "read_mode": "range_of_cells"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "read_mode": "range_of_cells"
+      }
+    },
+    "first_line_is_header": {
+      "kind": "boolean",
+      "description": "Use the first row as column names.",
+      "native_name": "FirstLineIsHeader",
+      "default": false
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "get_cell_contents_mode": {
+      "kind": "enum",
+      "description": "Choose get cell contents mode for this operation.",
+      "native_name": "GetCellContentsMode",
+      "options": {
+        "typed_values": "TypedValues",
+        "plain_text": "PlainText",
+        "formatted_text_values": "FormattedTextValues"
+      },
+      "default": "typed_values"
+    },
+    "read_mode": {
+      "kind": "enum",
+      "description": "Choose read mode for this operation.",
+      "options": {
+        "single_cell": "SingleCell",
+        "range_of_cells": "RangeOfCells",
+        "selection": "Selection",
+        "all_cells": "AllCells",
+        "named_cells": "NamedCells"
+      },
+      "default": "single_cell"
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn"
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow"
+    },
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "read_mode": "named_cells"
+      }
+    },
+    "trim_empty_cells": {
+      "kind": "boolean",
+      "description": "Trim empty cells.",
+      "native_name": "TrimEmptyCells",
+      "default": false,
+      "available_when": {
+        "read_mode": "named_cells"
+      }
+    }
+  },
+  "outputs": {
+    "cell_value": {
+      "native_name": "CellValue",
+      "data_type": "value",
+      "default_variable": "ExcelData"
+    },
+    "range_value": {
+      "native_name": "RangeValue",
+      "data_type": "data_table",
+      "default_variable": "ExcelData"
+    }
+  },
+  "variants": {
+    "read": {
+      "signature": "Excel.ReadFromExcel.Read",
+      "when": {
+        "read_mode": "selection"
+      },
+      "parameter_order": ["instance", "get_cell_contents_mode", "first_line_is_header"],
+      "outputs": ["range_value"],
+      "emission": {
+        "references": ["instance"],
+        "optional_outputs": ["range_value"],
+        "option_prefixes": {
+          "get_cell_contents_mode": "Excel.GetCellContentsMode"
+        }
+      }
+    },
+    "read_cell": {
+      "signature": "Excel.ReadFromExcel.ReadCell",
+      "when": {
+        "read_mode": "single_cell"
+      },
+      "parameter_order": ["instance", "start_column", "start_row", "get_cell_contents_mode"],
+      "outputs": ["cell_value"],
+      "emission": {
+        "references": ["instance", "start_column", "start_row"],
+        "optional_outputs": ["cell_value"],
+        "option_prefixes": {
+          "get_cell_contents_mode": "Excel.GetCellContentsMode"
+        }
+      }
+    },
+    "read_cells": {
+      "signature": "Excel.ReadFromExcel.ReadCells",
+      "when": {
+        "read_mode": "range_of_cells"
+      },
+      "parameter_order": [
+        "instance",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row",
+        "get_cell_contents_mode",
+        "first_line_is_header"
+      ],
+      "outputs": ["range_value"],
+      "emission": {
+        "references": ["instance", "start_column", "start_row", "end_column", "end_row"],
+        "optional_outputs": ["range_value"],
+        "option_prefixes": {
+          "get_cell_contents_mode": "Excel.GetCellContentsMode"
+        }
+      }
+    },
+    "read_all_cells": {
+      "signature": "Excel.ReadFromExcel.ReadAllCells",
+      "when": {
+        "read_mode": "all_cells"
+      },
+      "parameter_order": ["instance", "get_cell_contents_mode", "first_line_is_header"],
+      "outputs": ["range_value"],
+      "emission": {
+        "references": ["instance"],
+        "optional_outputs": ["range_value"],
+        "option_prefixes": {
+          "get_cell_contents_mode": "Excel.GetCellContentsMode"
+        }
+      }
+    },
+    "read_named_cell": {
+      "signature": "Excel.ReadFromExcel.ReadNamedCell",
+      "when": {
+        "read_mode": "named_cells"
+      },
+      "parameter_order": ["instance", "cell_name", "get_cell_contents_mode", "trim_empty_cells"],
+      "outputs": ["range_value"],
+      "emission": {
+        "references": ["instance", "cell_name"],
+        "optional_outputs": ["range_value"],
+        "editors": {
+          "cell_name": "text"
+        },
+        "option_prefixes": {
+          "get_cell_contents_mode": "Excel.GetCellContentsMode"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "first_line_is_header": ["read", "read_cells", "read_all_cells"],
+    "start_column": ["read_cell", "read_cells"],
+    "start_row": ["read_cell", "read_cells"]
+  }
+}

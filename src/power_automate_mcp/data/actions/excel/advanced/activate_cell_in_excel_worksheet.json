@@ -1,0 +1,123 @@
+{
+  "id": "excel.activate_cell_in_excel",
+  "automation_id": "Excel.ActivateCellInExcel",
+  "description": "Activate cell in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Absolute, relative and named cell targets.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#activatecellinexcel"
+    },
+    {
+      "title": "Specify worksheet coordinates",
+      "description": "Separate column letters, row numbers and defined names to avoid writing to the wrong cells.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/excel.md#specify-worksheet-coordinates"
+    }
+  ],
+  "parameters": {
+    "column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "Column",
+      "available_when": {
+        "specify_cells_mode": "absolute"
+      }
+    },
+    "direction": {
+      "kind": "enum",
+      "description": "Choose direction for this operation.",
+      "native_name": "Direction",
+      "options": {
+        "left": "Left",
+        "right": "Right",
+        "above": "Above",
+        "below": "Below"
+      },
+      "default": "left",
+      "available_when": {
+        "specify_cells_mode": "relative"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "offset_from_active_cell": {
+      "kind": "integer",
+      "description": "Offset from active cell.",
+      "native_name": "OffsetFromActiveCell",
+      "available_when": {
+        "specify_cells_mode": "relative"
+      }
+    },
+    "row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "Row",
+      "available_when": {
+        "specify_cells_mode": "absolute"
+      }
+    },
+    "specify_cells_mode": {
+      "kind": "enum",
+      "description": "Choose specify cells mode for this operation.",
+      "options": {
+        "absolute": "Absolute",
+        "relative": "Relative",
+        "named_cells": "NamedCells"
+      },
+      "default": "absolute"
+    },
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "specify_cells_mode": "named_cells"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "activate_cell": {
+      "signature": "Excel.ActivateCellInExcel.ActivateCell",
+      "when": {
+        "specify_cells_mode": "absolute"
+      },
+      "parameter_order": ["instance", "column", "row"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column", "row"]
+      }
+    },
+    "activate_cell_relative_to": {
+      "signature": "Excel.ActivateCellInExcel.ActivateCellRelativeTo",
+      "when": {
+        "specify_cells_mode": "relative"
+      },
+      "parameter_order": ["instance", "direction", "offset_from_active_cell"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "offset_from_active_cell"],
+        "option_prefixes": {
+          "direction": "Excel.TwoDimensionalDirection"
+        }
+      }
+    },
+    "activate_named_cell": {
+      "signature": "Excel.ActivateCellInExcel.ActivateNamedCell",
+      "when": {
+        "specify_cells_mode": "named_cells"
+      },
+      "parameter_order": ["instance", "cell_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "cell_name"],
+        "editors": {
+          "cell_name": "text"
+        }
+      }
+    }
+  }
+}

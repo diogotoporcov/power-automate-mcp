@@ -1,0 +1,106 @@
+{
+  "id": "excel.save_excel",
+  "automation_id": "Excel.SaveExcel",
+  "description": "Save Excel.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Workbook formats and destination path errors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#saveexcel"
+    },
+    {
+      "title": "Choose a workbook and range",
+      "description": "Reuse workbook variables and select the source and destination for worksheet copies.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/excel.md#choose-a-workbook-and-range"
+    }
+  ],
+  "parameters": {
+    "document_format": {
+      "kind": "enum",
+      "description": "Choose document format for this operation.",
+      "native_name": "DocumentFormat",
+      "options": {
+        "from_extension": "FromExtension",
+        "open_xml_workbook": "OpenXmlWorkbook",
+        "open_xml_workbook_macro_enabled": "OpenXmlWorkbookMacroEnabled",
+        "excel8": "Excel8",
+        "web_page": "WebPage",
+        "template": "Template",
+        "template_macro_enabled": "TemplateMacroEnabled",
+        "template8": "Template8",
+        "text": "Text",
+        "unicode_text": "UnicodeText",
+        "text_macintosh": "TextMacintosh",
+        "text_dos": "TextDOS",
+        "xml_spreadsheet": "XMLSpreadsheet",
+        "excel595": "Excel595",
+        "csv": "CSV",
+        "dif": "DIF",
+        "sylk": "SYLK",
+        "excel_add_in": "ExcelAddIn",
+        "excel972003_add_in": "Excel972003AddIn",
+        "strict_open_xml_workbook": "StrictOpenXmlWorkbook",
+        "open_document_spreadsheet": "OpenDocumentSpreadsheet",
+        "xml_data": "XmlData",
+        "excel_binary_workbook": "ExcelBinaryWorkbook"
+      },
+      "default": "from_extension",
+      "available_when": {
+        "save_mode": "save_as"
+      }
+    },
+    "document_path": {
+      "kind": "file",
+      "description": "Destination file path for Save As.",
+      "native_name": "DocumentPath",
+      "available_when": {
+        "save_mode": "save_as"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "save_mode": {
+      "kind": "enum",
+      "description": "Choose save mode for this operation.",
+      "options": {
+        "save": "Save",
+        "save_as": "SaveAs"
+      },
+      "default": "save"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "save": {
+      "signature": "Excel.SaveExcel.Save",
+      "when": {
+        "save_mode": "save"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "save_as": {
+      "signature": "Excel.SaveExcel.SaveAs",
+      "when": {
+        "save_mode": "save_as"
+      },
+      "parameter_order": ["instance", "document_format", "document_path"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "document_path"],
+        "editors": {
+          "document_path": "text"
+        },
+        "option_prefixes": {
+          "document_format": "Excel.ExcelFormat"
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,9 @@
 # Power Automate Desktop compatibility
 
+## Office actions
+
+Author [Excel](excel.md) actions headlessly. To run the resulting flow, use Power Automate for desktop with the corresponding desktop Office application. Classic imports and execution are separate checks. Office macro policies still apply.
+
 ## Supported platforms
 
 | Operating system | Architecture | Distribution requirements                                   | Access modes                              |

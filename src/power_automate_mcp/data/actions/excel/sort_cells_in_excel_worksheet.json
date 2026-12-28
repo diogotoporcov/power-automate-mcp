@@ -1,0 +1,183 @@
+{
+  "id": "excel.sort_cells_from_excel",
+  "automation_id": "Excel.SortCellsFromExcel",
+  "description": "Sort cells in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Column ordering rules and treatment of headers.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#sortcellsfromexcel"
+    },
+    {
+      "title": "Append and sort rows",
+      "description": "Prepare copied cells and a sort table with the direction tokens Asc and Desc.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/excel.md#append-and-sort-rows"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "sort_mode": {
+      "kind": "enum",
+      "description": "Choose sort mode for this operation.",
+      "options": {
+        "sheet": "Sheet",
+        "table": "Table",
+        "range": "Range"
+      },
+      "default": "sheet"
+    },
+    "sort_range_mode": {
+      "kind": "enum",
+      "description": "Choose sort range mode for this operation.",
+      "options": {
+        "named_cell": "NamedCell",
+        "coordinates": "Coordinates"
+      },
+      "default": "named_cell",
+      "available_when": {
+        "sort_mode": "range"
+      }
+    },
+    "table_name": {
+      "kind": "text",
+      "description": "Table name.",
+      "native_name": "TableName",
+      "available_when": {
+        "sort_mode": "table"
+      }
+    },
+    "named_cell": {
+      "kind": "text",
+      "description": "Named cell.",
+      "native_name": "NamedCell",
+      "available_when": {
+        "sort_mode": "range",
+        "sort_range_mode": "named_cell"
+      }
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn",
+      "available_when": {
+        "sort_mode": "range",
+        "sort_range_mode": "coordinates"
+      }
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow",
+      "available_when": {
+        "sort_mode": "range",
+        "sort_range_mode": "coordinates"
+      }
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "sort_mode": "range",
+        "sort_range_mode": "coordinates"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "sort_mode": "range",
+        "sort_range_mode": "coordinates"
+      }
+    },
+    "sort_parameters": {
+      "kind": "data_table",
+      "description": "DataTable variable with one row per key. Supply a column identifier followed by Asc or Desc.",
+      "native_name": "SortParameters"
+    },
+    "first_row_is_header": {
+      "kind": "boolean",
+      "description": "First row is header.",
+      "native_name": "FirstRowIsHeader",
+      "default": false
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "sort_worksheet": {
+      "signature": "Excel.SortCellsFromExcel.SortWorksheet",
+      "when": {
+        "sort_mode": "sheet"
+      },
+      "parameter_order": ["instance", "sort_parameters", "first_row_is_header"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "sort_parameters"]
+      }
+    },
+    "sort_table": {
+      "signature": "Excel.SortCellsFromExcel.SortTable",
+      "when": {
+        "sort_mode": "table"
+      },
+      "parameter_order": ["instance", "table_name", "sort_parameters"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "table_name", "sort_parameters"],
+        "editors": {
+          "table_name": "text"
+        }
+      }
+    },
+    "sort_range_named_cell": {
+      "signature": "Excel.SortCellsFromExcel.SortRangeNamedCell",
+      "when": {
+        "sort_mode": "range",
+        "sort_range_mode": "named_cell"
+      },
+      "parameter_order": ["instance", "named_cell", "sort_parameters", "first_row_is_header"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "named_cell", "sort_parameters"],
+        "editors": {
+          "named_cell": "text"
+        }
+      }
+    },
+    "sort_range_coordinates": {
+      "signature": "Excel.SortCellsFromExcel.SortRangeCoordinates",
+      "when": {
+        "sort_mode": "range",
+        "sort_range_mode": "coordinates"
+      },
+      "parameter_order": [
+        "instance",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row",
+        "sort_parameters",
+        "first_row_is_header"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "instance",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row",
+          "sort_parameters"
+        ]
+      }
+    }
+  },
+  "available_in": {
+    "first_row_is_header": ["sort_worksheet", "sort_range_named_cell", "sort_range_coordinates"]
+  }
+}

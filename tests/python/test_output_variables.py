@@ -33,6 +33,12 @@ def _variants() -> Iterator[tuple[str, dict[str, Any], list[str]]]:
         for node, _ in json.loads((FIXTURES / source).read_bytes())
     ]
 
+    fixtures.extend(
+        case["request"]["actions"]
+        for source in ("excel.json",)
+        for case in json.loads((FIXTURES / source).read_bytes())
+    )
+
     for mode in ("before", "after", "between"):
         args = {"mode": mode, "text": "[sample]"}
 

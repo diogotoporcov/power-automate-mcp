@@ -1,0 +1,112 @@
+{
+  "id": "excel.clear_filter_from_excel",
+  "automation_id": "Excel.ClearFilterFromExcel",
+  "description": "Clear filters in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Removing criteria from a table or a single column.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#clearfilterfromexcel"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "clear_filter_mode": {
+      "kind": "enum",
+      "description": "Choose clear filter mode for this operation.",
+      "options": {
+        "active_sheet": "ActiveSheet",
+        "table": "Table"
+      },
+      "default": "active_sheet"
+    },
+    "table_name": {
+      "kind": "text",
+      "description": "Table name.",
+      "native_name": "TableName",
+      "available_when": {
+        "clear_filter_mode": "table"
+      }
+    },
+    "clear_filters_specific_column": {
+      "kind": "boolean",
+      "description": "Clear filters specific column.",
+      "default": false
+    },
+    "column": {
+      "kind": "column_selector",
+      "description": "Column letters, a one-based column number or a table header in table mode.",
+      "native_name": "Column",
+      "available_when": {
+        "clear_filters_specific_column": true
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "clear_filter_worksheet": {
+      "signature": "Excel.ClearFilterFromExcel.ClearFilterWorksheet",
+      "when": {
+        "clear_filter_mode": "active_sheet",
+        "clear_filters_specific_column": false
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "clear_filter_specific_column_worksheet": {
+      "signature": "Excel.ClearFilterFromExcel.ClearFilterSpecificColumnWorksheet",
+      "when": {
+        "clear_filter_mode": "active_sheet",
+        "clear_filters_specific_column": true
+      },
+      "parameter_order": ["instance", "column"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column"],
+        "minimum": {
+          "column": 1
+        }
+      }
+    },
+    "clear_filter_table": {
+      "signature": "Excel.ClearFilterFromExcel.ClearFilterTable",
+      "when": {
+        "clear_filter_mode": "table",
+        "clear_filters_specific_column": false
+      },
+      "parameter_order": ["instance", "table_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "table_name"],
+        "editors": {
+          "table_name": "text"
+        }
+      }
+    },
+    "clear_filter_table_specific_column": {
+      "signature": "Excel.ClearFilterFromExcel.ClearFilterTableSpecificColumn",
+      "when": {
+        "clear_filter_mode": "table",
+        "clear_filters_specific_column": true
+      },
+      "parameter_order": ["instance", "table_name", "column"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "table_name", "column"],
+        "editors": {
+          "table_name": "text"
+        },
+        "minimum": {
+          "column": 1
+        }
+      }
+    }
+  }
+}

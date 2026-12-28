@@ -1,0 +1,218 @@
+{
+  "id": "excel.set_color",
+  "automation_id": "Excel.SetColor",
+  "description": "Set color of cells in Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Named colors and hexadecimal fill values.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#setcolor"
+    }
+  ],
+  "parameters": {
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "mode": "named_cell"
+      }
+    },
+    "color_hex_value": {
+      "kind": "rgb_hex",
+      "description": "Six hexadecimal digits in RRGGBB order without a leading #.",
+      "native_name": "ColorHexValue",
+      "available_when": {
+        "color_mode": "hex_value"
+      }
+    },
+    "color_name": {
+      "kind": "text",
+      "description": "Color name.",
+      "native_name": "ColorName",
+      "available_when": {
+        "color_mode": "name"
+      }
+    },
+    "color_mode": {
+      "kind": "enum",
+      "description": "Choose color mode for this operation.",
+      "options": {
+        "name": "Name",
+        "hex_value": "HexValue"
+      },
+      "default": "name"
+    },
+    "end_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "EndColumn",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "end_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "EndRow",
+      "available_when": {
+        "mode": "cell_coordinates"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose mode for this operation.",
+      "options": {
+        "single_cell": "SingleCell",
+        "cell_coordinates": "CellCoordinates",
+        "named_cell": "NamedCell"
+      },
+      "default": "single_cell"
+    },
+    "start_column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "StartColumn"
+    },
+    "start_row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "StartRow"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "set_color_single_cell_predefined": {
+      "signature": "Excel.SetColor.SetColorSingleCellPredefined",
+      "when": {
+        "mode": "single_cell",
+        "color_mode": "name"
+      },
+      "parameter_order": ["instance", "start_column", "start_row", "color_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_column", "start_row", "color_name"],
+        "editors": {
+          "color_name": "text"
+        }
+      }
+    },
+    "set_color_single_cell_hex": {
+      "signature": "Excel.SetColor.SetColorSingleCellHex",
+      "when": {
+        "mode": "single_cell",
+        "color_mode": "hex_value"
+      },
+      "parameter_order": ["instance", "start_column", "start_row", "color_hex_value"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "start_column", "start_row", "color_hex_value"]
+      }
+    },
+    "set_color_range_predefined": {
+      "signature": "Excel.SetColor.SetColorRangePredefined",
+      "when": {
+        "mode": "cell_coordinates",
+        "color_mode": "name"
+      },
+      "parameter_order": [
+        "instance",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row",
+        "color_name"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "instance",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row",
+          "color_name"
+        ],
+        "editors": {
+          "color_name": "text"
+        }
+      }
+    },
+    "set_color_range_hex": {
+      "signature": "Excel.SetColor.SetColorRangeHex",
+      "when": {
+        "mode": "cell_coordinates",
+        "color_mode": "hex_value"
+      },
+      "parameter_order": [
+        "instance",
+        "start_column",
+        "start_row",
+        "end_column",
+        "end_row",
+        "color_hex_value"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "instance",
+          "start_column",
+          "start_row",
+          "end_column",
+          "end_row",
+          "color_hex_value"
+        ]
+      }
+    },
+    "set_color_named_cell_predefined": {
+      "signature": "Excel.SetColor.SetColorNamedCellPredefined",
+      "when": {
+        "mode": "named_cell",
+        "color_mode": "name"
+      },
+      "parameter_order": ["instance", "cell_name", "color_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "cell_name", "color_name"],
+        "editors": {
+          "cell_name": "text",
+          "color_name": "text"
+        }
+      }
+    },
+    "set_color_named_cell_hex": {
+      "signature": "Excel.SetColor.SetColorNamedCellHex",
+      "when": {
+        "mode": "named_cell",
+        "color_mode": "hex_value"
+      },
+      "parameter_order": ["instance", "cell_name", "color_hex_value"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "cell_name", "color_hex_value"],
+        "editors": {
+          "cell_name": "text"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "start_column": [
+      "set_color_single_cell_predefined",
+      "set_color_single_cell_hex",
+      "set_color_range_predefined",
+      "set_color_range_hex"
+    ],
+    "start_row": [
+      "set_color_single_cell_predefined",
+      "set_color_single_cell_hex",
+      "set_color_range_predefined",
+      "set_color_range_hex"
+    ]
+  }
+}

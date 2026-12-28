@@ -1,0 +1,92 @@
+{
+  "id": "excel.paste_cells_to_excel",
+  "automation_id": "Excel.PasteCellsToExcel",
+  "description": "Paste cells to Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Destination coordinates and active cell behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#pastecellstoexcel"
+    }
+  ],
+  "parameters": {
+    "column": {
+      "kind": "excel_column",
+      "description": "Column letters A through XFD or index 1 through 16384. Supply the row separately.",
+      "native_name": "Column",
+      "available_when": {
+        "paste_mode": "specified_cell"
+      }
+    },
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "paste_mode": {
+      "kind": "enum",
+      "description": "Choose paste mode for this operation.",
+      "options": {
+        "specified_cell": "SpecifiedCell",
+        "active_cell": "ActiveCell",
+        "named_cells": "NamedCells"
+      },
+      "default": "specified_cell"
+    },
+    "row": {
+      "kind": "excel_row",
+      "description": "Worksheet row from 1 through 1048576.",
+      "native_name": "Row",
+      "available_when": {
+        "paste_mode": "specified_cell"
+      }
+    },
+    "cell_name": {
+      "kind": "text",
+      "description": "Defined name in the workbook.",
+      "native_name": "CellName",
+      "available_when": {
+        "paste_mode": "named_cells"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "paste": {
+      "signature": "Excel.PasteCellsToExcel.Paste",
+      "when": {
+        "paste_mode": "active_cell"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "paste_at": {
+      "signature": "Excel.PasteCellsToExcel.PasteAt",
+      "when": {
+        "paste_mode": "specified_cell"
+      },
+      "parameter_order": ["instance", "column", "row"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "column", "row"]
+      }
+    },
+    "paste_at_named_cell": {
+      "signature": "Excel.PasteCellsToExcel.PasteAtNamedCell",
+      "when": {
+        "paste_mode": "named_cells"
+      },
+      "parameter_order": ["instance", "cell_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "cell_name"],
+        "editors": {
+          "cell_name": "text"
+        }
+      }
+    }
+  }
+}

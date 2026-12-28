@@ -1,0 +1,48 @@
+{
+  "id": "excel.get_first_free_column_row",
+  "automation_id": "Excel.GetFirstFreeColumnRow",
+  "description": "Get first free column/row from Excel worksheet.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Excel actions",
+      "description": "Used area boundaries and the next available coordinates.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/excel#getfirstfreecolumnrow"
+    },
+    {
+      "title": "Interpret worksheet values",
+      "description": "Compare typed and displayed results, formula errors and formatted empty cells.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/excel.md#interpret-worksheet-values"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "excel_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    }
+  },
+  "outputs": {
+    "first_free_column": {
+      "native_name": "FirstFreeColumn",
+      "data_type": "integer",
+      "default_variable": "FirstFreeColumn"
+    },
+    "first_free_row": {
+      "native_name": "FirstFreeRow",
+      "data_type": "integer",
+      "default_variable": "FirstFreeRow"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Excel.GetFirstFreeColumnRow",
+      "when": {},
+      "parameter_order": ["instance"],
+      "outputs": ["first_free_column", "first_free_row"],
+      "emission": {
+        "references": ["instance"],
+        "optional_outputs": ["first_free_column", "first_free_row"]
+      }
+    }
+  }
+}
