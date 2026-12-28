@@ -375,9 +375,10 @@ def test_batch(change: str) -> None:
     ui.name = "Main"
     ui.hwnd = ui.gui.GetForegroundWindow.return_value
     ui.find.return_value = [Mock()]
+    ui.by_id.return_value = [ui.one.return_value]
     node = Mock()
     provider = Mock()
-    provider.FindItemByProperty.side_effect = [node, None, node, None]
+    provider.FindItemByProperty.side_effect = lambda start, *_: None if start else node
     ui._pattern.side_effect = lambda item, key: None if key == "VirtualizedItem" else provider
     node.CurrentAutomationId = Control.VARIABLES_LIST_ITEM
     node.CurrentProcessId = ui.pid
@@ -392,13 +393,13 @@ def test_batch(change: str) -> None:
     with (
         patch.object(native, "Workspace", return_value=ui),
         patch.object(native, "_inspect", side_effect=[Scan(windows=[_WINDOW]), ending]),
-        patch.object(native, "_tab", side_effect=tabs),
-        patch.object(native, "_state", side_effect=states),
+        patch.object(native, "_tab", side_effect=tabs + [("Main", False)]),
+        patch.object(native, "_state", side_effect=states + ["paused", "paused"]),
         patch.object(native, "_preview", return_value=result) as preview,
     ):
         scan = native.execute(Mock(), Mock(), command, Mock(), Mock())
 
-    preview.assert_called_once()
+    preview.assert_called()
     assert ("synthetic" in scan.model_dump_json()) == (change == "none")
 
 
@@ -842,6 +843,7 @@ def _dispatch(mode: str, change: str) -> None:
     [
         "protected",
         "sensitive",
+        "late_sensitive",
         "missing",
         "box",
         "pattern",
@@ -961,7 +963,10 @@ def test_privacy_boundary(change: str, caplog: pytest.LogCaptureFixture) -> None
         states += 1
 
         if states == len(variables) + 4:
-            if change == "tab":
+            if change == "late_sensitive":
+                provider.CurrentToggleState = 1
+
+            elif change == "tab":
                 active = "Other"
 
             elif change in ("document", "batch"):
@@ -1044,14 +1049,10 @@ def test_privacy_boundary(change: str, caplog: pytest.LogCaptureFixture) -> None
     allowed = change in ("success", "individual")
     assert sentinel not in caplog.text
 
-    for output in (
-        str(scan),
-        scan.model_dump_json(),
-        str(reply),
-        str(wire),
-        str(checked),
-        *projections,
-    ):
+    for model in (scan, reply, checked):
+        assert sentinel not in str(model) and sentinel not in repr(model)
+
+    for output in (scan.model_dump_json(), str(wire), *projections):
         if (sentinel in output) != allowed:
             pytest.fail("Unexpected preview disclosure or omission", pytrace=False)
 

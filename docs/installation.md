@@ -264,7 +264,7 @@ Example excerpt from a Windows installation
 ```text
 [PASS] Action catalog             157 definitions
 [PASS] Robin policies             319 signatures, 318 policies, 1 descriptive only
-[PASS] Server startup             Imports and 83 tool schemas ready
+[PASS] Server startup             Imports and 84 tool schemas ready
 [PASS] Native regex engine        Isolated match passed
 [PASS] UI Automation              Type library readable, session untested
 ```

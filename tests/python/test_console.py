@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from pydantic import ValidationError
 
-from power_automate_mcp.automation import commands, console, environments, windows
+from power_automate_mcp.automation import commands, console, environments, robot, windows
 from power_automate_mcp.automation.console import Desktop, Shell
 from power_automate_mcp.automation.library import Library, View, premium_required, resolve
 from power_automate_mcp.console import (
@@ -25,6 +25,7 @@ from power_automate_mcp.console import (
     Rename,
     Result,
     Row,
+    RunItem,
     SelectEnvironment,
     Target,
 )
@@ -33,7 +34,7 @@ from power_automate_mcp.sessions import Bind, Discover, Identity, Scan, Sessions
 
 CONTEXT = Context(hwnd=5, pid=8, created="start", runtime=[5], environment="Lab", account="test")
 FLOW = Row(name="Example", group="mine", state="stopped", stamp="one")
-RUNNING = FLOW.model_copy(update={"state": "running", "run": "first"})
+RUNNING = FLOW.model_copy(update={"state": "running", "flow_key": "flow", "run": "first"})
 WINDOW = Window(
     identity=Identity(
         pid=2,
@@ -342,10 +343,14 @@ def test_unavailable() -> None:
     d.dispatch.assert_not_called()
 
 
-def test_execution() -> None:
+@patch.object(robot, "current", side_effect=["other", None, "first", "first"])
+@patch.object(commands, "_flow_key", return_value=None)
+@patch.object(commands, "_inputs", return_value=True)
+def test_execution(inputs_match: Mock, identity: Mock, observed: Mock) -> None:
     """Distinguish input prompts, short runs, spontaneous ends and witnessed stops."""
     lib = Mock(spec=Library)
     d = lib.desk = _desk()
+    lib.started.return_value = None
     run = Job(operation=Operation.RUN)
     stop = Job(operation=Operation.STOP, expected=RUNNING)
     idle = commands._execution(lib, Job(operation=Operation.STOP), FLOW)
@@ -758,6 +763,65 @@ def test_environment_lifetime(outcome: str) -> None:
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize(
+    ("flow", "run", "identified"),
+    [(None, None, False), ("private-flow", None, False), ("private-flow", "private-run", True)],
+)
+def test_run_reference(flow: str | None, run: str | None, identified: bool) -> None:
+    """Project only the association stored behind the exact returned reference."""
+    refs = References()
+    opened = Observation(context=CONTEXT, result=Result(status="opened", page="home"))
+    token = refs.project(Job(operation=Operation.OPEN), Open(), opened).console_id
+    assert token
+
+    args = Target(console_id=token, name=FLOW.name)
+    row = RUNNING.model_copy(update={"flow_key": flow, "run": run})
+    result = Result(status="started", page="flows", changed=True, dispatched=True)
+    observation = Observation(context=CONTEXT, result=result, rows=[row])
+    job = refs.prepare(Operation.RUN, args)
+    projected = refs.project(job, args, observation)
+    (item,) = projected.items
+    assert isinstance(item, RunItem) and item.execution_identified is identified
+    assert "private-" not in projected.model_dump_json()
+
+    target = Target(console_id=token, flow_ref=item.flow_ref)
+    expected = refs.prepare(Operation.STOP, target).expected
+    assert expected == row and (expected.execution_identity is not None) is identified
+
+    with pytest.raises(ValidationError):
+        Target.model_validate(target.model_dump() | {"execution_identified": True})
+
+    if not identified:
+        with pytest.raises(Blocked, match="UNKNOWN_STATE"):
+            commands._check_run(_desk(), expected)
+
+    refs.invalidate()
+
+    with pytest.raises(Blocked, match="STALE_REFERENCE"):
+        refs.prepare(Operation.STOP, target)
+
+
+def test_running_listing_cannot_authorize_stop() -> None:
+    """Listing a running flow never captures the private association from Run."""
+    refs = References()
+    opened = Observation(context=CONTEXT, result=Result(status="opened", page="home"))
+    token = refs.project(Job(operation=Operation.OPEN), Open(), opened).console_id
+    assert token
+
+    args = Listing(console_id=token)
+    listed = Observation(
+        context=CONTEXT,
+        result=Result(status="listed", complete=True),
+        rows=[FLOW.model_copy(update={"state": "running"})],
+    )
+    (item,) = refs.project(refs.prepare(Operation.FLOWS, args), args, listed).items
+    job = refs.prepare(Operation.STOP, Target(console_id=token, flow_ref=item.flow_ref))
+    assert job.expected and job.expected.state == "running"
+
+    with pytest.raises(Blocked, match="UNKNOWN_STATE"):
+        commands._check_run(_desk(), job.expected)
+
+
 def test_scope_rotation() -> None:
     """Invalidate references across libraries and all old continuation pages."""
     refs = References()
@@ -1098,6 +1162,7 @@ def test_copy_confirmation(
     d.gui.IsWindowVisible.return_value = False
     d.dispatch.side_effect = lambda *a, **kw: Desktop.dispatch(d, *a, **kw)
     pattern = d.pattern.return_value
+    d.required.return_value.CurrentName = "Create a copy"
     pattern.CurrentValue = requested or "Generated"
     pattern.CurrentIsReadOnly = requested is None
     pattern.Invoke.side_effect = OSError("Late failure")
@@ -1122,6 +1187,7 @@ def test_copy_confirmation(
     with (
         patch.object(commands, "_command", return_value=button),
         patch.object(commands, "_copy_dialog", return_value=form if dialog else None),
+        patch.object(commands, "_acknowledge_save", return_value=True),
         patch.object(console, "monotonic", clock),
         patch.object(commands, "_owned", return_value=form),
         patch.object(commands, "_label"),
@@ -1707,7 +1773,7 @@ def test_editing_run(enabled: bool) -> None:
     d.dispatch.side_effect = lambda *a, **kw: Desktop.dispatch(d, *a, **kw)
     button = Mock(CurrentIsEnabled=enabled)
     editing = FLOW.model_copy(update={"state": "editing"})
-    library.current.return_value = RUNNING
+    library.started.return_value = RUNNING
 
     with (
         patch.object(commands, "_command", return_value=button),
@@ -1781,7 +1847,7 @@ def test_native_run_buttons(row_enabled: bool, toolbar_enabled: bool) -> None:
     node = lib.locate.return_value
     row_button = Mock(CurrentIsEnabled=row_enabled)
     toolbar = Mock(CurrentIsEnabled=toolbar_enabled)
-    d.find.side_effect = [row_button, toolbar]
+    d.find.side_effect = [row_button, None, None, toolbar]
     d.selected.return_value = True
     d.uia.CompareElements.side_effect = lambda a, b: a is b
 
@@ -1816,7 +1882,8 @@ def test_no_duplicate_run(state: str, enabled: bool) -> None:
     d.dispatch.assert_not_called()
 
 
-def test_paused_execution_requires_same_marker() -> None:
+@patch.object(robot, "current", side_effect=["new", None, "first", "first"])
+def test_paused_execution_requires_same_marker(observed: Mock) -> None:
     """A paused execution can be stopped only while its identity is still known."""
     library = Mock(spec=Library)
     d = library.desk = _desk()
@@ -2234,7 +2301,7 @@ def _exchange_case(op: Operation) -> tuple[Job, Scan]:
 
     else:
         assert op in (Operation.RUN, Operation.STOP)
-        job = target
+        job = target if op == Operation.RUN else target.model_copy(update={"expected": RUNNING})
         rows = [RUNNING] if op == Operation.RUN else [FLOW]
         result = Result(
             status="started" if op == Operation.RUN else "stopped",
@@ -2319,6 +2386,10 @@ def test_console_unrelated_fields(op: Operation, changes: dict[str, object]) -> 
 def test_console_uncertainty(op: Operation, result: Result, row: Row | None) -> None:
     """Preserve no-ops, partial inventories and uncertain effects."""
     job, _ = _exchange_case(op)
+
+    if result.status == "already_stopped":
+        job = job.model_copy(update={"expected": None})
+
     scan = Scan(console=Observation(context=CONTEXT, result=result, rows=[row] if row else []))
     assert _wire_console(job, scan) == scan
 
@@ -2413,3 +2484,232 @@ def test_console_no_ops_and_transitions() -> None:
         _wire_console(
             stop, Scan(console=Observation(context=CONTEXT, result=stopped, rows=[different]))
         )
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "valid",
+        "wrong_user",
+        "session",
+        "multiple",
+        "missing",
+        "path",
+        "access",
+        "designer",
+        "environment",
+        "duplicate",
+    ],
+)
+def test_console_robot_identity(case: str) -> None:
+    """Require the selected flow, environment and one reachable Console child."""
+    from pathlib import Path
+    from uuid import uuid4
+
+    d = _desk()
+    d.session = 3
+    d.ts = Mock()
+    d.con.PROCESS_QUERY_INFORMATION = 1
+    d.con.PROCESS_VM_READ = 2
+    app = Path("Programs") / "WindowsApps" / "Microsoft.PowerAutomateDesktop_test__8wekyb3d8bbwe"
+    d.api.ExpandEnvironmentStrings.return_value = "Programs"
+    d.proc.GetModuleFileNameEx.return_value = str(app / "dotnet" / "PAD.Console.Host.exe")
+    d.ts.WTSEnumerateProcesses.return_value = [
+        (3, CONTEXT.pid, "PAD.Console.Host.exe", "owner"),
+        (
+            4 if case == "session" else 3,
+            123,
+            "PAD.RobotV2.exe",
+            "other" if case == "wrong_user" else "owner",
+        ),
+    ]
+
+    flow = uuid4()
+    key = robot.flow_key(
+        str(flow), f"ms-powerautomate:/console/flow/run?environmentid=lab&workflowid={flow}"
+    )
+    path = (Path("Other") if case == "path" else app) / "PAD.RobotV2.exe"
+    process = Mock(ProcessId=123, ExecutablePath=str(path))
+    modules = Mock()
+    modules.GetTokenInformation.return_value = ("owner",)
+    query = modules.GetObject.return_value.ExecQuery
+    query.return_value = [process] * (2 if case == "multiple" else 1)
+
+    if case == "access":
+        query.side_effect = PermissionError
+
+    args = [
+        str(path),
+        "--flowId",
+        flow.hex,
+        "--environmentname",
+        "other" if case == "environment" else "lab",
+        "--mode",
+        "Run",
+        "--trigger",
+        "Designer" if case == "designer" else "PadConsole",
+    ]
+
+    if case != "missing":
+        args.extend(["--runId", uuid4().hex])
+
+    if case == "duplicate":
+        args.extend(["--RUNID", uuid4().hex])
+
+    d.api.CommandLineToArgv.return_value = args
+
+    with patch.object(robot, "import_module", return_value=modules):
+        result = robot.current(d, key)
+
+    assert bool(result) == (case == "valid")
+
+
+@pytest.mark.parametrize(
+    ("identity", "reason"), [(None, "UNKNOWN_STATE"), ("replacement", "RUN_CHANGED")]
+)
+def test_stop_final_check(identity: str | None, reason: str) -> None:
+    """A disappearing or replaced execution must survive the last pre-invoke check."""
+    library = Mock(spec=Library)
+    desk = library.desk = _desk()
+    job = Job(operation=Operation.STOP, expected=RUNNING)
+
+    with (
+        patch.object(robot, "current", side_effect=[RUNNING.run, identity]),
+        patch.object(commands, "_command"),
+        pytest.raises(Blocked, match=reason),
+    ):
+        commands._execution(library, job, RUNNING)
+
+    desk.dispatch.assert_not_called()
+
+
+def test_flow_inputs() -> None:
+    """Require the exact name and a materialized input field in the owned dialog."""
+    d = _desk()
+    name = 'Report {Q1} "draft"'
+    heading = _visible(f'Flow "{name}" inputs')
+    controls = {
+        commands.Control.HEADING: heading,
+        commands.Control.INPUTS: _visible(""),
+        commands.Control.INPUT_LABEL: _visible("Title"),
+        commands.Control.INPUT_VALUE: _visible("Default value"),
+    }
+    d.find.side_effect = lambda parent, key: controls.get(key)
+
+    with patch.object(commands, "elements", return_value=[Mock()]):
+        assert commands._inputs(d, Mock(), name)
+        assert not commands._inputs(d, Mock(), "Report")
+        del controls[commands.Control.INPUT_VALUE]
+        assert not commands._inputs(d, Mock(), name)
+
+
+def test_relative_time_does_not_invalidate_same_flow() -> None:
+    """A rematerialized item still requires a new observation."""
+    lib = Mock(spec=Library)
+    lib.desk = _desk()
+    lib.group = "mine"
+    lib.templates = False
+    node = Mock()
+    node.GetCachedPropertyValue.return_value = [1, 2]
+    label = Mock(CachedAutomationId=console.LibraryControl.NAME, CachedName="Example")
+    time_label = Mock(
+        CachedAutomationId="",
+        CachedControlType=lib.desk.lib.UIA_TextControlTypeId,
+        CachedName="1 minute ago",
+    )
+
+    with patch("power_automate_mcp.automation.library._walk", return_value=[label, time_label]):
+        before = Library._row(lib, node)
+        time_label.CachedName = "2 minutes ago"
+        assert before and Library._row(lib, node) == before
+        node.GetCachedPropertyValue.return_value = [1, 3]
+        assert Library._row(lib, node) != before
+
+
+@pytest.mark.parametrize(
+    "control", [None, console.LibraryControl.PAUSE, console.LibraryControl.RESUME]
+)
+def test_refresh_disabled_requires_active_grid(control: console.LibraryControl | None) -> None:
+    """Require an active row and another membership sample when Refresh is unavailable."""
+    lib = Mock(spec=Library)
+    d = lib.desk = _desk()
+    d.deadline = monotonic()
+    d.selected.return_value = True
+    grid = _visible("Flows")
+    lib.field.return_value.CurrentValue = FLOW.name
+
+    def find(owner: object, key: str) -> Mock | None:
+        if key == Shell.REFRESH:
+            return Mock(CurrentIsEnabled=False)
+
+        if key == console.LibraryControl.FLOW_GRID:
+            return grid
+
+        return _visible("Action") if key == control and owner is grid else None
+
+    d.find.side_effect = find
+
+    with patch("power_automate_mcp.automation.library.premium_required", return_value=False):
+        if control:
+            assert Library.select(lib, False, "mine", FLOW.name)
+
+        else:
+            with pytest.raises(Blocked, match="LOADING"):
+                Library.select(lib, False, "mine", FLOW.name)
+
+    lib.field.return_value.SetValue.assert_not_called()
+
+
+def test_copy_receipt_without_listing() -> None:
+    """A verified Saved receipt survives failure to dismiss the dialog."""
+    library = Mock(spec=Library)
+    desk = library.desk = _desk()
+    desk.required.return_value.CurrentName = "Create a copy"
+    job = Job(operation=Operation.COPY, name=FLOW.name, destination="New", context=CONTEXT)
+
+    def save(*args: object, evidence: commands.FlowSave) -> None:
+        desk.sent = True
+        evidence.saved = True
+        raise OSError
+
+    with (
+        patch.object(commands, "_command"),
+        patch.object(commands, "_copy_dialog"),
+        patch.object(commands, "_submit", side_effect=save) as submit,
+    ):
+        scan = commands._change(library, job, FLOW, View([FLOW], True))
+
+    submit.assert_called_once()
+    assert scan.console and scan.console.result.status == "SAVED_UNLISTED"
+    assert scan.console.result.saved and scan.console.compatible(job)
+    assert not scan.console.compatible(job.model_copy(update={"operation": Operation.RENAME}))
+
+
+def test_stop_wire_requires_run_from_start() -> None:
+    """A list result cannot mint execution authority or confirm a dispatched Stop."""
+    job, scan = _exchange_case(Operation.STOP)
+    assert scan.console and scan.console.compatible(job)
+    assert not scan.console.compatible(job.model_copy(update={"expected": None}))
+    assert not scan.console.compatible(job.model_copy(update={"expected": FLOW}))
+
+    listing = Job(operation=Operation.FLOWS, context=CONTEXT)
+    page = Result(status="listed", page="flows", complete=True, dispatched=False)
+    assert not Observation(result=page, context=CONTEXT, rows=[RUNNING]).compatible(listing)
+
+
+def test_selected_start_requires_exact_flow_and_single_selection() -> None:
+    """Read the selected row before walking the whole grid."""
+    lib = Mock(spec=Library)
+    d = lib.desk = _desk()
+    lib.cache = Mock()
+    items = d.pattern.return_value.GetCurrentSelection.return_value
+    items.Length = 1
+    lib._row.return_value = RUNNING
+    assert Library.started(lib, FLOW) == RUNNING
+
+    lib._row.return_value = RUNNING.model_copy(update={"name": "Other"})
+    assert Library.started(lib, FLOW) is None
+
+    items.Length = 2
+    lib._row.return_value = RUNNING
+    assert Library.started(lib, FLOW) is None

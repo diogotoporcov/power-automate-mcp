@@ -103,7 +103,14 @@ class Library:
         self.cache.TreeScope = desk.lib.TreeScope_Subtree
         self.cache.TreeFilter = desk.uia.ControlViewCondition
 
-        for name in ("Name", "AutomationId", "ControlType", "PositionInSet", "SizeOfSet"):
+        for name in (
+            "Name",
+            "AutomationId",
+            "ControlType",
+            "PositionInSet",
+            "SizeOfSet",
+            "RuntimeId",
+        ):
             self.cache.AddProperty(getattr(desk.lib, f"UIA_{name}PropertyId"))
 
         self.templates = False
@@ -167,12 +174,26 @@ class Library:
         if not templates and group == "mine" and premium_required(d, tab, group):
             raise Blocked("PREMIUM_REQUIRED")
 
+        verify_membership = False
+
         def ready() -> Any:
+            nonlocal verify_membership
             root = d.root()
             button = d.find(root, Shell.REFRESH)
 
             if button and not button.CurrentIsEnabled:
-                return None
+                grid = d.find(tab, _GROUPS[templates, group][1])
+
+                if templates or not grid or not grid.CurrentIsEnabled or not visible(grid):
+                    return None
+
+                # Refresh also remains disabled throughout a Console execution.
+                if not any(
+                    d.find(grid, key) for key in (LibraryControl.PAUSE, LibraryControl.RESUME)
+                ):
+                    return None
+
+                verify_membership = True
 
             return self.field(root)
 
@@ -182,7 +203,7 @@ class Library:
             value.SetValue(query)
             changed = True
 
-        return changed
+        return changed or verify_membership
 
     def grid(self) -> Any:
         """Reject filter drift before using materialized rows."""
@@ -200,7 +221,7 @@ class Library:
         names = []
         stamp = []
         state: State = "unknown"
-        run = None
+        active: set[str] = set()
 
         for child in _walk(node):
             aid = child.CachedAutomationId
@@ -219,20 +240,36 @@ class Library:
 
                     self.desk.language = language
 
-            elif aid == LibraryControl.RUN_ID and text:
-                run = sha256(text.encode()).hexdigest()
+            elif aid in (LibraryControl.PAUSE, LibraryControl.RESUME):
+                active.add(aid)
 
             elif (
-                not aid and child.CachedControlType == self.desk.lib.UIA_TextControlTypeId and text
+                self.templates
+                and not aid
+                and child.CachedControlType == self.desk.lib.UIA_TextControlTypeId
+                and text
             ):
                 stamp.append(text)
 
         if len(names) != 1 or not names[0]:
             return None
 
-        digest = sha256(repr((names[0], self.group, stamp)).encode()).hexdigest()
+        if state == "editing" and len(active) == 1:
+            state = "running" if LibraryControl.PAUSE in active else "paused"
 
-        return Row(name=names[0], group=self.group, state=state, stamp=digest, run=run)
+        # Relative timestamps change while the same item remains materialized.
+        identity = (
+            stamp
+            if self.templates
+            else node.GetCachedPropertyValue(self.desk.lib.UIA_RuntimeIdPropertyId)
+        )
+
+        if not self.templates and not identity:
+            return None
+
+        digest = sha256(repr((names[0], self.group, identity)).encode()).hexdigest()
+
+        return Row(name=names[0], group=self.group, state=state, stamp=digest)
 
     def _page(self, grid: Any) -> tuple[dict[int, tuple[Row, Any]], int | None]:
         d = self.desk
@@ -386,11 +423,32 @@ class Library:
             previous = view
             sleep(_FILTER_POLL_S)
 
+    def started(self, row: Row) -> Row | None:
+        """Sample the selected item before a slower walk of the filtered inventory."""
+        d = self.desk
+        grid = self.grid()
+
+        if not grid or not (selection := d.pattern(grid, "Selection")):
+            return None
+
+        items = selection.GetCurrentSelection()
+
+        if items.Length != 1:
+            return None
+
+        item = items.GetElement(0)
+        current = self._row(item.BuildUpdatedCache(self.cache))
+
+        if current and current.name == row.name and current.state == "running" and d.selected(item):
+            return current
+
+        return None
+
     def current(self, row: Row) -> Row:
         """Observe status in the verified filter without navigating during dispatch."""
         view, _ = self._collect()
 
-        return resolve(view, row.name, row)
+        return resolve(view, row.name)
 
     def locate(self, target: Row) -> Any:
         """Require the same materialized row immediately before a command."""

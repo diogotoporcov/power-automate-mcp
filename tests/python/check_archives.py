@@ -34,6 +34,7 @@ _RUNTIME = {
     "automation/environments.py",
     "automation/execution.py",
     "automation/functions.py",
+    "automation/grids.py",
     "automation/inspection.py",
     "automation/interaction.py",
     "automation/library.py",
@@ -42,6 +43,7 @@ _RUNTIME = {
     "automation/panels.py",
     "automation/properties.py",
     "automation/reading.py",
+    "automation/robot.py",
     "automation/runtime.py",
     "automation/selection.py",
     "automation/trees.py",
@@ -248,6 +250,7 @@ _RUNTIME = {
     "models.py",
     "modes.py",
     "path_setup.py",
+    "access.py",
     "policy.py",
     "regex_engine.py",
     "regex_tools.py",
@@ -264,6 +267,7 @@ _RUNTIME = {
 }
 
 _DOCUMENTATION = {
+    "docs/access-policies.md",
     "docs/architecture.md",
     "docs/automation.md",
     "docs/catalog.md",
@@ -285,6 +289,7 @@ _DOCUMENTATION = {
     "docs/decisions/0012-operational-modes.md",
     "docs/expressions.md",
     "docs/decisions/0014-expression-boundaries.md",
+    "docs/decisions/0015-local-access-policies.md",
     "docs/decisions/0013-local-launcher-setup.md",
     "docs/decisions/README.md",
     "docs/dotnet-script.md",
@@ -342,7 +347,10 @@ _TESTS = {
     "tests/fixtures/text_programs.json",
     "tests/python/check_archives.py",
     "tests/python/check_install.py",
+    "tests/python/check_installed_package.py",
+    "tests/python/check_native_abi.py",
     "tests/python/check_offline.py",
+    "tests/python/cli_startup.py",
     "tests/python/synthetic_designer.py",
     "tests/python/test_authoring.py",
     "tests/python/test_builder.py",
@@ -353,6 +361,7 @@ _TESTS = {
     "tests/python/test_database.py",
     "tests/python/test_data_table_actions.py",
     "tests/python/test_deadlines.py",
+    "tests/python/test_access.py",
     "tests/python/test_debugging.py",
     "tests/python/test_desktop_actions.py",
     "tests/python/test_docs.py",
@@ -471,25 +480,8 @@ def _verify_native(binary: zipfile.ZipFile, member: str) -> None:
     with TemporaryDirectory() as directory:
         path = Path(directory).resolve() / Path(member).name
         path.write_bytes(data)
-        subprocess.run(
-            [
-                sys.executable,
-                "-I",
-                "-c",
-                """
-import ctypes, sys
-library = ctypes.CDLL(sys.argv[1])
-library.pad_regex_run
-abi = library.pad_regex_abi
-abi.argtypes = []
-abi.restype = ctypes.c_int32
-if abi() != 1:
-    raise ValueError("Unexpected ABI")
-""",
-                str(path),
-            ],
-            check=True,
-        )
+        helper = Path(__file__).resolve().with_name("check_native_abi.py")
+        subprocess.run([sys.executable, "-I", helper, path], cwd=directory, check=True)
 
 
 def _verify(names: list[str], expected: set[str]) -> None:

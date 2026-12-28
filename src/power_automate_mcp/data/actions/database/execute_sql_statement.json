@@ -11,7 +11,7 @@
     {
       "title": "Power Automate MCP — SQL batches and query results",
       "description": "Examples of single-action batches, procedure outputs, provider limits and the data table returned by a command.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a5/docs/database.md#run-a-batch"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a6/docs/database.md#run-a-batch"
     }
   ],
   "parameters": {

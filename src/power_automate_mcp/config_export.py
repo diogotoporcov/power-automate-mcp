@@ -10,6 +10,7 @@ from typing import Self
 import tomli_w
 from pydantic import BaseModel, ConfigDict, FilePath, ValidationError, model_validator
 
+from .access import load_policy
 from .installation import InstallationError, resolve_executable
 from .modes import Mode, Settings
 
@@ -25,6 +26,10 @@ class ConfigFormat(StrEnum):
 def export_config(settings: Settings, target: ConfigFormat, *, complete: bool) -> str:
     """Serialize the current installation and its effective startup settings."""
     env = {}
+
+    if settings.policy_path is not None:
+        load_policy(settings.policy_path)
+        env["POWER_AUTOMATE_MCP_POLICY"] = settings.policy_path
 
     if settings.mode != Mode.HEADLESS:
         if not settings.desktop:

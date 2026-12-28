@@ -36,6 +36,13 @@ def same_file(first: Path, second: Path) -> bool:
         return False
 
 
+def worker_environment() -> dict[str, str]:
+    """Keep operator configuration in the parent across worker restarts."""
+    environment = os.environ.copy()
+    environment.pop("POWER_AUTOMATE_MCP_POLICY", None)
+    return environment
+
+
 def isolated_module_args(module: str) -> tuple[str, ...]:
     """Keep worker isolation while allowing the package's active user site."""
     if not site.ENABLE_USER_SITE:

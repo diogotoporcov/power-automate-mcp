@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "power-automate-mcp"
-version = "0.1.0a5"
+version = "0.1.0a6"
 description = "Unofficial MCP catalog, Console automation and Designer sessions for Power Automate for desktop"
 readme = "README.md"
 license = "GPL-3.0-only"
@@ -42,8 +42,11 @@ dev = [
     "mypy==2.5.0",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
+    "pytest-xdist==3.9.0",
+    "pyyaml==6.0.5",
     "ruff==0.17.8",
     "types-jsonschema==4.26.0.20261006",
+    "types-pyyaml==6.0.12.20261226",
 ]
 
 [tool.uv]
@@ -78,7 +81,10 @@ include = [
     "/tests/python/test_*.py",
     "/tests/python/check_archives.py",
     "/tests/python/check_install.py",
+    "/tests/python/check_installed_package.py",
+    "/tests/python/check_native_abi.py",
     "/tests/python/check_offline.py",
+    "/tests/python/cli_startup.py",
     "/tests/python/synthetic_designer.py",
     "/tests/fixtures/*.json",
     "/tests/fixtures/catalog/*.json",
@@ -189,3 +195,6 @@ init_forbid_extra = true
 pythonpath = ["."]
 testpaths = ["tests/python"]
 addopts = "--strict-markers"
+markers = [
+    "installed: exercise the selected launcher or its interpreter outside the checkout",
+]

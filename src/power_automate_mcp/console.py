@@ -1,12 +1,14 @@
 """Console requests, scoped references and evidence returned by the Windows helper."""
 
 from collections import Counter
+from collections.abc import Sequence
 from enum import StrEnum
 from secrets import token_urlsafe
 from typing import Annotated, Final, Literal, Self
 
 from pydantic import Field, TypeAdapter, model_validator
 
+from .access import UNRESTRICTED, Policy, Refusal
 from .models import Contract
 
 _MAX_PAGES: Final[int] = 64
@@ -37,6 +39,7 @@ type Status = Literal[
     "renamed",
     "unchanged",
     "copied",
+    "SAVED_UNLISTED",
     "started",
     "input_required",
     "already_stopped",
@@ -296,17 +299,18 @@ TOOLS: Final[dict[Operation, tuple[type[Contract], str]]] = {
     Operation.RENAME: (Rename, "Rename one exact flow persistently. Check for collisions first."),
     Operation.COPY: (
         Copy,
-        "Create a persistent flow copy and report its observed name. Does not use the clipboard.",
+        "Copy the published flow to a new draft. Check SAVED_UNLISTED before retrying.",
     ),
     Operation.RUN: (
         Target,
-        "Start an authorized flow from the Console. May have external effects. "
+        "Start the published flow. May open Properties. When execution_identified is true, "
+        "keep the returned flow_ref for Stop on this connection. "
         "Does not supply inputs or wait for success.",
     ),
     Operation.STOP: (
         Target,
-        "Request Stop for the observed execution only. Prefer a fresh running "
-        "reference. Never kills a process.",
+        "Request Stop only for an identified Console run. Use the flow_run result "
+        "reference. An unverified run is left active.",
     ),
     Operation.TEMPLATES: (
         Listing,
@@ -361,6 +365,14 @@ class Item(Contract):
     )
 
 
+class RunItem(Item):
+    """Describe the execution associated with the reference at startup."""
+
+    execution_identified: bool = Field(
+        description="Run verified this execution for Stop. Stop checks the identity again."
+    )
+
+
 class Result(Contract):
     """Report effects independently from readiness, persistence and membership."""
 
@@ -389,7 +401,7 @@ class Result(Contract):
         default=None,
         description="Whether the previous panel and search were restored, null when inapplicable.",
     )
-    items: list[Item] = Field(
+    items: Sequence[Item] = Field(
         default_factory=list, description="Library entries or verified target observations."
     )
     complete: bool | None = Field(
@@ -414,6 +426,12 @@ class Result(Contract):
     )
 
 
+class RunResult(Result):
+    """Only a confirmed start returns a flow reference with execution evidence."""
+
+    items: list[RunItem] = Field(default_factory=list, description="Started flow, if observed.")
+
+
 class Context(Contract):
     """Private Console lifetime and observed scope."""
 
@@ -432,8 +450,14 @@ class Row(Contract):
     group: Group
     state: State = "unknown"
     stamp: str = ""
+    flow_key: str | None = None
     run: str | None = None
     selectable: bool | None = None
+
+    @property
+    def execution_identity(self) -> tuple[str, str] | None:
+        """Return the private association needed to revalidate a Console execution."""
+        return (self.flow_key, self.run) if self.flow_key and self.run else None
 
 
 class Job(Contract):
@@ -451,6 +475,31 @@ class Job(Contract):
     template: Row | None = None
     mode: Mode | None = None
     power_fx: bool | None = None
+
+    def authorize(self, policy: Policy) -> None:
+        """Check resolved references and both endpoints before worker submission."""
+        if self.operation == Operation.OPEN:
+            return
+
+        environment = self.context.environment if self.context else None
+        policy.require(environment)
+
+        if self.operation == Operation.SWITCH:
+            policy.require(self.name)
+            return
+
+        if self.name is not None:
+            policy.require(environment, self.name)
+
+        if self.template:
+            policy.require(environment, self.template.name)
+
+        if self.destination is not None:
+            policy.require(environment, self.destination)
+
+        # PAD can copy immediately, without opening a naming dialog.
+        if self.operation == Operation.COPY and policy.restricts_destinations(environment):
+            raise Refusal("IDENTITY_INSUFFICIENT")
 
 
 _FLOW_COMMANDS: Final[frozenset[Operation]] = frozenset(
@@ -524,6 +573,20 @@ class Observation(Contract):
 
         if op in (Operation.ENVIRONMENTS, Operation.SWITCH):
             fields.discard("restored")
+
+        if op != Operation.RUN and any(row.run or row.flow_key for row in self.rows):
+            return False
+
+        if (
+            op == Operation.STOP
+            and r.dispatched
+            and (
+                not job.expected
+                or job.expected.state not in ("running", "paused")
+                or not job.expected.execution_identity
+            )
+        ):
+            return False
 
         if r.status.isupper():
             return self._failure(job, fields)
@@ -726,6 +789,7 @@ class Observation(Contract):
                 and r.dispatched is True
                 and r.changed is True
                 and row.state == "running"
+                and (not row.run or row.execution_identity is not None)
             )
 
         if row.state != "stopped":
@@ -737,13 +801,6 @@ class Observation(Contract):
                 "ended" if previously_running else "already_stopped"
             )
 
-        if job.expected and (
-            job.expected.state not in ("running", "paused")
-            or not job.expected.run
-            or (row.run and row.run != job.expected.run)
-        ):
-            return False
-
         return r.dispatched is True and (
             (r.status == "stopped" and r.changed is True)
             or (r.status == "ended" and r.changed is None)
@@ -754,6 +811,17 @@ class Observation(Contract):
 
         if r.changed is not None:
             return False
+
+        if r.status == "SAVED_UNLISTED":
+            return (
+                job.operation == Operation.COPY
+                and self.context == job.context
+                and r.page == "flows"
+                and r.dispatched is True
+                and r.saved is True
+                and fields == {"saved"}
+                and not self.rows
+            )
 
         if r.status == "EFFECT_UNKNOWN" and job.operation == Operation.TEMPLATE and self.rows:
             return self.context == job.context and self._template(job, fields)
@@ -838,7 +906,7 @@ class References:
         self.context = None
         self.token = None
 
-    def prepare(self, op: Operation, args: Contract) -> Job:
+    def prepare(self, op: Operation, args: Contract, policy: Policy = UNRESTRICTED) -> Job:
         """Resolve tokens under the shared operation lock."""
         if op == Operation.OPEN:
             return Job(operation=op)
@@ -908,6 +976,8 @@ class References:
             if not cursor or cursor[0] != job:
                 raise Blocked("STALE_CURSOR")
 
+        job.authorize(policy)
+
         if op in (
             Operation.REFRESH,
             Operation.CREATE,
@@ -920,10 +990,23 @@ class References:
 
         return job
 
-    def project(self, job: Job, args: Contract, obs: Observation) -> Result:
+    def project(
+        self, job: Job, args: Contract, obs: Observation, policy: Policy = UNRESTRICTED
+    ) -> Result:
         """Page fresh observations and issue opaque references only for this context."""
         result = obs.result
         op = job.operation
+
+        if policy.flows.active and result.status == "NAME_CONFLICT":
+            # PAD also detects case-insensitive collisions with hidden resources.
+            raise Refusal("DESTINATION_UNAVAILABLE", result.dispatched)
+
+        if obs.context and not policy.environment(obs.context.environment):
+            if result.status == "EFFECT_UNKNOWN":
+                raise Refusal("EFFECT_UNKNOWN", result.dispatched)
+
+            reason = "RESOURCE_DENIED" if obs.context.environment else "IDENTITY_INSUFFICIENT"
+            raise Refusal(reason, result.dispatched)
 
         if op == Operation.SWITCH and result.status == "selected" and result.changed:
             if (
@@ -962,9 +1045,17 @@ class References:
             return Result(status="CONTEXT_CHANGED", dispatched=result.dispatched)
 
         offset = 0
-        rows = obs.rows
+        environment = self.context.environment if self.context else None
+        rows = [row for row in obs.rows if policy.visible(environment, row.name)]
+
+        if len(rows) != len(obs.rows) and op not in (Operation.FLOWS, Operation.TEMPLATES):
+            raise Refusal(
+                "EFFECT_UNKNOWN" if result.dispatched is not False else "RESOURCE_DENIED",
+                result.dispatched,
+            )
+
         cursor = None
-        environments = result.environments
+        environments = [entry for entry in result.environments if policy.environment(entry.name)]
 
         if isinstance(args, Listing | EnvironmentListing) and result.status in (
             "listed",
@@ -1005,8 +1096,9 @@ class References:
 
             choices.append(entry)
 
-        items = []
+        items: list[Item] = []
         templates = op in (Operation.TEMPLATES, Operation.TEMPLATE)
+        started = op == Operation.RUN and result.status == "started"
 
         for row in rows:
             token = token_urlsafe()
@@ -1015,23 +1107,31 @@ class References:
             if len(self.refs) > _MAX_REFERENCES:
                 del self.refs[next(iter(self.refs))]
 
-            items.append(
-                Item(
-                    name=row.name,
-                    group=row.group,
-                    state=row.state,
-                    flow_ref=None if templates else token,
-                    template_ref=token if templates else None,
-                    selectable=row.selectable,
-                )
+            item = Item(
+                name=row.name,
+                group=row.group,
+                state=row.state,
+                flow_ref=None if templates else token,
+                template_ref=token if templates else None,
+                selectable=row.selectable,
             )
 
-        return result.model_copy(
-            update=dict(
-                console_id=self.token,
-                items=items,
-                environments=choices,
-                next_cursor=cursor,
-                environment=self.context.environment if self.context else None,
-            )
+            if started:
+                item = RunItem(
+                    **item.model_dump(), execution_identified=row.execution_identity is not None
+                )
+
+            items.append(item)
+
+        public = dict(
+            console_id=self.token,
+            items=items,
+            environments=choices,
+            next_cursor=cursor,
+            environment=self.context.environment if self.context else None,
         )
+
+        if started:
+            return RunResult.model_validate(result.model_dump() | public)
+
+        return result.model_copy(update=public)

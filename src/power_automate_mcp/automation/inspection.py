@@ -1,19 +1,24 @@
 """Inspect one owned pair of native flow-variable dialogs without editing."""
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
+from hashlib import sha256
 from time import monotonic
-from typing import Any
+from typing import Any, Final, Literal
 
 from .. import deadlines
 from .. import debugging as api
 from ..designer import WORKSPACE as LABEL
 from ..designer import Control as C
+from .grids import Grid, Unavailable
 from .panels import dispatch, require, wait
 from .uia import POPUP_CLASS, child_windows
 from .workspace import Workspace
 
 Invoke = Callable[[], object]
+_DIALOG_TIMEOUT_S: Final[float] = 8.0  # Editable table viewers can initialize after the panel wait.
 
 
 class Pending(Exception):
@@ -32,6 +37,7 @@ class Viewer:
     check: Callable[[], None]
     deadline: float
     paused: bool = False
+    breadcrumb: str = ""
 
     def _budget(self) -> None:
         self.check()
@@ -108,7 +114,8 @@ class Viewer:
         wait(
             lambda: (
                 ui.gui.GetForegroundWindow() != previous and not ui.gui.IsWindowEnabled(previous)
-            )
+            ),
+            timeout_s=_DIALOG_TIMEOUT_S,
         )
         dialog = ui.uia.ElementFromHandle(ui.gui.GetForegroundWindow())
         self._stack(*parents, dialog)
@@ -123,7 +130,7 @@ class Viewer:
 
     def _title(self, viewer: Any) -> list[Any]:
         headers = self.ui.find(viewer, "ClassName", "TextBlock", direct=True)
-        name = self.job.variable.name
+        name = self.breadcrumb or self.job.variable.name
         require(all(not h.CurrentIsPassword for h in headers))
         require(sum(h.CurrentHelpText == name and h.CurrentName == name for h in headers) == 1)
 
@@ -168,9 +175,23 @@ class Viewer:
         )
         self._stack(*dialogs[:-1])
 
+    def _menu_ready(self, edit_id: C) -> bool:
+        windows = self._windows()
+
+        if not windows:
+            return False
+
+        (popup,) = windows.values()
+        require(popup.CurrentClassName == POPUP_CLASS)
+
+        return bool(self.ui.by_id(edit_id, popup))
+
     def read(self, access: Callable[[], Any]) -> api.Content:
         """Dispatch each transition once and verify cleanup even after cancellation."""
         ui = self.ui
+        argument = self.job.group != "flow"
+        edit_id = C.ARGUMENT_EDIT if argument else C.VARIABLE_EDIT
+        cancel_id = C.ARGUMENT_CANCEL if argument else C.VARIABLE_CANCEL
         menu = self._action(self.node, C.VARIABLE_MORE_ACTIONS_CONTEXT_MENU_BUTTON)
         self.confirm(self.document())
         access()
@@ -182,10 +203,10 @@ class Viewer:
 
         try:
             dispatch(open_menu)
-            wait(lambda: ui.by_id(C.VARIABLE_EDIT, self.document()))
+            wait(lambda: self._menu_ready(edit_id))
             (popup,) = self._windows().values()
             require(popup.CurrentClassName == POPUP_CLASS)
-            edit = self._action(popup, C.VARIABLE_EDIT)
+            edit = self._action(popup, edit_id)
             self.confirm(self.document())
             (current,) = self._windows().values()
             require(
@@ -197,7 +218,7 @@ class Viewer:
             dispatch(open_editor)
             editor = self._opened()
             self._editor(editor)
-            cancel = self._action(editor, C.VARIABLE_CANCEL)
+            cancel = self._action(editor, cancel_id)
 
             try:
                 view = self._action(editor, C.VARIABLE_VIEW)
@@ -235,6 +256,40 @@ class Viewer:
 
     def _content(self, editor: Any, viewer: Any, toggle: Any) -> api.Content:
         ui = self.ui
+        kinds = {
+            h.CurrentHelpText
+            for h in self._title(viewer)
+            if h.CurrentHelpText != self.job.variable.name
+        }
+        grid_types = {
+            LABEL[k]
+            for k in (
+                "viewer_table",
+                "viewer_row",
+                "viewer_object",
+                "viewer_file",
+                "viewer_folder",
+                "viewer_binary",
+                "viewer_list_object",
+                "viewer_list_matrix",
+                "viewer_list_matrix_general",
+                "viewer_list_matrix_number",
+                "viewer_list_general",
+                "viewer_list_number",
+                "viewer_list_boolean",
+            )
+        }
+
+        if (
+            kinds & grid_types
+            or LABEL["viewer_list_text"] in kinds
+            and (
+                self.job.operation == "info"
+                or (self.paused and not ui.by_id(C.VIEWER_LIST, viewer))
+            )
+        ):
+            return self._navigate(editor, viewer, toggle)
+
         keys = (
             C.VIEWER_TEXT,
             C.VIEWER_BOOLEAN,
@@ -268,7 +323,26 @@ class Viewer:
         if key == C.VIEWER_LIST:
             return self._page(field, guard, editor, viewer, toggle)
 
-        require(self.job.offset is None and self.job.limit is None and self.job.path is None)
+        require(self.job.metadata and not self.job.path)
+
+        if self.job.operation == "info":
+            guard()
+            return api.Structure.model_validate(
+                {
+                    "type": {
+                        C.VIEWER_TEXT: "text_info",
+                        C.VIEWER_NUMBER: "number_info",
+                        C.NUMERIC_INPUT: "number_info",
+                        C.VIEWER_DATE: "datetime_info",
+                        C.VIEWER_BOOLEAN: "boolean_info",
+                    }[key]
+                }
+            )
+
+        if key == C.VIEWER_BOOLEAN and field.CurrentClassName == "ComboBox":
+            require(self.paused)
+            return self._selected(field, guard)
+
         require(field.CurrentClassName == "TextBox")
         value = ui._pattern(field, "Value")
         editable = self.paused and key in (C.NUMERIC_INPUT, C.VIEWER_TEXT, C.VIEWER_DATE)
@@ -304,6 +378,36 @@ class Viewer:
 
         return api.DisplayValue(type="number", value=text, complete=False)
 
+    def _selected(self, field: Any, guard: Callable[[], None]) -> api.BooleanValue:
+        """Observe the selected pair without expanding or changing the combo box."""
+        ui = self.ui
+        selection = ui._pattern(field, "Selection")
+
+        def sample() -> tuple[Any, str]:
+            guard()
+            choices = selection.GetCurrentSelection()
+            require(choices.Length == 1)
+            item = choices.GetElement(0)
+            state = ui._pattern(item, "SelectionItem")
+            require(
+                item.CurrentClassName == "ListBoxItem"
+                and state.CurrentIsSelected
+                and ui.uia.CompareElements(state.CurrentSelectionContainer, field)
+            )
+
+            return item, item.CurrentName
+
+        item, text = sample()
+        current, again = sample()
+        require(ui.uia.CompareElements(item, current) and text == again)
+        guard()
+        flags = {
+            f"[{label}, {label}]": value
+            for label, value in ((LABEL["viewer_true"], True), (LABEL["viewer_false"], False))
+        }
+
+        return api.BooleanValue(type="boolean", value=flags[text], complete=True)
+
     def _sensitivity(self, editor: Any, toggle: Any) -> Callable[[], Any]:
         """Resolve the pinned editor control again for each cell, never its prior state."""
         ui = self.ui
@@ -331,65 +435,272 @@ class Viewer:
 
         return resolve
 
+    def _grid(self, field: Any, editor: Any, viewer: Any, pinned: Any) -> Grid:
+        ui = self.ui
+        resolve = self._sensitivity(editor, pinned)
+        provider = ui._pattern(field, "Grid")
+        sensitivity = ui._pattern(pinned, "Toggle")
+
+        def check() -> None:
+            self._budget()
+            toggle = resolve()
+            require(
+                ui.gui.GetForegroundWindow() == viewer.CurrentNativeWindowHandle
+                and not toggle.CurrentIsOffscreen
+                and sensitivity.CurrentToggleState == ui.lib.ToggleState_Off
+            )
+
+        return Grid(
+            ui,
+            field,
+            provider,
+            provider.CurrentRowCount,
+            provider.CurrentColumnCount,
+            check,
+            self.paused and field.CurrentAutomationId == C.VIEWER_EDIT_GRID,
+        )
+
     def _page(
         self, field: Any, guard: Callable[[], None], editor: Any, viewer: Any, pinned: Any
     ) -> api.ListPage:
         guard()
-        ui = self.ui
-        resolve = self._sensitivity(editor, pinned)
-        grid = ui._pattern(field, "Grid")
-        total = grid.CurrentRowCount
-        start = self.job.start
-        require(grid.CurrentColumnCount == 2 and start <= total)
-        require(not self.job.path or start < total)
+        grid = self._grid(field, editor, viewer, pinned)
+        job = self.job
+        require(
+            grid.width == (1 if grid.editable else 2)
+            and not job.columns
+            and job.operation in (None, "page", "head", "tail")
+        )
+        start, stop = job.span(grid.height)
 
-        def validate(cell: Any, index: int, value: Any, toggle: Any) -> None:
-            position = ui._pattern(cell, "GridItem")
-            require(
-                ui.gui.GetForegroundWindow() == viewer.CurrentNativeWindowHandle
-                and not toggle.CurrentIsOffscreen
-                and ui._pattern(toggle, "Toggle").CurrentToggleState == ui.lib.ToggleState_Off
-            )
+        if job.path and not self.breadcrumb:
+            require(len(job.path) == 1 and isinstance(job.path[0], int) and job.metadata)
+            start = int(job.path[0])
+            stop = start + 1
 
-            require(
-                grid.CurrentRowCount == total
-                and grid.CurrentColumnCount == 2
-                and cell.CurrentProcessId == ui.pid
-                and cell.CurrentClassName == "DataGridCell"
-                and cell.CurrentControlType == ui.lib.UIA_CustomControlTypeId
-                and not ui._pattern(cell, "VirtualizedItem")
-                and position.CurrentRow == index
-                and position.CurrentColumn == 1
-                and ui.uia.CompareElements(position.CurrentContainingGrid, field)
-                and value.CurrentIsReadOnly
-                and not cell.CurrentIsPassword
-            )
+        require(start <= stop <= grid.height)
 
-        def sample() -> list[str]:
+        def sample() -> tuple[list[str], dict[int, bytes]]:
             items = []
+            clipped = {}
 
-            for index in range(start, min(total, start + self.job.count)):
-                self._budget()
-                cell = grid.GetItem(index, 1)
-                value = ui._pattern(cell, "Value")
-                toggle = resolve()
-                validate(cell, index, value, toggle)
-                item = value.CurrentValue
-                validate(cell, index, value, toggle)
+            for index in range(start, stop):
+                item = grid.read(index, grid.width - 1)
+                if len(item) > api.MAX_PREVIEW:
+                    # Compare omitted suffixes without retaining the entire long page.
+                    clipped[index] = sha256(item.encode()).digest()
 
-                # WPF may recycle cells between requests. Pin only this individual read.
-                require(ui.uia.CompareElements(cell, grid.GetItem(index, 1)))
-                validate(cell, index, value, toggle)
-                self._budget()
-                require(len(item) <= api.MAX_PREVIEW)
-                items.append(item)
+                items.append(item[: api.MAX_PREVIEW])
 
             guard()
-            require(grid.CurrentRowCount == total and grid.CurrentColumnCount == 2)
+            grid.stable()
+            return items, clipped
 
-            return items
+        items, clipped = sample()
+        require((items, clipped) == sample())
 
-        items = sample()
-        require(items == sample())
+        return api.ListPage(
+            type="list",
+            total=grid.height,
+            items=items,
+            offset=start,
+            complete=False,
+            clipped=list(clipped),
+            truncated=bool(clipped),
+            has_more=stop < grid.height,
+            next_offset=stop if stop < grid.height else None,
+        )
 
-        return api.ListPage(type="list", total=total, items=items, offset=start, complete=False)
+    def _navigate(self, editor: Any, viewer: Any, toggle: Any) -> api.Content:
+        """Follow only the selected More buttons inside the original modal."""
+        ui = self.ui
+        job = self.job
+        path = job.path or []
+
+        for depth in range(len(path) + 1):
+            self._authorize(editor, toggle, viewer)
+            title = self.breadcrumb or job.variable.name
+            kinds = {h.CurrentHelpText for h in self._title(viewer) if h.CurrentHelpText != title}
+            (field,) = ui.find(viewer, "ClassName", "DataGrid", direct=True)
+            require(not field.CurrentIsPassword and not field.CurrentIsOffscreen)
+            grid = self._grid(field, editor, viewer, toggle)
+            segment = path[depth] if depth < len(path) else None
+
+            if kinds & {LABEL["viewer_row"], LABEL["viewer_table"]}:
+                record = LABEL["viewer_row"] in kinds
+                require(
+                    segment is None
+                    and (
+                        grid.editable
+                        or field.CurrentAutomationId == (C.VIEWER_ROW if record else "")
+                    )
+                )
+                result: api.Content = grid.table(job, record)
+
+            elif LABEL["viewer_binary"] in kinds:
+                require(job.metadata and segment is None and grid.height == 1 and grid.width == 2)
+                require(grid.read(0, 0) == "." + title)
+                size = re.fullmatch(r"Byte \[(\d{1,19})\]", grid.read(0, 1))
+                result = api.Structure(type="binary", byte_count=int(size[1]) if size else None)
+
+            elif field.CurrentAutomationId == C.VIEWER_LIST or (grid.editable and grid.width == 1):
+                nested = bool(
+                    kinds
+                    & {
+                        LABEL["viewer_list_object"],
+                        LABEL["viewer_list_matrix"],
+                        LABEL["viewer_list_matrix_general"],
+                        LABEL["viewer_list_matrix_number"],
+                    }
+                )
+                mixed = LABEL["viewer_list_general"] in kinds
+                require(
+                    grid.width == (1 if grid.editable else 2)
+                    and (
+                        nested
+                        or mixed
+                        or kinds
+                        & {
+                            LABEL["viewer_list_number"],
+                            LABEL["viewer_list_text"],
+                            LABEL["viewer_list_boolean"],
+                        }
+                    )
+                )
+
+                if segment is not None and (nested or mixed or self.breadcrumb):
+                    if not isinstance(segment, int) or segment >= grid.height:
+                        raise Unavailable("index")
+
+                    if nested or (
+                        mixed and ui.by_id(C.VIEWER_MORE, grid.cell(segment, grid.width - 1))
+                    ):
+                        self._more(grid, segment, editor, viewer, toggle, f"{title}[{segment}]")
+                        continue
+
+                    require(depth + 1 == len(path) and job.metadata and job.operation is None)
+                    result = self._display(grid.read(segment, grid.width - 1))
+
+                elif (
+                    job.operation == "info"
+                    or nested
+                    or mixed
+                    or (self.breadcrumb and job.metadata and isinstance(path[-1], int))
+                ):
+                    require(segment is None and job.metadata)
+                    result = api.Structure(type="list_info", total=grid.height)
+
+                else:
+                    return self._page(
+                        field,
+                        partial(self._confirm_grid, editor, viewer, toggle, field),
+                        editor,
+                        viewer,
+                        toggle,
+                    )
+
+            else:
+                projection = self._properties(grid, kinds, segment, depth)
+
+                if isinstance(projection, tuple):
+                    index, suffix = projection
+                    self._more(grid, index, editor, viewer, toggle, title + suffix)
+                    continue
+
+                result = projection
+
+            grid.stable()
+            self._confirm_grid(editor, viewer, toggle, field)
+            return result
+
+        raise Unavailable("unsupported")
+
+    def _properties(
+        self, grid: Grid, kinds: set[str], segment: api.Segment | None, depth: int
+    ) -> api.Structure | api.Property | tuple[int, str]:
+        """Resolve only property names until a terminal value or a More button is found."""
+        job = self.job
+        result: api.Structure | api.Property
+        kind: Literal["file", "folder", "object"]
+
+        if LABEL["viewer_file"] in kinds:
+            kind = "file"
+
+        elif LABEL["viewer_folder"] in kinds:
+            kind = "folder"
+
+        else:
+            require(LABEL["viewer_object"] in kinds)
+            kind = "object"
+
+        header = LABEL["viewer_name" if kind == "object" else "viewer_property"]
+        require(grid.width == 2 and grid.headers(0) == [header, LABEL["viewer_value"]])
+
+        if segment is None:
+            require(job.operation in (None, "info", "page", "head", "tail") and not job.columns)
+            start, stop = job.key_span(grid.height)
+
+            if start > stop:
+                raise Unavailable("index")
+
+            keys = [grid.read(i, 0, key=True) for i in range(start, stop)]
+            result = api.Structure(
+                type=kind,
+                keys=keys,
+                total=grid.height,
+                offset=start,
+                truncated=job.metadata and stop < grid.height,
+                has_more=stop < grid.height,
+                next_offset=stop if stop < grid.height else None,
+            )
+
+        else:
+            require(isinstance(segment, str))
+            index = self._key(grid, str(segment))
+            cell = grid.cell(index, grid.width - 1)
+
+            if self.ui.by_id(C.VIEWER_MORE, cell):
+                suffix = f"['{segment}']" if kind == "object" else str(segment)
+                return index, suffix
+
+            require(depth + 1 == len(job.path or []) and job.metadata and job.operation is None)
+            result = self._display(grid.read(index, 1))
+            require(grid.read(index, 0, key=True) == segment)
+
+        return result
+
+    def _more(
+        self, grid: Grid, index: int, editor: Any, viewer: Any, toggle: Any, target: str
+    ) -> None:
+        self._confirm_grid(editor, viewer, toggle, grid.field)
+        cell = grid.cell(index, grid.width - 1)
+        action = self._action(cell, C.VIEWER_MORE)()
+        grid.validate(cell, index, grid.width - 1)
+        grid.stable()
+        dispatch(action)
+        self.breadcrumb = target
+        wait(
+            lambda: any(
+                h.CurrentHelpText == target
+                for h in self.ui.find(viewer, "ClassName", "TextBlock", direct=True)
+            )
+        )
+
+    @staticmethod
+    def _display(text: str) -> api.Property:
+        return api.Property(
+            type="display", value=text[: api.MAX_PREVIEW], truncated=len(text) > api.MAX_PREVIEW
+        )
+
+    def _confirm_grid(self, editor: Any, viewer: Any, toggle: Any, field: Any) -> None:
+        self._authorize(editor, toggle, viewer)
+        (current,) = self.ui.find(viewer, "ClassName", "DataGrid", direct=True)
+        require(self.ui.uia.CompareElements(field, current))
+
+    @staticmethod
+    def _key(grid: Grid, key: str) -> int:
+        for index in range(min(grid.height, api.MAX_HEADERS)):
+            if grid.read(index, 0, key=True) == key:
+                return index
+
+        raise Unavailable("property" if grid.height <= api.MAX_HEADERS else "budget")

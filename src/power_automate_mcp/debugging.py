@@ -1,11 +1,11 @@
 """Explicit debugging requests and bounded observations of the open draft."""
 
-from typing import Annotated, Final, Literal, Self
+from typing import Annotated, Any, Final, Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
 from .execution import Availability, Phase, Reason, State
-from .management import Position, Token
+from .management import Group, Position, Token
 from .models import Contract
 from .view import DesignerStatusRequest
 
@@ -111,38 +111,167 @@ class Read(DesignerStatusRequest):
         return self
 
 
-class Range(Contract):
-    """Address a bounded slice of a text list, or a single zero-based index."""
+DEFAULT_PAGE: Final[int] = 5
+MAX_COLUMNS: Final[int] = 16
+MAX_HEADERS: Final[int] = 128
+MAX_DEPTH: Final[int] = 8
+MAX_BYTES: Final[int] = 512 * 1024
+CONTEXT_BYTES: Final[int] = 2048  # Escaped tab name and fixed receipt fields.
+MAX_KEY: Final[int] = 256
+Index = Annotated[int, Field(ge=0, le=_MAX_GRID_ROWS - 1)]
+Key = Annotated[str, Field(max_length=MAX_KEY)]
+Segment = Index | Key
+Path = Annotated[list[Segment], Field(min_length=1, max_length=MAX_DEPTH)]
 
-    path: list[Annotated[int, Field(ge=0, le=_MAX_GRID_ROWS - 1)]] | None = Field(
-        None, min_length=1, max_length=1, description="One text list index, without pagination."
+
+class Range(Contract):
+    """Address a literal path, then select a bounded projection."""
+
+    group: Group = Field(
+        "flow", description="With name and scope only. A reference already identifies its group."
     )
-    offset: int | None = Field(
-        None, ge=0, le=_MAX_GRID_ROWS - 1, description="First text list index."
+    path: Path | None = Field(None, description="Literal keys and zero-based positions.")
+    operation: Literal["info", "head", "tail", "page", "row", "cell"] | None = Field(
+        None,
+        description="Tables default to info. Use row and column for a table cell.",
     )
-    limit: int | None = Field(None, ge=1, le=MAX_PAGE, description="Maximum text list items.")
+    offset: Index | None = Field(None, description="Zero-based start of a page.")
+    limit: int | None = Field(
+        None, ge=1, le=MAX_PAGE, description="Head, tail or page size. Defaults to five."
+    )
+    columns: list[Segment] | None = Field(
+        None,
+        min_length=1,
+        max_length=MAX_COLUMNS,
+        description="Ordered, unique headers or positions.",
+        json_schema_extra={"uniqueItems": True},
+    )
+    row: Index | None = Field(
+        None, description="Zero-based table row. Omit for a standalone DataRow."
+    )
+    column: Segment | None = Field(
+        None, description="Exact header or zero-based position for cell."
+    )
 
     @model_validator(mode="after")
-    def exclusive(self) -> Self:
-        """Preserve the distinction between scalar requests and explicit ranges."""
-        if self.path and (self.offset is not None or self.limit is not None):
-            raise ValueError("Choose an index or a range")
+    def projection(self) -> Self:
+        """Leave field and row availability to the observed representation."""
+        op = self.operation
+
+        if (self.column is not None) != (op == "cell"):
+            raise ValueError("Only cell requires column")
+
+        if (op == "row" and self.row is None) or (
+            self.row is not None and op not in ("cell", "row")
+        ):
+            raise ValueError("Invalid row selection")
+
+        if self.offset is not None and op not in (None, "page"):
+            raise ValueError("Offset requires a page")
+
+        if self.limit is not None and op not in (None, "head", "tail", "page"):
+            raise ValueError("Invalid page limit")
+
+        if self.columns and (op in ("info", "cell") or len(set(self.columns)) != len(self.columns)):
+            raise ValueError("Invalid column selection")
 
         return self
 
     @property
-    def start(self) -> int:
-        """Return the requested zero-based index."""
-        return self.path[0] if self.path else self.offset or 0
+    def metadata(self) -> bool:
+        """Tables default to metadata unless a range was requested."""
+        return (
+            self.operation in (None, "info")
+            and self.offset is None
+            and self.limit is None
+            and self.columns is None
+        )
 
-    @property
-    def count(self) -> int:
-        """Bound the number of cells read."""
-        return 1 if self.path else self.limit or MAX_PAGE
+    def key_span(self, total: int) -> tuple[int, int]:
+        """Keep the shallow metadata limit separate from explicit key pages."""
+        return (0, min(MAX_PAGE, total)) if self.metadata else self.span(total)
+
+    def span(self, total: int) -> tuple[int, int]:
+        """Return the requested start and exclusive stop, preserving source order."""
+        size = self.limit or DEFAULT_PAGE
+        start = self.offset or 0
+
+        if self.operation == "tail":
+            start = max(total - size, 0)
+
+        elif self.operation in ("row", "cell"):
+            start = self.row or 0
+            size = 1
+
+        return start, min(total, start + size)
+
+
+def _inspection_schema(schema: dict[str, Any]) -> None:
+    """Express selector and projection alternatives without duplicating field definitions."""
+    null = {"type": "null"}
+    named = {"variable_ref": null, "name": {"type": "string"}}
+    selectors = [
+        {
+            "required": ["variable_ref"],
+            "properties": {
+                "variable_ref": {"type": "string"},
+                "name": False,
+                "scope": False,
+                "subflow": False,
+                "group": False,
+            },
+        },
+        {
+            "required": ["name", "scope"],
+            "properties": {**named, "scope": {"const": "global"}, "subflow": null},
+        },
+        {
+            "required": ["name", "scope", "subflow"],
+            "properties": {**named, "scope": {"const": "local"}, "subflow": {"type": "string"}},
+        },
+    ]
+    rules = []
+
+    for op, allowed in {
+        "info": (),
+        "head": ("limit", "columns"),
+        "tail": ("limit", "columns"),
+        "page": ("offset", "limit", "columns"),
+        "row": ("row", "columns"),
+        "cell": ("row", "column"),
+    }.items():
+        fields: dict[str, object] = {
+            key: null
+            for key in ("row", "column", "columns", "offset", "limit")
+            if key not in allowed
+        }
+        required = []
+
+        if op in ("cell", "row"):
+            key = "column" if op == "cell" else "row"
+            fields[key] = {"not": null}
+            required.append(key)
+
+        rules.append(
+            {
+                "if": {"required": ["operation"], "properties": {"operation": {"const": op}}},
+                "then": {"properties": fields, "required": required},
+            }
+        )
+
+    rules.append(
+        {
+            "if": {"properties": {"operation": null}},
+            "then": {"properties": {"row": null, "column": null}},
+        }
+    )
+    schema["allOf"] = [{"oneOf": selectors}, *rules]
 
 
 class Inspect(DesignerStatusRequest, Range):
-    """Inspect one flow variable on the selected tab by name or reference."""
+    """Inspect one variable on the selected tab by name or reference."""
+
+    model_config = ConfigDict(json_schema_extra=_inspection_schema)
 
     variable_ref: Token | None = Field(
         None, description="Connection-local flow variable reference."
@@ -155,7 +284,7 @@ class Inspect(DesignerStatusRequest, Range):
     def selector(self) -> Self:
         """Reject mixed or incomplete selectors."""
         if self.variable_ref is not None:
-            if self.model_fields_set.intersection({"name", "scope", "subflow"}):
+            if self.model_fields_set.intersection({"name", "scope", "subflow", "group"}):
                 raise ValueError("Reference excludes explicit selector")
 
         elif not self.name or not self.scope or (self.scope == "local") != bool(self.subflow):
@@ -210,17 +339,189 @@ class ListPage(Contract):
     total: int = Field(ge=0, le=_MAX_GRID_ROWS)
     items: list[Annotated[str, Field(max_length=MAX_PREVIEW)]] = Field(max_length=MAX_PAGE)
     complete: Literal[False]
+    clipped: list[int] = Field(default_factory=list, max_length=MAX_PAGE)
+    truncated: bool = False
+    has_more: bool = False
+    next_offset: int | None = Field(None, ge=0)
 
     @model_validator(mode="after")
     def bounds(self) -> Self:
         """Reject impossible page boundaries."""
-        if self.offset + len(self.items) > self.total:
-            raise ValueError("Page exceeds grid")
+        end = self.offset + len(self.items)
+
+        if (
+            end > self.total
+            or self.has_more != (end < self.total)
+            or self.next_offset != (end if self.has_more else None)
+            or self.has_more
+            and not self.items
+            or self.truncated != bool(self.clipped)
+            or self.clipped != sorted(set(self.clipped))
+            or any(
+                not self.offset <= i < end or len(self.items[i - self.offset]) != MAX_PREVIEW
+                for i in self.clipped
+            )
+        ):
+            raise ValueError("Inconsistent list page")
 
         return self
 
 
-type Content = TextValue | DisplayValue | BooleanValue | ListPage
+class Column(Contract):
+    """One visible field, excluding the native index gutter."""
+
+    index: Index
+    name: Key
+
+
+class Table(Contract):
+    """Ordered display strings. Offset identifies the first contiguous row."""
+
+    type: Literal["datatable", "datarow"]
+    row_count: int = Field(ge=0, le=_MAX_GRID_ROWS)
+    column_count: int = Field(ge=0, le=_MAX_GRID_ROWS)
+    columns: list[Column] = Field(max_length=MAX_HEADERS)
+    offset: Index | None = None
+    rows: list[list[Annotated[str, Field(max_length=MAX_PREVIEW)]]] | None = Field(
+        None, max_length=MAX_PAGE
+    )
+    has_more: bool = False
+    next_offset: Index | None = None
+    truncated: bool = False
+    clipped: list[tuple[Index, Index]] = Field(
+        default_factory=list, max_length=MAX_COLUMNS * MAX_PAGE
+    )
+    complete: Literal[False] = False
+
+    def matches(self, job: Inspection) -> bool:
+        """Check shape, coordinates, projection and continuation before delivery."""
+        record = self.type == "datarow"
+        indices = [c.index for c in self.columns]
+
+        if record and (self.row_count != 1 or job.row is not None):
+            return False
+
+        if len(indices) != len(set(indices)) or any(i >= self.column_count for i in indices):
+            return False
+
+        if job.metadata:
+            return (
+                self.rows is None
+                and self.offset is None
+                and self.next_offset is None
+                and not self.has_more
+                and not self.clipped
+                and indices == list(range(min(self.column_count, MAX_HEADERS)))
+                and self.truncated == (self.column_count > MAX_HEADERS)
+            )
+
+        if self.rows is None or not indices or len(indices) > MAX_COLUMNS:
+            return False
+
+        if job.operation == "cell" and not record and job.row is None:
+            return False
+
+        wanted = [job.column] if job.column is not None else job.columns
+
+        if wanted is None:
+            if len(indices) != self.column_count or indices != list(range(len(indices))):
+                return False
+
+        elif self.column_count > MAX_HEADERS and any(isinstance(k, str) for k in wanted):
+            return False
+
+        elif len(wanted) != len(indices) or any(
+            k != (c.index if isinstance(k, int) else c.name)
+            for k, c in zip(wanted, self.columns, strict=True)
+        ):
+            return False
+
+        start, stop = job.span(self.row_count)
+        end = start + len(self.rows)
+        more = end < self.row_count and job.operation not in ("row", "cell")
+
+        if (
+            start != self.offset
+            or end > stop
+            or (not self.rows and (start != self.row_count or job.operation in ("row", "cell")))
+        ):
+            return False
+
+        return (
+            all(len(row) == len(indices) for row in self.rows)
+            and self.has_more == more
+            and self.next_offset == (end if more else None)
+            and self.truncated == bool(self.clipped or end < stop)
+            and all(
+                start <= i < end
+                and j in indices
+                and len(self.rows[i - start][indices.index(j)]) == MAX_PREVIEW
+                for i, j in self.clipped
+            )
+        )
+
+
+class Structure(Contract):
+    """Shallow metadata without values."""
+
+    type: Literal[
+        "object",
+        "list_info",
+        "binary",
+        "file",
+        "folder",
+        "text_info",
+        "number_info",
+        "boolean_info",
+        "datetime_info",
+    ]
+    byte_count: int | None = Field(None, ge=0)
+    total: int | None = Field(None, ge=0, le=_MAX_GRID_ROWS)
+    keys: list[Key] = Field(default_factory=list, max_length=MAX_PAGE)
+    offset: int = Field(0, ge=0)
+    has_more: bool = False
+    next_offset: int | None = Field(None, ge=0)
+    truncated: bool = False
+
+    @model_validator(mode="after")
+    def shape(self) -> Self:
+        """Exclude unrelated metadata from each representation."""
+        keyed = self.type in ("object", "file", "folder")
+
+        if self.byte_count is not None and self.type != "binary":
+            raise ValueError("Unexpected byte count")
+
+        if (keyed or self.type == "list_info") != (self.total is not None):
+            raise ValueError("Unexpected item count")
+
+        count = (self.total or 0) if keyed else 0
+
+        end = self.offset + len(self.keys)
+
+        if (
+            end > count
+            or self.has_more != (end < count)
+            or self.next_offset != (end if self.has_more else None)
+            or self.has_more
+            and not self.keys
+            or self.truncated
+            and not self.has_more
+        ):
+            raise ValueError("Unexpected property keys")
+
+        return self
+
+
+class Property(Contract):
+    """Display evidence only, without inferring an underlying type."""
+
+    type: Literal["display"]
+    value: str = Field(max_length=MAX_PREVIEW)
+    truncated: bool
+    complete: Literal[False] = False
+
+
+type Content = TextValue | DisplayValue | BooleanValue | ListPage | Table | Structure | Property
 
 
 class Detail(Contract):
@@ -243,11 +544,19 @@ class Detail(Contract):
     active_subflow: str | None = Field(
         None, min_length=1, max_length=128, description="Verified active Designer tab."
     )
+    group: Group = Field("flow", description="Group of the verified selector, when present.")
+    path: Path | None = Field(None, description="Observed path relative to the variable.")
+    reason: (
+        Literal["index", "column", "ambiguous", "property", "unsupported", "width", "budget"] | None
+    ) = Field(None, description="Selection or observation limit when known.")
     content: Content | None = Field(None, description="Value viewer data only. May be residual.")
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
         """Require identity and execution context for every positive observation."""
+        if (self.path and not self.content) or (self.reason and self.status != "UNAVAILABLE"):
+            raise ValueError("Unverified inspection")
+
         if (self.status == "observed") != (self.content is not None):
             raise ValueError("Unexpected viewer data")
 
@@ -271,20 +580,56 @@ class Detail(Contract):
         if self.status.isupper():
             return self.status in ("UNAVAILABLE", "UI_UNCONFIRMED")
 
-        if request.variable != self.variable:
+        if request.variable != self.variable or request.group != self.group:
             return False
 
-        if isinstance(self.content, ListPage):
-            page = self.content
+        if self.content is None:
+            return True
 
-            return (
-                page.offset == request.start
-                and (not request.path or page.offset < page.total)
-                and len(page.items) == min(request.count, page.total - page.offset)
+        if self.path != request.path or len(self.model_dump_json().encode()) > MAX_BYTES:
+            return False
+
+        page = self.content
+
+        if isinstance(page, Table):
+            return page.matches(request)
+
+        if isinstance(page, Structure):
+            if page.type in ("object", "file", "folder"):
+                total = page.total or 0
+                start, stop = request.key_span(total)
+
+                return (
+                    request.operation in (None, "info", "head", "tail", "page")
+                    and not request.columns
+                    and page.offset == start
+                    and len(page.keys) == stop - start
+                    and page.truncated == (request.metadata and stop < total)
+                )
+
+            return request.metadata and (
+                request.operation == "info"
+                or page.type in ("object", "binary", "file", "folder", "list_info")
             )
 
-        return self.content is None or (
-            request.path is None and request.offset is None and request.limit is None
+        if isinstance(page, ListPage):
+            start, stop = request.span(page.total)
+
+            if request.path and isinstance(request.path[-1], int) and request.metadata:
+                start = request.path[-1]
+                stop = start + 1
+
+            return (
+                request.operation in (None, "head", "tail", "page")
+                and not request.columns
+                and page.offset == start
+                and len(page.items) == stop - start
+            )
+
+        return (
+            request.metadata
+            and request.operation is None
+            and (bool(request.path) if isinstance(page, Property) else not request.path)
         )
 
 
@@ -545,7 +890,9 @@ TOOLS: Final[dict[str, tuple[type[Request | Variables | Inspect], str]]] = {
     ),
     "desktop_variable_inspect": (
         Inspect,
-        "Open and cancel Designer dialogs for one potentially sensitive flow variable. "
+        "Inspect one Designer variable. Use info, head, tail, page, row or cell. "
+        "Page list items, property names or table rows with next_offset. Check clipped for cuts. "
+        "Values may be sensitive. "
         "Requires foreground and selected scope. May move focus. Values can be residual. "
         "Check for open dialogs after interruption. Never retry automatically.",
     ),

@@ -204,7 +204,7 @@ Place `--mode` before `export config` or on either side of `doctor`. Local setup
 
 | Mode        | Windows x64 | Supported Linux x86-64 | Tools                                                            |
 | ----------- | ----------- | ---------------------- | ---------------------------------------------------------------- |
-| `full`      | Default     | Unavailable            | 83, including draft edits, persistent changes and execution      |
+| `full`      | Default     | Unavailable            | 84, including draft edits, persistent changes and execution      |
 | `read-only` | Available   | Unavailable            | 9, including local calculations and passive Designer access      |
 | `headless`  | Available   | Default and only mode  | 6, for the action catalog, serialization and regular expressions |
 
@@ -213,6 +213,8 @@ Headless exposes `desktop_action_search`, `desktop_action_describe`, `desktop_ac
 Read-only can observe open Designers, return sensitive names and maintain connection-local references. It excludes Console access and readers that may expand a dropdown, restore a window, select actions, scroll, use Copy or change a filter. Open the intended Designer before discovery. A hidden or unknown tool returns the same invalid-parameters error. Review [privacy and execution risks](../SECURITY.md) before connecting a client.
 
 ## Environment variables
+
+- `POWER_AUTOMATE_MCP_POLICY` selects an absolute path to an operator-owned UTF-8 TOML file with or without a BOM. Both exports preserve this setting. See [Restrict desktop access](access-policies.md).
 
 - `POWER_AUTOMATE_MCP_MODE` accepts the same values as `--mode`. Conflicting selections are errors. Every export pins the effective mode in `args`.
 - `POWER_AUTOMATE_MCP_DESKTOP=disabled` vetoes live desktop access in Windows desktop modes while preserving their tool lists. Both export variants preserve this veto. They omit the default `enabled` value and omit this switch in headless mode.

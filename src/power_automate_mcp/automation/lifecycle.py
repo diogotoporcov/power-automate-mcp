@@ -9,7 +9,7 @@ from ..console import Blocked, Job, Operation
 from ..designer import Control, designers
 from ..lifecycle import Command, Persistence, Result
 from ..sessions import Navigation, Scan
-from . import commands
+from . import commands, execution
 from .console import Desktop, invoke
 from .library import Library, resolve, visible
 from .uia import UiaError
@@ -77,6 +77,67 @@ class _Lifecycle:
 
         return d.wait(observed, "UNAVAILABLE", _HISTORY_S)
 
+    def publish(self) -> Result:
+        """Submit once, independently of draft history or the last published version."""
+        d = self.d
+        title = self.label("flow_title").format(flow=self.target.flow)
+        root = self.guard()
+
+        if root.CurrentName != title:
+            raise Blocked("UNAVAILABLE")
+
+        button = execution.toolbar_button(d.uia, d.lib, root, Control.PUBLISH)
+
+        if button.CurrentName != self.label("publish"):
+            raise Blocked("UNAVAILABLE")
+
+        progress = Control.SAVING, self.label("publishing")
+        receipt = Control.SAVED, self.label("published")
+        before = execution.document_status(d.uia, d.lib, root)
+
+        if not before or before[0] not in (
+            Control.FLOW_STATUS_READY,
+            Control.SAVED,
+            Control.FLOW_STATUS_ERRORS,
+            Control.RUNTIME_ERROR,
+        ):
+            raise Blocked("BLOCKED")
+
+        current = self.guard()
+
+        if current.CurrentName != title or not d.uia.CompareElements(
+            button, execution.toolbar_button(d.uia, d.lib, current, Control.PUBLISH)
+        ):
+            raise Blocked("CONTEXT_CHANGED")
+
+        d.dispatch(button, effect=True)
+        accepted = False
+
+        def published() -> bool | None:
+            nonlocal accepted
+            owner = self.guard()
+
+            if owner.CurrentName != title:
+                raise Blocked("CONTEXT_CHANGED")
+
+            status = execution.document_status(d.uia, d.lib, owner)
+            accepted |= status == progress
+
+            if status == receipt and (before != receipt or accepted):
+                return True
+
+            if (
+                status
+                and status[0] in (Control.SAVING, Control.SAVED)
+                and status not in (progress, before)
+            ):
+                raise Blocked("EFFECT_UNKNOWN")
+
+            return None
+
+        d.wait(published, "EFFECT_UNKNOWN")
+        return Result(status="published", dispatched=True)
+
     def change(self, save: bool) -> None:
         d = self.d
         root = self.guard()
@@ -109,7 +170,10 @@ class _Lifecycle:
             try:
                 current = self.guard()
 
-                if save and not visible(d.find(current, Control.SAVED)):
+                if save and execution.document_status(d.uia, d.lib, current) != (
+                    Control.SAVED,
+                    self.label("draft_saved"),
+                ):
                     return None
 
                 if self.state().has_unsaved_changes is not False:
@@ -336,6 +400,9 @@ class _Lifecycle:
 
         if scan.failure or matches != [target] or not _tab(d.uia, d.lib, self.guard())[0]:
             raise Blocked("BIND_FAILED")
+
+        if op == "publish":
+            return self.publish()
 
         if op == "save_as":
             assert self.job.name

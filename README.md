@@ -255,6 +255,8 @@ Want to try a different task? [Browse all five examples](https://github.com/diog
 
 ## Security and privacy
 
+Use [local access policies](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/access-policies.md) to restrict desktop data, environments and flows for a connection.
+
 When using AI assistants with access to local resources, sensitive information may become part of the model’s context, depending on the tools used, permissions granted, and client configuration.
 
 Depending on the [selected access mode](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md#access-modes), Power Automate MCP may inspect, modify, and run desktop flows. Developing and running automations may expose sensitive information displayed in desktop applications and websites.
@@ -265,9 +267,9 @@ Review our [security and privacy guidelines](https://github.com/diogotoporcov/po
 
 - [Installation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md) — requirements, installation checks, and troubleshooting.
 - [Configuration](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md) — client settings, access modes, and command-line options.
-- [Tool reference](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/tools.md) — commands, arguments, and examples for the 83 available tools.
+- [Tool reference](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/tools.md) — commands, arguments, and examples for the 84 available tools.
 - [Desktop automation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/automation.md) — create, edit, save, and run flows.
-- [Debugging](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/debugging.md) — step through a flow and inspect variables.
+- [Debugging](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/debugging.md) — step through a flow, follow variable properties and inspect selected table rows or cells.
 - [Action catalog](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/catalog.md#look-up-an-action) — find an action, compare its variants and choose a reference for your task.
 - [Structured authoring](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/serialization.md) — generate Power Automate actions and programs from JSON.
 - [Database actions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/database.md) — choose a provider, reuse SQL connections and read query results.

@@ -16,8 +16,10 @@ from ..subflows import UnsafeView
 from .canvas import matches_margin
 from .console import invoke
 from .execution import Attempt, Impediment, _bar, dispatch_reason, toolbar_button
+from .grids import Unavailable
 from .inspection import Pending, Viewer
 from .panels import Refused, dispatch, require, wait
+from .runtime import Runtime
 from .uia import NO_SCROLL_PERCENT, elements
 from .windows import _execution_status, _inspect, _tab
 from .workspace import Workspace
@@ -26,6 +28,7 @@ type Observation = State | Literal["pausing"]
 _CONFIRM_S: Final[float] = 2.0
 _POLL_S: Final[float] = 0.025
 _READ_S: Final[float] = 7.0
+_INSPECT_S: Final[float] = 35.0
 _SCAN_S: Final[float] = 30.0
 _PAGE_BYTES: Final[int] = 1024 * 1024
 _PERCENT: Final[float] = 100.0
@@ -896,7 +899,7 @@ def _variables(
     document: Callable[[], Any] | None = None,
     check: Callable[[], None] | None = None,
 ) -> api.Result | api.Detail:
-    deadline = monotonic() + _READ_S
+    deadline = monotonic() + (_INSPECT_S if isinstance(job, api.Inspection) else _READ_S)
     state = _state(ui)
     owner = job.variables[0].subflow
     require(state in ("paused", "ready", "runtime_error") and owner in (None, ui.name))
@@ -904,6 +907,13 @@ def _variables(
     panel = ui.one(C.VARIABLES_SIDE_PANEL_ITEM)
     tab = ui.one(scope)
     group = C.LOCAL_VARIABLES_EXPANDER if owner else C.FLOW_VARIABLES_EXPANDER
+
+    if isinstance(job, api.Inspection):
+        if job.group == "input":
+            group = C.LOCAL_INPUT_ARGUMENTS_EXPANDER if owner else C.INPUT_ARGUMENTS_EXPANDER
+
+        elif job.group == "output":
+            group = C.LOCAL_OUTPUT_ARGUMENTS_EXPANDER if owner else C.OUTPUT_ARGUMENTS_EXPANDER
 
     def stable() -> None:
         try:
@@ -919,7 +929,18 @@ def _variables(
 
     stable()
 
-    if not ui.by_id(group, tab):
+    def groups_for_tab() -> list[Any]:
+        if isinstance(job, api.Inspection) and isinstance(ui.uia, Runtime):
+            direct = ui.find(tab, "AutomationId", group.value, direct=True)
+
+            if direct:
+                return direct
+
+        return ui.by_id(group, tab)
+
+    groups = groups_for_tab()
+
+    if not groups:
         # WPF may retain an expanded panel with no tab content after a reload.
         pattern = ui._pattern(panel, "ExpandCollapse")
         require(pattern.CurrentExpandCollapseState == ui.lib.ExpandCollapseState_Expanded)
@@ -952,7 +973,7 @@ def _variables(
             tab = current_tab
             stable()
             require(pattern.CurrentExpandCollapseState == ui.lib.ExpandCollapseState_Expanded)
-            groups = ui.by_id(group, tab)
+            groups = groups_for_tab()
             require(len(groups) <= 1)
 
             return groups[0] if groups else None
@@ -970,9 +991,20 @@ def _variables(
         container = observed
 
     else:
-        container = ui.one(group, tab)
+        (container,) = groups
 
-    (listing,) = ui.find(container, "ClassName", "ListBox")
+    def variable_list() -> Any:
+        if isinstance(job, api.Inspection) and isinstance(ui.uia, Runtime):
+            direct = ui.find(container, "ClassName", "ListBox", direct=True)
+
+            if direct:
+                (current,) = direct
+                return current
+
+        (current,) = ui.find(container, "ClassName", "ListBox")
+        return current
+
+    listing = variable_list()
     provider = ui._pattern(listing, "ItemContainer")
     require(provider)
 
@@ -1010,15 +1042,28 @@ def _variables(
         assert document and check and state in ("paused", "ready", "runtime_error")
         selector = job.variable
         node = locate(selector)
+        listing_id = listing.CurrentAutomationId
 
-        def confirm(root: Any) -> None:
+        def confirm(root: Any, *, modal: bool = False) -> None:
             require(_state(ui, root) == state and _tab(ui.uia, ui.lib, root)[0] == ui.name)
-            require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM, root)))
-            require(ui.uia.CompareElements(tab, ui.one(scope, root)))
+
+            # Repeat full discovery at both boundaries. While navigating the owned
+            # dialogs, verify the pinned controls against their live ancestors.
+            if modal and isinstance(ui.uia, Runtime):
+                require(ui.uia.attached(panel, root, ui.pid, C.VARIABLES_SIDE_PANEL_ITEM))
+                require(ui.uia.attached(tab, panel, ui.pid, scope))
+                require(ui.uia.attached(container, tab, ui.pid, group))
+                require(listing.CurrentClassName == "ListBox")
+                require(ui.uia.attached(listing, container, ui.pid, listing_id))
+
+            else:
+                require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM, root)))
+                require(ui.uia.CompareElements(tab, ui.one(scope, root)))
+                (current_group,) = groups_for_tab()
+                require(ui.uia.CompareElements(container, current_group))
+                require(ui.uia.CompareElements(listing, variable_list()))
+
             require(ui._pattern(tab, "SelectionItem").CurrentIsSelected)
-            require(ui.uia.CompareElements(container, ui.one(group, tab)))
-            (current,) = ui.find(container, "ClassName", "ListBox")
-            require(ui.uia.CompareElements(listing, current))
             require(ui.uia.CompareElements(node, matching(selector)))
             require(ui.one(C.VARIABLE_TEXT_BLOCK, node).CurrentName == selector.name)
             current_preview = ui.one(C.PREVIEW, node)
@@ -1039,7 +1084,14 @@ def _variables(
             confirm(document())
             verify()
             viewer = Viewer(
-                ui, node, job, document, confirm, check, deadline, paused=state == "paused"
+                ui,
+                node,
+                job,
+                document,
+                partial(confirm, modal=True),
+                check,
+                deadline,
+                paused=state == "paused",
             )
             content = viewer.read(access)
             require(node.CurrentHasKeyboardFocus)
@@ -1057,6 +1109,10 @@ def _variables(
 
         stable()
         check()
+
+        if renewed:
+            renewed()
+
         require(monotonic() < deadline and ui.gui.GetForegroundWindow() == ui.hwnd)
 
         return api.Detail(
@@ -1065,9 +1121,12 @@ def _variables(
             active_subflow=ui.name,
             execution_status=state,
             content=content,
+            group=job.group,
+            path=job.path if content else None,
         )
 
     results = []
+    displayed: list[tuple[api.Preview, Any]] = []
 
     for selector in job.variables:
         if monotonic() >= deadline:
@@ -1088,6 +1147,9 @@ def _variables(
         except Exception:
             item = api.Preview(variable=selector, status="unavailable")
 
+        if item.status == "displayed":
+            displayed.append((item, node))
+
         results.append(item)
 
     stable()
@@ -1101,6 +1163,19 @@ def _variables(
     (current_list,) = ui.find(container, "ClassName", "ListBox")
     require(ui.uia.CompareElements(listing, current_list))
     require(ui.gui.GetForegroundWindow() == ui.hwnd)
+
+    # A later focus change can invalidate an earlier preview. Reacquire
+    # the exact selector and discard the batch on any disagreement.
+    for result, original in displayed:
+        require(monotonic() < deadline)
+        node = locate(result.variable)
+        require(ui.uia.CompareElements(node, original))
+        require(_preview(ui, node, result.variable) == result)
+        require(ui.uia.CompareElements(node, matching(result.variable)))
+
+    stable()
+    require(ui.uia.CompareElements(listing, variable_list()))
+    require(ui.uia.CompareElements(panel, ui.one(C.VARIABLES_SIDE_PANEL_ITEM)))
 
     return api.Result(
         status="observed",
@@ -1237,7 +1312,8 @@ def execute(
         if isinstance(job, api.Inspection):
             return Scan(
                 debug=api.Detail(
-                    status="UI_UNCONFIRMED" if isinstance(error, Pending) else "UNAVAILABLE"
+                    status="UI_UNCONFIRMED" if isinstance(error, Pending) else "UNAVAILABLE",
+                    reason=error.reason if isinstance(error, Unavailable) else None,
                 )
             )
 

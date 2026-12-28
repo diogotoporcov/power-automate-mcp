@@ -49,9 +49,11 @@ def dispatch(action: Callable[[], object]) -> None:
         action()
 
 
-def wait(probe: Callable[[], Any], reason: str = "UNCONFIRMED") -> Any:
+def wait(
+    probe: Callable[[], Any], reason: str = "UNCONFIRMED", *, timeout_s: float = _WAIT_S
+) -> Any:
     """Bound readback after a potentially accepted command."""
-    deadline = monotonic() + _WAIT_S
+    deadline = monotonic() + timeout_s
 
     while monotonic() < deadline:
         value = probe()

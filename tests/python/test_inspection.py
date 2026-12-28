@@ -5,6 +5,7 @@ from collections.abc import Callable
 from unittest.mock import AsyncMock, Mock, PropertyMock, patch
 
 import pytest
+from jsonschema import Draft202012Validator
 from mcp import types
 from pydantic import ValidationError
 from test_execution import _TARGET, _WINDOW
@@ -13,8 +14,11 @@ from power_automate_mcp import debugging as api
 from power_automate_mcp import server
 from power_automate_mcp.automation import debugging as native
 from power_automate_mcp.automation import inspection
+from power_automate_mcp.automation.grids import Grid, Unavailable
 from power_automate_mcp.automation.panels import Refused
+from power_automate_mcp.automation.runtime import Runtime
 from power_automate_mcp.automation.worker import Request, Response, frame
+from power_automate_mcp.designer import WORKSPACE as LABEL
 from power_automate_mcp.designer import Control as C
 from power_automate_mcp.sessions import Navigation, Scan, Session, Sessions
 
@@ -30,14 +34,14 @@ _JOB = api.Inspection(session_id="internal", variable=_X)
         {"scope": "local"},
         {"subflow": "Main"},
         {"variable_ref": "v"},
-        {"group": "input"},
+        {"group": "other"},
         {"path": []},
         {"path": [True]},
         {"path": [-1]},
-        {"path": [1, 2]},
-        {"path": ["1"]},
-        {"path": [0], "offset": 0},
-        {"path": [1], "limit": 1},
+        {"path": [1] * 9},
+        {"operation": "info", "row": 0},
+        {"operation": "cell"},
+        {"operation": "head", "offset": 0},
         {"offset": -1},
         {"limit": 26},
         {"limit": 0},
@@ -739,7 +743,7 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
 
         return Scan(windows=[] if lost else [_WINDOW])
 
-    def wait(probe: Mock) -> object:
+    def wait(probe: Mock, **_options: float) -> object:
         result = probe()
 
         if not result:
@@ -773,7 +777,7 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
             native,
             "monotonic",
             side_effect=lambda: (
-                8
+                float("inf")
                 if (final and case == "final_timeout")
                 or (case == "reload_timeout" and samples >= 2)
                 else 0
@@ -783,7 +787,7 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
             inspection,
             "monotonic",
             side_effect=lambda: (
-                8
+                float("inf")
                 if (changed and case == "timeout") or (returning() and interference == "timeout")
                 else 0
             ),
@@ -872,13 +876,10 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
 
         return str(reply.structured_content)
 
-    for projection in (
-        str(scan),
-        str(result),
-        scan.model_dump_json(),
-        response.model_dump_json(),
-        str(checked),
-    ):
+    for model in (scan, result, checked):
+        assert secret not in str(model) and secret not in repr(model)
+
+    for projection in (scan.model_dump_json(), response.model_dump_json()):
         assert (secret in projection) == allowed
 
     assert (secret.encode() in wire) == allowed
@@ -901,6 +902,7 @@ def test_viewer(case: str, caplog: pytest.LogCaptureFixture) -> None:
         "resized",
         "empty",
         "oversized",
+        "changed_suffix",
     ],
 )
 def test_grid(case: str) -> None:
@@ -940,8 +942,11 @@ def test_grid(case: str) -> None:
         elif case == "resized":
             grid.CurrentRowCount += 1
 
-        elif case == "oversized":
+        elif case == "oversized" and row == start:
             item = "x" * (api.MAX_PREVIEW + 1)
+
+        elif case == "changed_suffix":
+            item = "x" * api.MAX_PREVIEW + str(len(seen))
 
         elif case == "empty":
             item = ""
@@ -972,7 +977,7 @@ def test_grid(case: str) -> None:
     ui.one.return_value.CurrentIsOffscreen = False
     reader = inspection.Viewer(ui, Mock(), job, Mock(), Mock(), Mock(), float("inf"))
 
-    if not index and case not in ("page", "partial", "empty"):
+    if not index and case not in ("page", "partial", "empty", "oversized"):
         with pytest.raises(Refused):
             reader._page(field, Mock(), Mock(), viewer, ui.one.return_value)
 
@@ -981,12 +986,22 @@ def test_grid(case: str) -> None:
     page = reader._page(field, Mock(), Mock(), viewer, ui.one.return_value)
     rows = [indices[case]] if index else list(range(start, min(321, start + 2)))
     assert seen == [row for row in rows for _ in range(2)] * 2
-    assert page.items == (["", ""] if case == "empty" else [str(i) for i in rows])
+    if case == "oversized":
+        assert page.clipped == [start] and page.truncated
+        assert page.items == ["x" * api.MAX_PREVIEW, str(start + 1)]
+
+    else:
+        assert not page.clipped and not page.truncated
+        assert page.items == (["", ""] if case == "empty" else [str(i) for i in rows])
+
+    assert page.has_more == (rows[-1] < 320)
+    assert page.next_offset == (rows[-1] + 1 if page.has_more else None)
     result = api.Detail(
         status="observed",
         variable=_X,
         active_subflow="Main",
         execution_status="paused",
+        path=job.path,
         content=page,
     )
     assert result.compatible(job)
@@ -1052,3 +1067,397 @@ def test_sensitivity_scope(case: str) -> None:
 
     with pytest.raises((Refused, ValueError)):
         resolve()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"operation": "cell", "column": True},
+        {"operation": "row", "row": -1},
+        {"operation": "page", "columns": []},
+        {"operation": "page", "columns": [0, 0]},
+        {"operation": "page", "columns": list(range(17))},
+        {"operation": "tail", "offset": 1},
+        {"operation": "info", "limit": 1},
+        {"operation": "row", "column": "Id", "row": 0},
+        {"operation": "head", "row": 2},
+        {"operation": "page", "limit": -1},
+        {"operation": "all"},
+        {"group": "input", "variable_ref": "other"},
+    ],
+)
+def test_projection_validation(change: dict[str, object]) -> None:
+    """Reject ambiguous projections before dispatch."""
+    schema = Draft202012Validator(api.Inspect.model_json_schema())
+    assert not schema.is_valid({"session_id": "s", "name": "Items", "scope": "global", **change})
+
+    with pytest.raises(ValidationError):
+        api.Inspect.model_validate(
+            {"session_id": "s", "name": "Items", "scope": "global", **change}
+        )
+
+
+def _table(
+    count: int = 10000, headers: tuple[str, ...] = ("Id", "2", "C"), record: bool = False
+) -> tuple[Grid, Mock]:
+    field = Mock()
+    provider = Mock(CurrentRowCount=count, CurrentColumnCount=len(headers) + int(not record))
+    ui = Mock()
+    grid = Grid(ui, field, provider, count, provider.CurrentColumnCount, Mock())
+    names = Mock(Length=grid.width)
+    labels = headers if record else ("#", *headers)
+    names.GetElement.side_effect = lambda i: Mock(
+        CurrentName=labels[i], CurrentClassName="DataGridColumnHeader"
+    )
+    ui._pattern = Mock(return_value=Mock(GetCurrentColumnHeaders=Mock(return_value=names)))
+    read = Mock(side_effect=lambda i, j: str(i) if not j else f"{i}.{j}")
+    return grid, read
+
+
+@pytest.mark.parametrize(
+    ("query", "start", "size"),
+    [
+        ({"operation": "head"}, 0, 5),
+        ({"operation": "tail"}, 9995, 5),
+        ({"operation": "page", "offset": 500, "limit": 10}, 500, 10),
+        ({"operation": "row", "row": 8542}, 8542, 1),
+        ({"operation": "page", "offset": 9998}, 9998, 2),
+        ({"operation": "page", "offset": 10000}, 10000, 0),
+    ],
+)
+def test_projection(query: dict[str, object], start: int, size: int) -> None:
+    """Prove distant access by recording every grid coordinate."""
+    job = api.Inspection.model_validate(
+        {"session_id": "s", "variable": _X, "columns": [2, "2"], **query}
+    )
+    grid, read = _table()
+
+    with patch.object(grid, "read", read):
+        page = grid.table(job, False)
+
+    assert page.matches(job) and not page.truncated and page.offset == start
+    assert page.rows == [[f"{i}.3", f"{i}.2"] for i in range(start, start + size)]
+    assert [c.args for c in read.call_args_list] == [
+        (i, j) for i in range(start, start + size) for j in (0, 3, 2)
+    ]
+    assert not page.model_copy(update={"next_offset": 42}).matches(job)
+    assert not page.model_copy(update={"columns": page.columns[::-1]}).matches(job)
+
+
+def test_projection_info() -> None:
+    """Keep metadata independent of row count, values and inferred types."""
+    for count in (0, 1, 10000):
+        grid, read = _table(count)
+
+        with patch.object(grid, "read", read):
+            info = grid.table(_JOB, False)
+
+        read.assert_not_called()
+        assert info.matches(_JOB) and info.row_count == count and info.rows is None
+
+    grid, _ = _table(headers=tuple(map(str, range(150))))
+    assert grid.table(_JOB, False).truncated
+
+    with pytest.raises(Unavailable, match="width"):
+        grid.table(_JOB.model_copy(update={"operation": "head"}), False)
+
+
+@pytest.mark.parametrize("label", ["viewer_list_matrix", "viewer_list_general"])
+def test_nested_list(label: str) -> None:
+    """Open only the selected inner list, then read one display cell."""
+    job = api.Inspection(session_id="s", variable=_X, path=[1, 0])
+    ui = Mock()
+    field = Mock(
+        CurrentAutomationId=C.VIEWER_LIST, CurrentIsPassword=False, CurrentIsOffscreen=False
+    )
+    ui.find.return_value = [field]
+    reader = inspection.Viewer(ui, Mock(), job, Mock(), Mock(), Mock(), float("inf"))
+    outer = Mock(width=2, height=2, editable=False)
+    inner = Mock(width=2, height=2, editable=False)
+    inner.read.return_value = "C"
+
+    def navigate(*args: object) -> None:
+        assert args[-1] == "X[1]"
+        reader.breadcrumb = "X[1]"
+
+    with (
+        patch.object(reader, "_authorize"),
+        patch.object(reader, "_confirm_grid"),
+        patch.object(
+            reader,
+            "_title",
+            side_effect=[
+                [Mock(CurrentHelpText=LABEL[label])],
+                [Mock(CurrentHelpText=LABEL["viewer_list_text"])],
+            ],
+        ),
+        patch.object(reader, "_grid", side_effect=[outer, inner]),
+        patch.object(reader, "_more", side_effect=navigate),
+    ):
+        result = reader._navigate(Mock(), Mock(), Mock())
+
+    assert isinstance(result, api.Property) and result.value == "C"
+    outer.read.assert_not_called()
+    inner.read.assert_called_once_with(0, 1)
+
+
+def test_binary_metadata() -> None:
+    """Bind the metadata key to the selected variable and omit the display payload."""
+    ui = Mock()
+    ui.find.return_value = [Mock(CurrentIsPassword=False, CurrentIsOffscreen=False)]
+    reader = inspection.Viewer(ui, Mock(), _JOB, Mock(), Mock(), Mock(), float("inf"))
+    grid = Mock(width=2, height=1)
+    grid.read.side_effect = [".X", "Byte [0]", ".Other"]
+
+    with (
+        patch.object(reader, "_authorize"),
+        patch.object(reader, "_confirm_grid"),
+        patch.object(reader, "_title", return_value=[Mock(CurrentHelpText=LABEL["viewer_binary"])]),
+        patch.object(reader, "_grid", return_value=grid),
+    ):
+        result = reader._navigate(Mock(), Mock(), Mock())
+        assert isinstance(result, api.Structure) and result.byte_count == 0
+
+        with pytest.raises(Refused):
+            reader._navigate(Mock(), Mock(), Mock())
+
+
+def test_cell_snapshot() -> None:
+    """Renew structural evidence on each check and reject a recycled coordinate."""
+    ui = Mock(pid=1)
+    ui.uia = Mock(spec=Runtime, CompareElements=Mock())
+    ui.uia.CompareElements.side_effect = lambda a, b: a is b
+    owner = Mock()
+    grid = Grid(ui, owner, Mock(), 10, 2, Mock())
+    cell = Mock()
+    ui._pattern.return_value.CurrentContainingGrid = owner
+    snapshot = cell.BuildUpdatedCache.return_value
+    snapshot.CachedProcessId = 1
+    snapshot.CachedClassName = "DataGridCell"
+    snapshot.CachedControlType = ui.lib.UIA_CustomControlTypeId
+    snapshot.CachedIsPassword = False
+    snapshot.GetCachedPropertyValue.side_effect = [False, 8, 1, False, 9, 1]
+    grid.validate(cell, 8, 1)
+
+    with pytest.raises(Refused):
+        grid.validate(cell, 8, 1)
+
+    assert cell.BuildUpdatedCache.call_count == 2
+    assert "ValueValue" not in ui.uia.properties.call_args.args
+
+
+def test_distant_column() -> None:
+    """Read a single selected header twice and never scan the omitted columns."""
+    grid, read = _table(headers=tuple(map(str, range(151))))
+    job = api.Inspection(session_id="s", variable=_X, operation="cell", column=150, row=8542)
+    assert isinstance(grid.ui._pattern, Mock)
+    headers = grid.ui._pattern.return_value.GetCurrentColumnHeaders.return_value
+
+    with patch.object(grid, "read", read):
+        page = grid.table(job, False)
+
+    assert page.matches(job) and page.rows == [["8542.151"]]
+    assert [c.args[0] for c in headers.GetElement.call_args_list] == [0, 151, 0, 151]
+    assert [c.args for c in read.call_args_list] == [(8542, 0), (8542, 151)]
+    named = job.model_copy(update={"column": "150"})
+    assert not page.matches(named)
+
+    with pytest.raises(Unavailable, match="width"):
+        grid.table(named, False)
+
+
+def test_key_page() -> None:
+    """Resolve only the requested key positions, without opening their values."""
+    job = api.Inspection(session_id="s", variable=_X, operation="page", offset=25)
+    reader = inspection.Viewer(Mock(), Mock(), job, Mock(), Mock(), Mock(), float("inf"))
+    grid = Mock(width=2, height=40)
+    grid.headers.return_value = [LABEL["viewer_name"], LABEL["viewer_value"]]
+    grid.read.side_effect = lambda i, j, key: str(i) if key and j == 0 else None
+    result = reader._properties(grid, {LABEL["viewer_object"]}, None, 0)
+    assert isinstance(result, api.Structure)
+    assert result.keys == ["25", "26", "27", "28", "29"] and grid.read.call_count == 5
+    assert result.has_more and result.next_offset == 30 and not result.truncated
+    receipt = api.Detail(
+        status="observed",
+        variable=_X,
+        active_subflow="Main",
+        execution_status="paused",
+        content=result,
+    )
+    assert receipt.compatible(job)
+    assert not receipt.compatible(job.model_copy(update={"offset": 26}))
+
+
+def test_list_continuation() -> None:
+    """Reject invented clipping, missing progress and inconsistent continuation."""
+    page = dict(
+        type="list",
+        total=5,
+        offset=2,
+        items=["A", "B"],
+        complete=False,
+        has_more=True,
+        next_offset=4,
+    )
+    api.ListPage.model_validate(page)
+
+    for change in (
+        {"next_offset": 5},
+        {"has_more": False},
+        {"items": [], "next_offset": 2},
+        {"truncated": True, "clipped": [2]},
+    ):
+        with pytest.raises(ValidationError):
+            api.ListPage.model_validate({**page, **change})
+
+
+def test_record() -> None:
+    """Resolve a standalone field without a source table or source row index."""
+    grid, read = _table(1, ("", "Å.%[2]", "2"), True)
+    job = api.Inspection(session_id="s", variable=_X, operation="cell", column="Å.%[2]")
+
+    with patch.object(grid, "read", read):
+        result = grid.table(job, True)
+
+    assert result.matches(job) and result.rows == [["0.1"]]
+    read.assert_called_once_with(0, 1)
+    assert not result.matches(job.model_copy(update={"row": 0}))
+
+
+@pytest.mark.parametrize(
+    ("query", "reason"),
+    [
+        ({"operation": "cell", "column": "Id", "row": 0}, "ambiguous"),
+        ({"operation": "cell", "column": "Unknown", "row": 0}, "column"),
+        ({"operation": "cell", "column": 3, "row": 0}, "column"),
+        ({"operation": "row", "row": 10000}, "index"),
+        ({"operation": "cell", "column": 1}, "unsupported"),
+        ({"operation": "head", "columns": [2, "2"]}, "ambiguous"),
+    ],
+)
+def test_refusal(query: dict[str, object], reason: str) -> None:
+    """Keep diagnostics independent of headers and cell content."""
+    grid, _ = _table(headers=("Id", "Id", "2"))
+    job = api.Inspection.model_validate({"session_id": "s", "variable": _X, **query})
+
+    with pytest.raises(Unavailable, match=reason):
+        grid.table(job, False)
+
+
+def test_projection_budget() -> None:
+    """Measure escaped UTF-8 and resume at the first omitted row."""
+    grid, _ = _table(headers=tuple(map(str, range(api.MAX_COLUMNS))))
+    value = '😀\x01"\\' * 600
+    job = api.Inspection(session_id="s", variable=_X, operation="page", limit=25)
+
+    with patch.object(grid, "read", lambda i, j: value if j else str(i)):
+        page = grid.table(job, False)
+        assert page.rows and page.truncated and page.next_offset == len(page.rows) < 25
+        assert page.matches(job) and len(page.clipped) == len(page.rows) * grid.width - len(
+            page.rows
+        )
+        assert page.rows[0][0] == value[: api.MAX_PREVIEW]
+        second = grid.table(job.model_copy(update={"offset": page.next_offset}), False)
+
+    assert second.offset == len(page.rows)
+    detail = api.Detail(
+        status="observed",
+        variable=_X,
+        active_subflow="Main",
+        execution_status="ready",
+        content=page,
+    )
+    assert detail.compatible(job)
+    assert len(detail.model_dump_json().encode()) <= api.MAX_BYTES
+    assert (
+        len(server._success(detail, include_nulls=True).model_dump_json().encode())
+        < 2 * 1024 * 1024
+    )
+
+
+def test_path_identity() -> None:
+    """Do not evaluate property names or coerce textual indices."""
+    job = api.Inspection(session_id="s", variable=_X, path=["Orders", 0, "A.B[%]'", "0"])
+    detail = api.Detail(
+        status="observed",
+        variable=_X,
+        active_subflow="Main",
+        execution_status="paused",
+        path=job.path,
+        content=api.Property(type="display", value="", truncated=False),
+    )
+    assert detail.compatible(job)
+    assert not detail.compatible(job.model_copy(update={"path": ["Orders", 0, "A.B[%]'", 0]}))
+    assert not detail.compatible(job.model_copy(update={"group": "input"}))
+    assert not detail.compatible(job.model_copy(update={"operation": "info"}))
+
+
+@pytest.mark.parametrize("group", ["input", "output", "flow"])
+def test_group_schema(group: str) -> None:
+    """Keep named arguments separate from reference identity and literal paths."""
+    schema = Draft202012Validator(api.Inspect.model_json_schema())
+    args = {
+        "session_id": "s",
+        "group": group,
+        "scope": "local",
+        "name": "Orders",
+        "subflow": "Calc",
+        "path": ["Lines", 0],
+        "operation": "head",
+        "columns": [0, "0"],
+    }
+    schema.validate(args)
+    assert api.Inspect.model_validate(args).group == group
+    schema.validate(
+        {"session_id": "s", "variable_ref": "V", "operation": "cell", "column": "Status"}
+    )
+    assert not schema.is_valid({"session_id": "s", "variable_ref": "V", "group": group})
+
+
+@pytest.mark.parametrize("flag", [True, False])
+def test_selection(flag: bool) -> None:
+    """Never select or expand a Boolean entry to read it."""
+    ui = Mock()
+    field = Mock()
+    item = Mock(CurrentName=f"[{flag}, {flag}]", CurrentClassName="ListBoxItem")
+    selection = Mock(Length=1)
+    selection.GetElement.return_value = item
+    provider = Mock(CurrentSelectionContainer=field, CurrentIsSelected=True)
+    provider.GetCurrentSelection.return_value = selection
+    ui._pattern.return_value = provider
+    ui.uia.CompareElements.side_effect = lambda a, b: a is b
+    reader = inspection.Viewer(ui, Mock(), _JOB, Mock(), Mock(), Mock(), float("inf"), True)
+    assert reader._selected(field, Mock()).value is flag
+    provider.Select.assert_not_called()
+    provider.CurrentSelectionContainer = Mock()
+
+    with pytest.raises(Refused):
+        reader._selected(field, Mock())
+
+
+def test_virtual_cell() -> None:
+    """Materialize just the selected item and validate the replacement twice."""
+    grid, _ = _table()
+    virtual = Mock()
+    ui = Mock(pid=1)
+    grid.ui = ui
+    placeholder = Mock()
+    cell = Mock(
+        CurrentProcessId=1,
+        CurrentControlType=ui.lib.UIA_CustomControlTypeId,
+        CurrentClassName="DataGridCell",
+        CurrentIsPassword=False,
+        CurrentIsReadOnly=True,
+        CurrentValue="ok",
+        CurrentRow=8542,
+        CurrentColumn=2,
+        CurrentContainingGrid=grid.field,
+    )
+    ui.uia.CompareElements.side_effect = lambda a, b: a is b
+    ui._pattern.side_effect = lambda e, k: (
+        virtual if e is placeholder else None if k == "VirtualizedItem" else e
+    )
+    grid.provider.GetItem.side_effect = [placeholder, cell, cell]
+    assert grid.read(8542, 2) == "ok"
+    virtual.Realize.assert_called_once_with()
+    assert all(c.args == (8542, 2) for c in grid.provider.GetItem.call_args_list)

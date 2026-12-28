@@ -477,8 +477,16 @@ def test_subflow_usage_tab_before_delete(case: str) -> None:
     surface.find = find
     request = m.Delete(session_id="s", subflow="Work")
 
+    # Drive the real polling loop through delayed evidence and the full timeout.
+    elapsed = 0.0
+
+    def advance(seconds: float) -> None:
+        nonlocal elapsed
+        elapsed += seconds
+
     with (
-        patch("power_automate_mcp.automation.panels._WAIT_S", 0.15),
+        patch("power_automate_mcp.automation.panels.monotonic", lambda: elapsed),
+        patch("power_automate_mcp.automation.panels.sleep", advance),
         patch(
             "power_automate_mcp.deadlines.expired",
             side_effect=lambda: preparing and case in ("cancel", "deadline"),

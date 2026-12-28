@@ -76,7 +76,7 @@ def _read_counts(labels: list[str]) -> tuple[Counts, Language]:
     return (single("selected"), single("actions"), single("subflows")), Language(observed=language)
 
 
-def _execution_status(nodes: list[Any], library: Any) -> State | None:
+def status_marker(nodes: list[Any], library: Any) -> Any:
     """Reject competing, unknown and incorrectly typed visible status markers."""
     markers = [
         node
@@ -94,6 +94,15 @@ def _execution_status(nodes: list[Any], library: Any) -> State | None:
         marker.CurrentClassName != "TextBlock"
         or marker.CurrentControlType != library.UIA_TextControlTypeId
     ):
+        return None
+
+    return marker
+
+
+def _execution_status(nodes: list[Any], library: Any) -> State | None:
+    marker = status_marker(nodes, library)
+
+    if not marker:
         return None
 
     key = marker.CurrentAutomationId
@@ -126,19 +135,19 @@ def _persistence(
     uia: Any, lib: Any, panel: Any, markers: list[Any], history_open: bool
 ) -> Persistence:
     """Reuse the scoped sidebar and status nodes. Never open history during observation."""
-    statuses = [
-        node.CurrentAutomationId
-        for node in markers
-        if not node.CurrentIsOffscreen
-        and node.CurrentClassName == "TextBlock"
-        and node.CurrentControlType == lib.UIA_TextControlTypeId
-        and (node.CurrentAutomationId or "").startswith("Flow_status_")
-    ]
+    marker = status_marker(markers, lib)
 
-    if statuses == [Control.SAVING]:
+    if not marker:
+        return Persistence()
+
+    if marker.CurrentAutomationId == Control.SAVING:
+        for pack in designers().values():
+            if marker.CurrentName == pack.workspace.get("publishing"):
+                return Persistence(save_state="publishing")
+
         return Persistence(save_state="saving")
 
-    if not history_open or len(statuses) != 1:
+    if not history_open:
         return Persistence()
 
     def matches(owner: Any, aid: Control) -> list[Any]:
@@ -170,7 +179,7 @@ def _persistence(
 
         return Persistence()
 
-    if statuses[0] not in (Control.FLOW_STATUS_READY, Control.SAVED):
+    if marker.CurrentAutomationId not in (Control.FLOW_STATUS_READY, Control.SAVED):
         return Persistence()
 
     # A blank, filtered or virtualized list alone cannot prove a clean document.
@@ -791,6 +800,7 @@ def _inspect(
                     and not request.debug
                     and isinstance(uia, Runtime)
                     and not execution.idle(uia, library, root)
+                    and not (request.lifecycle and execution.receipt(uia, library, root))
                 ):
                     return Scan(failure="DESIGNER_BLOCKED")
 

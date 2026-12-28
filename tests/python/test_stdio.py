@@ -18,6 +18,8 @@ from jsonschema import Draft202012Validator
 type Message = dict[str, Any]
 type Send = Callable[[str, Message], Message]
 
+pytestmark = pytest.mark.installed
+
 MODERN = "2026-07-28"
 LEGACY = "2025-11-25"
 CONSOLE_TOOLS = [
@@ -88,6 +90,7 @@ def _client(
                 not in {
                     "PYTHONPATH",
                     "PYTHONHOME",
+                    "POWER_AUTOMATE_MCP_POLICY",
                     "POWER_AUTOMATE_MCP_MODE",
                     "POWER_AUTOMATE_MCP_LOCALE",
                 }
@@ -251,7 +254,7 @@ def test_installed_default_and_export(tmp_path: Path) -> None:
 
     with _client(tmp_path) as send:
         tools = {tool["name"] for tool in send("tools/list", {})["result"]["tools"]}
-        assert len(tools) == (83 if windows else 6)
+        assert len(tools) == (84 if windows else 6)
 
         if not windows:
             assert tools == {
@@ -275,6 +278,7 @@ def test_installed_default_and_export(tmp_path: Path) -> None:
     )
     assert not export.stderr
     config = json.loads(export.stdout)["mcpServers"]["power-automate"]
+    assert Path(config["command"]).samefile(executable)
     assert config["args"] == ["--mode", "full" if windows else "headless"]
 
     with _client(
@@ -414,6 +418,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             READ,
             STATUS,
             UPDATE_VIEW,
+            "desktop_designer_publish",
             "desktop_designer_save",
             "desktop_designer_save_as",
             "desktop_designer_discard_changes",
@@ -554,6 +559,10 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         inspect = "desktop_variable_inspect"
         selector = {"session_id": "missing", "name": MARKER, "scope": "global"}
+        projected = dict(selector, operation="cell", row=8542, column="2")
+        assert invoke(inspect, projected)["status"] == "INVALID_SESSION"
+        assert MARKER not in json.dumps(invoke(inspect, dict(projected, column=True), error=True))
+
         assert invoke(inspect, selector)["status"] == "INVALID_SESSION"
         assert MARKER not in json.dumps(invoke(inspect, dict(selector, path=[True]), error=True))
 
@@ -830,6 +839,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "designer_resume": {"target": "current"},
             "designer_stop": {"target": "current"},
             "designer_wait": {},
+            "designer_publish": {},
             "designer_save": {},
             "designer_save_as": {"name": "New flow"},
             "designer_discard_changes": {},
@@ -1210,13 +1220,24 @@ def test_console_cycle(tmp_path: Path, protocol: str) -> None:
             "flow_rename", console_id=cid, flow_ref=copy["items"][0]["flow_ref"], new_name="Test"
         )
         assert renamed["items"][0]["name"] == "Test"
-        assert call("flow_run", console_id=cid, name="Test")["status"] == "started"
+        started = call("flow_run", console_id=cid, name="Test")
+        assert started["status"] == "started"
+        assert started["items"][0]["execution_identified"] is True
+        assert "private" not in json.dumps(started)
+        missing = dict(started["items"][0])
+        del missing["execution_identified"]
+        assert not schemas["desktop_flow_run"].is_valid(started | {"items": [missing]})
+
+        execution = started["items"][0]["flow_ref"]
         (running,) = call("flow_list", console_id=cid, query="Test")["items"]
         assert running["state"] == "running"
-        assert (
-            call("flow_stop", console_id=cid, flow_ref=running["flow_ref"])["status"] == "stopped"
-        )
+        assert "execution_identified" not in running
+        assert call("flow_stop", console_id=cid, flow_ref=execution)["status"] == "stopped"
         assert call("flow_stop", console_id=cid, name="Test")["status"] == "already_stopped"
+
+        unidentified = call("flow_run", console_id=cid, name="Sample")
+        assert unidentified["status"] == "started"
+        assert unidentified["items"][0]["execution_identified"] is False
 
         blank = call(
             "flow_create",
@@ -1422,3 +1443,46 @@ def test_regex_matrix(tmp_path: Path) -> None:
             )
             assert result["status"] == ("INVALID_REPLACEMENT" if expected is None else "OK")
             assert result.get("result") == expected
+
+
+def test_policy_snapshot(tmp_path: Path) -> None:
+    """Check both wire projections, immutable permissions and filtered discovery."""
+    path = tmp_path / "operator.toml"
+    path.write_text("[privacy]\nvariable_values=false", encoding="utf-8-sig")
+    env = {"POWER_AUTOMATE_MCP_POLICY": str(path)}
+
+    with _client(tmp_path, synthetic=True, client_env=env) as send:
+        found = send("tools/call", {"name": DISCOVER, "arguments": {}})
+        assert found["result"]["structuredContent"]["candidates"]
+        path.write_text("[flows]\nallow=[]", encoding="utf-8")
+
+        for name in ("desktop_variable_read", "desktop_variable_inspect"):
+            result = send("tools/call", {"name": name, "arguments": {"policy": MARKER}})["result"]
+            assert result["isError"]
+            assert json.loads(result["content"][0]["text"]) == result["structuredContent"]
+            assert result["structuredContent"]["status"] == "DATA_RESTRICTED"
+            assert result["structuredContent"]["dispatched"] is False
+
+    with _client(tmp_path, synthetic=True, mode="read-only", client_env=env) as send:
+        found = send("tools/call", {"name": DISCOVER, "arguments": {}})
+        assert not found["result"]["structuredContent"]["candidates"]
+        assert "Example" not in str(found)
+
+
+def test_policy_refusals(tmp_path: Path) -> None:
+    """Keep resource and destination refusals distinct on the actual MCP wire."""
+    path = tmp_path / "operator.toml"
+    path.write_text("[flows]\nallow=['Example']", encoding="utf-8-sig")
+    env = {"POWER_AUTOMATE_MCP_POLICY": str(path)}
+
+    with _client(tmp_path, synthetic=True, client_env=env) as send:
+        opened = send("tools/call", {"name": "desktop_console_open", "arguments": {}})
+        cid = opened["result"]["structuredContent"]["console_id"]
+
+        for name, reason in ((MARKER, "RESOURCE_DENIED"), ("Example", "IDENTITY_INSUFFICIENT")):
+            params = {"name": "desktop_flow_copy", "arguments": {"console_id": cid, "name": name}}
+            error = send("tools/call", params)["result"]
+            assert error["isError"]
+            data = error["structuredContent"]
+            assert json.loads(error["content"][0]["text"]) == data
+            assert data["status"] == reason and data["dispatched"] is False
