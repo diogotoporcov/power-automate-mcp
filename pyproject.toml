@@ -74,7 +74,8 @@ include = [
 
     # Documentation
     "/docs/*.md",
-    "/docs/decisions/*.md",
+    "/docs/decisions/README.md",
+    "/docs/decisions/[0-9][0-9][0-9][0-9]-*.md",
     "/docs/dotnet/*.md",
 
     # Tests
@@ -143,7 +144,6 @@ exclude = [
     "/tests/python/test_release.py",
     "/tests/python/test_final_annotations.py",
 
-    "**/R7.*-REPORT.md",
     "**/merger*.txt",
     "**/.env*",
     "**/*.log",
