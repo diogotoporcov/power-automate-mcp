@@ -1,0 +1,63 @@
+{
+  "id": "workstation.set_screen_resolution",
+  "automation_id": "Workstation.SetScreenResolution",
+  "description": "Select display dimensions and frequency.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Select display dimensions and frequency.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#setscreenresolution"
+    }
+  ],
+  "parameters": {
+    "monitor_bit_count": {
+      "kind": "integer",
+      "description": "Monitor bit count.",
+      "native_name": "MonitorBitCount"
+    },
+    "monitor_frequency": {
+      "kind": "integer",
+      "description": "Monitor frequency.",
+      "native_name": "MonitorFrequency"
+    },
+    "monitor_height": {
+      "kind": "integer",
+      "description": "Monitor height.",
+      "native_name": "MonitorHeight"
+    },
+    "monitor_number": {
+      "kind": "integer",
+      "description": "Monitor number used by the desktop session.",
+      "native_name": "MonitorNumber"
+    },
+    "monitor_width": {
+      "kind": "integer",
+      "description": "Monitor width.",
+      "native_name": "MonitorWidth"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Workstation.SetScreenResolution",
+      "when": {},
+      "parameter_order": [
+        "monitor_number",
+        "monitor_width",
+        "monitor_height",
+        "monitor_bit_count",
+        "monitor_frequency"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "monitor_number",
+          "monitor_width",
+          "monitor_height",
+          "monitor_bit_count",
+          "monitor_frequency"
+        ]
+      }
+    }
+  }
+}

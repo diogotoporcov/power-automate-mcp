@@ -14,7 +14,7 @@ CATALOG = load_catalog()
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
-@pytest.mark.parametrize("family", ["email", "ocr"])
+@pytest.mark.parametrize("family", ["email", "ocr", "workstation"])
 def test_captured_variants(family: str) -> None:
     """Resolve and emit all captured variants, including block and wait headers."""
     cases = json.loads((FIXTURES / f"{family}.json").read_bytes())
@@ -55,6 +55,27 @@ def test_indexed_message() -> None:
 
     assert result.robin and "EmailsToProcess: Messages[0]" in result.robin
     assert "Messages" in result.dependencies.unresolved_variables
+
+
+def test_guarded_coordinates() -> None:
+    """Coordinates in a nested condition stay local to the successful branch."""
+    use = {
+        "action": "workstation.get_screen_resolution",
+        "parameters": {"monitor_number": {"var": "Position"}},
+    }
+    predicate = {
+        "action": "if_ocr.if_text_on_screen",
+        "parameters": {"text_to_find": "Report"},
+        "outputs": {"text_location_x": "Position"},
+        "then": [use],
+        "else": [{"action": "wait", "seconds": 1}],
+    }
+    scoped = serialize(CATALOG, {"actions": predicate})
+    assert scoped.robin and "ELSE" in scoped.robin
+    assert not scoped.dependencies.unresolved_variables
+
+    outside = serialize(CATALOG, {"actions": [predicate, use]})
+    assert outside.dependencies.unresolved_variables == ["Position"]
 
 
 @pytest.mark.parametrize(

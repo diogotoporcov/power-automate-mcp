@@ -1,0 +1,23 @@
+{
+  "id": "workstation.empty_recycle_bin",
+  "automation_id": "Workstation.EmptyRecycleBin",
+  "description": "Review the scope and effects of permanent deletion.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Review the scope and effects of permanent deletion.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#emptyrecyclebin"
+    }
+  ],
+  "parameters": {},
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Workstation.EmptyRecycleBin",
+      "when": {},
+      "parameter_order": [],
+      "outputs": [],
+      "emission": {}
+    }
+  }
+}

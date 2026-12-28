@@ -1,0 +1,321 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.control_screen_saver",
+        "parameters": {
+          "screen_saver_action": "enable"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.ControlScreenSaver ScreenSaverAction: System.ScreenSaverAction.Enable"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.empty_recycle_bin",
+        "parameters": {}
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.EmptyRecycleBin _"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.get_default_printer",
+        "parameters": {},
+        "outputs": {
+          "printer_name": "DefaultPrinterName"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.GetDefaultPrinter PrinterName=> DefaultPrinterName"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.get_screen_resolution",
+        "parameters": {
+          "monitor_number": 1
+        },
+        "outputs": {
+          "monitor_width": "MonitorWidth",
+          "monitor_height": "MonitorHeight",
+          "monitor_bit_count": "MonitorBitCount",
+          "monitor_frequency": "MonitorFrequency"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.GetScreenResolution MonitorNumber: 1 MonitorWidth=> MonitorWidth MonitorHeight=> MonitorHeight MonitorBitCount=> MonitorBitCount MonitorFrequency=> MonitorFrequency"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.lock_workstation",
+        "parameters": {}
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.LockWorkstation _"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.play_sound",
+        "parameters": {
+          "play_sound_from": "file",
+          "wav_file": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.PlaySound.PlaySound WavFile: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.play_sound",
+        "parameters": {
+          "play_sound_from": "system",
+          "system_sound": "asterisk"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.PlaySound.PlaySystemSound SystemSound: System.SystemSound.Asterisk"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.print_document",
+        "parameters": {
+          "document_path": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.PrintDocument DocumentPath: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.set_default_printer",
+        "parameters": {
+          "printer_name": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.SetDefaultPrinter PrinterName: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.set_screen_resolution",
+        "parameters": {
+          "monitor_number": 1,
+          "monitor_width": 1,
+          "monitor_height": 1,
+          "monitor_bit_count": 1,
+          "monitor_frequency": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.SetScreenResolution MonitorNumber: 1 MonitorWidth: 1 MonitorHeight: 1 MonitorBitCount: 1 MonitorFrequency: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.show_desktop",
+        "parameters": {
+          "desktop_operation": "show"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.ShowDesktop DesktopOperation: System.DesktopOperation.Show"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.take_screenshot",
+        "parameters": {
+          "store_screenshot_into": "clipboard",
+          "capture_option": "all_screens"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.TakeScreenshot.TakeScreenshot _"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.take_screenshot",
+        "parameters": {
+          "store_screenshot_into": "file",
+          "capture_option": "all_screens",
+          "file": "A",
+          "image_format": "bmp"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.TakeScreenshot.TakeScreenshotAndSaveToFile File: $'''A''' ImageFormat: System.ImageFormat.Bmp"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.take_screenshot",
+        "parameters": {
+          "store_screenshot_into": "clipboard",
+          "capture_option": "primary_screen"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.TakeScreenshot.TakeScreenshotOfPrimaryScreen _"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.take_screenshot",
+        "parameters": {
+          "store_screenshot_into": "file",
+          "capture_option": "primary_screen",
+          "file": "A",
+          "image_format": "bmp"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.TakeScreenshot.TakeScreenshotOfPrimaryScreenAndSaveToFile File: $'''A''' ImageFormat: System.ImageFormat.Bmp"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.take_screenshot",
+        "parameters": {
+          "store_screenshot_into": "clipboard",
+          "capture_option": "select_screen",
+          "screen_to_capture": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.TakeScreenshot.TakeScreenshotOfScreen ScreenToCapture: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.take_screenshot",
+        "parameters": {
+          "store_screenshot_into": "file",
+          "capture_option": "select_screen",
+          "screen_to_capture": 1,
+          "file": "A",
+          "image_format": "bmp"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.TakeScreenshot.TakeScreenshotOfScreenAndSaveToFile ScreenToCapture: 1 File: $'''A''' ImageFormat: System.ImageFormat.Bmp"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.take_screenshot",
+        "parameters": {
+          "store_screenshot_into": "clipboard",
+          "capture_option": "foreground_window"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.TakeScreenshot.TakeScreenshotOfForegroundWindow _"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "workstation.take_screenshot",
+        "parameters": {
+          "store_screenshot_into": "file",
+          "capture_option": "foreground_window",
+          "file": "A",
+          "image_format": "bmp"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Workstation.TakeScreenshot.TakeScreenshotOfForegroundWindowAndSaveToFile File: $'''A''' ImageFormat: System.ImageFormat.Bmp"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "language_constructs.log_off_user",
+        "parameters": {
+          "force": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "External.LogOffUser Force: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "language_constructs.shutdown_computer",
+        "parameters": {
+          "operation": "shutdown",
+          "force": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "External.ShutdownComputer.Shutdown Force: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "language_constructs.shutdown_computer",
+        "parameters": {
+          "operation": "restart",
+          "force": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "External.ShutdownComputer.Restart Force: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "language_constructs.shutdown_computer",
+        "parameters": {
+          "operation": "sleep",
+          "force": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "External.ShutdownComputer.Sleep Force: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "language_constructs.shutdown_computer",
+        "parameters": {
+          "operation": "hibernate",
+          "force": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "External.ShutdownComputer.Hibernate Force: False"
+  }
+]

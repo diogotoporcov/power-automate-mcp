@@ -1,0 +1,23 @@
+{
+  "id": "workstation.lock_workstation",
+  "automation_id": "Workstation.LockWorkstation",
+  "description": "Review the effect on an interactive session.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Review the effect on an interactive session.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#lockworkstation"
+    }
+  ],
+  "parameters": {},
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Workstation.LockWorkstation",
+      "when": {},
+      "parameter_order": [],
+      "outputs": [],
+      "emission": {}
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "id": "workstation.play_sound",
+  "automation_id": "Workstation.PlaySound",
+  "description": "Choose a system sound or WAV file.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Choose a system sound or WAV file.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#playsoundbase"
+    }
+  ],
+  "parameters": {
+    "play_sound_from": {
+      "kind": "enum",
+      "description": "Play sound from.",
+      "options": {
+        "system": "System",
+        "file": "File"
+      },
+      "default": "system"
+    },
+    "system_sound": {
+      "kind": "enum",
+      "description": "System sound.",
+      "native_name": "SystemSound",
+      "options": {
+        "asterisk": "Asterisk",
+        "beep": "Beep",
+        "exclamation": "Exclamation",
+        "hand": "Hand",
+        "question": "Question"
+      },
+      "default": "asterisk",
+      "available_when": {
+        "play_sound_from": "system"
+      }
+    },
+    "wav_file": {
+      "kind": "file",
+      "description": "Wav file.",
+      "native_name": "WavFile",
+      "available_when": {
+        "play_sound_from": "file"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "play_sound": {
+      "signature": "Workstation.PlaySound.PlaySound",
+      "when": {
+        "play_sound_from": "file"
+      },
+      "parameter_order": ["wav_file"],
+      "outputs": [],
+      "emission": {
+        "references": ["wav_file"],
+        "editors": {
+          "wav_file": "text"
+        }
+      }
+    },
+    "play_system_sound": {
+      "signature": "Workstation.PlaySound.PlaySystemSound",
+      "when": {
+        "play_sound_from": "system"
+      },
+      "parameter_order": ["system_sound"],
+      "outputs": [],
+      "emission": {
+        "option_prefixes": {
+          "system_sound": "System.SystemSound"
+        }
+      }
+    }
+  }
+}

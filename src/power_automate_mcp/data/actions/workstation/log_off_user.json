@@ -1,0 +1,30 @@
+{
+  "id": "language_constructs.log_off_user",
+  "automation_id": "LanguageConstructs.LogOffUser",
+  "description": "Review forced sign-out and the handling of open applications.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Review forced sign-out and the handling of open applications.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#logoffuser"
+    }
+  ],
+  "parameters": {
+    "force": {
+      "kind": "boolean",
+      "description": "Force applications to close. Unsaved work can be lost.",
+      "native_name": "Force",
+      "default": false
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "External.LogOffUser",
+      "when": {},
+      "parameter_order": ["force"],
+      "outputs": [],
+      "emission": {}
+    }
+  }
+}

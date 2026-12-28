@@ -1,0 +1,58 @@
+{
+  "id": "workstation.get_screen_resolution",
+  "automation_id": "Workstation.GetScreenResolution",
+  "description": "Interpret display dimensions and refresh rate.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Workstation actions",
+      "description": "Interpret display dimensions and refresh rate.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/workstation#getscreenresolution"
+    }
+  ],
+  "parameters": {
+    "monitor_number": {
+      "kind": "integer",
+      "description": "Monitor number used by the desktop session.",
+      "native_name": "MonitorNumber"
+    }
+  },
+  "outputs": {
+    "monitor_bit_count": {
+      "native_name": "MonitorBitCount",
+      "data_type": "integer",
+      "default_variable": "MonitorBitCount"
+    },
+    "monitor_frequency": {
+      "native_name": "MonitorFrequency",
+      "data_type": "integer",
+      "default_variable": "MonitorFrequency"
+    },
+    "monitor_height": {
+      "native_name": "MonitorHeight",
+      "data_type": "integer",
+      "default_variable": "MonitorHeight"
+    },
+    "monitor_width": {
+      "native_name": "MonitorWidth",
+      "data_type": "integer",
+      "default_variable": "MonitorWidth"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "Workstation.GetScreenResolution",
+      "when": {},
+      "parameter_order": ["monitor_number"],
+      "outputs": ["monitor_width", "monitor_height", "monitor_bit_count", "monitor_frequency"],
+      "emission": {
+        "references": ["monitor_number"],
+        "optional_outputs": [
+          "monitor_width",
+          "monitor_height",
+          "monitor_bit_count",
+          "monitor_frequency"
+        ]
+      }
+    }
+  }
+}

@@ -1093,6 +1093,7 @@ def test_guide_examples(tmp_path: Path) -> None:
         "ftp.json",
         "email.json",
         "ocr.json",
+        "workstation.json",
     ],
 )
 def test_native_fixtures_over_stdio(tmp_path: Path, fixture: str) -> None:
