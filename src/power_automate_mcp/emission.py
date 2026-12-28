@@ -162,6 +162,7 @@ class Emission(Contract):
                     "word_instance",
                     "ftp_connection",
                     "cmd_session",
+                    "terminal_session",
                     "ocr_engine",
                     "mail_messages",
                     "custom_object",

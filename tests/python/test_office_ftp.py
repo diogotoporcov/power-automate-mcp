@@ -132,7 +132,9 @@ def test_excel_dependencies_and_composition() -> None:
     assert result.dependencies.unresolved_variables == ["Amount"]
 
 
-@pytest.mark.parametrize("family", ["excel", "word", "ftp", "cmd", "email", "ocr", "workstation"])
+@pytest.mark.parametrize(
+    "family", ["excel", "word", "ftp", "cmd", "email", "ocr", "workstation", "terminal-emulation"]
+)
 def test_guide_examples(family: str) -> None:
     """Match marked serialization requests and Robin examples by ID."""
     guide = (FIXTURES.parents[1] / "docs" / f"{family}.md").read_text(encoding="utf-8")

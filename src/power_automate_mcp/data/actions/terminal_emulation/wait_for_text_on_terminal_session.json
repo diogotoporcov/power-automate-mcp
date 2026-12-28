@@ -1,0 +1,169 @@
+{
+  "id": "terminal_emulation.wait_for_text_on_terminal_session",
+  "automation_id": "TerminalEmulation.WaitForTextOnTerminalSession",
+  "description": "Choose a screen region and a matching pattern.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Terminal emulation actions",
+      "description": "Choose a screen region and a matching pattern.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/terminalemulation#waitfortextonterminalsession"
+    }
+  ],
+  "parameters": {
+    "column": {
+      "kind": "integer",
+      "description": "Column.",
+      "native_name": "Column",
+      "available_when": {
+        "get_field_by": "position",
+        "wait_for_text_on": "field"
+      }
+    },
+    "field_label": {
+      "kind": "text",
+      "description": "Field label.",
+      "native_name": "FieldLabel",
+      "available_when": {
+        "get_field_by": "field_label",
+        "wait_for_text_on": "field"
+      }
+    },
+    "get_field_by": {
+      "kind": "enum",
+      "description": "Get field by.",
+      "options": {
+        "field_label": "FieldLabel",
+        "index": "Index",
+        "position": "Position"
+      },
+      "default": "field_label",
+      "available_when": {
+        "wait_for_text_on": "field"
+      }
+    },
+    "index": {
+      "kind": "integer",
+      "description": "Index.",
+      "native_name": "Index",
+      "available_when": {
+        "get_field_by": "index",
+        "wait_for_text_on": "field"
+      }
+    },
+    "is_regex": {
+      "kind": "boolean",
+      "description": "Is regex.",
+      "native_name": "IsRegEx",
+      "default": false
+    },
+    "row": {
+      "kind": "integer",
+      "description": "Row.",
+      "native_name": "Row",
+      "available_when": {
+        "get_field_by": "position",
+        "wait_for_text_on": "field"
+      }
+    },
+    "session": {
+      "kind": "terminal_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    },
+    "text": {
+      "kind": "text",
+      "description": "Text.",
+      "native_name": "Text"
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Wait limit in seconds.",
+      "native_name": "Timeout",
+      "default": 0
+    },
+    "wait_for_text_on": {
+      "kind": "enum",
+      "description": "Wait for text on.",
+      "options": {
+        "screen": "Screen",
+        "field": "Field"
+      },
+      "default": "screen"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "wait_for_text_on_screen": {
+      "signature": "TerminalEmulation.WaitForTextOnTerminalSession.WaitForTextOnScreen",
+      "when": {
+        "wait_for_text_on": "screen"
+      },
+      "parameter_order": ["session", "text", "is_regex", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "text", "timeout"],
+        "editors": {
+          "text": "text"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "wait_for_text_on_field_with_label": {
+      "signature": "TerminalEmulation.WaitForTextOnTerminalSession.WaitForTextOnFieldWithLabel",
+      "when": {
+        "wait_for_text_on": "field",
+        "get_field_by": "field_label"
+      },
+      "parameter_order": ["session", "text", "is_regex", "field_label", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "text", "field_label", "timeout"],
+        "editors": {
+          "text": "text",
+          "field_label": "text"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "wait_for_text_on_field_with_index": {
+      "signature": "TerminalEmulation.WaitForTextOnTerminalSession.WaitForTextOnFieldWithIndex",
+      "when": {
+        "wait_for_text_on": "field",
+        "get_field_by": "index"
+      },
+      "parameter_order": ["session", "text", "is_regex", "index", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "text", "index", "timeout"],
+        "editors": {
+          "text": "text"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "wait_for_text_on_field_at_position": {
+      "signature": "TerminalEmulation.WaitForTextOnTerminalSession.WaitForTextOnFieldAtPosition",
+      "when": {
+        "wait_for_text_on": "field",
+        "get_field_by": "position"
+      },
+      "parameter_order": ["session", "text", "is_regex", "row", "column", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["session", "text", "row", "column", "timeout"],
+        "editors": {
+          "text": "text"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

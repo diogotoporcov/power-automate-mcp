@@ -1,0 +1,179 @@
+{
+  "id": "terminal_emulation.open_terminal_session",
+  "automation_id": "TerminalEmulation.OpenTerminalSession",
+  "description": "Choose a provider, connection profile or session name.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Terminal emulation actions",
+      "description": "Choose a provider, connection profile or session name.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/terminalemulation#openterminalsession"
+    },
+    {
+      "title": "Connect to an emulator",
+      "description": "Distinguish Reflection and HLLAPI inputs and reuse a session.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/terminal-emulation.md#connect-to-an-emulator"
+    }
+  ],
+  "parameters": {
+    "attach": {
+      "kind": "boolean",
+      "description": "Reuse a running session.",
+      "native_name": "Attach",
+      "default": false,
+      "available_when": {
+        "provider": "reflection"
+      }
+    },
+    "configuration": {
+      "kind": "enum",
+      "description": "Configuration.",
+      "options": {
+        "existing_profile": "ExistingProfile",
+        "specify_connection": "SpecifyConnection"
+      },
+      "default": "existing_profile",
+      "available_when": {
+        "provider": "reflection"
+      }
+    },
+    "hllapi_path": {
+      "kind": "file",
+      "description": "Path to the emulator provider’s HLLAPI library.",
+      "native_name": "HllapiPath",
+      "available_when": {
+        "provider": "hllapi"
+      }
+    },
+    "host": {
+      "kind": "text",
+      "description": "Host.",
+      "native_name": "Host",
+      "available_when": {
+        "configuration": "specify_connection",
+        "provider": "reflection"
+      }
+    },
+    "host_type": {
+      "kind": "enum",
+      "description": "Host type.",
+      "native_name": "HostType",
+      "options": {
+        "ibm3270": "IBM3270",
+        "ibm5250": "IBM5250"
+      },
+      "default": "ibm3270",
+      "available_when": {
+        "configuration": "specify_connection",
+        "provider": "reflection"
+      }
+    },
+    "installation_path": {
+      "kind": "folder",
+      "description": "Installation folder of the Reflection provider.",
+      "native_name": "InstallationPath",
+      "available_when": {
+        "provider": "reflection"
+      }
+    },
+    "port": {
+      "kind": "integer",
+      "description": "TCP port on the server.",
+      "native_name": "Port",
+      "available_when": {
+        "configuration": "specify_connection",
+        "provider": "reflection"
+      }
+    },
+    "profile": {
+      "kind": "file",
+      "description": "Existing emulator profile file.",
+      "native_name": "Profile",
+      "available_when": {
+        "configuration": "existing_profile",
+        "provider": "reflection"
+      }
+    },
+    "provider": {
+      "kind": "enum",
+      "description": "Provider.",
+      "options": {
+        "reflection": "Reflection",
+        "hllapi": "HLLAPI"
+      },
+      "default": "reflection"
+    },
+    "session_name": {
+      "kind": "text",
+      "description": "Session name.",
+      "native_name": "SessionName",
+      "available_when": {
+        "provider": "hllapi"
+      }
+    }
+  },
+  "outputs": {
+    "session": {
+      "native_name": "Session",
+      "data_type": "terminal_session",
+      "default_variable": "TerminalSession"
+    }
+  },
+  "variants": {
+    "open_session": {
+      "signature": "TerminalEmulation.OpenTerminalSession.OpenSession",
+      "when": {
+        "provider": "hllapi"
+      },
+      "parameter_order": ["hllapi_path", "session_name"],
+      "outputs": ["session"],
+      "emission": {
+        "references": ["hllapi_path", "session_name"],
+        "optional_outputs": ["session"],
+        "editors": {
+          "hllapi_path": "text",
+          "session_name": "text"
+        }
+      }
+    },
+    "open_session_using_reflection_profile": {
+      "signature": "TerminalEmulation.OpenTerminalSession.OpenSessionUsingReflectionProfile",
+      "when": {
+        "provider": "reflection",
+        "configuration": "existing_profile"
+      },
+      "parameter_order": ["installation_path", "profile", "attach"],
+      "outputs": ["session"],
+      "emission": {
+        "references": ["installation_path", "profile"],
+        "optional_outputs": ["session"],
+        "editors": {
+          "installation_path": "text",
+          "profile": "text"
+        }
+      }
+    },
+    "open_session_using_reflection": {
+      "signature": "TerminalEmulation.OpenTerminalSession.OpenSessionUsingReflection",
+      "when": {
+        "provider": "reflection",
+        "configuration": "specify_connection"
+      },
+      "parameter_order": ["installation_path", "host_type", "host", "port", "attach"],
+      "outputs": ["session"],
+      "emission": {
+        "references": ["installation_path", "host", "port"],
+        "optional_outputs": ["session"],
+        "editors": {
+          "installation_path": "text",
+          "host": "text"
+        },
+        "option_prefixes": {
+          "host_type": "TerminalEmulation.HostType"
+        },
+        "minimum": {
+          "port": 1
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Classic desktop actions
 
-Search the same catalog for [email](email.md), [ocr](ocr.md), [workstation](workstation.md) and [cmd](cmd.md). Use the selector inputs from the action description to identify active fields before serializing.
+Search the same catalog for [email](email.md), [CMD sessions](cmd.md), [OCR](ocr.md), [workstation](workstation.md) and [terminal emulation](terminal-emulation.md). Use the selector inputs from the action description to identify active fields before serializing.
 
 ## Office and file transfer actions
 
@@ -190,7 +190,7 @@ Exact observation keys retain field-level differences even across incompatible s
 
 ## Desktop action variants
 
-The packaged records describe 623 module signatures across 245 actions. Exact technical identities and labels rank first. A category keyword or an exact namespace precedes incidental word matches. For example, searching for `Text` returns all 19 Text actions before the twelve matches from other categories. File and folder predicates, service checks and safe stop use the same catalog lookup as ordinary actions. In a program they require a branch body. A label, a jump or an automatic closing delimiter belongs to the language grammar.
+The packaged records describe 644 module signatures across 253 actions. Exact technical identities and labels rank first. A category keyword or an exact namespace precedes incidental word matches. For example, searching for `Text` returns all 19 Text actions before the twelve matches from other categories. File and folder predicates, service checks and safe stop use the same catalog lookup as ordinary actions. In a program they require a branch body. A label, a jump or an automatic closing delimiter belongs to the language grammar.
 
 Use the canonical ID when calling `desktop_action_describe`. For example, `web.invoke_web_service` lives in the HTTP category. Set `inputs.variant` to `post_upload` to narrow the description to one signature. Read its parameter order and output bindings before constructing a request. The enum keys are the public choices. A native enum token can differ from its public spelling. A partial description does not certify that any particular runtime variable has the required type.
 

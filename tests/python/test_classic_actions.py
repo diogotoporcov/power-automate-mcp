@@ -14,7 +14,9 @@ CATALOG = load_catalog()
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
-@pytest.mark.parametrize("family", ["cmd_session", "email", "ocr", "workstation"])
+@pytest.mark.parametrize(
+    "family", ["cmd_session", "email", "ocr", "terminal_emulation", "workstation"]
+)
 def test_captured_variants(family: str) -> None:
     """Resolve and emit all captured variants, including block and wait headers."""
     cases = json.loads((FIXTURES / f"{family}.json").read_bytes())
@@ -83,6 +85,7 @@ def test_guarded_coordinates() -> None:
     [
         ("cmd.close", {"session": "Shell"}),
         ("cmd.open", {"encoding": "utf_8"}),
+        ("terminal_emulation.close_session", {"session": "Session"}),
         ("ocr.extract_text_with_ocr", {"ocr_source": "file"}),
         ("ocr.extract_text_with_ocr", {"ocr_engine_type": "predefined", "ocr_engine": "Engine"}),
         ("if_ocr.if_text_on_screen", {"text_to_find": "Report"}),
@@ -221,3 +224,26 @@ def test_cmd_output_name(name: str) -> None:
 
     else:
         assert result.robin and result.robin.endswith("CmdOutput=> " + name)
+
+
+def test_terminal_text_requires_direct_binding() -> None:
+    """Keep protected terminal content out of source and diagnostics."""
+    params: dict[str, Any] = {
+        "session": {"var": "Session"},
+        "field_label": "Amount",
+        "text": {"var": "Amount"},
+    }
+    node = {"action": "terminal_emulation.set_text_on_terminal_session", "parameters": params}
+    assert serialize(CATALOG, {"actions": node}).robin
+
+    for value in (
+        "SyntheticSecret",
+        {"expr": "SyntheticSecret"},
+        ["SyntheticSecret", {"expr": "X"}],
+    ):
+        params["text"] = value
+        result = serialize(CATALOG, {"actions": node})
+
+        assert result.status == "invalid"
+        assert "SyntheticSecret" not in result.model_dump_json()
+        assert "SyntheticSecret" not in repr(result)

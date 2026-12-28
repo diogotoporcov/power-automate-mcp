@@ -4,7 +4,7 @@
 
 - Resolve OCR wait timeouts before applying coordinate outputs. Reject the Classic keywords `From`, `Input`, `Output` and `To` as identifiers while preserving quoted keys and literal text.
 
-- Author [email](docs/email.md), [ocr](docs/ocr.md), [workstation](docs/workstation.md) and [cmd](docs/cmd.md) actions. Build balanced OCR conditions and bounded waits.
+- Author [email](docs/email.md), [CMD session](docs/cmd.md), [workstation](docs/workstation.md), [OCR](docs/ocr.md) and [terminal emulation](docs/terminal-emulation.md) actions. Build balanced OCR conditions and bounded waits.
 
 - Author 41 [Excel](docs/excel.md), eight [Word](docs/word.md) and 15 [FTP](docs/ftp.md) actions through the existing catalog and Classic serializer. Validate literal worksheet coordinates separately from table headers. Use variable references for passwords and key passphrases.
 
