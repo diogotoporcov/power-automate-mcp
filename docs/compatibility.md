@@ -1,5 +1,9 @@
 # Power Automate Desktop compatibility
 
+## Classic desktop actions
+
+[Email](email.md) requires a compatible mail server for execution. Discovery and serialization work without these runtime resources.
+
 ## Office and file transfer actions
 
 Author [Excel](excel.md), [Word](word.md) and [file transfer](ftp.md) actions headlessly. To run the resulting flow, use Power Automate for desktop with the corresponding desktop Office application or an accessible server. Classic imports and execution are separate checks. In particular, the FTPS client requires a trusted certificate, and Office macro policies still apply.

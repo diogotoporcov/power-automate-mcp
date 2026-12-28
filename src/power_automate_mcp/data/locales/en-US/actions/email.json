@@ -1,0 +1,60 @@
+{
+  "email.process_emails": {
+    "name": "Process email messages",
+    "keywords": ["Email"],
+    "parameters": {
+      "imap_server": "Imap server",
+      "emails_to_process": "Emails to process",
+      "mail_folder": "Mail folder",
+      "operation": "Operation",
+      "accept_untrusted_certificates": "Accept untrusted certificates",
+      "enable_ssl": "Enable ssl",
+      "password": "Password",
+      "port": "Port",
+      "username": "Username"
+    }
+  },
+  "email.retrieve_emails": {
+    "name": "Retrieve email messages",
+    "keywords": ["Email"],
+    "parameters": {
+      "imap_server": "Imap server",
+      "body_contains": "Body contains",
+      "from_contains": "From contains",
+      "mail_folder": "Mail folder",
+      "mails_to_retrieve": "Mails to retrieve",
+      "mark_as_read": "Mark as read",
+      "save_attachments": "Save attachments",
+      "save_attachments_into": "Save attachments into",
+      "subject_contains": "Subject contains",
+      "to_contains": "To contains",
+      "accept_untrusted_certificates": "Accept untrusted certificates",
+      "enable_ssl": "Enable ssl",
+      "password": "Password",
+      "port": "Port",
+      "username": "Username"
+    }
+  },
+  "email.send_email": {
+    "name": "Send email",
+    "keywords": ["Email"],
+    "parameters": {
+      "enable_ssl": "Enable ssl",
+      "port": "Port",
+      "smtp_server": "Smtp server",
+      "attachments": "Attachments",
+      "bcc": "Bcc",
+      "body": "Body",
+      "cc": "Cc",
+      "is_body_html": "Is body html",
+      "needs_authentication": "Needs authentication",
+      "sender_display_name": "Sender display name",
+      "send_from": "Send from",
+      "send_to": "Send to",
+      "subject": "Subject",
+      "accept_untrusted_certificates": "Accept untrusted certificates",
+      "password": "Password",
+      "username": "Username"
+    }
+  }
+}

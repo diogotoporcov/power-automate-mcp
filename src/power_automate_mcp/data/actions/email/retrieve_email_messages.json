@@ -1,0 +1,233 @@
+{
+  "id": "email.retrieve_emails",
+  "automation_id": "Email.RetrieveEmails",
+  "description": "Filter an IMAP mailbox and control attachment storage and read flags.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Email actions",
+      "description": "Filter an IMAP mailbox and control attachment storage and read flags.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/email#retrieveemails"
+    },
+    {
+      "title": "Work with messages",
+      "description": "Use message properties, attachments and IMAP identifiers across actions.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/email.md#work-with-messages"
+    }
+  ],
+  "parameters": {
+    "imap_server": {
+      "kind": "text",
+      "description": "IMAP server name or address.",
+      "native_name": "IMAPServer"
+    },
+    "body_contains": {
+      "kind": "text",
+      "description": "Body contains.",
+      "native_name": "BodyContains"
+    },
+    "from_contains": {
+      "kind": "text",
+      "description": "From contains.",
+      "native_name": "FromContains"
+    },
+    "mail_folder": {
+      "kind": "text",
+      "description": "Mailbox folder name.",
+      "native_name": "MailFolder"
+    },
+    "mails_to_retrieve": {
+      "kind": "enum",
+      "description": "Mails to retrieve.",
+      "native_name": "MailsToRetrieve",
+      "options": {
+        "all": "All",
+        "unread": "Unread",
+        "read": "Read"
+      },
+      "default": "all"
+    },
+    "mark_as_read": {
+      "kind": "boolean",
+      "description": "Set the read flag on retrieved messages.",
+      "native_name": "MarkAsRead",
+      "default": true
+    },
+    "save_attachments": {
+      "kind": "enum",
+      "description": "Save attachments.",
+      "options": {
+        "save": "Save",
+        "do_not_save": "DoNotSave"
+      },
+      "default": "do_not_save"
+    },
+    "save_attachments_into": {
+      "kind": "folder",
+      "description": "Save attachments into.",
+      "native_name": "SaveAttachmentsInto",
+      "available_when": {
+        "save_attachments": "save"
+      }
+    },
+    "subject_contains": {
+      "kind": "text",
+      "description": "Subject contains.",
+      "native_name": "SubjectContains"
+    },
+    "to_contains": {
+      "kind": "text",
+      "description": "To contains.",
+      "native_name": "ToContains"
+    },
+    "accept_untrusted_certificates": {
+      "kind": "boolean",
+      "description": "Keep false to require certificate validation.",
+      "native_name": "AcceptUntrustedCertificates",
+      "default": false
+    },
+    "enable_ssl": {
+      "kind": "boolean",
+      "description": "Enable transport security for the selected service.",
+      "native_name": "EnableSSL",
+      "default": true
+    },
+    "password": {
+      "kind": "variable",
+      "description": "Direct variable reference only. Keep sensitive text outside the source.",
+      "native_name": "Password"
+    },
+    "port": {
+      "kind": "integer",
+      "description": "TCP port on the server.",
+      "native_name": "Port",
+      "default": 993
+    },
+    "username": {
+      "kind": "text",
+      "description": "Username.",
+      "native_name": "Username"
+    }
+  },
+  "outputs": {
+    "retrieved_emails": {
+      "native_name": "RetrievedEmails",
+      "data_type": "list",
+      "default_variable": "RetrievedEmails"
+    }
+  },
+  "variants": {
+    "retrieve": {
+      "signature": "Email.RetrieveEmails.Retrieve",
+      "when": {
+        "save_attachments": "do_not_save"
+      },
+      "parameter_order": [
+        "imap_server",
+        "port",
+        "enable_ssl",
+        "username",
+        "password",
+        "mail_folder",
+        "accept_untrusted_certificates",
+        "mails_to_retrieve",
+        "mark_as_read",
+        "from_contains",
+        "to_contains",
+        "subject_contains",
+        "body_contains"
+      ],
+      "outputs": ["retrieved_emails"],
+      "emission": {
+        "references": [
+          "imap_server",
+          "port",
+          "username",
+          "password",
+          "mail_folder",
+          "from_contains",
+          "to_contains",
+          "subject_contains",
+          "body_contains"
+        ],
+        "optional_outputs": ["retrieved_emails"],
+        "editors": {
+          "imap_server": "text",
+          "username": "text",
+          "mail_folder": "text",
+          "from_contains": "text",
+          "to_contains": "text",
+          "subject_contains": "text",
+          "body_contains": "text"
+        },
+        "option_prefixes": {
+          "mails_to_retrieve": "Email.RetrieveMessagesMode"
+        },
+        "minimum": {
+          "port": 1
+        },
+        "optional": ["from_contains", "to_contains", "subject_contains", "body_contains"],
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    },
+    "retrieve_and_save_attachments": {
+      "signature": "Email.RetrieveEmails.RetrieveAndSaveAttachments",
+      "when": {
+        "save_attachments": "save"
+      },
+      "parameter_order": [
+        "imap_server",
+        "port",
+        "enable_ssl",
+        "username",
+        "password",
+        "mail_folder",
+        "accept_untrusted_certificates",
+        "mails_to_retrieve",
+        "mark_as_read",
+        "from_contains",
+        "to_contains",
+        "subject_contains",
+        "body_contains",
+        "save_attachments_into"
+      ],
+      "outputs": ["retrieved_emails"],
+      "emission": {
+        "references": [
+          "imap_server",
+          "port",
+          "username",
+          "password",
+          "mail_folder",
+          "from_contains",
+          "to_contains",
+          "subject_contains",
+          "body_contains",
+          "save_attachments_into"
+        ],
+        "optional_outputs": ["retrieved_emails"],
+        "editors": {
+          "imap_server": "text",
+          "username": "text",
+          "mail_folder": "text",
+          "from_contains": "text",
+          "to_contains": "text",
+          "subject_contains": "text",
+          "body_contains": "text",
+          "save_attachments_into": "text"
+        },
+        "option_prefixes": {
+          "mails_to_retrieve": "Email.RetrieveMessagesMode"
+        },
+        "minimum": {
+          "port": 1
+        },
+        "optional": ["from_contains", "to_contains", "subject_contains", "body_contains"],
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    }
+  }
+}

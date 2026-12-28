@@ -87,7 +87,7 @@ def test_reject_unavailable_inputs(action: str, parameters: dict[str, Any]) -> N
     assert result.robin is None
 
 
-@pytest.mark.parametrize("family", ["excel", "word", "ftp"])
+@pytest.mark.parametrize("family", ["excel", "word", "ftp", "email"])
 def test_secret_references(family: str) -> None:
     """Keep password and passphrase values out of diagnostics."""
     cases = json.loads((FIXTURES / f"{family}.json").read_bytes())
@@ -132,7 +132,7 @@ def test_excel_dependencies_and_composition() -> None:
     assert result.dependencies.unresolved_variables == ["Amount"]
 
 
-@pytest.mark.parametrize("family", ["excel", "word", "ftp"])
+@pytest.mark.parametrize("family", ["excel", "word", "ftp", "email"])
 def test_guide_examples(family: str) -> None:
     """Match marked serialization requests and Robin examples by ID."""
     guide = (FIXTURES.parents[1] / "docs" / f"{family}.md").read_text(encoding="utf-8")

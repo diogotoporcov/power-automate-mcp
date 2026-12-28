@@ -1,0 +1,213 @@
+{
+  "id": "email.process_emails",
+  "automation_id": "Email.ProcessEmails",
+  "description": "Select messages and apply an IMAP folder or flag operation.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Email actions",
+      "description": "Select messages and apply an IMAP folder or flag operation.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/email#processemails"
+    },
+    {
+      "title": "Work with messages",
+      "description": "Use message properties, attachments and IMAP identifiers across actions.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/email.md#work-with-messages"
+    }
+  ],
+  "parameters": {
+    "imap_server": {
+      "kind": "text",
+      "description": "IMAP server name or address.",
+      "native_name": "IMAPServer"
+    },
+    "emails_to_process": {
+      "kind": "mail_messages",
+      "description": "Reference the messages returned by Retrieve email messages.",
+      "native_name": "EmailsToProcess"
+    },
+    "mail_folder": {
+      "kind": "text",
+      "description": "Mailbox folder name.",
+      "native_name": "MailFolder"
+    },
+    "operation": {
+      "kind": "enum",
+      "description": "Operation.",
+      "options": {
+        "delete": "Delete",
+        "mark_as_unread": "MarkAsUnread",
+        "move": "Move",
+        "mark_as_unread_and_move": "MarkAsUnreadAndMove"
+      },
+      "default": "move"
+    },
+    "accept_untrusted_certificates": {
+      "kind": "boolean",
+      "description": "Keep false to require certificate validation.",
+      "native_name": "AcceptUntrustedCertificates",
+      "default": false
+    },
+    "enable_ssl": {
+      "kind": "boolean",
+      "description": "Enable transport security for the selected service.",
+      "native_name": "EnableSSL",
+      "default": true
+    },
+    "password": {
+      "kind": "variable",
+      "description": "Direct variable reference only. Keep sensitive text outside the source.",
+      "native_name": "Password"
+    },
+    "port": {
+      "kind": "integer",
+      "description": "TCP port on the server.",
+      "native_name": "Port",
+      "default": 993
+    },
+    "username": {
+      "kind": "text",
+      "description": "Username.",
+      "native_name": "Username"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "delete": {
+      "signature": "Email.ProcessEmails.Delete",
+      "when": {
+        "operation": "delete"
+      },
+      "parameter_order": [
+        "imap_server",
+        "port",
+        "enable_ssl",
+        "username",
+        "password",
+        "emails_to_process",
+        "accept_untrusted_certificates"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["imap_server", "port", "username", "password", "emails_to_process"],
+        "editors": {
+          "imap_server": "text",
+          "username": "text"
+        },
+        "minimum": {
+          "port": 1
+        },
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    },
+    "mark_as_unread": {
+      "signature": "Email.ProcessEmails.MarkAsUnread",
+      "when": {
+        "operation": "mark_as_unread"
+      },
+      "parameter_order": [
+        "imap_server",
+        "port",
+        "enable_ssl",
+        "username",
+        "password",
+        "emails_to_process",
+        "accept_untrusted_certificates"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["imap_server", "port", "username", "password", "emails_to_process"],
+        "editors": {
+          "imap_server": "text",
+          "username": "text"
+        },
+        "minimum": {
+          "port": 1
+        },
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    },
+    "move": {
+      "signature": "Email.ProcessEmails.Move",
+      "when": {
+        "operation": "move"
+      },
+      "parameter_order": [
+        "imap_server",
+        "port",
+        "enable_ssl",
+        "username",
+        "password",
+        "emails_to_process",
+        "accept_untrusted_certificates",
+        "mail_folder"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "imap_server",
+          "port",
+          "username",
+          "password",
+          "emails_to_process",
+          "mail_folder"
+        ],
+        "editors": {
+          "imap_server": "text",
+          "username": "text",
+          "mail_folder": "text"
+        },
+        "minimum": {
+          "port": 1
+        },
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    },
+    "mark_as_unread_and_move": {
+      "signature": "Email.ProcessEmails.MarkAsUnreadAndMove",
+      "when": {
+        "operation": "mark_as_unread_and_move"
+      },
+      "parameter_order": [
+        "imap_server",
+        "port",
+        "enable_ssl",
+        "username",
+        "password",
+        "emails_to_process",
+        "accept_untrusted_certificates",
+        "mail_folder"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "imap_server",
+          "port",
+          "username",
+          "password",
+          "emails_to_process",
+          "mail_folder"
+        ],
+        "editors": {
+          "imap_server": "text",
+          "username": "text",
+          "mail_folder": "text"
+        },
+        "minimum": {
+          "port": 1
+        },
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    }
+  },
+  "available_in": {
+    "mail_folder": ["move", "mark_as_unread_and_move"]
+  }
+}

@@ -187,6 +187,7 @@ class ParameterDefinition(Contract):
         "table_filter_rules",
         "table_join_rules",
         "column_selector",
+        "mail_messages",
         "excel_column",
         "excel_row",
         "rgb_hex",

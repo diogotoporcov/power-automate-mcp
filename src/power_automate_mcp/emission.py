@@ -95,6 +95,7 @@ class Emission(Contract):
                 "column_selector",
                 "excel_column",
                 "excel_row",
+                "mail_messages",
             )
         )
 
@@ -160,6 +161,7 @@ class Emission(Contract):
                     "excel_instance",
                     "word_instance",
                     "ftp_connection",
+                    "mail_messages",
                     "custom_object",
                     "datetime",
                     "binary",

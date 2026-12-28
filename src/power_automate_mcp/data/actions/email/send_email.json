@@ -1,0 +1,223 @@
+{
+  "id": "email.send_email",
+  "automation_id": "Email.SendEmail",
+  "description": "Configure SMTP authentication, recipients and HTML content.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Email actions",
+      "description": "Configure SMTP authentication, recipients and HTML content.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/email#sendemail"
+    },
+    {
+      "title": "Work with messages",
+      "description": "Use message properties, attachments and IMAP identifiers across actions.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/email.md#work-with-messages"
+    }
+  ],
+  "parameters": {
+    "enable_ssl": {
+      "kind": "boolean",
+      "description": "Enable transport security for the selected service.",
+      "native_name": "EnableSSL",
+      "default": false
+    },
+    "port": {
+      "kind": "integer",
+      "description": "TCP port on the server.",
+      "native_name": "Port",
+      "default": 25
+    },
+    "smtp_server": {
+      "kind": "text",
+      "description": "SMTP server name or address.",
+      "native_name": "SMTPServer"
+    },
+    "attachments": {
+      "kind": "file_collection",
+      "description": "File path or a variable holding files to attach.",
+      "native_name": "Attachments"
+    },
+    "bcc": {
+      "kind": "text",
+      "description": "Bcc.",
+      "native_name": "BCC"
+    },
+    "body": {
+      "kind": "text",
+      "description": "Message body as plain text or HTML.",
+      "native_name": "Body"
+    },
+    "cc": {
+      "kind": "text",
+      "description": "Cc.",
+      "native_name": "CC"
+    },
+    "is_body_html": {
+      "kind": "boolean",
+      "description": "Interpret the message body as HTML.",
+      "native_name": "IsBodyHtml",
+      "default": false
+    },
+    "needs_authentication": {
+      "kind": "boolean",
+      "description": "Needs authentication.",
+      "default": false
+    },
+    "sender_display_name": {
+      "kind": "text",
+      "description": "Sender display name.",
+      "native_name": "SenderDisplayName"
+    },
+    "send_from": {
+      "kind": "text",
+      "description": "Sender email address.",
+      "native_name": "SendFrom"
+    },
+    "send_to": {
+      "kind": "text",
+      "description": "Recipient addresses.",
+      "native_name": "SendTo"
+    },
+    "subject": {
+      "kind": "text",
+      "description": "Subject.",
+      "native_name": "Subject"
+    },
+    "accept_untrusted_certificates": {
+      "kind": "boolean",
+      "description": "Keep false to require certificate validation.",
+      "native_name": "AcceptUntrustedCertificates",
+      "default": false
+    },
+    "password": {
+      "kind": "variable",
+      "description": "Direct variable reference only. Keep sensitive text outside the source.",
+      "native_name": "Password",
+      "available_when": {
+        "needs_authentication": true
+      }
+    },
+    "username": {
+      "kind": "text",
+      "description": "Username.",
+      "native_name": "Username",
+      "available_when": {
+        "needs_authentication": true
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "send": {
+      "signature": "Email.SendEmail.Send",
+      "when": {
+        "needs_authentication": false
+      },
+      "parameter_order": [
+        "smtp_server",
+        "port",
+        "enable_ssl",
+        "accept_untrusted_certificates",
+        "send_from",
+        "sender_display_name",
+        "send_to",
+        "cc",
+        "bcc",
+        "subject",
+        "body",
+        "is_body_html",
+        "attachments"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "smtp_server",
+          "port",
+          "send_from",
+          "sender_display_name",
+          "send_to",
+          "cc",
+          "bcc",
+          "subject",
+          "body",
+          "attachments"
+        ],
+        "editors": {
+          "smtp_server": "text",
+          "send_from": "text",
+          "sender_display_name": "text",
+          "send_to": "text",
+          "cc": "text",
+          "bcc": "text",
+          "subject": "text",
+          "body": "multiline"
+        },
+        "minimum": {
+          "port": 1
+        },
+        "optional": ["sender_display_name", "cc", "bcc", "subject", "attachments"],
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    },
+    "authenticate_and_send": {
+      "signature": "Email.SendEmail.AuthenticateAndSend",
+      "when": {
+        "needs_authentication": true
+      },
+      "parameter_order": [
+        "smtp_server",
+        "port",
+        "enable_ssl",
+        "username",
+        "password",
+        "accept_untrusted_certificates",
+        "send_from",
+        "sender_display_name",
+        "send_to",
+        "cc",
+        "bcc",
+        "subject",
+        "body",
+        "is_body_html",
+        "attachments"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "smtp_server",
+          "port",
+          "username",
+          "password",
+          "send_from",
+          "sender_display_name",
+          "send_to",
+          "cc",
+          "bcc",
+          "subject",
+          "body",
+          "attachments"
+        ],
+        "editors": {
+          "smtp_server": "text",
+          "username": "text",
+          "send_from": "text",
+          "sender_display_name": "text",
+          "send_to": "text",
+          "cc": "text",
+          "bcc": "text",
+          "subject": "text",
+          "body": "multiline"
+        },
+        "minimum": {
+          "port": 1
+        },
+        "optional": ["sender_display_name", "cc", "bcc", "subject", "attachments"],
+        "fixed": {
+          "accept_untrusted_certificates": false
+        }
+      }
+    }
+  }
+}

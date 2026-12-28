@@ -4,6 +4,10 @@
 
 Call `desktop_action_serialize` to generate a complete fragment for classic Sequence flows. The tool runs in Python with packaged data, including when `POWER_AUTOMATE_MCP_DESKTOP=disabled`. It needs no session, Power Automate installation, network, regex engine or clipboard. A successful result establishes only that the fragment passed the supported encoding and boundary checks. Designer acceptance, successful execution and the intended runtime result each need separate evidence.
 
+## Classic desktop actions
+
+Use [email](email.md) objects through variable references.
+
 ## Office and file transfer actions
 
 Bind an output once and pass it as a variable to subsequent operations. Use `excel_instance`, `word_instance` and `ftp_connection` fields with a direct reference such as `{"var":"Book"}`. For complete fragments, see [Excel](excel.md), [Word](word.md) and [FTP](ftp.md). Passwords and key passphrases also require direct references. For worksheet coordinates, `excel_column` accepts column letters or a one-based index and `excel_row` accepts a one-based row. These fields use worksheet limits. Table headers and DataTable selectors have separate rules.
