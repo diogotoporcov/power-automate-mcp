@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reject the Classic keywords `From`, `Input`, `Output` and `To` as identifiers while preserving quoted keys and literal text.
+
 ## 0.1.0a6
 
 ### Designer and Console

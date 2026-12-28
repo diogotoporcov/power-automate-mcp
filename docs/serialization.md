@@ -13,13 +13,13 @@ The [Paid Orders](../examples/paid-orders/README.md) draft uses structured actio
 Use the same `actions` key for one object or a nonempty array. Only the outer request accepts `context` and `separator`. Supply ordinary JSON objects, never a JSON string containing a document.
 
 ```json
-{ "actions": { "action": "set", "variable": "Input", "value": "Sample text" } }
+{ "actions": { "action": "set", "variable": "SourceText", "value": "Sample text" } }
 ```
 
 ```json
 {
   "status": "complete",
-  "robin": "SET Input TO $'''Sample text'''",
+  "robin": "SET SourceText TO $'''Sample text'''",
   "action_count": 1,
   "logical_count": 1,
   "line_count": 1,
@@ -27,7 +27,7 @@ Use the same `actions` key for one object or a nonempty array. Only the outer re
     "variables": [],
     "subflows": [],
     "used": [],
-    "produced": ["Input"],
+    "produced": ["SourceText"],
     "unresolved_variables": [],
     "unresolved_subflows": []
   },
@@ -43,7 +43,7 @@ Inspect the result before passing its `robin` string to [Insert or Replace](auto
 ```json
 {
   "actions": [
-    { "action": "set", "variable": "Input", "value": "Sample text" },
+    { "action": "set", "variable": "SourceText", "value": "Sample text" },
     { "action": "set", "variable": "Price", "value": 100 },
     { "action": "set", "variable": "Quantity", "value": 3 },
     { "action": "set", "variable": "Total", "value": { "expr": "Price * Quantity" } },
@@ -53,18 +53,20 @@ Inspect the result before passing its `robin` string to [Insert or Replace](auto
 ```
 
 ```text
-SET Input TO $'''Sample text'''
+SET SourceText TO $'''Sample text'''
 SET Price TO 100
 SET Quantity TO 3
 SET Total TO Price * Quantity
 WAIT 5
 ```
 
+Classic reserves `From`, `Input`, `Output` and `To` regardless of case. Use names such as `SourceText` and `CommandOutput` for variable bindings. To read an object key called `Output`, use `{"expr":"Item['Output']"}`. Quoted keys and literal text keep their spelling.
+
 Generated separators default to CRLF. Set `"separator":"lf"` for LF. There is no terminal newline. Internal LF and CRLF in strings and comments are preserved, except that Run .NET script normalizes literal namespace separators to CRLF. Count JSON nodes including nested actions with `action_count`. Count logical positions including generated margins with `logical_count`. Directives and the inline handler belong to their opening action. Use `line_count` for physical lines only.
 
 ### Values
 
-- SET and IF operands accept strings, signed 32-bit integers, finite fixed-point numbers (integral floats share the signed integer limits), booleans, `{"var":"Input"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"Input"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
+- SET and IF operands accept strings, signed 32-bit integers, finite fixed-point numbers (integral floats share the signed integer limits), booleans, `{"var":"SourceText"}` or `{"expr":"Price * Quantity"}`. Empty SET text emits `$''''''`. Strings such as `"0012"`, `"False"` and `"SourceText"` stay literal. JSON null is unsupported. Supply each special object with exactly one key.
 - Enter text with normal JSON escaping. The serializer escapes backslashes and both kinds of quotes for Robin and doubles literal percent signs. It preserves spaces and Unicode. It rejects standalone CR, NUL and Unicode line separators. Source, multiline and SQL editors also accept tabs.
 - Names start with an ASCII letter and contain ASCII letters, digits or underscores. Avoid `true`, `false`, `null`, `and`, `or`, `not`, `mod` and `label` as names. Use exact spelling for dependency matching.
 - Use [Classic expressions and text](expressions.md) for nested access, calculations and predicates. SET values and compatible catalog fields accept a flat array such as `["Total: ", {"expr":"Price * Quantity"}]`. A one-expression array still emits text.
@@ -483,7 +485,7 @@ Use `desktop_action_search` for a display label or AutomationId and `desktop_act
 
 Random number and text bounds are inclusive. Known inverted bounds and requests for more distinct integers than the interval contains produce `INVALID_RANGE`. Dynamic endpoints defer these checks to runtime.
 
-A question mark marks an optional argument or a field with a default. Boolean flags and enums require literals. The remaining native inputs in this table accept variable references. Check each action’s contract for structured fields and literal-only metadata. List, custom object, datetime and mutation targets require references. Input types describe the expected value at runtime. A reference validates only the identifier and its availability. JSON conversion takes encoded JSON text. Pass its result by reference for the inverse conversion. Entity recognition returns an opaque table. A variable in `html_editor` supplies the entire markup string. A percent sign in literal markup stays literal.
+A question mark marks an optional argument or a field with a default. Boolean flags and enums require literals. The remaining native inputs in this table accept variable references. Check each action’s contract for structured fields and literal-only metadata. List, custom object, datetime and mutation targets require references. SourceText types describe the expected value at runtime. A reference validates only the identifier and its availability. JSON conversion takes encoded JSON text. Pass its result by reference for the inverse conversion. Entity recognition returns an opaque table. A variable in `html_editor` supplies the entire markup string. A percent sign in literal markup stays literal.
 
 List actions with a single list target in Variables read and modify it. Merge, subtraction and common items write separate lists. Increment and decrement also report their target in both `used` and `produced`. The following program preserves repeated items and produces `Item A|Item B|Item A`.
 

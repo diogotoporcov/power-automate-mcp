@@ -31,7 +31,7 @@ _POWER = {
     "mod": 5,
 }
 _KEYWORDS = {v.lower(): v for v in ("True", "False", "AND", "OR", "NOT", "mod")}
-RESERVED = frozenset(_KEYWORDS) | {"null", "label"}
+RESERVED = frozenset(_KEYWORDS) | {"from", "input", "label", "null", "output", "to"}
 _MAX_TOKENS = 63
 _MAX_DEPTH = 16
 

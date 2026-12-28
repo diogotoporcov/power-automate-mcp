@@ -199,7 +199,7 @@ def test_replace() -> None:
     assert _ok(REPLACE | {"parameters": params}) == literal
 
     params = {
-        "text": {"var": "Input"},
+        "text": {"var": "SourceText"},
         "find": r"\d+",
         "replacement": r"$1\n",
         "use_regex": True,
@@ -208,16 +208,16 @@ def test_replace() -> None:
     }
     result = _ok(REPLACE | {"parameters": params})
     assert result.robin == (
-        "Text.Replace.ReplaceTextWithRegex Text: Input TextToFind: $'''\\\\d+''' "
+        "Text.Replace.ReplaceTextWithRegex Text: SourceText TextToFind: $'''\\\\d+''' "
         "ReplaceWith: $'''$1\\\\n''' IgnoreCase: True ActivateEscapeSequences: True "
         "Result=> NewText"
     )
-    assert result.dependencies.variables == ["Input"]
+    assert result.dependencies.variables == ["SourceText"]
     assert result.dependencies.produced == ["NewText"]
     assert _ok(REPLACE | {"parameters": dict(reversed(list(params.items())))}) == result
 
     alternate = (
-        "Text.Replace.ReplaceTextWithRegex Text: Input TextToFind: $'''\\\\d+''' "
+        "Text.Replace.ReplaceTextWithRegex Text: SourceText TextToFind: $'''\\\\d+''' "
         "IgnoreCase: True ReplaceWith: $'''$1\\\\n''' ActivateEscapeSequences: True "
         "Result=> NewText"
     )
@@ -252,18 +252,18 @@ def test_literal_replace_switches(ignore: bool, escapes: bool, comparison: str) 
 def test_replace_variable_dependencies(regex: bool) -> None:
     """Resolve all text arguments without assuming the contents of a variable."""
     params = {
-        "text": {"var": "Input"},
+        "text": {"var": "SourceText"},
         "find": {"var": "Needle"},
         "replacement": {"var": "Substitute"},
         "use_regex": regex,
     }
     node = REPLACE | {"parameters": params}
-    names = ["Input", "Needle", "Substitute"]
+    names = ["SourceText", "Needle", "Substitute"]
     partial = _ok(node, context={"variables": names[:1]})
 
     assert partial.dependencies.variables == names
     assert partial.dependencies.unresolved_variables == names[1:]
-    assert partial.robin and "Text: Input TextToFind: Needle " in partial.robin
+    assert partial.robin and "Text: SourceText TextToFind: Needle " in partial.robin
     assert "ReplaceWith: Substitute " in partial.robin
 
     for i in range(len(names)):

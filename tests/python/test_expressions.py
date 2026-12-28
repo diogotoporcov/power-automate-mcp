@@ -267,7 +267,23 @@ def test_identity_and_selection() -> None:
             assert result.robin is None
 
 
-@pytest.mark.parametrize("name", ["Label", "mod", "Mod", "Null"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Label",
+        "mod",
+        "Mod",
+        "Null",
+        "Input",
+        "input",
+        "INPUT",
+        "From",
+        "To",
+        "Output",
+        "output",
+        "OUTPUT",
+    ],
+)
 def test_reserved_names(name: str) -> None:
     """Reject bare reserved names consistently while allowing quoted keys."""
     for value in (
