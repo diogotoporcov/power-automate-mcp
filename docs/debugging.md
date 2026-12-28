@@ -84,7 +84,7 @@ The reader skips protected rows and requires positive evidence that sensitivity 
 
 ## Inspect one variable
 
-Use `desktop_variable_inspect` in full mode for one authorized flow variable. Bring the Designer to the foreground, select the intended subflow and Variables scope and leave them undisturbed. The tool focuses the row, opens Edit and View, closes the viewer and cancels the editor. It can change scroll position and keyboard focus. Paused dialogs may offer editing. The tool never sets values or confirms edits. Paused Boolean inspection is unavailable when the viewer exposes a combo box. No clipboard value extraction, evaluation or file access is involved.
+Use `desktop_variable_inspect` in full mode for one authorized variable or argument. Bring the Designer to the foreground, select the intended subflow and Variables scope and leave them undisturbed. The tool focuses the row, opens Edit and View, closes the viewer and cancels the editor. It can change scroll position and keyboard focus. Paused dialogs may offer editing. The tool never sets values or confirms edits. The reader can verify a paused Boolean selection without changing it. No clipboard value extraction, evaluation or file access is involved.
 
 | Request                     | Arguments                                                                      |
 | --------------------------- | ------------------------------------------------------------------------------ |
@@ -93,6 +93,49 @@ Use `desktop_variable_inspect` in full mode for one authorized flow variable. Br
 | Reference from this session | `{"session_id":"S","variable_ref":"V"}`                                        |
 | Third text list item        | `{"session_id":"S","name":"Products","scope":"global","path":[2]}`             |
 | Next text list page         | `{"session_id":"S","name":"Products","scope":"global","offset":25,"limit":25}` |
+
+Expand the appropriate group in Variables. For an argument, specify `"group":"input"` or `"group":"output"` with the name and scope. The default group is `flow`. A reference from `desktop_variable_list` already identifies the group, scope and owner. Use it alone in the same session. The viewer shows the current field. A value that matches a default does not prove an assignment.
+
+Use up to eight literal path segments. A string selects an exact property and an integer selects a zero-based item. The key `"0"` differs from index `0`. Dots and brackets inside strings are literal. For files and folders, copy the leading dot from the returned keys. The reader never opens the file or enumerates the folder.
+
+| Request             | Arguments                                                                        |
+| ------------------- | -------------------------------------------------------------------------------- |
+| Input               | `{"session_id":"S","name":"Orders","scope":"global","group":"input"}`            |
+| Output by reference | `{"session_id":"S","variable_ref":"V","operation":"info"}`                       |
+| Nested property     | `{"session_id":"S","name":"Customer","scope":"global","path":["Orders",0,"Id"]}` |
+| File name           | `{"session_id":"S","name":"Document","scope":"global","path":[".Name"]}`         |
+
+### Page through items and keys
+
+Use `head`, `tail` or `page` to request five items by default or up to 25 per call. For a custom object, file or folder, the page contains keys only. Use a returned key as a literal path segment to request its value.
+
+| Request                         | Arguments                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| First five list items           | `{"session_id":"S","variable_ref":"V","operation":"head"}`                                           |
+| Ten keys starting at index 25   | `{"session_id":"S","name":"Customer","scope":"global","operation":"page","offset":25,"limit":10}`    |
+| Last two items in a nested list | `{"session_id":"S","name":"Customer","scope":"global","path":["Tags"],"operation":"tail","limit":2}` |
+
+When `has_more` is true, use `next_offset` with `page` to continue. An item longer than 2,048 characters retains its first 2,048 characters. The server sets `truncated` and lists the original zero-based indexes in `clipped`. Other items keep their positions. A normal page boundary alone does not indicate truncation.
+
+### Inspect a table
+
+Start with metadata. For a table with 10,000 records, the default tail starts at 9995 and ends at 9999. Each request below uses a reference to the table, except the last one.
+
+| Request                    | Arguments                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------- |
+| Counts and ordered headers | `{"session_id":"S","variable_ref":"V","operation":"info"}`                                         |
+| First five rows            | `{"session_id":"S","variable_ref":"V","operation":"head","columns":["Id","Price"]}`                |
+| Last five rows             | `{"session_id":"S","variable_ref":"V","operation":"tail","columns":[0,2]}`                         |
+| Ten rows starting at 500   | `{"session_id":"S","variable_ref":"V","operation":"page","offset":500,"limit":10}`                 |
+| One row                    | `{"session_id":"S","variable_ref":"V","operation":"row","row":8542,"columns":["Product","Price"]}` |
+| One cell                   | `{"session_id":"S","variable_ref":"V","operation":"cell","row":8542,"column":"Price"}`             |
+| Standalone DataRow field   | `{"session_id":"S","name":"CurrentRow","scope":"global","operation":"cell","column":2}`            |
+
+Tables and standalone rows default to metadata. The first 128 headers are available, each up to 256 characters. Select up to 16 columns in the required order. Specify a subset for wider tables. Use positions for duplicate headers and for tables with incomplete metadata. A positional request can reach beyond the first 128 headers if the viewer exposes the requested header and cell. Names are exact and must be unique. A numeric string selects a header. Repeated selections, including a name and index for the same field, are refused.
+
+`rows` contains arrays of display strings in `columns` order. A cell returns a single one-element row. Empty display text can represent an empty value or a database null. The viewer can shorten multiline values. No internal type, precision or source table identity is implied. A standalone DataRow has one logical row at offset zero.
+
+Head, tail and page return up to five rows by default and at most 25. Add the row's position in the response to `offset` to recover its index. For pages with `has_more:true`, pass `next_offset` as the next page's offset. A page ending before the last record can still have `truncated:false`. The server marks shortened results and lists clipped cells as [row index, column index] pairs in `clipped`. Each preview is limited to 2,048 characters. Byte limits can shorten a page at a row boundary. Reduce the projection on `width` or `budget`. Separate requests can observe changes.
 
 ### Inspection receipt
 
@@ -110,10 +153,11 @@ This paused viewer exposes two lines.
 
 - `text` preserves the viewer's nonempty text verbatim up to 65,536 Unicode code points. Both native readings must agree. `boolean` returns a JSON Boolean. Completeness applies to the viewer representation. Execution success, initial assignment and freshness remain unknown.
 - `number` and `datetime` retain native display strings up to 256 characters with `complete:false`. The format can depend on culture. Internal precision and time zone remain unknown.
-- `list` returns `total`, zero-based `offset` and ordered `items` for a list identified as text. Each cell is display text up to 2,048 characters. Even the last page has `complete:false`. Use one integer in `path` or request 1–25 items (default 25). Advance by the number returned until reaching the total. Separate calls can observe different collections. No snapshot or cursor is retained.
-- `protected` and all refusals have null content. An [empty string](compatibility.md#blank-and-empty-values) can look identical to a variable before assignment. Expect `UNAVAILABLE` for missing evidence, unsupported types or exceeded limits. Input/output arguments, nested paths, objects, tables and binary data are outside this contract.
+- `list` returns `total`, zero-based `offset` and ordered display strings for text, numeric and Boolean lists. Request one index or use head, tail or page. Use `next_offset` to continue. The `clipped` array identifies shortened items.
+- Custom objects, files and folders expose up to 25 keys per page. Lookup searches at most 128 keys per level. Use an index to navigate a list of custom objects, mixed values or nested lists. For example, `{"session_id":"S","name":"Matrix","scope":"global","path":[1,0]}` selects the first item of the second list. Use `"path":[1],"operation":"head"` to page through that inner list. Mixed and compound lists expose counts and targeted paths. Their summaries do not establish the original data types. The server follows **More** only for a requested path. Unsupported representations and missing evidence return `UNAVAILABLE`. Binary results contain metadata only.
+- `protected` and all refusals have null content. An [empty string](compatibility.md#blank-and-empty-values) can look identical to a variable before assignment. Values in Ready or after Stop can be residual.
 
-Each call has a seven-second native reading budget within the normal worker timeout. Oversized values are refused without a partial result. The bounded shape keeps the compact UTF-8 result below 512 KiB and both escaped MCP projections together below 2 MiB. The server checks the selected variable and sensitivity repeatedly. Ordinary variables can still hold secrets. After `UI_UNCONFIRMED`, cancellation or a lost connection, check for an open menu or dialog before continuing. A terminated worker cannot finish cleanup. Never retry blindly.
+Inspection has a 35-second native reading budget. The compact UTF-8 result is bounded to 512 KiB and the two MCP projections together to 2 MiB. The server checks the selected variable and sensitivity repeatedly. Ordinary variables can still hold secrets. After `UI_UNCONFIRMED`, cancellation or a lost connection, check for an open menu or dialog before continuing. A terminated worker cannot finish cleanup. Never retry blindly.
 
 ## When evidence is missing
 

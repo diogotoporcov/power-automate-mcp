@@ -83,6 +83,24 @@ class Runtime:
 
         return node
 
+    def attached(self, node: Any, ancestor: Any, pid: int, key: str) -> bool:
+        """Check a request-local control against its original owner without a subtree scan."""
+        if node.CurrentProcessId != pid or node.CurrentAutomationId != key:
+            return False
+
+        walker = self.automation.RawViewWalker
+
+        for _ in range(_MAX_ANCESTORS):
+            node = walker.GetParentElement(node)
+
+            if not node:
+                break
+
+            if self.automation.CompareElements(node, ancestor):
+                return True
+
+        return False
+
     def control(self, root: Any, key: str, locate: Callable[[], Any]) -> Any:
         """Reacquire a stale control without replaying an interaction."""
         if key not in _STABLE:
@@ -99,17 +117,8 @@ class Runtime:
 
         if cached is not None:
             try:
-                if cached.CurrentProcessId == binding[0] and cached.CurrentAutomationId == key:
-                    parent = cached
-
-                    for _ in range(_MAX_ANCESTORS):
-                        parent = self.automation.RawViewWalker.GetParentElement(parent)
-
-                        if not parent:
-                            break
-
-                        if self.automation.CompareElements(parent, root):
-                            return cached
+                if self.attached(cached, root, binding[0], key):
+                    return cached
 
             except Exception:
                 pass

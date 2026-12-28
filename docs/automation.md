@@ -162,6 +162,8 @@ Errors or Find results controls.
 
 ## Find, navigate and copy
 
+Use `desktop_variable_list` for metadata and `desktop_variable_read` for short batch previews. For a single variable or argument, [inspect the native viewer](debugging.md#inspect-one-variable). Keep the selected scope and group visible. Inspection can move focus and scroll the view.
+
 All nine tools below require a bound Windows Designer and a `session_id`. Keep one MCP connection open. Replace the synthetic tokens and names in these examples with results from your session. The tools may bring the window forward, change panels, open tabs, scroll or change selection. Avoid using the mouse, keyboard or clipboard during an operation. **Reading Robin or a subflow definition can replace your clipboard contents.** Save anything important elsewhere first.
 
 | Tool                           | Additional arguments                                                                                                                                            | What to check                                                                                                                                                      |

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Inspect arguments, nested properties, binary metadata and selected DataTable and DataRow fields with `desktop_variable_inspect`. Use head, tail or page for bounded projections. List pages now default to five items. Continue lists and property keys with `next_offset` and identify shortened list items by index in `clipped`.
+
 - Publish the current Designer flow explicitly in full mode. Save draft remains independent of publication.
 - Verify Console copies against the saved receipt and library. Recognize flow input prompts, report `execution_identified` on started flows and recheck the execution before requesting Stop.
 

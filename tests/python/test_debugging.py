@@ -375,6 +375,7 @@ def test_batch(change: str) -> None:
     ui.name = "Main"
     ui.hwnd = ui.gui.GetForegroundWindow.return_value
     ui.find.return_value = [Mock()]
+    ui.by_id.return_value = [ui.one.return_value]
     node = Mock()
     provider = Mock()
     provider.FindItemByProperty.side_effect = [node, None, node, None]

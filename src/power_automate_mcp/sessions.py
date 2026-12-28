@@ -575,8 +575,10 @@ class Sessions:
 
         if (
             command
-            and isinstance(command.debug, debugging.Breakpoints)
-            and command.debug.scan_from
+            and (
+                isinstance(command.debug, debugging.Inspection)
+                or (isinstance(command.debug, debugging.Breakpoints) and command.debug.scan_from)
+            )
             and timeout == _SCAN_TIMEOUT_S
         ):
             timeout = _EXPLORATION_TIMEOUT_S
@@ -790,15 +792,24 @@ class Sessions:
         if not binding:
             return debugging.Detail(status="INVALID_SESSION")
 
+        group = request.group
+
         if request.variable_ref:
-            reference = debugging.Reference(variable_ref=request.variable_ref)
-            batch = debugging.Variables(session_id=request.session_id, variables=[reference])
+            usage = explore.Usages(session_id=request.session_id, variable_ref=request.variable_ref)
 
             try:
-                variable = self._resolve_variables(batch).variables[0]
+                source, _, _ = self._explore.resolve(usage)
 
             except explore.Stale:
                 return debugging.Detail(status="STALE_REFERENCE")
+
+            item = source.variable
+
+            if not item:
+                return debugging.Detail(status="STALE_REFERENCE")
+
+            group = item.group
+            variable = debugging.Selector(name=item.name, scope=item.scope, subflow=item.subflow)
 
         else:
             assert request.name and request.scope
@@ -809,9 +820,8 @@ class Sessions:
         job = debugging.Inspection(
             session_id="internal",
             variable=variable,
-            path=request.path,
-            offset=request.offset,
-            limit=request.limit,
+            group=group,
+            **request.model_dump(include=set(debugging.Range.model_fields) - {"group"}),
         )
         command = Navigation(
             target=binding.target,

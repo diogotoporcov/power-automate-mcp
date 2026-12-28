@@ -555,6 +555,10 @@ def test_tools(tmp_path: Path, mode: str) -> None:
 
         inspect = "desktop_variable_inspect"
         selector = {"session_id": "missing", "name": MARKER, "scope": "global"}
+        projected = dict(selector, operation="cell", row=8542, column="2")
+        assert invoke(inspect, projected)["status"] == "INVALID_SESSION"
+        assert MARKER not in json.dumps(invoke(inspect, dict(projected, column=True), error=True))
+
         assert invoke(inspect, selector)["status"] == "INVALID_SESSION"
         assert MARKER not in json.dumps(invoke(inspect, dict(selector, path=[True]), error=True))
 

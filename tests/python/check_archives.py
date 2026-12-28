@@ -34,6 +34,7 @@ _RUNTIME = {
     "automation/environments.py",
     "automation/execution.py",
     "automation/functions.py",
+    "automation/grids.py",
     "automation/inspection.py",
     "automation/interaction.py",
     "automation/library.py",
