@@ -18,6 +18,8 @@ from jsonschema import Draft202012Validator
 type Message = dict[str, Any]
 type Send = Callable[[str, Message], Message]
 
+pytestmark = pytest.mark.installed
+
 MODERN = "2026-07-28"
 LEGACY = "2025-11-25"
 CONSOLE_TOOLS = [
@@ -276,6 +278,7 @@ def test_installed_default_and_export(tmp_path: Path) -> None:
     )
     assert not export.stderr
     config = json.loads(export.stdout)["mcpServers"]["power-automate"]
+    assert Path(config["command"]).samefile(executable)
     assert config["args"] == ["--mode", "full" if windows else "headless"]
 
     with _client(

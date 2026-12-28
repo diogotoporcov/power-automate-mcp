@@ -21,6 +21,7 @@ from power_automate_mcp.automation import diagnostics, windows
 from power_automate_mcp.modes import Mode, Settings
 from power_automate_mcp.sessions import Sessions
 
+_STARTUP = Path(__file__).resolve().with_name("cli_startup.py")
 _MARKER = "private_canary_987"
 _HEADLESS = Settings(Mode.HEADLESS, False, None)
 
@@ -50,6 +51,7 @@ def _run(
     )
 
 
+@pytest.mark.installed
 @pytest.mark.parametrize("module", [False, True])
 def test_commands(tmp_path: Path, module: bool) -> None:
     """Keep executable and module equivalent, including clean server shutdown."""
@@ -74,6 +76,7 @@ def test_commands(tmp_path: Path, module: bool) -> None:
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.installed
 @pytest.mark.parametrize("module", [False, True])
 def test_local_exports(tmp_path: Path, module: bool) -> None:
     """Verify CLI targets, executable identity and clean stdout."""
@@ -81,6 +84,10 @@ def test_local_exports(tmp_path: Path, module: bool) -> None:
     assert found.returncode == 0 and not found.stderr
     launcher = Path(found.stdout.removesuffix("\n"))
     assert launcher.is_absolute() and launcher.is_file()
+
+    if target := os.environ.get("POWER_AUTOMATE_MCP_EXECUTABLE"):
+        assert launcher.samefile(target)
+
     expected: dict[str, object] = {"command": str(launcher), "args": ["--mode", "headless"]}
 
     def export(*args: str) -> subprocess.CompletedProcess[str]:
@@ -119,6 +126,7 @@ def test_local_exports(tmp_path: Path, module: bool) -> None:
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.installed
 @pytest.mark.parametrize("client", [None, "codex", "claude", "cursor", "jetbrains", "vscode"])
 @pytest.mark.parametrize("module", [False, True])
 def test_export_to_file(tmp_path: Path, module: bool, client: str | None) -> None:
@@ -153,6 +161,7 @@ def test_export_to_file(tmp_path: Path, module: bool, client: str | None) -> Non
     assert config["env"] == env and _MARKER not in printed.stdout
 
 
+@pytest.mark.installed
 def test_export_destination_errors(tmp_path: Path) -> None:
     """Refuse existing paths, missing parent directories and unapproved options."""
     existing = tmp_path / "present.json"
@@ -176,17 +185,8 @@ def test_setup_import_boundary_and_utf8(tmp_path: Path) -> None:
     """Redirect a non-ASCII launch path despite a legacy Python IO encoding."""
     launcher = tmp_path / "ação 한글.exe"
     launcher.touch()
-    script = """
-import sys
-from pathlib import Path
-from power_automate_mcp import __main__, installation
-path = Path(sys.argv.pop(1))
-installation.resolve_executable = lambda: path
-status = __main__.main()
-assert "mcp" not in sys.modules and "comtypes" not in sys.modules
-assert "power_automate_mcp.automation.worker" not in sys.modules
-sys.exit(status)
-"""
+    command = (sys.executable, "-P", _STARTUP, "setup", launcher)
+
     env = {
         key: value for key, value in os.environ.items() if not key.startswith("POWER_AUTOMATE_MCP_")
     }
@@ -194,7 +194,7 @@ sys.exit(status)
 
     for args in (["where"], ["export", "config", "--for", "codex"]):
         output = subprocess.run(
-            [sys.executable, "-c", script, launcher, *args],
+            [*command, *args],
             cwd=tmp_path,
             env=env,
             capture_output=True,
@@ -211,7 +211,7 @@ sys.exit(status)
             assert tomllib.loads(text)["mcp_servers"]["power-automate"]["command"] == str(launcher)
 
     saved = subprocess.run(
-        [sys.executable, "-c", script, launcher, "export", "config", "--output", "result.json"],
+        [*command, "export", "config", "--output", "result.json"],
         cwd=tmp_path,
         env=env,
         capture_output=True,
@@ -242,6 +242,7 @@ def test_incompatible_mode_guidance(mode: Mode) -> None:
         Settings.resolve([Mode.HEADLESS], env, windows=False)
 
 
+@pytest.mark.installed
 @pytest.mark.parametrize(
     "options",
     [
@@ -299,6 +300,7 @@ def test_settings(cli: Mode | None, env: Mode | None, disabled: bool, windows_ho
         setattr(settings, field, expected)
 
 
+@pytest.mark.installed
 @pytest.mark.parametrize("key", ["MODE", "DESKTOP", "LOCALE"])
 def test_invalid_environment(tmp_path: Path, key: str) -> None:
     """Never print invalid configuration values."""
@@ -306,6 +308,7 @@ def test_invalid_environment(tmp_path: Path, key: str) -> None:
     assert result.returncode == 2 and not result.stdout and _MARKER not in result.stderr
 
 
+@pytest.mark.installed
 @pytest.mark.parametrize(
     ("args", "environment"),
     [
@@ -587,15 +590,8 @@ def test_resource_startup(
     )
     data = root / "data"
     locales = data / "locales"
-    setup = ""
 
-    if case == "missing-api":
-        setup = "import mcp.server.stdio, mcp; del mcp.MCPError"
-
-    elif case == "missing-parser":
-        setup = "sys.modules['packaging'] = None"
-
-    elif case == "missing-optional":
+    if case == "missing-optional":
         for surface in ("designer", "console"):
             (locales / "pt-BR" / f"{surface}.json").unlink()
 
@@ -615,7 +611,7 @@ def test_resource_startup(
 
         path.write_text(json.dumps(record), encoding="utf-8")
 
-    else:
+    elif case not in {"missing-api", "missing-parser"}:
         language = "pt-BR" if "extra" in case else "en-US"
         path = locales / language / (case.split("-")[-1] + ".json")
 
@@ -625,21 +621,7 @@ def test_resource_startup(
         else:
             path.write_text(json.dumps({_MARKER: []}), encoding="utf-8")
 
-    # Isolate host-specific PAD availability from the resource and startup checks.
-    script = f"""
-import sys
-sys.path.insert(0, sys.argv.pop(1))
-{setup}
-from power_automate_mcp import doctor
-from power_automate_mcp.__main__ import main
-from power_automate_mcp.modes import Settings
-resolve = Settings.resolve
-Settings.resolve = lambda modes, env: resolve(modes, env, windows=True)
-doctor._desktop = lambda settings: []
-doctor._launcher_checks = lambda: []
-sys.exit(main())
-"""
-    command = [sys.executable, "-I", "-c", script, str(tmp_path), "--mode", mode]
+    command = (sys.executable, "-I", "-X", "utf8", _STARTUP, case, tmp_path, "--mode", mode)
     env = {k: v for k, v in os.environ.items() if not k.startswith("POWER_AUTOMATE_MCP_")}
 
     if disabled:
@@ -651,7 +633,7 @@ sys.exit(main())
             cwd=tmp_path,
             env=env,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             input="",
             timeout=25,
         )
@@ -679,6 +661,7 @@ sys.exit(main())
     assert not server_result.stdout
 
 
+@pytest.mark.installed
 def test_operator_file(tmp_path: Path) -> None:
     """Preserve policy location in minimal exports and protect diagnostics."""
     path = tmp_path / "operator.toml"

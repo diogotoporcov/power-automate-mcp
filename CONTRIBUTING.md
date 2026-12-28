@@ -66,7 +66,9 @@ Exercise session changes with synthetic adapters. Standard protocol tests disabl
 
 ## Check your change
 
-Keep Python tests, simulators and distribution checks directly in `tests/python/`. The managed tests live under `tests/dotnet/`. Both suites read shared data from `tests/fixtures/`. From the repository root, `uv run pytest` discovers the Python suite and `uv run pytest tests` still runs it explicitly.
+Keep Python tests, simulators and distribution checks directly in `tests/python/`. The managed tests live under `tests/dotnet/`. Both suites read shared data from `tests/fixtures/`. Run `uv run pytest tests` from the repository root for the sequential suite. To focus on a single integration, run `uv run pytest tests/python/test_stdio.py::test_regex_then_catalog`. Add `--durations=50` to profile a run.
+
+The full check below uses four pytest-xdist workers. Each worker collects the same cases and pytest-cov combines their results. Keep parametrization ordered, use private temporary directories and give each independent protocol scenario its own connection.
 
 For a documentation edit, run `uv run pytest tests/python/test_docs.py tests/python/test_stdio.py` to check local links and exercise the [catalog](docs/catalog.md#look-up-an-action) and [inspection](docs/debugging.md#inspection-receipt) examples. The link check covers inline links and ordinary Markdown heading fragments without fetching external URLs. Check formatting and any affected package contents. For code changes, run the relevant tests first, followed by the full checks.
 
@@ -78,7 +80,7 @@ uv lock --check
 uv run ruff format --check src tests/python tools hatch_build.py
 uv run ruff check src tests/python tools hatch_build.py
 uv run mypy src tests/python tools hatch_build.py
-uv run pytest tests --cov=power_automate_mcp --cov=tools.catalog
+uv run pytest tests -n 4 --maxschedchunk=2 --cov=power_automate_mcp --cov=tools.catalog
 npx --yes prettier@3.10.3 --check README.md CONTRIBUTING.md SECURITY.md .prettierrc.json "docs/**/*.md" "examples/**/*.md" "src/power_automate_mcp/**/*.json" "tests/fixtures/**/*.json" global.json .config/dotnet-tools.json ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" .github/pull_request_template.md
 ```
 
@@ -94,11 +96,19 @@ python tests/python/check_archives.py
 uv run python tests/python/check_install.py
 ```
 
-Run these commands from the repository root with Python 3.12 or newer, an empty `dist/` and the actual sdist filename in the wheel command. The source check uses the standard library and runs before CI uploads the sdist. The full check also verifies the platform wheel. The installation check uses uv to install that wheel in a temporary environment and runs the CLI and stdio tests against its executable. To test another installation, set `POWER_AUTOMATE_MCP_EXECUTABLE` to its absolute executable path and run `uv run pytest tests/python/test_stdio.py`. The client starts the executable in a temporary directory.
+Run these commands from the repository root with Python 3.12 or newer, an empty `dist/` and the actual sdist filename in the wheel command. The source check uses the standard library and runs before CI uploads the sdist. The full check also verifies the platform wheel. The installation check installs the wheel with runtime dependencies in a temporary environment. It runs `check_installed_package.py` with the consumer interpreter in two fresh processes, first to verify the installation and then to test imports without Windows bindings. After the installed tests it disables the native library for a separate failure check. The archive check runs `check_native_abi.py` before installation so the Native AOT library leaves memory with the probe process.
+
+Mark new CLI tests with `@pytest.mark.installed` when they invoke the selected launcher or its adjacent Python through `_run`. The entire stdio module uses that installation, including the synthetic Designer. Keep controller-only checks, mocks and modified source copies in the main suite. Preview the selection with `uv run pytest --collect-only -m installed tests/python/test_cli.py tests/python/test_stdio.py`. To test another installation, set `POWER_AUTOMATE_MCP_EXECUTABLE` to its absolute executable path and run `uv run pytest tests/python/test_stdio.py`. The client starts the executable in a temporary directory.
 
 The wheel hook runs `dotnet publish src/dotnet/RegexEngine -c Release -r win-x64 -p:RestoreLockedMode=true -warnaserror` on Windows and substitutes `linux-x64` on Linux. Audit Windows imports with `dumpbin /dependents /exports`. The local Linux wheel uses the build host tag. Follow the workflow to check symbols with auditwheel, repair for manylinux 2.39, repeat archive and installation checks and run the disconnected ICU consumer before distribution. Check dynamically loaded modules as well. Never retag by renaming.
 
 When upgrading .NET, pin the SDK, intentionally refresh both locks with `dotnet restore tests/dotnet/RegexEngine.Tests --force-evaluate`, compare the MIT license and third-party notices against both Native AOT runtime packs and update `licenses/`. Rebuild and retest every wheel even for servicing fixes. Users receive the fix by upgrading the package. A system runtime update cannot patch embedded code.
+
+### Continuous integration
+
+Checks runs on pull requests, pushes to main and manual dispatch. A new PR update cancels superseded checks for that PR. Re-runs and manual diagnostics run independently. Use **Actions → Checks → Run workflow** to validate a development branch before opening a PR.
+
+Windows and Linux run the editable suite alongside a single source build. Each platform builds its wheel from that verified source archive and installs it into the test controller without an editable build. The runtime installation stays separate. Only pushes to main upload wheels for promotion. Other runs retain the shared source for one day. Re-run all jobs if that temporary source has expired.
 
 ## Before opening a pull request
 
@@ -150,7 +160,7 @@ Before enabling releases, create two active tag rulesets targeting `refs/tags/v*
 
 ### Ship a version
 
-1. Commit the version changes above and push main. Keep main at that commit until the Release authorization job succeeds. Later pushes can advance main. Collection and promotion use the original run SHA and pinned tag object, including when you re-run failed jobs. Re-running authorization itself requires the original commit to be the protected main tip again. Never move main back to retry. Checks builds one source archive, then runs the full suite and builds a wheel on each platform in parallel. Branch pushes and pull requests have independent checks.
+1. Commit the version changes above and push main. Keep main at that commit until the Release authorization job succeeds. Later pushes can advance main. Collection and promotion use the original run SHA and pinned tag object, including when you re-run failed jobs. Re-running authorization itself requires the original commit to be the protected main tip again. Never move main back to retry. Only a successful [Checks](#continuous-integration) push run on main for that exact commit can supply release artifacts.
 2. Optionally select **Actions → Release → Run workflow** on main. This rehearses candidate retrieval, metadata, hashes and Twine without publishing.
 3. Confirm the reviewed HEAD equals remote main and the tag is unused. Set `$tag` to the letter v followed by the exact project version. Run `git tag -a $tag -m $tag HEAD` and `git push origin "refs/tags/$tag"`. Push one tag at a time. Lightweight tags also work.
 4. Watch **Release tag**, then **Release** on main. Approve protected environments when prompted. The signal runs without repository permissions. Release verifies its origin and waits up to about 30 minutes for successful main Checks at the same commit. It checks artifact digests, archive identities and SHA256SUMS. Tag pushes run no second suite.

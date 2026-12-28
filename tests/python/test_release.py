@@ -16,6 +16,7 @@ from zipfile import ZipFile
 import check_release
 import pytest
 import release_candidate
+import yaml
 from check_release import REPOSITORY, authorize, manifest
 
 WORKFLOW = Path(".github/workflows/release.yml")
@@ -367,15 +368,56 @@ def test_index(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         check_release.verify_index("testpypi", VERSION, expected, False)
 
 
+def test_checks_workflow() -> None:
+    """Keep main builds promotable and PR diagnostics separate from release authority."""
+    workflow = yaml.load(WORKFLOW.with_name("checks.yml").read_bytes(), Loader=yaml.BaseLoader)
+    assert workflow["on"] == {
+        "push": {"branches": ["main"]},
+        "pull_request": "",
+        "workflow_dispatch": "",
+    }
+    assert workflow["permissions"] == {"contents": "read"}
+
+    concurrency = workflow["concurrency"]
+    assert "github.event.pull_request.number" in concurrency["group"]
+    assert "github.run_id" in concurrency["group"]
+    assert "github.run_attempt == 1" in concurrency["group"]
+    assert "github.event_name == 'pull_request'" in concurrency["cancel-in-progress"]
+    assert "github.run_attempt == 1" in concurrency["cancel-in-progress"]
+
+    jobs = workflow["jobs"]
+    assert jobs["package"]["needs"] == "source"
+
+    for name in ("verify", "package"):
+        assert set(jobs[name]["strategy"]["matrix"]["os"]) == {"ubuntu-24.04", "windows-latest"}
+
+    uploads = {}
+
+    for name, job in jobs.items():
+        assert "if" not in job and "continue-on-error" not in job
+
+        for step in job["steps"]:
+            if not (action := step.get("uses")):
+                continue
+
+            assert re.fullmatch(r"actions/[\w-]+@[a-f0-9]{40}", action)
+
+            if action.startswith("actions/upload-artifact@"):
+                uploads[step["with"]["name"]] = name
+
+                if name == "package":
+                    assert "github.event_name == 'push'" in step["if"]
+
+    assert uploads == {"source": "source", "wheel-${{ runner.os }}": "package"}
+
+
 def test_release_conditions() -> None:
     """Require each promotion to depend on verified success."""
     text = WORKFLOW.read_text()
     jobs = dict(
         re.findall(r"^  (\w+):\n(.*?)(?=^  \w+:|\Z)", text.split("\njobs:\n")[1], re.M | re.S)
     )
-    checks = WORKFLOW.with_name("checks.yml").read_text()
     tag = WORKFLOW.with_name("tag.yml").read_text()
-    assert 'branches: ["**"]' in checks and "tags:" not in checks and "pull_request:" in checks
     assert 'tags: ["v*"]' in tag and "permissions: {}" in tag
 
     for rule in (
@@ -657,10 +699,21 @@ def test_checks_reuse(branch: str, tmp_path: Path, monkeypatch: pytest.MonkeyPat
             release_candidate.collect("abc")
 
     else:
-        run["head_sha"] = "later"
-        with pytest.raises(ValueError, match="successful main Checks"):
-            release_candidate.collect("abc")
+        for change in (
+            {"head_sha": "later"},
+            {"event": "pull_request"},
+            {"event": "workflow_dispatch"},
+            {"conclusion": "cancelled"},
+            {"conclusion": "failure"},
+            {"conclusion": "skipped"},
+        ):
+            original = run.copy()
+            run.update(change)
 
-        run["head_sha"] = "abc"
+            with pytest.raises(ValueError, match="successful main Checks"):
+                release_candidate.collect("abc")
+
+            run.update(original)
+
         release_candidate.collect("abc")
         assert len(list(Path("dist").iterdir())) == 3

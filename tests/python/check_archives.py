@@ -347,7 +347,10 @@ _TESTS = {
     "tests/fixtures/text_programs.json",
     "tests/python/check_archives.py",
     "tests/python/check_install.py",
+    "tests/python/check_installed_package.py",
+    "tests/python/check_native_abi.py",
     "tests/python/check_offline.py",
+    "tests/python/cli_startup.py",
     "tests/python/synthetic_designer.py",
     "tests/python/test_authoring.py",
     "tests/python/test_builder.py",
@@ -477,25 +480,8 @@ def _verify_native(binary: zipfile.ZipFile, member: str) -> None:
     with TemporaryDirectory() as directory:
         path = Path(directory).resolve() / Path(member).name
         path.write_bytes(data)
-        subprocess.run(
-            [
-                sys.executable,
-                "-I",
-                "-c",
-                """
-import ctypes, sys
-library = ctypes.CDLL(sys.argv[1])
-library.pad_regex_run
-abi = library.pad_regex_abi
-abi.argtypes = []
-abi.restype = ctypes.c_int32
-if abi() != 1:
-    raise ValueError("Unexpected ABI")
-""",
-                str(path),
-            ],
-            check=True,
-        )
+        helper = Path(__file__).resolve().with_name("check_native_abi.py")
+        subprocess.run([sys.executable, "-I", helper, path], cwd=directory, check=True)
 
 
 def _verify(names: list[str], expected: set[str]) -> None:
