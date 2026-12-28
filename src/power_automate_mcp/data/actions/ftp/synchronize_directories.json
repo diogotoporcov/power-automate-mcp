@@ -1,0 +1,360 @@
+{
+  "id": "ftp.synchronize_directory",
+  "automation_id": "FTP.SynchronizeDirectory",
+  "description": "Synchronize directories.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Transfer direction, time offsets and destination deletion.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#synchronizedirectoryaction"
+    },
+    {
+      "title": "Inspect and synchronize folders",
+      "description": "Read local and remote result properties and check filters before deleting destination files.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/ftp.md#inspect-and-synchronize-folders"
+    }
+  ],
+  "parameters": {
+    "delete_if_source_absent": {
+      "kind": "boolean",
+      "description": "Remove destination entries missing from the source.",
+      "native_name": "DeleteIfSourceAbsent",
+      "default": false
+    },
+    "file_filter": {
+      "kind": "text",
+      "description": "File filter.",
+      "native_name": "FileFilter",
+      "default": "*"
+    },
+    "files_to_sync": {
+      "kind": "enum",
+      "description": "Choose files to sync for this operation.",
+      "options": {
+        "all": "All",
+        "include_filter": "IncludeFilter",
+        "exclude_filter": "ExcludeFilter"
+      },
+      "default": "all"
+    },
+    "ftp_directory": {
+      "kind": "text",
+      "description": "Ftp directory.",
+      "native_name": "FtpDirectory",
+      "default": "/"
+    },
+    "include_subdirectories": {
+      "kind": "boolean",
+      "description": "Include subdirectories.",
+      "native_name": "IncludeSubdirectories",
+      "default": true
+    },
+    "local_folder": {
+      "kind": "folder",
+      "description": "Local folder.",
+      "native_name": "LocalFolder"
+    },
+    "synchronization_direction": {
+      "kind": "enum",
+      "description": "Choose synchronization direction for this operation.",
+      "options": {
+        "download": "Download",
+        "upload": "Upload"
+      },
+      "default": "download"
+    },
+    "time_difference_ahead": {
+      "kind": "boolean",
+      "description": "Time difference ahead.",
+      "native_name": "TimeDifferenceAhead",
+      "default": true
+    },
+    "time_difference_hours": {
+      "kind": "integer",
+      "description": "Hour component of the server time offset.",
+      "native_name": "TimeDifferenceHours",
+      "default": 0
+    },
+    "time_difference_minutes": {
+      "kind": "integer",
+      "description": "Minute component of the server time offset.",
+      "native_name": "TimeDifferenceMinutes",
+      "default": 0
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {
+    "files_added": {
+      "native_name": "FilesAdded",
+      "data_type": "list",
+      "default_variable": "FilesAdded"
+    },
+    "files_deleted": {
+      "native_name": "FilesDeleted",
+      "data_type": "list",
+      "default_variable": "FilesDeleted"
+    },
+    "files_modified": {
+      "native_name": "FilesModified",
+      "data_type": "list",
+      "default_variable": "FilesModified"
+    },
+    "ftp_files_added": {
+      "native_name": "FtpFilesAdded",
+      "data_type": "list",
+      "default_variable": "FtpFilesAdded"
+    },
+    "ftp_files_deleted": {
+      "native_name": "FtpFilesDeleted",
+      "data_type": "list",
+      "default_variable": "FtpFilesDeleted"
+    },
+    "ftp_files_modified": {
+      "native_name": "FtpFilesModified",
+      "data_type": "list",
+      "default_variable": "FtpFilesModified"
+    }
+  },
+  "variants": {
+    "synchronize_upload_all": {
+      "signature": "FTP.SynchronizeDirectory.SynchronizeUploadAll",
+      "when": {
+        "synchronization_direction": "upload",
+        "files_to_sync": "all"
+      },
+      "parameter_order": [
+        "connection",
+        "local_folder",
+        "ftp_directory",
+        "delete_if_source_absent",
+        "include_subdirectories",
+        "time_difference_hours",
+        "time_difference_minutes",
+        "time_difference_ahead"
+      ],
+      "outputs": ["ftp_files_added", "ftp_files_modified", "ftp_files_deleted"],
+      "emission": {
+        "references": [
+          "connection",
+          "local_folder",
+          "ftp_directory",
+          "time_difference_hours",
+          "time_difference_minutes"
+        ],
+        "optional_outputs": ["ftp_files_added", "ftp_files_modified", "ftp_files_deleted"],
+        "editors": {
+          "local_folder": "text",
+          "ftp_directory": "text"
+        },
+        "minimum": {
+          "time_difference_hours": 0,
+          "time_difference_minutes": 0
+        }
+      }
+    },
+    "synchronize_upload_include_filter": {
+      "signature": "FTP.SynchronizeDirectory.SynchronizeUploadIncludeFilter",
+      "when": {
+        "synchronization_direction": "upload",
+        "files_to_sync": "include_filter"
+      },
+      "parameter_order": [
+        "connection",
+        "file_filter",
+        "local_folder",
+        "ftp_directory",
+        "delete_if_source_absent",
+        "include_subdirectories",
+        "time_difference_hours",
+        "time_difference_minutes",
+        "time_difference_ahead"
+      ],
+      "outputs": ["ftp_files_added", "ftp_files_modified", "ftp_files_deleted"],
+      "emission": {
+        "references": [
+          "connection",
+          "file_filter",
+          "local_folder",
+          "ftp_directory",
+          "time_difference_hours",
+          "time_difference_minutes"
+        ],
+        "optional_outputs": ["ftp_files_added", "ftp_files_modified", "ftp_files_deleted"],
+        "editors": {
+          "file_filter": "text",
+          "local_folder": "text",
+          "ftp_directory": "text"
+        },
+        "minimum": {
+          "time_difference_hours": 0,
+          "time_difference_minutes": 0
+        }
+      }
+    },
+    "synchronize_upload_exclude_filter": {
+      "signature": "FTP.SynchronizeDirectory.SynchronizeUploadExcludeFilter",
+      "when": {
+        "synchronization_direction": "upload",
+        "files_to_sync": "exclude_filter"
+      },
+      "parameter_order": [
+        "connection",
+        "file_filter",
+        "local_folder",
+        "ftp_directory",
+        "delete_if_source_absent",
+        "include_subdirectories",
+        "time_difference_hours",
+        "time_difference_minutes",
+        "time_difference_ahead"
+      ],
+      "outputs": ["ftp_files_added", "ftp_files_modified", "ftp_files_deleted"],
+      "emission": {
+        "references": [
+          "connection",
+          "file_filter",
+          "local_folder",
+          "ftp_directory",
+          "time_difference_hours",
+          "time_difference_minutes"
+        ],
+        "optional_outputs": ["ftp_files_added", "ftp_files_modified", "ftp_files_deleted"],
+        "editors": {
+          "file_filter": "text",
+          "local_folder": "text",
+          "ftp_directory": "text"
+        },
+        "minimum": {
+          "time_difference_hours": 0,
+          "time_difference_minutes": 0
+        }
+      }
+    },
+    "synchronize_download_all": {
+      "signature": "FTP.SynchronizeDirectory.SynchronizeDownloadAll",
+      "when": {
+        "synchronization_direction": "download",
+        "files_to_sync": "all"
+      },
+      "parameter_order": [
+        "connection",
+        "local_folder",
+        "ftp_directory",
+        "delete_if_source_absent",
+        "include_subdirectories",
+        "time_difference_hours",
+        "time_difference_minutes",
+        "time_difference_ahead"
+      ],
+      "outputs": ["files_added", "files_modified", "files_deleted"],
+      "emission": {
+        "references": [
+          "connection",
+          "local_folder",
+          "ftp_directory",
+          "time_difference_hours",
+          "time_difference_minutes"
+        ],
+        "optional_outputs": ["files_added", "files_modified", "files_deleted"],
+        "editors": {
+          "local_folder": "text",
+          "ftp_directory": "text"
+        },
+        "minimum": {
+          "time_difference_hours": 0,
+          "time_difference_minutes": 0
+        }
+      }
+    },
+    "synchronize_download_include_filter": {
+      "signature": "FTP.SynchronizeDirectory.SynchronizeDownloadIncludeFilter",
+      "when": {
+        "synchronization_direction": "download",
+        "files_to_sync": "include_filter"
+      },
+      "parameter_order": [
+        "connection",
+        "file_filter",
+        "local_folder",
+        "ftp_directory",
+        "delete_if_source_absent",
+        "include_subdirectories",
+        "time_difference_hours",
+        "time_difference_minutes",
+        "time_difference_ahead"
+      ],
+      "outputs": ["files_added", "files_modified", "files_deleted"],
+      "emission": {
+        "references": [
+          "connection",
+          "file_filter",
+          "local_folder",
+          "ftp_directory",
+          "time_difference_hours",
+          "time_difference_minutes"
+        ],
+        "optional_outputs": ["files_added", "files_modified", "files_deleted"],
+        "editors": {
+          "file_filter": "text",
+          "local_folder": "text",
+          "ftp_directory": "text"
+        },
+        "minimum": {
+          "time_difference_hours": 0,
+          "time_difference_minutes": 0
+        }
+      }
+    },
+    "synchronize_download_exclude_filter": {
+      "signature": "FTP.SynchronizeDirectory.SynchronizeDownloadExcludeFilter",
+      "when": {
+        "synchronization_direction": "download",
+        "files_to_sync": "exclude_filter"
+      },
+      "parameter_order": [
+        "connection",
+        "file_filter",
+        "local_folder",
+        "ftp_directory",
+        "delete_if_source_absent",
+        "include_subdirectories",
+        "time_difference_hours",
+        "time_difference_minutes",
+        "time_difference_ahead"
+      ],
+      "outputs": ["files_added", "files_modified", "files_deleted"],
+      "emission": {
+        "references": [
+          "connection",
+          "file_filter",
+          "local_folder",
+          "ftp_directory",
+          "time_difference_hours",
+          "time_difference_minutes"
+        ],
+        "optional_outputs": ["files_added", "files_modified", "files_deleted"],
+        "editors": {
+          "file_filter": "text",
+          "local_folder": "text",
+          "ftp_directory": "text"
+        },
+        "minimum": {
+          "time_difference_hours": 0,
+          "time_difference_minutes": 0
+        }
+      }
+    }
+  },
+  "available_in": {
+    "file_filter": [
+      "synchronize_upload_include_filter",
+      "synchronize_upload_exclude_filter",
+      "synchronize_download_include_filter",
+      "synchronize_download_exclude_filter"
+    ]
+  }
+}

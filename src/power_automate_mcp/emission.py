@@ -159,6 +159,7 @@ class Emission(Contract):
                     "sql_connection",
                     "excel_instance",
                     "word_instance",
+                    "ftp_connection",
                     "custom_object",
                     "datetime",
                     "binary",

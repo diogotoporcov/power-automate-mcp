@@ -1,0 +1,31 @@
+{
+  "id": "ftp.close_connection",
+  "automation_id": "FTP.CloseConnection",
+  "description": "Close connection.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Connection lifetime and already disconnected sessions.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#closeconnection"
+    }
+  ],
+  "parameters": {
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FTP.CloseConnection",
+      "when": {},
+      "parameter_order": ["connection"],
+      "outputs": [],
+      "emission": {
+        "references": ["connection"]
+      }
+    }
+  }
+}

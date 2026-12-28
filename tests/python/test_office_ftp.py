@@ -15,7 +15,7 @@ CATALOG = load_catalog()
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
-@pytest.mark.parametrize("family", ["excel", "word"])
+@pytest.mark.parametrize("family", ["excel", "word", "ftp"])
 def test_variant_coverage(family: str) -> None:
     """Resolve every captured signature exactly once."""
     cases = json.loads((FIXTURES / f"{family}.json").read_bytes())
@@ -44,6 +44,15 @@ def test_variant_coverage(family: str) -> None:
         ("excel.write_to_excel", {"instance": {"var": "Book"}, "value": 1}),
         ("excel.write_to_excel", {"instance": {"var": "Book"}, "value": 1, "column": 0, "row": 1}),
         (
+            "ftp.open_secure_connection",
+            {
+                "host": "example.com",
+                "username": "User",
+                "secure_ftp_protocol": "ftps_implicit",
+                "accept_untrusted_certificates": True,
+            },
+        ),
+        (
             "excel.set_color",
             {
                 "instance": {"var": "Book"},
@@ -55,6 +64,19 @@ def test_variant_coverage(family: str) -> None:
         ),
         ("word.close_word", {"instance": "Document"}),
         ("word.read_from_word", {"instance": {"var": "Doc"}, "pages": "1"}),
+        (
+            "ftp.open_secure_connection",
+            {"host": "example.com", "username": "User", "active_mode": False},
+        ),
+        (
+            "ftp.open_secure_connection",
+            {
+                "host": "example.com",
+                "username": "User",
+                "secure_ftp_protocol": "ftps_explicit",
+                "authentication_method": "private_key",
+            },
+        ),
     ],
 )
 def test_reject_unavailable_inputs(action: str, parameters: dict[str, Any]) -> None:
@@ -65,7 +87,7 @@ def test_reject_unavailable_inputs(action: str, parameters: dict[str, Any]) -> N
     assert result.robin is None
 
 
-@pytest.mark.parametrize("family", ["excel", "word"])
+@pytest.mark.parametrize("family", ["excel", "word", "ftp"])
 def test_secret_references(family: str) -> None:
     """Keep password and passphrase values out of diagnostics."""
     cases = json.loads((FIXTURES / f"{family}.json").read_bytes())
@@ -110,7 +132,7 @@ def test_excel_dependencies_and_composition() -> None:
     assert result.dependencies.unresolved_variables == ["Amount"]
 
 
-@pytest.mark.parametrize("family", ["excel", "word"])
+@pytest.mark.parametrize("family", ["excel", "word", "ftp"])
 def test_guide_examples(family: str) -> None:
     """Match marked serialization requests and Robin examples by ID."""
     guide = (FIXTURES.parents[1] / "docs" / f"{family}.md").read_text(encoding="utf-8")

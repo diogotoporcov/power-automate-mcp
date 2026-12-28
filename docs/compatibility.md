@@ -1,8 +1,8 @@
 # Power Automate Desktop compatibility
 
-## Office actions
+## Office and file transfer actions
 
-Author [Excel](excel.md) and [Word](word.md) actions headlessly. To run the resulting flow, use Power Automate for desktop with the corresponding desktop Office application. Classic imports and execution are separate checks. Office macro policies still apply.
+Author [Excel](excel.md), [Word](word.md) and [file transfer](ftp.md) actions headlessly. To run the resulting flow, use Power Automate for desktop with the corresponding desktop Office application or an accessible server. Classic imports and execution are separate checks. In particular, the FTPS client requires a trusted certificate, and Office macro policies still apply.
 
 ## Supported platforms
 

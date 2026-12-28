@@ -1,0 +1,82 @@
+{
+  "id": "ftp.upload_files",
+  "automation_id": "FTP.UploadFiles",
+  "description": "Upload File(s) to FTP.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Remote destinations, transfer modes and collision handling.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#uploadfiles"
+    },
+    {
+      "title": "Transfer files",
+      "description": "Resolve destination paths and choose transfer options for the connection.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/ftp.md#transfer-files"
+    }
+  ],
+  "parameters": {
+    "files": {
+      "kind": "file_collection",
+      "description": "Files.",
+      "native_name": "Files"
+    },
+    "if_file_exists": {
+      "kind": "enum",
+      "description": "Choose if file exists for this operation.",
+      "native_name": "IfFileExists",
+      "options": {
+        "overwrite": "Overwrite",
+        "skip": "Skip",
+        "transfer_with_unique_name": "TransferWithUniqueName"
+      },
+      "default": "overwrite"
+    },
+    "remote_location": {
+      "kind": "text",
+      "description": "Destination directory on the server.",
+      "native_name": "RemoteLocation"
+    },
+    "transfer_type": {
+      "kind": "enum",
+      "description": "Choose transfer type for this operation.",
+      "native_name": "TransferType",
+      "options": {
+        "auto": "Auto",
+        "binary": "Binary",
+        "ascii": "Ascii"
+      },
+      "default": "auto"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FTP.UploadFiles",
+      "when": {},
+      "parameter_order": [
+        "connection",
+        "files",
+        "remote_location",
+        "transfer_type",
+        "if_file_exists"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["connection", "files", "remote_location"],
+        "editors": {
+          "remote_location": "text"
+        },
+        "option_prefixes": {
+          "transfer_type": "FTP.FtpTransferType",
+          "if_file_exists": "FTP.IfFtpFileExists"
+        },
+        "optional": ["remote_location"]
+      }
+    }
+  }
+}

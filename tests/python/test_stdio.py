@@ -1090,6 +1090,7 @@ def test_guide_examples(tmp_path: Path) -> None:
         "dotnet_script.json",
         "excel.json",
         "word.json",
+        "ftp.json",
     ],
 )
 def test_native_fixtures_over_stdio(tmp_path: Path, fixture: str) -> None:

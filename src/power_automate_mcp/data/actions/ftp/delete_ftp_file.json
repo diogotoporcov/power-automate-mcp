@@ -1,0 +1,36 @@
+{
+  "id": "ftp.delete_files",
+  "automation_id": "FTP.DeleteFiles",
+  "description": "Delete FTP file.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "Remote file selection and deletion errors.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#deletefiles"
+    }
+  ],
+  "parameters": {
+    "files": {
+      "kind": "file_collection",
+      "description": "Files.",
+      "native_name": "Files"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FTP.DeleteFiles",
+      "when": {},
+      "parameter_order": ["connection", "files"],
+      "outputs": [],
+      "emission": {
+        "references": ["connection", "files"]
+      }
+    }
+  }
+}

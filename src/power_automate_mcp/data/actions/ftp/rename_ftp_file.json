@@ -1,0 +1,50 @@
+{
+  "id": "ftp.rename_file",
+  "automation_id": "FTP.RenameFile",
+  "description": "Rename FTP File.",
+  "references": [
+    {
+      "title": "Microsoft Learn — FTP actions",
+      "description": "New names and remote file lookup failures.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/ftp#renamefile"
+    },
+    {
+      "title": "Transfer files",
+      "description": "Resolve destination paths and choose transfer options for the connection.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/ftp.md#transfer-files"
+    }
+  ],
+  "parameters": {
+    "file_to_rename": {
+      "kind": "text",
+      "description": "File to rename.",
+      "native_name": "FileToRename"
+    },
+    "new_file_name": {
+      "kind": "text",
+      "description": "Destination path. Relative names resolve against the current remote directory.",
+      "native_name": "NewFileName"
+    },
+    "connection": {
+      "kind": "ftp_connection",
+      "description": "Variable returned by an open FTP or secure FTP connection.",
+      "native_name": "Connection"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "FTP.RenameFile",
+      "when": {},
+      "parameter_order": ["connection", "file_to_rename", "new_file_name"],
+      "outputs": [],
+      "emission": {
+        "references": ["connection", "file_to_rename", "new_file_name"],
+        "editors": {
+          "file_to_rename": "text",
+          "new_file_name": "text"
+        }
+      }
+    }
+  }
+}

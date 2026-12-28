@@ -4,7 +4,7 @@
 
 - Reject the Classic keywords `From`, `Input`, `Output` and `To` as identifiers while preserving quoted keys and literal text.
 
-- Author 41 [Excel](docs/excel.md) and eight [Word](docs/word.md) actions through the existing catalog and Classic serializer. Validate literal worksheet coordinates separately from table headers. Use variable references for passwords.
+- Author 41 [Excel](docs/excel.md), eight [Word](docs/word.md) and 15 [FTP](docs/ftp.md) actions through the existing catalog and Classic serializer. Validate literal worksheet coordinates separately from table headers. Use variable references for passwords and key passphrases.
 
 ## 0.1.0a6
 
