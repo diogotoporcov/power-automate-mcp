@@ -1,14 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a6
 
-- Accept UTF-8 policies with a BOM, explain invalid settings and keep independent Doctor checks available. Allow Console Copy when the only flow exclusions apply to other environments. The diagnostics switch also covers edits that compare Designer errors.
-- Restrict desktop data, environments, flows and templates with an optional [local policy](docs/access-policies.md). Recheck displayed previews before returning a batch and omit contract values from debug representations.
+### Designer and Console
 
-- Inspect arguments, nested properties, binary metadata and selected DataTable and DataRow fields with `desktop_variable_inspect`. Use head, tail or page for bounded projections. List pages now default to five items. Continue lists and property keys with `next_offset` and identify shortened list items by index in `clipped`.
+- Publish the current flow explicitly from the Designer in full mode. Saving a draft remains a separate operation.
+- Verify Console Copy against the saved receipt and the flow library. Run recognizes input prompts and reports whether it identified the execution in `execution_identified`. Stop rechecks that execution before sending a request.
 
-- Publish the current Designer flow explicitly in full mode. Save draft remains independent of publication.
-- Verify Console copies against the saved receipt and library. Recognize flow input prompts, report `execution_identified` on started flows and recheck the execution before requesting Stop.
+### Variable inspection and access policies
+
+- Inspect arguments, nested properties, binary metadata and selected DataTable and DataRow fields with `desktop_variable_inspect`. Choose head, tail or page projections and use `clipped` to identify shortened list items.
+- Restrict desktop data, environments, flows and templates with an optional [local policy](docs/access-policies.md). Authorization checks the resolved source and destination. Flow exclusions in other environments no longer block Console Copy.
+- Recheck displayed previews before returning a batch and omit contract values from debug representations. The diagnostics switch also covers edits that compare Designer errors. Accept UTF-8 policy files with a BOM and keep independent Doctor checks available when settings are invalid.
+
+### Testing and distribution
+
+- Run editable tests alongside platform builds from a single verified source archive. Validate the installed commands, protocol, packaged resources and native library in isolated processes.
+
+### Breaking changes
+
+- To stop an active run, pass the `flow_ref` returned by `desktop_flow_run` on the same connection. A name or a reference from the flow list is insufficient.
+- List previews now default to five items. Use bounded projections for tables and rows, and follow `next_offset` to continue through lists and property keys.
 
 ## 0.1.0a5
 
