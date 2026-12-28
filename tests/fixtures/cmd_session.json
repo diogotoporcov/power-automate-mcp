@@ -1,0 +1,120 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "cmd.close",
+        "parameters": {
+          "session": {
+            "var": "Session"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Cmd.Close Session: Session"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "cmd.open",
+        "parameters": {
+          "change_code_page": true,
+          "directory": "A",
+          "encoding": "utf_8"
+        },
+        "outputs": {
+          "session": "CmdSession"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Cmd.Open.OpenWithCodePage Directory: $'''A''' Encoding: Cmd.Encoding.utf_8 Session=> CmdSession"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "cmd.open",
+        "parameters": {
+          "change_code_page": false,
+          "directory": "A"
+        },
+        "outputs": {
+          "session": "CmdSession"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Cmd.Open.Open Directory: $'''A''' Session=> CmdSession"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "cmd.read_from_cmd_session",
+        "parameters": {
+          "split_output_and_error": false,
+          "session": {
+            "var": "Session"
+          }
+        },
+        "outputs": {
+          "cmd_output": "CmdOutput"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Cmd.ReadFromCmdSession.Read Session: Session CmdOutput=> CmdOutput"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "cmd.read_from_cmd_session",
+        "parameters": {
+          "split_output_and_error": true,
+          "session": {
+            "var": "Session"
+          }
+        },
+        "outputs": {
+          "cmd_output": "CmdOutput",
+          "cmd_error": "CmdError"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Cmd.ReadFromCmdSession.ReadAndSplit Session: Session CmdOutput=> CmdOutput CmdError=> CmdError"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "cmd.wait_for_text",
+        "parameters": {
+          "session": {
+            "var": "Session"
+          },
+          "text": "A",
+          "is_regex": false,
+          "ignore_case": false,
+          "timeout": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Cmd.WaitForText Session: Session Text: $'''A''' IsRegEx: False IgnoreCase: False Timeout: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "cmd.write",
+        "parameters": {
+          "session": {
+            "var": "Session"
+          },
+          "command": "A",
+          "send_enter": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "Cmd.Write Session: Session Command: $'''A''' SendEnter: False"
+  }
+]

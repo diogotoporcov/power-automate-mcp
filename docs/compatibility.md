@@ -2,7 +2,7 @@
 
 ## Classic desktop actions
 
-[Email](email.md) requires a compatible mail server for execution. [OCR](ocr.md) depends on local language resources. [Workstation](workstation.md) actions run in the target Windows environment. Discovery and serialization work without these runtime resources.
+[Email](email.md) requires a compatible mail server for execution. [OCR](ocr.md) depends on local language resources. [Workstation](workstation.md) and [CMD](cmd.md) actions run in the target Windows environment. Discovery and serialization work without these runtime resources.
 
 ## Office and file transfer actions
 

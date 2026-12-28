@@ -39,6 +39,7 @@ def _variants() -> Iterator[tuple[str, dict[str, Any], list[str]]]:
             "excel.json",
             "ftp.json",
             "word.json",
+            "cmd_session.json",
             "ocr.json",
             "workstation.json",
         )

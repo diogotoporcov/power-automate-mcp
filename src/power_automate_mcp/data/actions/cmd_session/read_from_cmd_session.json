@@ -1,0 +1,67 @@
+{
+  "id": "cmd.read_from_cmd_session",
+  "automation_id": "Cmd.ReadFromCmdSession",
+  "description": "Choose combined output or separate standard and error streams.",
+  "references": [
+    {
+      "title": "Microsoft Learn — CMD session actions",
+      "description": "Choose combined output or separate standard and error streams.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cmd#readfromcmdsession"
+    },
+    {
+      "title": "Read command output",
+      "description": "Handle the session buffer, Enter and percent expansion.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/cmd.md#read-command-output"
+    }
+  ],
+  "parameters": {
+    "session": {
+      "kind": "cmd_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    },
+    "split_output_and_error": {
+      "kind": "boolean",
+      "description": "Split output and error.",
+      "default": false
+    }
+  },
+  "outputs": {
+    "cmd_error": {
+      "native_name": "CmdError",
+      "data_type": "text",
+      "default_variable": "CmdError"
+    },
+    "cmd_output": {
+      "native_name": "CmdOutput",
+      "data_type": "text",
+      "default_variable": "CmdOutput"
+    }
+  },
+  "variants": {
+    "read": {
+      "signature": "Cmd.ReadFromCmdSession.Read",
+      "when": {
+        "split_output_and_error": false
+      },
+      "parameter_order": ["session"],
+      "outputs": ["cmd_output"],
+      "emission": {
+        "references": ["session"],
+        "optional_outputs": ["cmd_output"]
+      }
+    },
+    "read_and_split": {
+      "signature": "Cmd.ReadFromCmdSession.ReadAndSplit",
+      "when": {
+        "split_output_and_error": true
+      },
+      "parameter_order": ["session"],
+      "outputs": ["cmd_output", "cmd_error"],
+      "emission": {
+        "references": ["session"],
+        "optional_outputs": ["cmd_output", "cmd_error"]
+      }
+    }
+  }
+}

@@ -14,7 +14,7 @@ CATALOG = load_catalog()
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
-@pytest.mark.parametrize("family", ["email", "ocr", "workstation"])
+@pytest.mark.parametrize("family", ["cmd_session", "email", "ocr", "workstation"])
 def test_captured_variants(family: str) -> None:
     """Resolve and emit all captured variants, including block and wait headers."""
     cases = json.loads((FIXTURES / f"{family}.json").read_bytes())
@@ -81,6 +81,8 @@ def test_guarded_coordinates() -> None:
 @pytest.mark.parametrize(
     ("action", "parameters"),
     [
+        ("cmd.close", {"session": "Shell"}),
+        ("cmd.open", {"encoding": "utf_8"}),
         ("ocr.extract_text_with_ocr", {"ocr_source": "file"}),
         ("ocr.extract_text_with_ocr", {"ocr_engine_type": "predefined", "ocr_engine": "Engine"}),
         ("if_ocr.if_text_on_screen", {"text_to_find": "Report"}),
@@ -100,6 +102,16 @@ def test_incomplete_or_incompatible(action: str, parameters: dict[str, Any]) -> 
     """Reject inactive selectors, missing bodies and literal handles."""
     request = {"actions": {"action": action, "parameters": parameters}}
     assert serialize(CATALOG, request).status == "invalid"
+
+
+def test_cmd_composition() -> None:
+    """Escape the CMD expansion separately from a Classic variable."""
+    args = {"session": {"var": "Session"}, "command": ["echo %INPUT% ", {"expr": "Amount"}]}
+    request = {"actions": {"action": "cmd.write", "parameters": args}}
+    result = serialize(CATALOG, request)
+
+    assert result.robin and "echo %%INPUT%% %Amount%" in result.robin
+    assert set(result.dependencies.unresolved_variables) == {"Session", "Amount"}
 
 
 def test_ocr_wait_inside_condition() -> None:
@@ -191,3 +203,21 @@ def test_wait_timeout_scope() -> None:
     for actions in ([branch, wait], [branch | {"then": [wait]}], [loop]):
         partial = serialize(CATALOG, {"actions": actions})
         assert partial.dependencies.unresolved_variables == ["Position"]
+
+
+@pytest.mark.parametrize("name", ["Input", "Output", "CommandOutput", "Output1", "MyOutput"])
+def test_cmd_output_name(name: str) -> None:
+    """Apply identifier rules to whole names without reserving substrings."""
+    node = {
+        "action": "cmd.read_from_cmd_session",
+        "parameters": {"session": {"var": "Shell"}},
+        "outputs": {"cmd_output": name},
+    }
+    result = serialize(CATALOG, {"actions": node})
+
+    if name in {"Input", "Output"}:
+        assert result.diagnostics[0].code == "INVALID_IDENTIFIER"
+        assert result.diagnostics[0].path == "/actions/outputs/cmd_output"
+
+    else:
+        assert result.robin and result.robin.endswith("CmdOutput=> " + name)

@@ -1,0 +1,31 @@
+{
+  "id": "cmd.close",
+  "automation_id": "Cmd.Close",
+  "description": "Release the command interpreter and end its session state.",
+  "references": [
+    {
+      "title": "Microsoft Learn — CMD session actions",
+      "description": "Release the command interpreter and end its session state.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cmd#close"
+    }
+  ],
+  "parameters": {
+    "session": {
+      "kind": "cmd_session",
+      "description": "Direct variable returned by the corresponding open action.",
+      "native_name": "Session"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Cmd.Close",
+      "when": {},
+      "parameter_order": ["session"],
+      "outputs": [],
+      "emission": {
+        "references": ["session"]
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "cmd.close": {
+    "name": "Close CMD session",
+    "keywords": ["CMD session"],
+    "parameters": {
+      "session": "Session"
+    }
+  },
+  "cmd.open": {
+    "name": "Open CMD session",
+    "keywords": ["CMD session"],
+    "parameters": {
+      "change_code_page": "Change code page",
+      "directory": "Directory",
+      "encoding": "Encoding"
+    }
+  },
+  "cmd.read_from_cmd_session": {
+    "name": "Read from CMD session",
+    "keywords": ["CMD session"],
+    "parameters": {
+      "session": "Session",
+      "split_output_and_error": "Split output and error"
+    }
+  },
+  "cmd.wait_for_text": {
+    "name": "Wait for text on CMD session",
+    "keywords": ["CMD session"],
+    "parameters": {
+      "ignore_case": "Ignore case",
+      "is_regex": "Is regex",
+      "session": "Session",
+      "text": "Text",
+      "timeout": "Timeout"
+    }
+  },
+  "cmd.write": {
+    "name": "Write to CMD session",
+    "keywords": ["CMD session"],
+    "parameters": {
+      "command": "Command",
+      "send_enter": "Send enter",
+      "session": "Session"
+    }
+  }
+}
