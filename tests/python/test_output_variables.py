@@ -35,7 +35,10 @@ def _variants() -> Iterator[tuple[str, dict[str, Any], list[str]]]:
 
     fixtures.extend(
         case["request"]["actions"]
-        for source in ("excel.json",)
+        for source in (
+            "excel.json",
+            "word.json",
+        )
         for case in json.loads((FIXTURES / source).read_bytes())
     )
 

@@ -1,0 +1,259 @@
+{
+  "id": "word.insert_image_to_word",
+  "automation_id": "Word.InsertImageToWord",
+  "description": "Insert image in Word document.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Word actions",
+      "description": "File and clipboard sources and placement relative to text.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/word#insertimagetoword"
+    },
+    {
+      "title": "Select the document and position",
+      "description": "Bind a document variable and choose insertion points for text and images.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/word.md#select-the-document-and-position"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "word_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "insert_image_mode": {
+      "kind": "enum",
+      "description": "Choose insert image mode for this operation.",
+      "options": {
+        "start_of_document": "StartOfDocument",
+        "end_of_document": "EndOfDocument",
+        "start_of_bookmark": "StartOfBookmark",
+        "end_of_bookmark": "EndOfBookmark",
+        "start_of_text": "StartOfText",
+        "end_of_text": "EndOfText"
+      },
+      "default": "start_of_document"
+    },
+    "bookmark": {
+      "kind": "text",
+      "description": "Bookmark.",
+      "native_name": "Bookmark"
+    },
+    "text_to_find": {
+      "kind": "text",
+      "description": "Search text or pattern.",
+      "native_name": "TextToFind"
+    },
+    "source": {
+      "kind": "enum",
+      "description": "Choose source for this operation.",
+      "options": {
+        "file": "File",
+        "clipboard": "Clipboard"
+      },
+      "default": "file"
+    },
+    "path": {
+      "kind": "file",
+      "description": "Local path to the input file.",
+      "native_name": "Path",
+      "available_when": {
+        "source": "file"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "insert_image_document_start_from_file": {
+      "signature": "Word.InsertImageToWord.InsertImageDocumentStartFromFile",
+      "when": {
+        "insert_image_mode": "start_of_document",
+        "source": "file"
+      },
+      "parameter_order": ["instance", "path"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "path"],
+        "editors": {
+          "path": "text"
+        }
+      }
+    },
+    "insert_image_document_start_from_clipboard": {
+      "signature": "Word.InsertImageToWord.InsertImageDocumentStartFromClipboard",
+      "when": {
+        "insert_image_mode": "start_of_document",
+        "source": "clipboard"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "insert_image_document_end_from_file": {
+      "signature": "Word.InsertImageToWord.InsertImageDocumentEndFromFile",
+      "when": {
+        "insert_image_mode": "end_of_document",
+        "source": "file"
+      },
+      "parameter_order": ["instance", "path"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "path"],
+        "editors": {
+          "path": "text"
+        }
+      }
+    },
+    "insert_image_document_end_from_clipboard": {
+      "signature": "Word.InsertImageToWord.InsertImageDocumentEndFromClipboard",
+      "when": {
+        "insert_image_mode": "end_of_document",
+        "source": "clipboard"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "insert_image_bookmark_start_from_file": {
+      "signature": "Word.InsertImageToWord.InsertImageBookmarkStartFromFile",
+      "when": {
+        "insert_image_mode": "start_of_bookmark",
+        "source": "file"
+      },
+      "parameter_order": ["instance", "bookmark", "path"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "bookmark", "path"],
+        "editors": {
+          "bookmark": "text",
+          "path": "text"
+        }
+      }
+    },
+    "insert_image_bookmark_start_from_clipboard": {
+      "signature": "Word.InsertImageToWord.InsertImageBookmarkStartFromClipboard",
+      "when": {
+        "insert_image_mode": "start_of_bookmark",
+        "source": "clipboard"
+      },
+      "parameter_order": ["instance", "bookmark"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "bookmark"],
+        "editors": {
+          "bookmark": "text"
+        }
+      }
+    },
+    "insert_image_bookmark_end_from_file": {
+      "signature": "Word.InsertImageToWord.InsertImageBookmarkEndFromFile",
+      "when": {
+        "insert_image_mode": "end_of_bookmark",
+        "source": "file"
+      },
+      "parameter_order": ["instance", "bookmark", "path"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "bookmark", "path"],
+        "editors": {
+          "bookmark": "text",
+          "path": "text"
+        }
+      }
+    },
+    "insert_image_bookmark_end_from_clipboard": {
+      "signature": "Word.InsertImageToWord.InsertImageBookmarkEndFromClipboard",
+      "when": {
+        "insert_image_mode": "end_of_bookmark",
+        "source": "clipboard"
+      },
+      "parameter_order": ["instance", "bookmark"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "bookmark"],
+        "editors": {
+          "bookmark": "text"
+        }
+      }
+    },
+    "insert_image_start_of_text_from_file": {
+      "signature": "Word.InsertImageToWord.InsertImageStartOfTextFromFile",
+      "when": {
+        "insert_image_mode": "start_of_text",
+        "source": "file"
+      },
+      "parameter_order": ["instance", "text_to_find", "path"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text_to_find", "path"],
+        "editors": {
+          "text_to_find": "text",
+          "path": "text"
+        }
+      }
+    },
+    "insert_image_start_of_text_from_clip_board": {
+      "signature": "Word.InsertImageToWord.InsertImageStartOfTextFromClipBoard",
+      "when": {
+        "insert_image_mode": "start_of_text",
+        "source": "clipboard"
+      },
+      "parameter_order": ["instance", "text_to_find"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text_to_find"],
+        "editors": {
+          "text_to_find": "text"
+        }
+      }
+    },
+    "insert_image_end_of_text_from_file": {
+      "signature": "Word.InsertImageToWord.InsertImageEndOfTextFromFile",
+      "when": {
+        "insert_image_mode": "end_of_text",
+        "source": "file"
+      },
+      "parameter_order": ["instance", "text_to_find", "path"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text_to_find", "path"],
+        "editors": {
+          "text_to_find": "text",
+          "path": "text"
+        }
+      }
+    },
+    "insert_image_end_of_text_from_clip_board": {
+      "signature": "Word.InsertImageToWord.InsertImageEndOfTextFromClipBoard",
+      "when": {
+        "insert_image_mode": "end_of_text",
+        "source": "clipboard"
+      },
+      "parameter_order": ["instance", "text_to_find"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "text_to_find"],
+        "editors": {
+          "text_to_find": "text"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "bookmark": [
+      "insert_image_bookmark_start_from_file",
+      "insert_image_bookmark_start_from_clipboard",
+      "insert_image_bookmark_end_from_file",
+      "insert_image_bookmark_end_from_clipboard"
+    ],
+    "text_to_find": [
+      "insert_image_start_of_text_from_file",
+      "insert_image_start_of_text_from_clip_board",
+      "insert_image_end_of_text_from_file",
+      "insert_image_end_of_text_from_clip_board"
+    ]
+  }
+}

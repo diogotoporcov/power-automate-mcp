@@ -158,6 +158,7 @@ class Emission(Contract):
                     "variable",
                     "sql_connection",
                     "excel_instance",
+                    "word_instance",
                     "custom_object",
                     "datetime",
                     "binary",

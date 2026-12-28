@@ -1,0 +1,87 @@
+{
+  "word.attach": {
+    "name": "Attach to running Word",
+    "keywords": ["Word"],
+    "parameters": {
+      "document_name": "Document name"
+    }
+  },
+  "word.close_word": {
+    "name": "Close Word",
+    "keywords": ["Word"],
+    "parameters": {
+      "instance": "Instance",
+      "close_mode": "Close mode",
+      "document_format": "Document format",
+      "document_path": "Document path"
+    }
+  },
+  "word.find_and_replace_word": {
+    "name": "Find and replace words in Word document",
+    "keywords": ["Word"],
+    "parameters": {
+      "instance": "Instance",
+      "all_matches": "All matches",
+      "text_to_find": "Text to find",
+      "text_to_replace_with": "Text to replace with",
+      "match_wild_cards": "Match wild cards",
+      "match_case": "Match case",
+      "match_entire_word": "Match entire word"
+    }
+  },
+  "word.insert_image_to_word": {
+    "name": "Insert image in Word document",
+    "keywords": ["Word"],
+    "parameters": {
+      "instance": "Instance",
+      "insert_image_mode": "Insert image mode",
+      "bookmark": "Bookmark",
+      "text_to_find": "Text to find",
+      "source": "Source",
+      "path": "Path"
+    }
+  },
+  "word.launch_word": {
+    "name": "Launch Word",
+    "keywords": ["Word"],
+    "parameters": {
+      "launch_word_mode": "Launch word mode",
+      "path": "Path",
+      "read_only": "Read only",
+      "visible": "Visible",
+      "read_protection_password": "Read protection password",
+      "write_protection_password": "Write protection password"
+    }
+  },
+  "word.read_from_word": {
+    "name": "Read from Word document",
+    "keywords": ["Word"],
+    "parameters": {
+      "instance": "Instance",
+      "read_mode": "Read mode",
+      "pages": "Pages",
+      "bookmark": "Bookmark"
+    }
+  },
+  "word.save_word": {
+    "name": "Save Word",
+    "keywords": ["Word"],
+    "parameters": {
+      "instance": "Instance",
+      "save_mode": "Save mode",
+      "document_format": "Document format",
+      "document_path": "Document path"
+    }
+  },
+  "word.write_to_word": {
+    "name": "Write to Word document",
+    "keywords": ["Word"],
+    "parameters": {
+      "instance": "Instance",
+      "text": "Text",
+      "append_new_line": "Append new line",
+      "write_mode": "Write mode",
+      "bookmark": "Bookmark"
+    }
+  }
+}

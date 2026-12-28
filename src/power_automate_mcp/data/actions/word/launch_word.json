@@ -1,0 +1,109 @@
+{
+  "id": "word.launch_word",
+  "automation_id": "Word.LaunchWord",
+  "description": "Launch Word.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Word actions",
+      "description": "New and existing documents and the returned instance.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/word#launchword"
+    },
+    {
+      "title": "Select the document and position",
+      "description": "Bind a document variable and choose insertion points for text and images.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/word.md#select-the-document-and-position"
+    }
+  ],
+  "parameters": {
+    "launch_word_mode": {
+      "kind": "enum",
+      "description": "Choose launch word mode for this operation.",
+      "options": {
+        "new_document": "NewDocument",
+        "stored_document": "StoredDocument"
+      },
+      "default": "new_document"
+    },
+    "path": {
+      "kind": "file",
+      "description": "Local path to the input file.",
+      "native_name": "Path",
+      "available_when": {
+        "launch_word_mode": "stored_document"
+      }
+    },
+    "read_only": {
+      "kind": "boolean",
+      "description": "Open without write access to the original file.",
+      "native_name": "ReadOnly",
+      "default": false,
+      "available_when": {
+        "launch_word_mode": "stored_document"
+      }
+    },
+    "visible": {
+      "kind": "boolean",
+      "description": "Show the application window.",
+      "native_name": "Visible",
+      "default": true
+    },
+    "read_protection_password": {
+      "kind": "variable",
+      "description": "Direct variable reference only. Keep the secret outside the Robin source.",
+      "native_name": "ReadProtectionPassword",
+      "available_when": {
+        "launch_word_mode": "stored_document"
+      }
+    },
+    "write_protection_password": {
+      "kind": "variable",
+      "description": "Direct variable reference only. Keep the secret outside the Robin source.",
+      "native_name": "WriteProtectionPassword",
+      "available_when": {
+        "launch_word_mode": "stored_document"
+      }
+    }
+  },
+  "outputs": {
+    "instance": {
+      "native_name": "Instance",
+      "data_type": "word_instance",
+      "default_variable": "WordInstance"
+    }
+  },
+  "variants": {
+    "launch": {
+      "signature": "Word.LaunchWord.Launch",
+      "when": {
+        "launch_word_mode": "new_document"
+      },
+      "parameter_order": ["visible"],
+      "outputs": ["instance"],
+      "emission": {
+        "optional_outputs": ["instance"]
+      }
+    },
+    "launch_and_open": {
+      "signature": "Word.LaunchWord.LaunchAndOpen",
+      "when": {
+        "launch_word_mode": "stored_document"
+      },
+      "parameter_order": [
+        "path",
+        "visible",
+        "read_only",
+        "read_protection_password",
+        "write_protection_password"
+      ],
+      "outputs": ["instance"],
+      "emission": {
+        "references": ["path", "read_protection_password", "write_protection_password"],
+        "optional_outputs": ["instance"],
+        "editors": {
+          "path": "text"
+        },
+        "optional": ["read_protection_password", "write_protection_password"]
+      }
+    }
+  }
+}

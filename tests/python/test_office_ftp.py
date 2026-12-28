@@ -15,7 +15,7 @@ CATALOG = load_catalog()
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
-@pytest.mark.parametrize("family", ["excel"])
+@pytest.mark.parametrize("family", ["excel", "word"])
 def test_variant_coverage(family: str) -> None:
     """Resolve every captured signature exactly once."""
     cases = json.loads((FIXTURES / f"{family}.json").read_bytes())
@@ -53,6 +53,8 @@ def test_variant_coverage(family: str) -> None:
                 "color_hex_value": "#00FF00",
             },
         ),
+        ("word.close_word", {"instance": "Document"}),
+        ("word.read_from_word", {"instance": {"var": "Doc"}, "pages": "1"}),
     ],
 )
 def test_reject_unavailable_inputs(action: str, parameters: dict[str, Any]) -> None:
@@ -63,7 +65,7 @@ def test_reject_unavailable_inputs(action: str, parameters: dict[str, Any]) -> N
     assert result.robin is None
 
 
-@pytest.mark.parametrize("family", ["excel"])
+@pytest.mark.parametrize("family", ["excel", "word"])
 def test_secret_references(family: str) -> None:
     """Keep password and passphrase values out of diagnostics."""
     cases = json.loads((FIXTURES / f"{family}.json").read_bytes())
@@ -108,7 +110,7 @@ def test_excel_dependencies_and_composition() -> None:
     assert result.dependencies.unresolved_variables == ["Amount"]
 
 
-@pytest.mark.parametrize("family", ["excel"])
+@pytest.mark.parametrize("family", ["excel", "word"])
 def test_guide_examples(family: str) -> None:
     """Match marked serialization requests and Robin examples by ID."""
     guide = (FIXTURES.parents[1] / "docs" / f"{family}.md").read_text(encoding="utf-8")
@@ -164,6 +166,17 @@ def test_dynamic_coordinates() -> None:
 
     assert result.robin and "Column: Position.Column Row: Row" in result.robin
     assert set(result.dependencies.unresolved_variables) == {"Book", "Position", "Row"}
+
+
+def test_remove_word_match() -> None:
+    """Preserve an explicit empty replacement in the native argument list."""
+    params = {"instance": {"var": "Doc"}, "text_to_find": "Remove", "text_to_replace_with": ""}
+    action = {"action": "word.find_and_replace_word", "parameters": params}
+
+    assert serialize(CATALOG, {"actions": action}).robin == (
+        "Word.FindAndReplaceWord.FindAndReplaceSingle Instance: Doc TextToFind: $'''Remove''' "
+        "TextToReplaceWith: $'''''' MatchCase: False MatchEntireWord: False"
+    )
 
 
 def test_append_first_column() -> None:

@@ -2,7 +2,7 @@
 
 ## Office actions
 
-Author [Excel](excel.md) actions headlessly. To run the resulting flow, use Power Automate for desktop with the corresponding desktop Office application. Classic imports and execution are separate checks. Office macro policies still apply.
+Author [Excel](excel.md) and [Word](word.md) actions headlessly. To run the resulting flow, use Power Automate for desktop with the corresponding desktop Office application. Classic imports and execution are separate checks. Office macro policies still apply.
 
 ## Supported platforms
 

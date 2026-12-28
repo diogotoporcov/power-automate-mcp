@@ -6,7 +6,7 @@ Call `desktop_action_serialize` to generate a complete fragment for classic Sequ
 
 ## Office actions
 
-Bind an output once and pass it as a variable to subsequent operations. Use `excel_instance` fields with a direct reference such as `{"var":"Book"}`. For complete fragments, see [Excel](excel.md). Passwords also require direct references. For worksheet coordinates, `excel_column` accepts column letters or a one-based index and `excel_row` accepts a one-based row. These fields use worksheet limits. Table headers and DataTable selectors have separate rules.
+Bind an output once and pass it as a variable to subsequent operations. Use `excel_instance` and `word_instance` fields with a direct reference such as `{"var":"Book"}`. For complete fragments, see [Excel](excel.md) and [Word](word.md). Passwords also require direct references. For worksheet coordinates, `excel_column` accepts column letters or a one-based index and `excel_row` accepts a one-based row. These fields use worksheet limits. Table headers and DataTable selectors have separate rules.
 
 ## How the examples were authored
 

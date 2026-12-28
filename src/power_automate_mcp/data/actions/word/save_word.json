@@ -1,0 +1,99 @@
+{
+  "id": "word.save_word",
+  "automation_id": "Word.SaveWord",
+  "description": "Save Word.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Word actions",
+      "description": "Output formats and path requirements.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/word#saveword"
+    }
+  ],
+  "parameters": {
+    "instance": {
+      "kind": "word_instance",
+      "description": "Variable holding the open application instance.",
+      "native_name": "Instance"
+    },
+    "save_mode": {
+      "kind": "enum",
+      "description": "Choose save mode for this operation.",
+      "options": {
+        "save": "Save",
+        "save_as": "SaveAs"
+      },
+      "default": "save"
+    },
+    "document_format": {
+      "kind": "enum",
+      "description": "Choose document format for this operation.",
+      "native_name": "DocumentFormat",
+      "options": {
+        "docx": "DOCX",
+        "docm": "DOCM",
+        "doc": "DOC",
+        "dotx": "DOTX",
+        "dotm": "DOTM",
+        "dot": "DOT",
+        "pdf": "PDF",
+        "xps": "XPS",
+        "web_page_archive": "WebPageArchive",
+        "web_page": "WebPage",
+        "web_page_filtered": "WebPageFiltered",
+        "rtf": "RTF",
+        "text": "Text",
+        "text_line_breaks": "TextLineBreaks",
+        "dos_text": "DOSText",
+        "dos_text_line_breaks": "DOSTextLineBreaks",
+        "unicode_text": "UnicodeText",
+        "xml": "XML",
+        "strict_open_xml_document": "StrictOpenXMLDocument",
+        "odt": "ODT",
+        "from_extension": "FromExtension"
+      },
+      "default": "from_extension",
+      "available_when": {
+        "save_mode": "save_as"
+      }
+    },
+    "document_path": {
+      "kind": "file",
+      "description": "Destination file path for Save As.",
+      "native_name": "DocumentPath",
+      "available_when": {
+        "save_mode": "save_as"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "save": {
+      "signature": "Word.SaveWord.Save",
+      "when": {
+        "save_mode": "save"
+      },
+      "parameter_order": ["instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance"]
+      }
+    },
+    "save_as": {
+      "signature": "Word.SaveWord.SaveAs",
+      "when": {
+        "save_mode": "save_as"
+      },
+      "parameter_order": ["instance", "document_format", "document_path"],
+      "outputs": [],
+      "emission": {
+        "references": ["instance", "document_path"],
+        "editors": {
+          "document_path": "text"
+        },
+        "option_prefixes": {
+          "document_format": "Word.WordFormat"
+        }
+      }
+    }
+  }
+}

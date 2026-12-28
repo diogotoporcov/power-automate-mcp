@@ -1,0 +1,513 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "word.attach",
+        "parameters": {
+          "document_name": "A"
+        },
+        "outputs": {
+          "instance": "WordInstance"
+        }
+      }
+    },
+    "robin": "Word.Attach DocumentName: $'''A''' Instance=> WordInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.close_word",
+        "parameters": {
+          "close_mode": "do_not_save",
+          "instance": {
+            "var": "WordInstance"
+          }
+        }
+      }
+    },
+    "robin": "Word.CloseWord.Close Instance: WordInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.close_word",
+        "parameters": {
+          "close_mode": "save",
+          "instance": {
+            "var": "WordInstance"
+          }
+        }
+      }
+    },
+    "robin": "Word.CloseWord.CloseAndSave Instance: WordInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.close_word",
+        "parameters": {
+          "close_mode": "save_as",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "document_format": "docx",
+          "document_path": "A"
+        }
+      }
+    },
+    "robin": "Word.CloseWord.CloseAndSaveAs Instance: WordInstance DocumentFormat: Word.WordFormat.DOCX DocumentPath: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.find_and_replace_word",
+        "parameters": {
+          "all_matches": false,
+          "match_wild_cards": false,
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text_to_find": "A",
+          "text_to_replace_with": "A",
+          "match_case": false,
+          "match_entire_word": false
+        }
+      }
+    },
+    "robin": "Word.FindAndReplaceWord.FindAndReplaceSingle Instance: WordInstance TextToFind: $'''A''' TextToReplaceWith: $'''A''' MatchCase: False MatchEntireWord: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.find_and_replace_word",
+        "parameters": {
+          "all_matches": false,
+          "match_wild_cards": true,
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text_to_find": "A",
+          "text_to_replace_with": "A"
+        }
+      }
+    },
+    "robin": "Word.FindAndReplaceWord.FindAndReplaceSingleWildcards Instance: WordInstance TextToFind: $'''A''' TextToReplaceWith: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.find_and_replace_word",
+        "parameters": {
+          "all_matches": true,
+          "match_wild_cards": true,
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text_to_find": "A",
+          "text_to_replace_with": "A"
+        }
+      }
+    },
+    "robin": "Word.FindAndReplaceWord.FindAndReplaceAllWildcards Instance: WordInstance TextToFind: $'''A''' TextToReplaceWith: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.find_and_replace_word",
+        "parameters": {
+          "all_matches": true,
+          "match_wild_cards": false,
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text_to_find": "A",
+          "text_to_replace_with": "A",
+          "match_case": false,
+          "match_entire_word": false
+        }
+      }
+    },
+    "robin": "Word.FindAndReplaceWord.FindAndReplaceAllWithoutWildcards Instance: WordInstance TextToFind: $'''A''' TextToReplaceWith: $'''A''' MatchCase: False MatchEntireWord: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "start_of_document",
+          "source": "file",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "path": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageDocumentStartFromFile Instance: WordInstance Path: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "start_of_document",
+          "source": "clipboard",
+          "instance": {
+            "var": "WordInstance"
+          }
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageDocumentStartFromClipboard Instance: WordInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "end_of_document",
+          "source": "file",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "path": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageDocumentEndFromFile Instance: WordInstance Path: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "end_of_document",
+          "source": "clipboard",
+          "instance": {
+            "var": "WordInstance"
+          }
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageDocumentEndFromClipboard Instance: WordInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "start_of_bookmark",
+          "source": "file",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "bookmark": "A",
+          "path": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageBookmarkStartFromFile Instance: WordInstance Bookmark: $'''A''' Path: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "start_of_bookmark",
+          "source": "clipboard",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "bookmark": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageBookmarkStartFromClipboard Instance: WordInstance Bookmark: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "end_of_bookmark",
+          "source": "file",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "bookmark": "A",
+          "path": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageBookmarkEndFromFile Instance: WordInstance Bookmark: $'''A''' Path: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "end_of_bookmark",
+          "source": "clipboard",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "bookmark": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageBookmarkEndFromClipboard Instance: WordInstance Bookmark: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "start_of_text",
+          "source": "file",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text_to_find": "A",
+          "path": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageStartOfTextFromFile Instance: WordInstance TextToFind: $'''A''' Path: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "start_of_text",
+          "source": "clipboard",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text_to_find": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageStartOfTextFromClipBoard Instance: WordInstance TextToFind: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "end_of_text",
+          "source": "file",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text_to_find": "A",
+          "path": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageEndOfTextFromFile Instance: WordInstance TextToFind: $'''A''' Path: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.insert_image_to_word",
+        "parameters": {
+          "insert_image_mode": "end_of_text",
+          "source": "clipboard",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text_to_find": "A"
+        }
+      }
+    },
+    "robin": "Word.InsertImageToWord.InsertImageEndOfTextFromClipBoard Instance: WordInstance TextToFind: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.launch_word",
+        "parameters": {
+          "launch_word_mode": "new_document",
+          "visible": false
+        },
+        "outputs": {
+          "instance": "WordInstance"
+        }
+      }
+    },
+    "robin": "Word.LaunchWord.Launch Visible: False Instance=> WordInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.launch_word",
+        "parameters": {
+          "launch_word_mode": "stored_document",
+          "path": "A",
+          "visible": false,
+          "read_only": false,
+          "read_protection_password": {
+            "var": "LabPassword"
+          },
+          "write_protection_password": {
+            "var": "LabPassword"
+          }
+        },
+        "outputs": {
+          "instance": "WordInstance"
+        }
+      }
+    },
+    "robin": "Word.LaunchWord.LaunchAndOpen Path: $'''A''' Visible: False ReadOnly: False ReadProtectionPassword: LabPassword WriteProtectionPassword: LabPassword Instance=> WordInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.read_from_word",
+        "parameters": {
+          "read_mode": "whole_document",
+          "instance": {
+            "var": "WordInstance"
+          }
+        },
+        "outputs": {
+          "word_data": "WordData"
+        }
+      }
+    },
+    "robin": "Word.ReadFromWord.Read Instance: WordInstance WordData=> WordData"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.read_from_word",
+        "parameters": {
+          "read_mode": "page",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "pages": "A"
+        },
+        "outputs": {
+          "word_data": "WordData"
+        }
+      }
+    },
+    "robin": "Word.ReadFromWord.ReadPage Instance: WordInstance Pages: $'''A''' WordData=> WordData"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.read_from_word",
+        "parameters": {
+          "read_mode": "bookmark",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "bookmark": "A"
+        },
+        "outputs": {
+          "word_data": "WordData"
+        }
+      }
+    },
+    "robin": "Word.ReadFromWord.ReadBookmark Instance: WordInstance Bookmark: $'''A''' WordData=> WordData"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.save_word",
+        "parameters": {
+          "save_mode": "save",
+          "instance": {
+            "var": "WordInstance"
+          }
+        }
+      }
+    },
+    "robin": "Word.SaveWord.Save Instance: WordInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.save_word",
+        "parameters": {
+          "save_mode": "save_as",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "document_format": "docx",
+          "document_path": "A"
+        }
+      }
+    },
+    "robin": "Word.SaveWord.SaveAs Instance: WordInstance DocumentFormat: Word.WordFormat.DOCX DocumentPath: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.write_to_word",
+        "parameters": {
+          "write_mode": "start_of_document",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text": "A",
+          "append_new_line": false
+        }
+      }
+    },
+    "robin": "Word.WriteToWord.WriteStartOfDocument Instance: WordInstance Text: $'''A''' AppendNewLine: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.write_to_word",
+        "parameters": {
+          "write_mode": "end_of_document",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text": "A",
+          "append_new_line": false
+        }
+      }
+    },
+    "robin": "Word.WriteToWord.WriteEndOfDocument Instance: WordInstance Text: $'''A''' AppendNewLine: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.write_to_word",
+        "parameters": {
+          "write_mode": "start_of_bookmark",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text": "A",
+          "append_new_line": false,
+          "bookmark": "A"
+        }
+      }
+    },
+    "robin": "Word.WriteToWord.WriteStartOfBookmark Instance: WordInstance Text: $'''A''' AppendNewLine: False Bookmark: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "word.write_to_word",
+        "parameters": {
+          "write_mode": "end_of_bookmark",
+          "instance": {
+            "var": "WordInstance"
+          },
+          "text": "A",
+          "append_new_line": false,
+          "bookmark": "A"
+        }
+      }
+    },
+    "robin": "Word.WriteToWord.WriteEndOfBookmark Instance: WordInstance Text: $'''A''' AppendNewLine: False Bookmark: $'''A'''"
+  }
+]
