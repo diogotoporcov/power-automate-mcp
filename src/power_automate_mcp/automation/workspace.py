@@ -51,13 +51,19 @@ class Workspace(Functions):
                 self.activate()
 
             self._root()
+            if job.entry and job.peer:
+                self.verified_peer(job.entry, job.peer)
+
             result = self._execute(job)
 
             if managed:
                 self.dismiss()
                 self.front()
 
-                return Observation(result=result, command_digest=digest, receipt=self.receipt)
+                peers = getattr(self, "peers", []) if isinstance(job.request, m.Elements) else []
+                return Observation(
+                    result=result, command_digest=digest, receipt=self.receipt, peers=peers
+                )
 
             if isinstance(job.request, Search):
                 self.search_root()

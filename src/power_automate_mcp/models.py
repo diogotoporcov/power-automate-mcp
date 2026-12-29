@@ -193,6 +193,10 @@ class ParameterDefinition(Contract):
         "mail_messages",
         "excel_column",
         "excel_row",
+        "desktop_element",
+        "web_element",
+        "image_list",
+        "browser_instance",
         "rgb_hex",
     ] = Field(description="Accepted value family.")
     native_name: str | None = Field(
@@ -239,6 +243,8 @@ class ParameterDefinition(Contract):
             "folder",
             "file_collection",
             "archive_sources",
+            "desktop_element",
+            "web_element",
             "date_value",
         )
 
@@ -283,6 +289,10 @@ class OutputDefinition(Contract):
         "xml_node",
         "xml_node_list",
         "value",
+        "desktop_element",
+        "web_element",
+        "window_instance",
+        "browser_instance",
     ] = Field(description="Produced value type.")
     native_name: str = Field(description="Native output binding.")
     default_variable: str = Field(description="Suggested variable name.")

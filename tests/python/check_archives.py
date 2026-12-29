@@ -357,6 +357,7 @@ _RUNTIME = {
     "access.py",
     "policy.py",
     "regex_engine.py",
+    "repository.py",
     "regex_tools.py",
     "resources.py",
     "robin.py",

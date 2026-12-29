@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Discriminator, Field, Tag, WithJsonSchema
+from pydantic import AfterValidator, Discriminator, Field, Tag, WithJsonSchema, field_validator
 
 from .models import ActionId, Contract
 
@@ -517,7 +517,48 @@ type Compound = Annotated[
 ]
 
 
+class ElementReference(Contract):
+    """One complete native control operand, supplied verbatim without a repository."""
+
+    element_ref: str = Field(
+        max_length=MAX_TEXT,
+        json_schema_extra={"not": {"pattern": r"[\r\n]|^[iI][mM][gG][rR][eE][pP][oO]\["}},
+        pattern=r"^[^\W\d]\w*(?:\['(?:[^'\\\x00-\x1f\x7f-\x9f\u2028\u2029]|\\['\\])+'\])+$",
+        repr=False,
+    )
+
+    @field_validator("element_ref")
+    @classmethod
+    def control_symbol(cls, value: str) -> str:
+        """Reserve the native image repository without rewriting other symbols."""
+        if value.partition("[")[0].lower() == "imgrepo":
+            raise ValueError("Expected a native control operand")
+
+        return value
+
+
+class ImageReferences(Contract):
+    """Reference images already stored in the destination flow, in search order."""
+
+    image_refs: list[
+        Annotated[
+            str,
+            Field(
+                max_length=MAX_TEXT,
+                pattern=r"^imgrepo\['(?:[^'\\\x00-\x1f\x7f-\x9f\u2028\u2029]|\\['\\])+'\]$",
+                json_schema_extra={"not": {"pattern": r"[\r\n]"}},
+            ),
+        ]
+    ] = Field(min_length=1, max_length=MAX_ACTIONS, repr=False)
+
+
 def _argument_tag(value: object) -> str:
+    if isinstance(value, ImageReferences) or (isinstance(value, dict) and "image_refs" in value):
+        return "image_operands"
+
+    if isinstance(value, ElementReference) or (isinstance(value, dict) and "element_ref" in value):
+        return "control_operand"
+
     if isinstance(value, dict) and "kind" in value:
         return "compound_argument"
 
@@ -528,7 +569,10 @@ def _argument_tag(value: object) -> str:
 
 
 type Argument = Annotated[
-    Annotated[InputValue, Tag("scalar_argument")] | Annotated[Compound, Tag("compound_argument")],
+    Annotated[InputValue, Tag("scalar_argument")]
+    | Annotated[Compound, Tag("compound_argument")]
+    | Annotated[ElementReference, Tag("control_operand")]
+    | Annotated[ImageReferences, Tag("image_operands")],
     Discriminator(_argument_tag),
 ]
 

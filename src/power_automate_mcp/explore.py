@@ -287,6 +287,7 @@ class Job(Contract):
     variable: Variable | None = None
     source: Search | Usages | m.Usage | Errors | None = None
     entry: m.Entry | None = None
+    peer: list[int] | None = None
     panel: m.Panel | None = None
     action_copy: ed.Receipt | None = None
     receipt: m.Receipt | None = None
@@ -586,6 +587,7 @@ def _compatible_change(job: Job, result: Managed, receipt: m.Receipt | None) -> 
 class Observation(Contract):
     """Private result with optional selection fingerprint."""
 
+    peers: list[list[int]] = Field(default_factory=list)
     result: Result | Managed | Edited
     command_digest: str | None = None
     action_copy: ed.Receipt | None = None
@@ -596,6 +598,14 @@ class Observation(Contract):
         """Match both the operation and its operands before projecting any worker data."""
         r = job.request
         result = self.result
+
+        if self.peers and not (
+            isinstance(r, m.Elements)
+            and isinstance(result, Managed)
+            and len(self.peers) == len(result.entries)
+            and all(0 < len(peer) <= 64 for peer in self.peers)
+        ):
+            return False
 
         if isinstance(r, ed.Request):
             return (
@@ -798,6 +808,7 @@ class Stale(Exception):
 class _Saved:
     request: Bound
     entry: m.Entry | None = None
+    peer: list[int] | None = None
     action_copy: ed.Receipt | None = None
     receipt: m.Receipt | None = None
     variable: Variable | None = None
@@ -859,7 +870,8 @@ class References:
             fields["entry"] = get(r.parent_ref, "group")[0].entry
 
         elif isinstance(r, m.RenameElement | m.DeleteElement | m.ElementUsages):
-            fields["entry"] = get(r.element_ref, "element")[0].entry
+            target = get(r.element_ref, "element")[0]
+            fields.update(entry=target.entry, peer=target.peer)
 
         elif isinstance(r, ed.Paste):
             fields["action_copy"] = get(r.copy_ref, "action_copy")[0].action_copy
@@ -958,7 +970,8 @@ class References:
                 field = {"action": "action_ref", "category": "category_ref"}.get(
                     entry.kind, "element_ref"
                 )
-                key = self._put(entry.kind, replace(saved, entry=entry))
+                peer = observation.peers[offset + index] if observation.peers else None
+                key = self._put(entry.kind, replace(saved, entry=entry, peer=peer))
                 entries[index] = entry.model_copy(update={field: key})
 
             cursor = (

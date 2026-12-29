@@ -4,12 +4,13 @@ from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from time import perf_counter
-from typing import Final
+from typing import Any, Final
 
 from .. import deadlines
 from .. import editing as ed
 from ..designer import WORKSPACE, Control
 from ..explore import Edited, Errors, Expand, Hit, Job, Observation, Select
+from ..repository import Repository, references, split
 from ..robin import OpenBlock, actions, balanced, boundary
 from .clipboard import Clipboard
 from .functions import Functions
@@ -129,6 +130,10 @@ class Editor:
         self.job = job
         self.request = request
         self.clip = Clipboard(surface.pid)
+        self.repository = Repository()
+        self.bound_elements: list[tuple[Any, str, list[int]]] = []
+        self.paste_source: str | None = None
+        self.last_source = ""
         self.started = perf_counter()
         self.deadline = self.started + (
             _COMPOUND_DISPATCH_BUDGET_S
@@ -581,7 +586,8 @@ class Editor:
         self.guard(total, selected, revision, tail=tail, auxiliary=True)
         self.clip.unchanged()
         self.revision = revision
-        rows = self.parse(text)
+        self.last_source = text
+        rows = self.parse(text, observed=True)
         require(len(rows) == len(selected), "COPY_UNCONFIRMED")
 
         if explicit:
@@ -613,11 +619,20 @@ class Editor:
 
         return rows
 
-    @staticmethod
-    def parse(text: str) -> list[str]:
+    def parse(self, text: str, *, observed: bool = False) -> list[str]:
         """Reject uncertain lexical boundaries without reflecting source."""
         try:
-            return actions(text)
+            body, repo = split(text)
+            if (
+                observed
+                and not (repo.controls or repo.images)
+                and ("appmask[" in body or "imgrepo[" in body)
+                and references(body)
+            ):
+                raise ValueError("Missing control repository")
+
+            self.repository.include(repo)
+            return actions(body)
 
         except ValueError:
             raise Refused("INVALID_ROBIN") from None
@@ -656,6 +671,39 @@ class Editor:
 
         raise Refused("UNRESOLVED_BLOCK")
 
+    def bind_controls(self, paths: set[tuple[str, str]]) -> None:
+        """Require a unique live local peer for each unbundled control path."""
+        ui = self.ui
+        ui.complete = True
+        tree = ui._repository()
+        rows = ui._walk(tree, [], None, True) if tree else []
+        require(ui.complete and (not tree or bool(rows)), "RESULTS_UNCONFIRMED")
+        targets = {
+            (parent.casefold(), leaf.casefold()) for parent, leaf in self.repository.controls
+        }
+        peers: set[tuple[int, ...]] = set()
+        found: set[tuple[str, str]] = set()
+
+        for entry, node in rows:
+            if not entry.path or entry.kind != "element":
+                continue
+
+            key = (entry.path[-1], entry.name)
+            require((key[0].casefold(), key[1].casefold()) not in targets, "NAME_CONFLICT")
+            if key not in paths:
+                continue
+
+            peer = tuple(node.GetRuntimeId())
+            require(
+                len(entry.path) == 2 and key not in found and peer and peer not in peers,
+                "AMBIGUOUS_TARGET",
+            )
+            found.add(key)
+            peers.add(peer)
+            self.bound_elements.append((node, entry.name, list(peer)))
+
+        require(found == paths, "STALE_REFERENCE")
+
     def edit(self, position: int | None, total: int) -> str:
         """Resolve source and destination in the same preimage."""
         r = self.request
@@ -667,6 +715,18 @@ class Editor:
 
         if isinstance(r, ed.Insert | ed.Replace):
             rows = self.parse(r.robin)
+            try:
+                paths = (
+                    references(r.robin, images=set())
+                    if not self.repository.controls and "appmask[" in r.robin
+                    else set()
+                )
+            except ValueError:
+                raise Refused("INVALID_ROBIN") from None
+
+            if paths or self.repository.controls:
+                self.bind_controls(paths)
+
             self.check(rows)
 
         elif isinstance(r, ed.Paste):
@@ -678,6 +738,7 @@ class Editor:
                 ed.Receipt.observe(self.clip.before, text, expected.count) == expected,
                 "CLIPBOARD_CHANGED",
             )
+            self.paste_source = text
             rows = self.parse(text)
             self.check(rows)
             require(len(rows) == expected.count, "COPY_UNCONFIRMED")
@@ -731,6 +792,7 @@ class Editor:
 
             if not self.scope:
                 rows = self.read(first, last, total)
+                self.paste_source = self.last_source
                 self.check(rows)
 
             if r.destination:
@@ -759,6 +821,7 @@ class Editor:
 
             if isinstance(r, ed.Duplicate):
                 rows = source
+                self.retain_source(scope.first, scope.last, total, rows)
 
         else:
             nearby = self.read(left, right, total)
@@ -792,6 +855,12 @@ class Editor:
 
         wait(matches, "COUNT_UNCONFIRMED")
 
+    def retain_source(self, first: int, last: int, total: int, rows: list[str]) -> None:
+        """Copy the exact range if its neighborhood included native dependencies."""
+        if self.repository.controls or self.repository.images:
+            require(self.read(first, last, total) == rows, "SOURCE_CHANGED")
+            self.paste_source = self.last_source
+
     def paste(self, rows: list[str], total: int, left: int, nearby: list[str]) -> None:
         """Use one successor or clear and focus the list at the endpoint."""
         ui = self.ui
@@ -814,7 +883,11 @@ class Editor:
 
         exact(ui.selected(), wanted)
         revision = ui.fingerprint()
-        payload = r.robin if isinstance(r, ed.Insert | ed.Replace) else "\r\n".join(rows)
+        payload = (
+            r.robin
+            if isinstance(r, ed.Insert | ed.Replace)
+            else self.paste_source or "\r\n".join(rows)
+        )
         self.clip.put(payload, before_write=self.check_budget)
 
         press = ui.prepare_key(ord("V"))
@@ -824,6 +897,12 @@ class Editor:
             ui.verify_environment()
             self.check_reference()
             self.guard(total, wanted, revision)
+            for node, name, peer in self.bound_elements:
+                require(
+                    node.CurrentName == name and list(node.GetRuntimeId()) == peer,
+                    "STALE_REFERENCE",
+                )
+
             self.dispatch(press, revision, reserve_s=reserve)
 
         ui.modified(ui.window.con.VK_CONTROL, send, canvas=not wanted)
@@ -1067,7 +1146,7 @@ class Editor:
 
         try:
             text = self.clip.capture(lambda: ui.modified(ui.window.con.VK_CONTROL, send))
-            require(self.sent and self.parse(text) == source, "COPY_UNCONFIRMED")
+            require(self.sent and self.parse(text, observed=True) == source, "COPY_UNCONFIRMED")
 
         except Exception:
             if self.sent:
@@ -1185,6 +1264,7 @@ class Editor:
         require(expected != prior, "AMBIGUOUS_TARGET")
         self.check_budget(_COMPOUND_RESERVE_S)
         self.start = gap
+        self.retain_source(first, last, total, source)
         self.paste(source, total, left, prior)
         self.source_shift = self.count if gap < first else 0
         first += self.source_shift
