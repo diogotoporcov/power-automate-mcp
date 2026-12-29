@@ -522,6 +522,8 @@ _TESTS = {
     "tests/fixtures/ui_automation.json",
     "tests/fixtures/ocr.json",
     "tests/python/test_automation_actions.py",
+    "docs/ui-automation.md",
+    "docs/browser-automation.md",
     "tests/fixtures/terminal_emulation.json",
     "tests/fixtures/workstation.json",
     "tests/python/test_office_ftp.py",

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Author [UI automation](docs/ui-automation.md) and [browser automation](docs/browser-automation.md) actions with reusable control variables, native references, window and browser instances, conditions, waits and desktop extraction.
+- Insert one structured action or an ordered batch directly into a draft.
+- Verify embedded local repositories when copying and editing Designer actions.
+
 ## 0.1.0a7
 
 ### Classic desktop actions

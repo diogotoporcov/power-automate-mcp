@@ -1,6 +1,8 @@
 """Exercise native operand boundaries, shared compilation and variant selection."""
 
 import json
+import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -231,6 +233,19 @@ def test_script_text_and_composition() -> None:
     result = serialize(CATALOG, {"actions": action, "separator": "lf"})
     assert result.robin and "%Total%" in result.robin and "10%% café" in result.robin
     assert result.dependencies and result.dependencies.produced == ["Answer"]
+
+
+@pytest.mark.parametrize("guide_name", ["ui-automation.md", "browser-automation.md"])
+def test_documented_programs(guide_name: str) -> None:
+    """Compare complete published examples against their accompanying Robin."""
+    guide = Path(__file__).parents[2] / "docs" / guide_name
+    pairs = re.findall(
+        r"\x60{3}json\n(.*?)\n\x60{3}\s+\x60{3}text\n(.*?)\n\x60{3}", guide.read_text("utf8"), re.S
+    )
+    assert pairs and len(pairs) == guide.read_text("utf8").count("```json")
+    for payload, expected in pairs:
+        result = serialize(CATALOG, json.loads(payload))
+        assert result.robin and result.robin.splitlines() == expected.splitlines()
 
 
 @pytest.mark.parametrize(

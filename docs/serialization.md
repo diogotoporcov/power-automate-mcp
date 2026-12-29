@@ -46,6 +46,49 @@ Use the same `actions` key for one object or a nonempty array. Only the outer re
 
 Inspect the result before passing its `robin` string to [Insert or Replace](automation.md#edit-draft-actions). Both tools also accept directly written Robin. Keep generated text private when the input contains sensitive data.
 
+## Desktop and web controls
+
+Use an existing control in a catalog action. Look up the action and its parameter IDs with `desktop_action_describe`. See [UI automation](ui-automation.md) and [Browser automation](browser-automation.md) for control variables, window and browser instances, conditions and waits.
+
+Use `element_ref` for one complete native operand. Copy the operand from an existing action with [Read Robin](automation.md#find-navigate-and-copy). Keep the symbol, brackets, quoting and escapes exactly as the Designer supplied them. In JSON, double each backslash.
+
+```json
+{
+  "actions": {
+    "action": "web_automation.click",
+    "parameters": {
+      "browser": { "var": "Browser" },
+      "mouse_click": false,
+      "wait_for_page_to_load_timeout": 5,
+      "element": { "element_ref": "appmask['Web Page \\'Login\\'']['Button \\'Submit\\'']" }
+    }
+  }
+}
+```
+
+```text
+WebAutomation.Click.Click BrowserInstance: Browser Control: appmask['Web Page \'Login\'']['Button \'Submit\''] ClickType: WebAutomation.ClickType.LeftClick MouseClick: False WaitForPageToLoadTimeout: 5
+```
+
+With `{"element_ref":"Controls['Key']"}`, you declare a native repository operand. With `{"expr":"Controls['Key']"}`, you read the flow variable `Controls`. Both can emit the same Robin. Only the latter declares a variable dependency. Use indexed or property access only where the catalog supports it. Reserve `imgrepo` for image references.
+
+Use `var` for a flow variable that already holds the appropriate control. A string containing a selector cannot supply that control.
+
+```json
+{
+  "actions": {
+    "action": "ui_automation.click",
+    "parameters": { "element": { "var": "SubmitControl" } }
+  }
+}
+```
+
+```text
+UIAutomation.Click.Click Element: SubmitControl ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.MiddleCenter OffsetX: 0 OffsetY: 0
+```
+
+The serializer records the control variable as a read. It preserves a native operand verbatim, including percent signs. Neither a repository symbol nor an element name becomes a variable dependency. Headless serialization checks the operand's structure. It cannot check existence, register an element or resolve a management token. The destination must already contain the referenced control. Live insertion supports verified local paths with a screen and a leaf.
+
 ## Compose a fragment
 
 ```json
