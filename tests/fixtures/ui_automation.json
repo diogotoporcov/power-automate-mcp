@@ -1,0 +1,2872 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.click",
+        "parameters": {
+          "simulate": false,
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "click_type": "left_click",
+          "mouse_position_relative_to_element": "top_left",
+          "offset_x": 10,
+          "offset_y": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.Click.Click Element: DesktopTarget ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.TopLeft OffsetX: 10 OffsetY: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.click",
+        "parameters": {
+          "simulate": false,
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "click_type": "left_click",
+          "mouse_position_relative_to_element": "top_left",
+          "offset_x": 10,
+          "offset_y": 10,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.Click.ClickWithTimeout Element: DesktopTarget ClickType: UIAutomation.ClickType.LeftClick MousePositionRelativeToElement: UIAutomation.RectangleEdgePoint.TopLeft OffsetX: 10 OffsetY: 10 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.click",
+        "parameters": {
+          "simulate": true,
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.Click.SimulateClick Element: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.click",
+        "parameters": {
+          "simulate": true,
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.Click.SimulateClickWithTimeout Element: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.extract_data_from_window",
+        "parameters": {
+          "store_extracted_data_in": "variable",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true
+        },
+        "outputs": {
+          "extracted_data": "DataFromWindow"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExtractDataFromWindow.ExtractData Control: DesktopTarget BringToFront: True ExtractedData=> DataFromWindow"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.extract_data_from_window",
+        "parameters": {
+          "store_extracted_data_in": "variable",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "extracted_data": "DataFromWindow"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExtractDataFromWindow.ExtractDataWithTimeout Control: DesktopTarget BringToFront: True Timeout: 10 ExtractedData=> DataFromWindow"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.extract_data_from_window",
+        "parameters": {
+          "store_extracted_data_in": "excel_spreadsheet",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true
+        },
+        "outputs": {
+          "excel_instance": "ExcelInstance"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExtractDataFromWindow.ExtractDataInExcelSpreadsheet Control: DesktopTarget BringToFront: True ExcelInstance=> ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.extract_data_from_window",
+        "parameters": {
+          "store_extracted_data_in": "excel_spreadsheet",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "excel_instance": "ExcelInstance"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExtractDataFromWindow.ExtractDataInExcelSpreadsheetWithTimeout Control: DesktopTarget BringToFront: True Timeout: 10 ExcelInstance=> ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_element_details",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "attribute_name": "Own Text",
+          "bring_to_front": true
+        },
+        "outputs": {
+          "text": "AttributeValue"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetElementDetails.GetElementDetails Element: DesktopTarget AttributeName: $'''Own Text''' BringToFront: True AttributeValue=> AttributeValue"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_element_details",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "attribute_name": "Own Text",
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "text": "AttributeValue"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetElementDetails.GetElementDetailsWithTimeout Element: DesktopTarget AttributeName: $'''Own Text''' BringToFront: True Timeout: 10 AttributeValue=> AttributeValue"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_selected_checkboxes_in_window",
+        "parameters": {
+          "operation": "get_selected_checkboxes_in_group",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true
+        },
+        "outputs": {
+          "selected_checkboxes": "SelectedCheckboxes"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetSelectedCheckboxesInWindow.GetSelectedCheckboxes Control: DesktopTarget BringToFront: True SelectedCheckboxes=> SelectedCheckboxes"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_selected_checkboxes_in_window",
+        "parameters": {
+          "operation": "get_selected_checkboxes_in_group",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "selected_checkboxes": "SelectedCheckboxes"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetSelectedCheckboxesInWindow.GetSelectedCheckboxesWithTimeout Control: DesktopTarget BringToFront: True Timeout: 10 SelectedCheckboxes=> SelectedCheckboxes"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_selected_checkboxes_in_window",
+        "parameters": {
+          "operation": "get_state_of_checkbox",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true
+        },
+        "outputs": {
+          "checkbox_state": "IsChecked"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetSelectedCheckboxesInWindow.GetCheckboxState Control: DesktopTarget BringToFront: True CheckboxState=> IsChecked"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_selected_checkboxes_in_window",
+        "parameters": {
+          "operation": "get_state_of_checkbox",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "checkbox_state": "IsChecked"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetSelectedCheckboxesInWindow.GetCheckboxStateWithTimeout Control: DesktopTarget BringToFront: True Timeout: 10 CheckboxState=> IsChecked"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_selected_radiobutton_in_window",
+        "parameters": {
+          "operation": "get_selected_radiobutton_in_group",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true
+        },
+        "outputs": {
+          "selected_radiobutton": "SelectedRadiobutton"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetSelectedRadiobuttonInWindow.GetSelectedRadiobutton Control: DesktopTarget BringToFront: True SelectedRadiobutton=> SelectedRadiobutton"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_selected_radiobutton_in_window",
+        "parameters": {
+          "operation": "get_selected_radiobutton_in_group",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "selected_radiobutton": "SelectedRadiobutton"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetSelectedRadiobuttonInWindow.GetSelectedRadiobuttonWithTimeout Control: DesktopTarget BringToFront: True Timeout: 10 SelectedRadiobutton=> SelectedRadiobutton"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_selected_radiobutton_in_window",
+        "parameters": {
+          "operation": "get_radiobutton_state",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true
+        },
+        "outputs": {
+          "radiobutton_state": "IsSelected"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetSelectedRadiobuttonInWindow.GetRadioButtonState Control: DesktopTarget BringToFront: True RadiobuttonState=> IsSelected"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_selected_radiobutton_in_window",
+        "parameters": {
+          "operation": "get_radiobutton_state",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "radiobutton_state": "IsSelected"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetSelectedRadiobuttonInWindow.GetRadioButtonStateWithTimeout Control: DesktopTarget BringToFront: True Timeout: 10 RadiobuttonState=> IsSelected"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_ui_control",
+        "parameters": {
+          "element": {
+            "var": "DesktopTarget"
+          }
+        },
+        "outputs": {
+          "ui_control": "UIControl"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetUIControl Control: DesktopTarget UIControl=> UIControl"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_window_details",
+        "parameters": {
+          "use_timeout": false,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "extraction_operation": "title",
+          "bring_to_front": true
+        },
+        "outputs": {
+          "property": "WindowProperty"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetWindowDetails.GetWindowDetails Window: DesktopTarget ExtractionOperation: UIAutomation.WindowProperties.Title BringToFront: True Property=> WindowProperty"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_window_details",
+        "parameters": {
+          "use_timeout": true,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "extraction_operation": "title",
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "property": "WindowProperty"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetWindowDetails.GetWindowDetailsWithTimeout Window: DesktopTarget ExtractionOperation: UIAutomation.WindowProperties.Title BringToFront: True Timeout: 10 Property=> WindowProperty"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.take_screenshot_of_ui_element",
+        "parameters": {
+          "save_mode": "clipboard",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.TakeScreenshotOfUIElement.TakeScreenshotOfUIElement Control: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.take_screenshot_of_ui_element",
+        "parameters": {
+          "save_mode": "clipboard",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.TakeScreenshotOfUIElement.TakeScreenshotOfUIElementWithTimeout Control: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.take_screenshot_of_ui_element",
+        "parameters": {
+          "save_mode": "file",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "image_file_path": "A",
+          "image_format": "bmp"
+        },
+        "outputs": {
+          "image_file": "ImageFile"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.TakeScreenshotOfUIElement.TakeScreenshotOfUIElementAndSaveToFile Control: DesktopTarget ImageFilePath: $'''A''' ImageFormat: UIAutomation.ImageFormat.Bmp ImageFile=> ImageFile"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.take_screenshot_of_ui_element",
+        "parameters": {
+          "save_mode": "file",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "image_file_path": "A",
+          "image_format": "bmp",
+          "timeout": 10
+        },
+        "outputs": {
+          "image_file": "ImageFile"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.TakeScreenshotOfUIElement.TakeScreenshotOfUIElementAndSaveToFileWithTimeout Control: DesktopTarget ImageFilePath: $'''A''' ImageFormat: UIAutomation.ImageFormat.Bmp Timeout: 10 ImageFile=> ImageFile"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.drag_and_drop_element",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "control_to_drop_over": {
+            "var": "DesktopTarget"
+          },
+          "click_type": "left_click",
+          "mouse_down_offset_x": 10,
+          "mouse_down_offset_y": 10,
+          "rectangle_edge_point_for_mouse_down": "top_left",
+          "mouse_up_offset_x": 10,
+          "mouse_up_offset_y": 10,
+          "rectangle_edge_point_for_mouse_up": "top_left"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.DragAndDropElement.DragAndDropElement ControlToDrag: DesktopTarget ControlToDropOver: DesktopTarget ClickType: UIAutomation.DragAndDropClickType.LeftClick MouseDownOffsetX: 10 MouseDownOffsetY: 10 RectangleEdgePointForMouseDown: UIAutomation.RectangleEdgePoint.TopLeft MouseUpOffsetX: 10 MouseUpOffsetY: 10 RectangleEdgePointForMouseUp: UIAutomation.RectangleEdgePoint.TopLeft"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.drag_and_drop_element",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "control_to_drop_over": {
+            "var": "DesktopTarget"
+          },
+          "click_type": "left_click",
+          "mouse_down_offset_x": 10,
+          "mouse_down_offset_y": 10,
+          "rectangle_edge_point_for_mouse_down": "top_left",
+          "mouse_up_offset_x": 10,
+          "mouse_up_offset_y": 10,
+          "rectangle_edge_point_for_mouse_up": "top_left",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.DragAndDropElement.DragAndDropElementWithTimeout ControlToDrag: DesktopTarget ControlToDropOver: DesktopTarget ClickType: UIAutomation.DragAndDropClickType.LeftClick MouseDownOffsetX: 10 MouseDownOffsetY: 10 RectangleEdgePointForMouseDown: UIAutomation.RectangleEdgePoint.TopLeft MouseUpOffsetX: 10 MouseUpOffsetY: 10 RectangleEdgePointForMouseUp: UIAutomation.RectangleEdgePoint.TopLeft Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.expand_collapse_tree_node",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "folders_path": "A",
+          "use_regex": false,
+          "operation": "expand"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExpandCollapseTreeNode.ExpandCollapseTreeNode Control: DesktopTarget FoldersPath: $'''A''' UseRegex: False Operation: UIAutomation.TreeNodeOperation.Expand"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.expand_collapse_tree_node",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "folders_path": "A",
+          "use_regex": false,
+          "operation": "expand",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExpandCollapseTreeNode.ExpandCollapseTreeNodeWithTimeout Control: DesktopTarget FoldersPath: $'''A''' UseRegex: False Operation: UIAutomation.TreeNodeOperation.Expand Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.focus_text_field",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.FocusTextField.FocusTextField TextField: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.focus_text_field",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.FocusTextField.FocusTextFieldWithTimeout TextField: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.populate_text_field",
+        "parameters": {
+          "simulate": false,
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "click_type": "single_click"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.PopulateTextField.PopulateTextField TextField: DesktopTarget Text: $'''A''' Mode: UIAutomation.PopulateTextMode.Replace ClickType: UIAutomation.PopulateMouseClickType.SingleClick"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.populate_text_field",
+        "parameters": {
+          "simulate": false,
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "click_type": "single_click",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.PopulateTextField.PopulateTextFieldWithTimeout TextField: DesktopTarget Text: $'''A''' Mode: UIAutomation.PopulateTextMode.Replace ClickType: UIAutomation.PopulateMouseClickType.SingleClick Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.populate_text_field",
+        "parameters": {
+          "simulate": true,
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "text": "A",
+          "mode": "replace"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.PopulateTextField.SimulatePopulateTextField TextField: DesktopTarget Text: $'''A''' Mode: UIAutomation.PopulateTextMode.Replace"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.populate_text_field",
+        "parameters": {
+          "simulate": true,
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.PopulateTextField.SimulatePopulateTextFieldWithTimeout TextField: DesktopTarget Text: $'''A''' Mode: UIAutomation.PopulateTextMode.Replace Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.press_button",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "simulate": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.PressButton.PressButton Button: DesktopTarget Simulate: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.press_button",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "simulate": false,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.PressButton.PressButtonWithTimeout Button: DesktopTarget Simulate: False Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.select_radio_button",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SelectRadioButton.SelectRadioButton RadioButton: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.select_radio_button",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SelectRadioButton.SelectRadioButtonWithTimeout RadioButton: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_checkbox_state",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "checkbox_state": "checked"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetCheckboxState.SetCheckboxState Checkbox: DesktopTarget CheckboxState: UIAutomation.CheckboxState.Checked"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_checkbox_state",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "checkbox_state": "checked",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetCheckboxState.SetCheckboxStateWithTimeout Checkbox: DesktopTarget CheckboxState: UIAutomation.CheckboxState.Checked Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_drop_down_list_value_in_window",
+        "parameters": {
+          "operation": "clear_all_options",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetDropDownListValueInWindow.ClearDropDownListValue DropDownList: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_drop_down_list_value_in_window",
+        "parameters": {
+          "operation": "clear_all_options",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetDropDownListValueInWindow.ClearDropDownListValueWithTimeout DropDownList: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_drop_down_list_value_in_window",
+        "parameters": {
+          "operation": "select_options_by_name",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "option_names": "A",
+          "use_regular_expressions": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetDropDownListValueInWindow.SetDropDownListValueByName DropDownList: DesktopTarget OptionsNames: $'''A''' UseRegularExpressions: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_drop_down_list_value_in_window",
+        "parameters": {
+          "operation": "select_options_by_name",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "option_names": "A",
+          "use_regular_expressions": false,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetDropDownListValueInWindow.SetDropDownListValueByNameWithTimeout DropDownList: DesktopTarget OptionsNames: $'''A''' UseRegularExpressions: False Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_drop_down_list_value_in_window",
+        "parameters": {
+          "operation": "select_options_by_index",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "option_indices": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetDropDownListValueInWindow.SetDropDownListValueByIndex DropDownList: DesktopTarget OptionsIndeces: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_drop_down_list_value_in_window",
+        "parameters": {
+          "operation": "select_options_by_index",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "option_indices": 1,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetDropDownListValueInWindow.SetDropDownListValueByIndexWithTimeout DropDownList: DesktopTarget OptionsIndeces: 1 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_remote_desktop_is_available",
+        "parameters": {
+          "mode": "is_available",
+          "element": {
+            "var": "DesktopTarget"
+          }
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfRemoteDesktopIsAvailable Mode: UIAutomation.CheckRemoteDesktopAvailabilityMode.IsAvailable Control: DesktopTarget) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window_contains",
+        "parameters": {
+          "check_element_state": false,
+          "contains_mode": "contains_element",
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindowContains.WindowContainsElement Element: DesktopTarget InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window_contains",
+        "parameters": {
+          "contains_mode": "does_not_contain_element",
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindowContains.WindowDoesNotContainElement Element: DesktopTarget InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window_contains",
+        "parameters": {
+          "check_element_state": true,
+          "contains_mode": "contains_element",
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "state": "enabled",
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindowContains.WindowContainsElementInState Element: DesktopTarget State: UIAutomation.State.Enabled InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window_contains",
+        "parameters": {
+          "contains_mode": "contains_text",
+          "text": "A",
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindowContains.WindowContainsText Text: $'''A''' Window: DesktopTarget InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window_contains",
+        "parameters": {
+          "contains_mode": "does_not_contain_text",
+          "text": "A",
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindowContains.WindowDoesNotContainText Text: $'''A''' Window: DesktopTarget InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_image",
+        "parameters": {
+          "check_mode": "exists",
+          "search_for_image_on": "entire_screen",
+          "search_mode": "whole",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfImage.ExistsOnScreen Images: [imgrepo['Status']] FindAllImages: False Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_image",
+        "parameters": {
+          "check_mode": "exists",
+          "search_for_image_on": "entire_screen",
+          "search_mode": "subregion",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfImage.ExistsOnSubregionOfScreen Images: [imgrepo['Status']] FindAllImages: False X1: 1 X2: 10 Y1: 1 Y2: 10 Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_image",
+        "parameters": {
+          "check_mode": "exists",
+          "search_for_image_on": "foreground_window",
+          "search_mode": "whole",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfImage.ExistsOnForeground Images: [imgrepo['Status']] FindAllImages: False Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_image",
+        "parameters": {
+          "check_mode": "exists",
+          "search_for_image_on": "foreground_window",
+          "search_mode": "subregion",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfImage.ExistsOnSubregionOfForeground Images: [imgrepo['Status']] FindAllImages: False X1: 1 X2: 10 Y1: 1 Y2: 10 Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_image",
+        "parameters": {
+          "check_mode": "does_not_exist",
+          "search_for_image_on": "entire_screen",
+          "search_mode": "whole",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfImage.DoesNotExistOnScreen Images: [imgrepo['Status']] FindAllImages: False Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_image",
+        "parameters": {
+          "check_mode": "does_not_exist",
+          "search_for_image_on": "entire_screen",
+          "search_mode": "subregion",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfImage.DoesNotExistOnSubregionOfScreen Images: [imgrepo['Status']] FindAllImages: False X1: 1 X2: 10 Y1: 1 Y2: 10 Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_image",
+        "parameters": {
+          "check_mode": "does_not_exist",
+          "search_for_image_on": "foreground_window",
+          "search_mode": "whole",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfImage.DoesNotExistOnForeground Images: [imgrepo['Status']] FindAllImages: False Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_image",
+        "parameters": {
+          "check_mode": "does_not_exist",
+          "search_for_image_on": "foreground_window",
+          "search_mode": "subregion",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfImage.DoesNotExistOnSubregionOfForeground Images: [imgrepo['Status']] FindAllImages: False X1: 1 X2: 10 Y1: 1 Y2: 10 Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_image",
+        "parameters": {
+          "check_mode": "appear",
+          "search_for_image_on": "entire_screen",
+          "search_mode": "whole",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "x": "X",
+          "y": "Y"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForImage.ToAppearOnScreen Images: [imgrepo['Status']] FindAllImages: False Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy X=> X Y=> Y) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_image",
+        "parameters": {
+          "check_mode": "appear",
+          "search_for_image_on": "entire_screen",
+          "search_mode": "subregion",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "x": "X",
+          "y": "Y"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForImage.ToAppearOnSubregionOfScreen Images: [imgrepo['Status']] FindAllImages: False X1: 1 X2: 10 Y1: 1 Y2: 10 Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy X=> X Y=> Y) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_image",
+        "parameters": {
+          "check_mode": "appear",
+          "search_for_image_on": "foreground_window",
+          "search_mode": "whole",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "x": "X",
+          "y": "Y"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForImage.ToAppearOnForegroundWindow Images: [imgrepo['Status']] FindAllImages: False Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy X=> X Y=> Y) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_image",
+        "parameters": {
+          "check_mode": "appear",
+          "search_for_image_on": "foreground_window",
+          "search_mode": "subregion",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "x": "X",
+          "y": "Y"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForImage.ToAppearOnSubregionOfForegroundWindow Images: [imgrepo['Status']] FindAllImages: False X1: 1 X2: 10 Y1: 1 Y2: 10 Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy X=> X Y=> Y) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_image",
+        "parameters": {
+          "check_mode": "disappear",
+          "search_for_image_on": "entire_screen",
+          "search_mode": "whole",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "x": "X",
+          "y": "Y"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForImage.ToDisappearFromScreen Images: [imgrepo['Status']] FindAllImages: False Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy X=> X Y=> Y) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_image",
+        "parameters": {
+          "check_mode": "disappear",
+          "search_for_image_on": "entire_screen",
+          "search_mode": "subregion",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "x": "X",
+          "y": "Y"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForImage.ToDisappearFromSubregionOfScreen Images: [imgrepo['Status']] FindAllImages: False X1: 1 X2: 10 Y1: 1 Y2: 10 Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy X=> X Y=> Y) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_image",
+        "parameters": {
+          "check_mode": "disappear",
+          "search_for_image_on": "foreground_window",
+          "search_mode": "whole",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "x": "X",
+          "y": "Y"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForImage.ToDisappearFromForegroundWindow Images: [imgrepo['Status']] FindAllImages: False Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy X=> X Y=> Y) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_image",
+        "parameters": {
+          "check_mode": "disappear",
+          "search_for_image_on": "foreground_window",
+          "search_mode": "subregion",
+          "images": {
+            "image_refs": ["imgrepo['Status']"]
+          },
+          "find_all_images": false,
+          "x1": 1,
+          "x2": 10,
+          "y1": 1,
+          "y2": 10,
+          "tolerance": 10,
+          "search_algorithm": "legacy"
+        },
+        "outputs": {
+          "x": "X",
+          "y": "Y"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForImage.ToDisappearFromSubregionOfForegroundWindow Images: [imgrepo['Status']] FindAllImages: False X1: 1 X2: 10 Y1: 1 Y2: 10 Tolerance: 10 SearchAlgorithm: UIAutomation.ImageFinderAlgorithm.Legacy X=> X Y=> Y) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.select_menu_option",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SelectMenuOption.SelectMenuOption Control: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.select_menu_option",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SelectMenuOption.SelectMenuOptionWithTimeout Control: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.select_tab",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SelectTab.SelectTab Tab: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.select_tab",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SelectTab.SelectTabWithTimeout Tab: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.use_desktop",
+        "parameters": {
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "click_type": "left_click",
+          "launch_new_application": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.UseDesktop Control: DesktopTarget ClickType: UIAutomation.DesktopClickType.LeftClick LaunchNewApplication: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_remote_desktop",
+        "parameters": {
+          "mode": "is_available",
+          "element": {
+            "var": "DesktopTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForRemoteDesktop Mode: UIAutomation.CheckRemoteDesktopAvailabilityMode.IsAvailable Control: DesktopTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window_content",
+        "parameters": {
+          "check_element_state": false,
+          "contains_mode": "contains_element",
+          "element": {
+            "var": "DesktopTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindowContent.WindowToContainElement Element: DesktopTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window_content",
+        "parameters": {
+          "contains_mode": "does_not_contain_element",
+          "element": {
+            "var": "DesktopTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindowContent.WindowToNotContainElement Element: DesktopTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window_content",
+        "parameters": {
+          "check_element_state": true,
+          "contains_mode": "contains_element",
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "state": "enabled"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindowContent.WindowToContainElementInState Element: DesktopTarget State: UIAutomation.State.Enabled) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window_content",
+        "parameters": {
+          "contains_mode": "contains_text",
+          "text": "A",
+          "window": {
+            "var": "DesktopTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindowContent.WindowToContainText Text: $'''A''' Window: DesktopTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window_content",
+        "parameters": {
+          "contains_mode": "does_not_contain_text",
+          "text": "A",
+          "window": {
+            "var": "DesktopTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindowContent.WindowToNotContainText Text: $'''A''' Window: DesktopTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.close_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": false,
+          "window": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.CloseWindow.Close Window: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.close_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": true,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.CloseWindow.CloseWithTimeout Window: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.close_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": false,
+          "title": "A",
+          "class": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.CloseWindow.CloseByTitleClass Title: $'''A''' Class: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.close_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": true,
+          "title": "A",
+          "class": "A",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.CloseWindow.CloseByTitleClassWithTimeout Title: $'''A''' Class: $'''A''' Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.close_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": false,
+          "window_instance": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.CloseWindow.CloseByInstanceOrHandle WindowInstance: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.close_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": true,
+          "window_instance": 10,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.CloseWindow.CloseByInstanceOrHandleWithTimeout WindowInstance: 10 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.focus_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": false,
+          "window": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.FocusWindow.Focus Window: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.focus_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": true,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.FocusWindow.FocusWithTimeout Window: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.focus_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": false,
+          "window_instance": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.FocusWindow.FocusByInstanceOrHandle WindowInstance: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.focus_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": true,
+          "window_instance": 10,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.FocusWindow.FocusByInstanceOrHandleWithTimeout WindowInstance: 10 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.focus_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": false,
+          "title": "A",
+          "class": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.FocusWindow.FocusByTitleClass Title: $'''A''' Class: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.focus_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": true,
+          "title": "A",
+          "class": "A",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.FocusWindow.FocusByTitleClassWithTimeout Title: $'''A''' Class: $'''A''' Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_window",
+        "parameters": {
+          "get_window_mode": "specific_window",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_window_to_front": false
+        },
+        "outputs": {
+          "window_instance": "AutomationWindow"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetWindow.Get Control: DesktopTarget BringWindowToFront: False WindowInstance=> AutomationWindow"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_window",
+        "parameters": {
+          "get_window_mode": "specific_window",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_window_to_front": false,
+          "timeout": 10
+        },
+        "outputs": {
+          "window_instance": "AutomationWindow"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetWindow.GetUseTimeout Control: DesktopTarget BringWindowToFront: False Timeout: 10 WindowInstance=> AutomationWindow"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.get_window",
+        "parameters": {
+          "get_window_mode": "foreground_window"
+        },
+        "outputs": {
+          "window_title": "WindowTitle",
+          "window_instance": "AutomationWindow"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.GetWindow.GetForegroundWindow WindowTitle=> WindowTitle WindowInstance=> AutomationWindow"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "window_mode": "is_open",
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsOpen Window: DesktopTarget InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "window_mode": "is_open",
+          "window_instance": 10,
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsOpenByInstanceOrHandle WindowInstance: 10 InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "window_mode": "is_open",
+          "title": "A",
+          "class": "A",
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsOpenByTitleClass Title: $'''A''' Class: $'''A''' InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "window_mode": "is_not_open",
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsNotOpen Window: DesktopTarget InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "window_mode": "is_not_open",
+          "window_instance": 10,
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsNotOpenByInstanceOrHandle WindowInstance: 10 InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "window_mode": "is_not_open",
+          "title": "A",
+          "class": "A",
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsNotOpenByTitleClass Title: $'''A''' Class: $'''A''' InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "window_mode": "is_focused",
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsFocused Window: DesktopTarget InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "window_mode": "is_focused",
+          "window_instance": 10,
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsFocusedByInstanceOrHandle WindowInstance: 10 InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "window_mode": "is_focused",
+          "title": "A",
+          "class": "A",
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsFocusedByTitleClass Title: $'''A''' Class: $'''A''' InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "window_mode": "is_not_focused",
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsNotFocused Window: DesktopTarget InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "window_mode": "is_not_focused",
+          "window_instance": 10,
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsNotFocusedByInstanceOrHandle WindowInstance: 10 InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_ui_automation.if_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "window_mode": "is_not_focused",
+          "title": "A",
+          "class": "A",
+          "instant_check": false
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (UIAutomation.IfWindow.IsNotFocusedByTitleClass Title: $'''A''' Class: $'''A''' InstantCheck: False) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.move_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": false,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "x": 10,
+          "y": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.MoveWindow.Move Window: DesktopTarget X: 10 Y: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.move_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": true,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "x": 10,
+          "y": 10,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.MoveWindow.MoveWithTimeout Window: DesktopTarget X: 10 Y: 10 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.move_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": false,
+          "window_instance": 10,
+          "x": 10,
+          "y": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.MoveWindow.MoveByInstanceOrHandle WindowInstance: 10 X: 10 Y: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.move_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": true,
+          "window_instance": 10,
+          "x": 10,
+          "y": 10,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.MoveWindow.MoveByInstanceOrHandleWithTimeout WindowInstance: 10 X: 10 Y: 10 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.move_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": false,
+          "title": "A",
+          "class": "A",
+          "x": 10,
+          "y": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.MoveWindow.MoveByTitleClass Title: $'''A''' Class: $'''A''' X: 10 Y: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.move_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": true,
+          "title": "A",
+          "class": "A",
+          "x": 10,
+          "y": 10,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.MoveWindow.MoveByTitleClassWithTimeout Title: $'''A''' Class: $'''A''' X: 10 Y: 10 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.resize_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": false,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "width": 10,
+          "height": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ResizeWindow.Resize Window: DesktopTarget Width: 10 Height: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.resize_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": true,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "width": 10,
+          "height": 10,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ResizeWindow.ResizeWithTimeout Window: DesktopTarget Width: 10 Height: 10 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.resize_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": false,
+          "window_instance": 10,
+          "width": 10,
+          "height": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ResizeWindow.ResizeByInstanceOrHandle WindowInstance: 10 Width: 10 Height: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.resize_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": true,
+          "window_instance": 10,
+          "width": 10,
+          "height": 10,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ResizeWindow.ResizeByInstanceOrHandleWithTimeout WindowInstance: 10 Width: 10 Height: 10 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.resize_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": false,
+          "title": "A",
+          "class": "A",
+          "width": 10,
+          "height": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ResizeWindow.ResizeByTitleClass Title: $'''A''' Class: $'''A''' Width: 10 Height: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.resize_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": true,
+          "title": "A",
+          "class": "A",
+          "width": 10,
+          "height": 10,
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ResizeWindow.ResizeByTitleClassWithTimeout Title: $'''A''' Class: $'''A''' Width: 10 Height: 10 Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_state",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": false,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "state": "restored"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowState.SetState Window: DesktopTarget State: UIAutomation.WindowState.Restored"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_state",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": true,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "state": "restored",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowState.SetStateWithTimeout Window: DesktopTarget State: UIAutomation.WindowState.Restored Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_state",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": false,
+          "window_instance": 10,
+          "state": "restored"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowState.SetStateByInstanceOrHandle WindowInstance: 10 State: UIAutomation.WindowState.Restored"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_state",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": true,
+          "window_instance": 10,
+          "state": "restored",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowState.SetStateByInstanceOrHandleWithTimeout WindowInstance: 10 State: UIAutomation.WindowState.Restored Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_state",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": false,
+          "title": "A",
+          "class": "A",
+          "state": "restored"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowState.SetStateByTitleClass Title: $'''A''' Class: $'''A''' State: UIAutomation.WindowState.Restored"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_state",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": true,
+          "title": "A",
+          "class": "A",
+          "state": "restored",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowState.SetStateByTitleClassWithTimeout Title: $'''A''' Class: $'''A''' State: UIAutomation.WindowState.Restored Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_visibility",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": false,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "visibility": "visible"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowVisibility.SetVisibility Window: DesktopTarget Visibility: UIAutomation.Visibility.Visible"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_visibility",
+        "parameters": {
+          "find_window_mode": "control",
+          "use_timeout": true,
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "visibility": "visible",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowVisibility.SetVisibilityWithTimeout Window: DesktopTarget Visibility: UIAutomation.Visibility.Visible Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_visibility",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": false,
+          "window_instance": 10,
+          "visibility": "visible"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowVisibility.SetVisibilityByInstanceOrHandle WindowInstance: 10 Visibility: UIAutomation.Visibility.Visible"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_visibility",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "use_timeout": true,
+          "window_instance": 10,
+          "visibility": "visible",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowVisibility.SetVisibilityByInstanceOrHandleWithTimeout WindowInstance: 10 Visibility: UIAutomation.Visibility.Visible Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_visibility",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": false,
+          "title": "A",
+          "class": "A",
+          "visibility": "visible"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowVisibility.SetVisibilityByTitleClass Title: $'''A''' Class: $'''A''' Visibility: UIAutomation.Visibility.Visible"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.set_window_visibility",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "use_timeout": true,
+          "title": "A",
+          "class": "A",
+          "visibility": "visible",
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.SetWindowVisibility.SetVisibilityByTitleClassWithTimeout Title: $'''A''' Class: $'''A''' Visibility: UIAutomation.Visibility.Visible Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "window_mode": "open",
+          "window": {
+            "var": "DesktopTarget"
+          },
+          "focus_window": false
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToOpen Window: DesktopTarget FocusWindow: False) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "window_mode": "open",
+          "window_instance": 10,
+          "focus_window": false
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToOpenByInstanceOrHandle WindowInstance: 10 FocusWindow: False) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "window_mode": "open",
+          "title": "A",
+          "class": "A",
+          "focus_window": false
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToOpenByTitleClass Title: $'''A''' Class: $'''A''' FocusWindow: False) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "window_mode": "close",
+          "window": {
+            "var": "DesktopTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToClose Window: DesktopTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "window_mode": "close",
+          "window_instance": 10
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToCloseByInstanceOrHandle WindowInstance: 10) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "window_mode": "close",
+          "title": "A",
+          "class": "A"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToCloseByTitleClass Title: $'''A''' Class: $'''A''') FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "window_mode": "become_focused",
+          "window": {
+            "var": "DesktopTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToBecomeFocused Window: DesktopTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "window_mode": "become_focused",
+          "window_instance": 10
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToBecomeFocusedByInstanceOrHandle WindowInstance: 10) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "window_mode": "become_focused",
+          "title": "A",
+          "class": "A"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToBecomeFocusedByTitleClass Title: $'''A''' Class: $'''A''') FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "control",
+          "window_mode": "lose_focus",
+          "window": {
+            "var": "DesktopTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToLoseFocus Window: DesktopTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "instance_or_handle",
+          "window_mode": "lose_focus",
+          "window_instance": 10
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToLoseFocusByInstanceOrHandle WindowInstance: 10) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_ui_automation.wait_for_window",
+        "parameters": {
+          "find_window_mode": "title_and_class",
+          "window_mode": "lose_focus",
+          "title": "A",
+          "class": "A"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (UIAutomation.WaitForWindow.ToLoseFocusByTitleClass Title: $'''A''' Class: $'''A''') FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.hover_on_element",
+        "parameters": {
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.HoverOnElement.HoverOnElement Element: DesktopTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.hover_on_element",
+        "parameters": {
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.HoverOnElement.HoverOnElementWithTimeout Element: DesktopTarget Timeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.extract_data_from_table",
+        "parameters": {
+          "store_extracted_data_in": "variable",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true
+        },
+        "outputs": {
+          "extracted_data": "DataFromTable"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExtractDataFromTable.ExtractDataFromTable Control: DesktopTarget BringToFront: True ExtractedData=> DataFromTable"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.extract_data_from_table",
+        "parameters": {
+          "store_extracted_data_in": "variable",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "extracted_data": "DataFromTable"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExtractDataFromTable.ExtractDataFromTableWithTimeout Control: DesktopTarget BringToFront: True Timeout: 10 ExtractedData=> DataFromTable"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.extract_data_from_table",
+        "parameters": {
+          "store_extracted_data_in": "excel_spreadsheet",
+          "use_timeout": false,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true
+        },
+        "outputs": {
+          "excel_instance": "ExcelInstance"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExtractDataFromTable.ExtractDataFromTableInExcelSpreadsheet Control: DesktopTarget BringToFront: True ExcelInstance=> ExcelInstance"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "ui_automation.extract_data_from_table",
+        "parameters": {
+          "store_extracted_data_in": "excel_spreadsheet",
+          "use_timeout": true,
+          "element": {
+            "var": "DesktopTarget"
+          },
+          "bring_to_front": true,
+          "timeout": 10
+        },
+        "outputs": {
+          "excel_instance": "ExcelInstance"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "UIAutomation.ExtractDataFromTable.ExtractDataFromTableInExcelSpreadsheetWithTimeout Control: DesktopTarget BringToFront: True Timeout: 10 ExcelInstance=> ExcelInstance"
+  }
+]

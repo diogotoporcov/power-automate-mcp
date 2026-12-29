@@ -778,11 +778,11 @@ class Document:
         elif isinstance(node, a.Switch):
             self._switch(node, path, scope, depth, level)
 
-        elif isinstance(node, a.Process | a.OcrCondition):
+        elif isinstance(node, a.Process | a.CatalogCondition):
             branch = scope.copy()
             predicate = (
                 node
-                if isinstance(node, a.OcrCondition)
+                if isinstance(node, a.CatalogCondition)
                 else a.Conventional(action=node.action, parameters=dict(node.parameters))
             )
             statement = self._conventional(predicate, path, branch)
@@ -824,10 +824,10 @@ class Document:
             else:
                 self._card(node, path, scope, depth)
 
-        elif isinstance(node, a.EventWait | a.OcrWait):
+        elif isinstance(node, a.EventWait | a.CatalogWait):
             event = (
                 node
-                if isinstance(node, a.OcrWait)
+                if isinstance(node, a.CatalogWait)
                 else a.Conventional(action=node.action, parameters=dict(node.parameters))
             )
             # FOR follows the output bindings in Robin, but reads the incoming scope.

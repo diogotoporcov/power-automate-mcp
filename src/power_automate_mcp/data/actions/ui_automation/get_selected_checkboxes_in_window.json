@@ -1,0 +1,120 @@
+{
+  "id": "ui_automation.get_selected_checkboxes_in_window",
+  "automation_id": "UIAutomation.GetSelectedCheckboxesInWindow",
+  "description": "Get selected checkboxes in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "operation": {
+      "kind": "enum",
+      "description": "Choose the operation.",
+      "options": {
+        "get_selected_checkboxes_in_group": "GetSelectedCheckboxesInGroup",
+        "get_state_of_checkbox": "GetStateOfCheckbox"
+      },
+      "default": "get_selected_checkboxes_in_group"
+    },
+    "bring_to_front": {
+      "kind": "boolean",
+      "description": "Bring to front.",
+      "native_name": "BringToFront",
+      "default": true
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {
+    "checkbox_state": {
+      "native_name": "CheckboxState",
+      "data_type": "boolean",
+      "default_variable": "IsChecked"
+    },
+    "selected_checkboxes": {
+      "native_name": "SelectedCheckboxes",
+      "data_type": "list",
+      "default_variable": "SelectedCheckboxes"
+    }
+  },
+  "variants": {
+    "get_selected_checkboxes": {
+      "signature": "UIAutomation.GetSelectedCheckboxesInWindow.GetSelectedCheckboxes",
+      "when": {
+        "operation": "get_selected_checkboxes_in_group",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "bring_to_front"],
+      "outputs": ["selected_checkboxes"],
+      "emission": {
+        "references": ["element"],
+        "optional_outputs": ["selected_checkboxes"]
+      }
+    },
+    "get_selected_checkboxes_with_timeout": {
+      "signature": "UIAutomation.GetSelectedCheckboxesInWindow.GetSelectedCheckboxesWithTimeout",
+      "when": {
+        "operation": "get_selected_checkboxes_in_group",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "bring_to_front", "timeout"],
+      "outputs": ["selected_checkboxes"],
+      "emission": {
+        "references": ["element", "timeout"],
+        "optional_outputs": ["selected_checkboxes"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "get_checkbox_state": {
+      "signature": "UIAutomation.GetSelectedCheckboxesInWindow.GetCheckboxState",
+      "when": {
+        "operation": "get_state_of_checkbox",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "bring_to_front"],
+      "outputs": ["checkbox_state"],
+      "emission": {
+        "references": ["element"],
+        "optional_outputs": ["checkbox_state"]
+      }
+    },
+    "get_checkbox_state_with_timeout": {
+      "signature": "UIAutomation.GetSelectedCheckboxesInWindow.GetCheckboxStateWithTimeout",
+      "when": {
+        "operation": "get_state_of_checkbox",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "bring_to_front", "timeout"],
+      "outputs": ["checkbox_state"],
+      "emission": {
+        "references": ["element", "timeout"],
+        "optional_outputs": ["checkbox_state"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

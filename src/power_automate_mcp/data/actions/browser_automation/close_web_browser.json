@@ -1,0 +1,31 @@
+{
+  "id": "web_automation.close_web_browser",
+  "automation_id": "WebAutomation.CloseWebBrowser",
+  "description": "Close web browser.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "WebAutomation.CloseWebBrowser",
+      "when": {},
+      "parameter_order": ["browser"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser"]
+      }
+    }
+  }
+}

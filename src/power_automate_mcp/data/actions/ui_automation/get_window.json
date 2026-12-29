@@ -1,0 +1,112 @@
+{
+  "id": "ui_automation.get_window",
+  "automation_id": "UIAutomation.GetWindow",
+  "description": "Get window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "bring_window_to_front": {
+      "kind": "boolean",
+      "description": "Bring window to front.",
+      "native_name": "BringWindowToFront",
+      "default": false,
+      "available_when": {
+        "get_window_mode": "specific_window"
+      }
+    },
+    "get_window_mode": {
+      "kind": "enum",
+      "description": "Choose the get window mode.",
+      "options": {
+        "specific_window": "SpecificWindow",
+        "foreground_window": "ForegroundWindow"
+      },
+      "default": "specific_window"
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 5,
+      "available_when": {
+        "get_window_mode": "specific_window",
+        "use_timeout": true
+      }
+    },
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": true,
+      "available_when": {
+        "get_window_mode": "specific_window"
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Control",
+      "available_when": {
+        "get_window_mode": "specific_window"
+      }
+    }
+  },
+  "outputs": {
+    "window_instance": {
+      "native_name": "WindowInstance",
+      "data_type": "window_instance",
+      "default_variable": "AutomationWindow"
+    },
+    "window_title": {
+      "native_name": "WindowTitle",
+      "data_type": "text",
+      "default_variable": "WindowTitle"
+    }
+  },
+  "variants": {
+    "get": {
+      "signature": "UIAutomation.GetWindow.Get",
+      "when": {
+        "get_window_mode": "specific_window",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "bring_window_to_front"],
+      "outputs": ["window_instance"],
+      "emission": {
+        "references": ["element"],
+        "optional_outputs": ["window_instance"]
+      }
+    },
+    "get_use_timeout": {
+      "signature": "UIAutomation.GetWindow.GetUseTimeout",
+      "when": {
+        "get_window_mode": "specific_window",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "bring_window_to_front", "timeout"],
+      "outputs": ["window_instance"],
+      "emission": {
+        "references": ["element", "timeout"],
+        "optional_outputs": ["window_instance"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "get_foreground_window": {
+      "signature": "UIAutomation.GetWindow.GetForegroundWindow",
+      "when": {
+        "get_window_mode": "foreground_window"
+      },
+      "parameter_order": [],
+      "outputs": ["window_title", "window_instance"],
+      "emission": {
+        "optional_outputs": ["window_title", "window_instance"]
+      }
+    }
+  }
+}

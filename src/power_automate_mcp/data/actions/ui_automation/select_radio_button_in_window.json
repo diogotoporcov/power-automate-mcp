@@ -1,0 +1,61 @@
+{
+  "id": "ui_automation.select_radio_button",
+  "automation_id": "UIAutomation.SelectRadioButton",
+  "description": "Select radio button in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "RadioButton"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "select_radio_button": {
+      "signature": "UIAutomation.SelectRadioButton.SelectRadioButton",
+      "when": {
+        "use_timeout": false
+      },
+      "parameter_order": ["element"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"]
+      }
+    },
+    "select_radio_button_with_timeout": {
+      "signature": "UIAutomation.SelectRadioButton.SelectRadioButtonWithTimeout",
+      "when": {
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "timeout"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

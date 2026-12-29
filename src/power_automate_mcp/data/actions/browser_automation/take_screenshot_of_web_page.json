@@ -1,0 +1,132 @@
+{
+  "id": "web_automation.take_screenshot",
+  "automation_id": "WebAutomation.TakeScreenshot",
+  "description": "Take screenshot of web page.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "element": {
+      "kind": "web_element",
+      "description": "Supply an existing web control using element_ref, var or an indexed or property read.",
+      "native_name": "Control",
+      "available_when": {
+        "operation": "element"
+      }
+    },
+    "file": {
+      "kind": "file",
+      "description": "File.",
+      "native_name": "File",
+      "available_when": {
+        "save_mode": "file"
+      }
+    },
+    "file_format": {
+      "kind": "enum",
+      "description": "Choose the file format.",
+      "native_name": "FileFormat",
+      "options": {
+        "bmp": "Bmp",
+        "gif": "Gif",
+        "jpg": "Jpg",
+        "png": "Png",
+        "tiff": "Tiff"
+      },
+      "default": "bmp",
+      "available_when": {
+        "save_mode": "file"
+      }
+    },
+    "operation": {
+      "kind": "enum",
+      "description": "Choose the operation.",
+      "options": {
+        "web_page": "WebPage",
+        "element": "Element"
+      },
+      "default": "web_page"
+    },
+    "save_mode": {
+      "kind": "enum",
+      "description": "Choose the save mode.",
+      "options": {
+        "clipboard": "Clipboard",
+        "file": "File"
+      },
+      "default": "clipboard"
+    },
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "take_screenshot": {
+      "signature": "WebAutomation.TakeScreenshot.TakeScreenshot",
+      "when": {
+        "operation": "web_page",
+        "save_mode": "clipboard"
+      },
+      "parameter_order": ["browser"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser"]
+      }
+    },
+    "take_screenshot_of_element": {
+      "signature": "WebAutomation.TakeScreenshot.TakeScreenshotOfElement",
+      "when": {
+        "operation": "element",
+        "save_mode": "clipboard"
+      },
+      "parameter_order": ["browser", "element"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element"]
+      }
+    },
+    "take_screenshot_save_to_file": {
+      "signature": "WebAutomation.TakeScreenshot.TakeScreenshotSaveToFile",
+      "when": {
+        "operation": "web_page",
+        "save_mode": "file"
+      },
+      "parameter_order": ["browser", "file", "file_format"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "file"],
+        "editors": {
+          "file": "text"
+        },
+        "option_prefixes": {
+          "file_format": "WebAutomation.FileFormat"
+        }
+      }
+    },
+    "take_screenshot_of_element_save_to_file": {
+      "signature": "WebAutomation.TakeScreenshot.TakeScreenshotOfElementSaveToFile",
+      "when": {
+        "operation": "element",
+        "save_mode": "file"
+      },
+      "parameter_order": ["browser", "element", "file", "file_format"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "file"],
+        "editors": {
+          "file": "text"
+        },
+        "option_prefixes": {
+          "file_format": "WebAutomation.FileFormat"
+        }
+      }
+    }
+  }
+}

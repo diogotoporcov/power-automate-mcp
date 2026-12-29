@@ -15,7 +15,16 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
 @pytest.mark.parametrize(
-    "family", ["cmd_session", "email", "ocr", "terminal_emulation", "workstation"]
+    "family",
+    [
+        "cmd_session",
+        "email",
+        "ocr",
+        "terminal_emulation",
+        "workstation",
+        "ui_automation",
+        "browser_automation",
+    ],
 )
 def test_captured_variants(family: str) -> None:
     """Resolve and emit all captured variants, including block and wait headers."""

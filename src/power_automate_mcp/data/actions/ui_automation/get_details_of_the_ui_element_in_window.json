@@ -1,0 +1,87 @@
+{
+  "id": "ui_automation.get_element_details",
+  "automation_id": "UIAutomation.GetElementDetails",
+  "description": "Get details of the UI element in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Element"
+    },
+    "attribute_name": {
+      "kind": "text",
+      "description": "Attribute to read, such as Own Text. Enter custom attributes directly.",
+      "native_name": "AttributeName",
+      "default": "Own Text"
+    },
+    "bring_to_front": {
+      "kind": "boolean",
+      "description": "Bring to front.",
+      "native_name": "BringToFront",
+      "default": true
+    }
+  },
+  "outputs": {
+    "text": {
+      "native_name": "AttributeValue",
+      "data_type": "text",
+      "default_variable": "AttributeValue"
+    }
+  },
+  "variants": {
+    "get_element_details": {
+      "signature": "UIAutomation.GetElementDetails.GetElementDetails",
+      "when": {
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "attribute_name", "bring_to_front"],
+      "outputs": ["text"],
+      "emission": {
+        "references": ["element", "attribute_name"],
+        "optional_outputs": ["text"],
+        "editors": {
+          "attribute_name": "text"
+        }
+      }
+    },
+    "get_element_details_with_timeout": {
+      "signature": "UIAutomation.GetElementDetails.GetElementDetailsWithTimeout",
+      "when": {
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "attribute_name", "bring_to_front", "timeout"],
+      "outputs": ["text"],
+      "emission": {
+        "references": ["element", "attribute_name", "timeout"],
+        "optional_outputs": ["text"],
+        "editors": {
+          "attribute_name": "text"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

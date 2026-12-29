@@ -1,0 +1,51 @@
+{
+  "id": "ui_automation.use_desktop",
+  "automation_id": "UIAutomation.UseDesktop",
+  "description": "Use desktop.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "click_type": {
+      "kind": "enum",
+      "description": "Choose the click type.",
+      "native_name": "ClickType",
+      "options": {
+        "left_click": "LeftClick",
+        "right_click": "RightClick",
+        "double_click": "DoubleClick"
+      },
+      "default": "left_click"
+    },
+    "launch_new_application": {
+      "kind": "boolean",
+      "description": "Launch new application.",
+      "native_name": "LaunchNewApplication",
+      "default": true
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "UIAutomation.UseDesktop",
+      "when": {},
+      "parameter_order": ["element", "click_type", "launch_new_application"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"],
+        "option_prefixes": {
+          "click_type": "UIAutomation.DesktopClickType"
+        }
+      }
+    }
+  }
+}

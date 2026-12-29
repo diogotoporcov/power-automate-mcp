@@ -1,0 +1,143 @@
+{
+  "id": "web_automation.create_new_tab",
+  "automation_id": "WebAutomation.CreateNewTab",
+  "description": "Create new tab.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "dialog_button": {
+      "kind": "text",
+      "description": "Caption of the button to press in a browser dialog.",
+      "native_name": "DialogButton",
+      "default": "OK",
+      "available_when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true
+      }
+    },
+    "handle_dialog_action": {
+      "kind": "enum",
+      "description": "Choose the handle dialog action.",
+      "options": {
+        "close_it": "CloseIt",
+        "press_button": "PressButton",
+        "do_nothing": "DoNothing"
+      },
+      "default": "do_nothing",
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "url": {
+      "kind": "text",
+      "description": "Url.",
+      "native_name": "Url"
+    },
+    "wait_for_page_to_load": {
+      "kind": "boolean",
+      "description": "Wait for page to load.",
+      "default": true
+    },
+    "wait_for_page_to_load_timeout": {
+      "kind": "integer",
+      "description": "Seconds to wait for the page to load.",
+      "native_name": "WaitForPageToLoadTimeout",
+      "default": 60,
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    }
+  },
+  "outputs": {
+    "new_browser_instance": {
+      "native_name": "NewBrowserInstance",
+      "data_type": "browser_instance",
+      "default_variable": "NewBrowser"
+    }
+  },
+  "variants": {
+    "create_new_tab": {
+      "signature": "WebAutomation.CreateNewTab.CreateNewTab",
+      "when": {
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": ["browser", "url", "wait_for_page_to_load_timeout"],
+      "outputs": ["new_browser_instance"],
+      "emission": {
+        "references": ["browser", "url", "wait_for_page_to_load_timeout"],
+        "optional_outputs": ["new_browser_instance"],
+        "editors": {
+          "url": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "create_new_tab_close_dialog": {
+      "signature": "WebAutomation.CreateNewTab.CreateNewTabCloseDialog",
+      "when": {
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": ["browser", "url", "wait_for_page_to_load_timeout"],
+      "outputs": ["new_browser_instance"],
+      "emission": {
+        "references": ["browser", "url", "wait_for_page_to_load_timeout"],
+        "optional_outputs": ["new_browser_instance"],
+        "editors": {
+          "url": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "create_new_tab_press_dialog_button": {
+      "signature": "WebAutomation.CreateNewTab.CreateNewTabPressDialogButton",
+      "when": {
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": ["browser", "url", "wait_for_page_to_load_timeout", "dialog_button"],
+      "outputs": ["new_browser_instance"],
+      "emission": {
+        "references": ["browser", "url", "wait_for_page_to_load_timeout", "dialog_button"],
+        "optional_outputs": ["new_browser_instance"],
+        "editors": {
+          "url": "text",
+          "dialog_button": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "create_new_tab_no_wait": {
+      "signature": "WebAutomation.CreateNewTab.CreateNewTabNoWait",
+      "when": {
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["browser", "url"],
+      "outputs": ["new_browser_instance"],
+      "emission": {
+        "references": ["browser", "url"],
+        "optional_outputs": ["new_browser_instance"],
+        "editors": {
+          "url": "text"
+        }
+      }
+    }
+  }
+}

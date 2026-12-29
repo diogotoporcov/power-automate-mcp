@@ -1,0 +1,164 @@
+{
+  "id": "ui_automation.close_window",
+  "automation_id": "UIAutomation.CloseWindow",
+  "description": "Close window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "window": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Window",
+      "available_when": {
+        "find_window_mode": "control"
+      }
+    },
+    "class": {
+      "kind": "text",
+      "description": "Window class pattern.",
+      "native_name": "Class",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "find_window_mode": {
+      "kind": "enum",
+      "description": "Choose the find window mode.",
+      "options": {
+        "control": "Control",
+        "instance_or_handle": "InstanceOrHandle",
+        "title_and_class": "TitleAndClass"
+      },
+      "default": "control"
+    },
+    "title": {
+      "kind": "text",
+      "description": "Window title pattern.",
+      "native_name": "Title",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "window_instance": {
+      "kind": "integer",
+      "description": "Window instance variable or numeric handle.",
+      "native_name": "WindowInstance",
+      "available_when": {
+        "find_window_mode": "instance_or_handle"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "close": {
+      "signature": "UIAutomation.CloseWindow.Close",
+      "when": {
+        "find_window_mode": "control",
+        "use_timeout": false
+      },
+      "parameter_order": ["window"],
+      "outputs": [],
+      "emission": {
+        "references": ["window"]
+      }
+    },
+    "close_with_timeout": {
+      "signature": "UIAutomation.CloseWindow.CloseWithTimeout",
+      "when": {
+        "find_window_mode": "control",
+        "use_timeout": true
+      },
+      "parameter_order": ["window", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["window", "timeout"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "close_by_title_class": {
+      "signature": "UIAutomation.CloseWindow.CloseByTitleClass",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "use_timeout": false
+      },
+      "parameter_order": ["title", "class"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "optional": ["class"]
+      }
+    },
+    "close_by_title_class_with_timeout": {
+      "signature": "UIAutomation.CloseWindow.CloseByTitleClassWithTimeout",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "use_timeout": true
+      },
+      "parameter_order": ["title", "class", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class", "timeout"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["class"]
+      }
+    },
+    "close_by_instance_or_handle": {
+      "signature": "UIAutomation.CloseWindow.CloseByInstanceOrHandle",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "use_timeout": false
+      },
+      "parameter_order": ["window_instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance"]
+      }
+    },
+    "close_by_instance_or_handle_with_timeout": {
+      "signature": "UIAutomation.CloseWindow.CloseByInstanceOrHandleWithTimeout",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "use_timeout": true
+      },
+      "parameter_order": ["window_instance", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance", "timeout"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

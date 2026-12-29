@@ -1,0 +1,139 @@
+{
+  "id": "if_web_automation.if_web_page_contains",
+  "automation_id": "If.WebAutomation.IfWebPageContains",
+  "description": "If web page contains.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "contains_mode": {
+      "kind": "enum",
+      "description": "Choose the contains mode.",
+      "options": {
+        "contains_element": "ContainsElement",
+        "does_not_contain_element": "DoesNotContainElement",
+        "contains_text": "ContainsText",
+        "does_not_contain_text": "DoesNotContainText"
+      },
+      "default": "contains_element"
+    },
+    "text": {
+      "kind": "text",
+      "description": "Text.",
+      "native_name": "Text"
+    },
+    "check_element_state": {
+      "kind": "boolean",
+      "description": "Check element state.",
+      "default": false,
+      "available_when": {
+        "contains_mode": "contains_element"
+      }
+    },
+    "state": {
+      "kind": "enum",
+      "description": "Choose the state.",
+      "native_name": "State",
+      "options": {
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      },
+      "default": "enabled",
+      "available_when": {
+        "check_element_state": true,
+        "contains_mode": "contains_element"
+      }
+    },
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "element": {
+      "kind": "web_element",
+      "description": "Supply an existing web control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "web_page_contains_element": {
+      "signature": "WebAutomation.IfWebPageContains.WebPageContainsElement",
+      "when": {
+        "check_element_state": false,
+        "contains_mode": "contains_element"
+      },
+      "parameter_order": ["browser", "element"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element"]
+      }
+    },
+    "web_page_does_not_contain_element": {
+      "signature": "WebAutomation.IfWebPageContains.WebPageDoesNotContainElement",
+      "when": {
+        "contains_mode": "does_not_contain_element"
+      },
+      "parameter_order": ["browser", "element"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element"]
+      }
+    },
+    "web_page_contains_text": {
+      "signature": "WebAutomation.IfWebPageContains.WebPageContainsText",
+      "when": {
+        "contains_mode": "contains_text"
+      },
+      "parameter_order": ["browser", "text"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "text"],
+        "editors": {
+          "text": "multiline"
+        }
+      }
+    },
+    "web_page_does_not_contain_text": {
+      "signature": "WebAutomation.IfWebPageContains.WebPageDoesNotContainText",
+      "when": {
+        "contains_mode": "does_not_contain_text"
+      },
+      "parameter_order": ["browser", "text"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "text"],
+        "editors": {
+          "text": "multiline"
+        }
+      }
+    },
+    "web_page_contains_element_in_state": {
+      "signature": "WebAutomation.IfWebPageContains.WebPageContainsElementInState",
+      "when": {
+        "check_element_state": true,
+        "contains_mode": "contains_element"
+      },
+      "parameter_order": ["browser", "element", "state"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element"],
+        "option_prefixes": {
+          "state": "WebAutomation.ElementState"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "text": ["web_page_contains_text", "web_page_does_not_contain_text"],
+    "element": [
+      "web_page_contains_element",
+      "web_page_does_not_contain_element",
+      "web_page_contains_element_in_state"
+    ]
+  }
+}

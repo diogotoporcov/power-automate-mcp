@@ -1,0 +1,146 @@
+{
+  "id": "if_ui_automation.if_window_contains",
+  "automation_id": "If.UIAutomation.IfWindowContains",
+  "description": "If window contains.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "instant_check": {
+      "kind": "boolean",
+      "description": "Check immediately without waiting for the target.",
+      "native_name": "InstantCheck",
+      "default": false
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Element"
+    },
+    "check_element_state": {
+      "kind": "boolean",
+      "description": "Check element state.",
+      "default": false,
+      "available_when": {
+        "contains_mode": "contains_element"
+      }
+    },
+    "contains_mode": {
+      "kind": "enum",
+      "description": "Choose the contains mode.",
+      "options": {
+        "contains_element": "ContainsElement",
+        "does_not_contain_element": "DoesNotContainElement",
+        "contains_text": "ContainsText",
+        "does_not_contain_text": "DoesNotContainText"
+      },
+      "default": "contains_element"
+    },
+    "state": {
+      "kind": "enum",
+      "description": "Choose the state.",
+      "native_name": "State",
+      "options": {
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      },
+      "default": "enabled",
+      "available_when": {
+        "check_element_state": true,
+        "contains_mode": "contains_element"
+      }
+    },
+    "text": {
+      "kind": "text",
+      "description": "Text.",
+      "native_name": "Text"
+    },
+    "window": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Window"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "window_contains_element": {
+      "signature": "UIAutomation.IfWindowContains.WindowContainsElement",
+      "when": {
+        "check_element_state": false,
+        "contains_mode": "contains_element"
+      },
+      "parameter_order": ["element", "instant_check"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"]
+      }
+    },
+    "window_does_not_contain_element": {
+      "signature": "UIAutomation.IfWindowContains.WindowDoesNotContainElement",
+      "when": {
+        "contains_mode": "does_not_contain_element"
+      },
+      "parameter_order": ["element", "instant_check"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"]
+      }
+    },
+    "window_contains_element_in_state": {
+      "signature": "UIAutomation.IfWindowContains.WindowContainsElementInState",
+      "when": {
+        "check_element_state": true,
+        "contains_mode": "contains_element"
+      },
+      "parameter_order": ["element", "state", "instant_check"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"],
+        "option_prefixes": {
+          "state": "UIAutomation.State"
+        }
+      }
+    },
+    "window_contains_text": {
+      "signature": "UIAutomation.IfWindowContains.WindowContainsText",
+      "when": {
+        "contains_mode": "contains_text"
+      },
+      "parameter_order": ["text", "window", "instant_check"],
+      "outputs": [],
+      "emission": {
+        "references": ["text", "window"],
+        "editors": {
+          "text": "multiline"
+        }
+      }
+    },
+    "window_does_not_contain_text": {
+      "signature": "UIAutomation.IfWindowContains.WindowDoesNotContainText",
+      "when": {
+        "contains_mode": "does_not_contain_text"
+      },
+      "parameter_order": ["text", "window", "instant_check"],
+      "outputs": [],
+      "emission": {
+        "references": ["text", "window"],
+        "editors": {
+          "text": "multiline"
+        }
+      }
+    }
+  },
+  "available_in": {
+    "element": [
+      "window_contains_element",
+      "window_does_not_contain_element",
+      "window_contains_element_in_state"
+    ],
+    "text": ["window_contains_text", "window_does_not_contain_text"],
+    "window": ["window_contains_text", "window_does_not_contain_text"]
+  }
+}

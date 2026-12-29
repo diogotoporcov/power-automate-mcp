@@ -1,0 +1,341 @@
+{
+  "id": "web_automation.set_drop_down_list_value",
+  "automation_id": "WebAutomation.SetDropDownListValue",
+  "description": "Set drop-down list value on web page.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "dialog_button": {
+      "kind": "text",
+      "description": "Caption of the button to press in a browser dialog.",
+      "native_name": "DialogButton",
+      "default": "OK",
+      "available_when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true
+      }
+    },
+    "handle_dialog_action": {
+      "kind": "enum",
+      "description": "Choose the handle dialog action.",
+      "options": {
+        "close_it": "CloseIt",
+        "press_button": "PressButton",
+        "do_nothing": "DoNothing"
+      },
+      "default": "do_nothing",
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "operation": {
+      "kind": "enum",
+      "description": "Choose the operation.",
+      "options": {
+        "clear_all_options": "ClearAllOptions",
+        "select_options_by_name": "SelectOptionsByName",
+        "select_options_by_index": "SelectOptionsByIndex"
+      },
+      "default": "clear_all_options"
+    },
+    "option_names": {
+      "kind": "text",
+      "description": "Option names as text, a composition or a list variable.",
+      "native_name": "OptionNames",
+      "available_when": {
+        "operation": "select_options_by_name"
+      }
+    },
+    "option_indices": {
+      "kind": "integer",
+      "description": "Option index, property access or variable containing indices.",
+      "native_name": "OptionsIndeces",
+      "available_when": {
+        "operation": "select_options_by_index"
+      }
+    },
+    "use_regular_expression": {
+      "kind": "boolean",
+      "description": "Use regular expression.",
+      "native_name": "UseRegularExpression",
+      "default": false,
+      "available_when": {
+        "operation": "select_options_by_name"
+      }
+    },
+    "wait_for_page_to_load": {
+      "kind": "boolean",
+      "description": "Wait for page to load.",
+      "default": true
+    },
+    "wait_for_page_to_load_timeout": {
+      "kind": "integer",
+      "description": "Seconds to wait for the page to load.",
+      "native_name": "WaitForPageToLoadTimeout",
+      "default": 60,
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "element": {
+      "kind": "web_element",
+      "description": "Supply an existing web control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "set_drop_down_list_value_by_name": {
+      "signature": "WebAutomation.SetDropDownListValue.SetDropDownListValueByName",
+      "when": {
+        "operation": "select_options_by_name",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "option_names",
+        "use_regular_expression",
+        "wait_for_page_to_load_timeout"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "option_names", "wait_for_page_to_load_timeout"],
+        "editors": {
+          "option_names": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "set_drop_down_list_value_by_index": {
+      "signature": "WebAutomation.SetDropDownListValue.SetDropDownListValueByIndex",
+      "when": {
+        "operation": "select_options_by_index",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": ["browser", "element", "option_indices", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "option_indices", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "option_indices": 0,
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "clear_drop_down_list_value": {
+      "signature": "WebAutomation.SetDropDownListValue.ClearDropDownListValue",
+      "when": {
+        "operation": "clear_all_options",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": ["browser", "element", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "set_drop_down_list_value_by_name_close_dialog": {
+      "signature": "WebAutomation.SetDropDownListValue.SetDropDownListValueByNameCloseDialog",
+      "when": {
+        "operation": "select_options_by_name",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "option_names",
+        "use_regular_expression",
+        "wait_for_page_to_load_timeout"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "option_names", "wait_for_page_to_load_timeout"],
+        "editors": {
+          "option_names": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "set_drop_down_list_value_by_index_close_dialog": {
+      "signature": "WebAutomation.SetDropDownListValue.SetDropDownListValueByIndexCloseDialog",
+      "when": {
+        "operation": "select_options_by_index",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": ["browser", "element", "option_indices", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "option_indices", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "option_indices": 0,
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "clear_drop_down_list_value_close_dialog": {
+      "signature": "WebAutomation.SetDropDownListValue.ClearDropDownListValueCloseDialog",
+      "when": {
+        "operation": "clear_all_options",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": ["browser", "element", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "set_drop_down_list_value_by_name_press_dialog_button": {
+      "signature": "WebAutomation.SetDropDownListValue.SetDropDownListValueByNamePressDialogButton",
+      "when": {
+        "operation": "select_options_by_name",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "option_names",
+        "use_regular_expression",
+        "wait_for_page_to_load_timeout",
+        "dialog_button"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "browser",
+          "element",
+          "option_names",
+          "wait_for_page_to_load_timeout",
+          "dialog_button"
+        ],
+        "editors": {
+          "option_names": "text",
+          "dialog_button": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "set_drop_down_list_value_by_index_press_dialog_button": {
+      "signature": "WebAutomation.SetDropDownListValue.SetDropDownListValueByIndexPressDialogButton",
+      "when": {
+        "operation": "select_options_by_index",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "option_indices",
+        "wait_for_page_to_load_timeout",
+        "dialog_button"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "browser",
+          "element",
+          "option_indices",
+          "wait_for_page_to_load_timeout",
+          "dialog_button"
+        ],
+        "editors": {
+          "dialog_button": "text"
+        },
+        "minimum": {
+          "option_indices": 0,
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "clear_drop_down_list_value_press_dialog_button": {
+      "signature": "WebAutomation.SetDropDownListValue.ClearDropDownListValuePressDialogButton",
+      "when": {
+        "operation": "clear_all_options",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": ["browser", "element", "wait_for_page_to_load_timeout", "dialog_button"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "wait_for_page_to_load_timeout", "dialog_button"],
+        "editors": {
+          "dialog_button": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "set_drop_down_list_value_by_name_no_wait": {
+      "signature": "WebAutomation.SetDropDownListValue.SetDropDownListValueByNameNoWait",
+      "when": {
+        "operation": "select_options_by_name",
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["browser", "element", "option_names", "use_regular_expression"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "option_names"],
+        "editors": {
+          "option_names": "text"
+        }
+      }
+    },
+    "set_drop_down_list_value_by_index_no_wait": {
+      "signature": "WebAutomation.SetDropDownListValue.SetDropDownListValueByIndexNoWait",
+      "when": {
+        "operation": "select_options_by_index",
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["browser", "element", "option_indices"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "option_indices"],
+        "minimum": {
+          "option_indices": 0
+        }
+      }
+    },
+    "clear_drop_down_list_value_no_wait": {
+      "signature": "WebAutomation.SetDropDownListValue.ClearDropDownListValueNoWait",
+      "when": {
+        "operation": "clear_all_options",
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["browser", "element"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element"]
+      }
+    }
+  }
+}

@@ -132,6 +132,13 @@ def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
     for key in variant.parameter_order:
         location = base + "/" + key
 
+        if not definition.available(key, variant, values, partial=False):
+            if key in node.parameters:
+                raise Invalid("INACTIVE_PARAMETER", location, "Check the enabling argument.")
+
+            values.pop(key, None)
+            continue
+
         if key not in values and key in policy.defaults:
             values[key] = policy.defaults[key]
 

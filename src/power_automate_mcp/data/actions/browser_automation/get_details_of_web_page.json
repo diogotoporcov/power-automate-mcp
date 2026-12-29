@@ -1,0 +1,55 @@
+{
+  "id": "web_automation.get_details_of_web_page",
+  "automation_id": "WebAutomation.GetDetailsOfWebPage",
+  "description": "Get details of web page.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "details_type": {
+      "kind": "enum",
+      "description": "Choose the details type.",
+      "native_name": "DetailsType",
+      "options": {
+        "description": "Description",
+        "meta_keywords": "MetaKeywords",
+        "title": "Title",
+        "text": "Text",
+        "source": "Source",
+        "url_address": "URLAddress"
+      },
+      "default": "description"
+    }
+  },
+  "outputs": {
+    "details": {
+      "native_name": "Details",
+      "data_type": "text",
+      "default_variable": "WebPageProperty"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "WebAutomation.GetDetailsOfWebPage",
+      "when": {},
+      "parameter_order": ["browser", "details_type"],
+      "outputs": ["details"],
+      "emission": {
+        "references": ["browser"],
+        "optional_outputs": ["details"],
+        "option_prefixes": {
+          "details_type": "WebAutomation.DetailsType"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "id": "web_automation.select_radio_button",
+  "automation_id": "WebAutomation.SelectRadioButton",
+  "description": "Select radio button on web page.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "dialog_button": {
+      "kind": "text",
+      "description": "Caption of the button to press in a browser dialog.",
+      "native_name": "DialogButton",
+      "default": "OK",
+      "available_when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true
+      }
+    },
+    "handle_dialog_action": {
+      "kind": "enum",
+      "description": "Choose the handle dialog action.",
+      "options": {
+        "close_it": "CloseIt",
+        "press_button": "PressButton",
+        "do_nothing": "DoNothing"
+      },
+      "default": "do_nothing",
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "wait_for_page_to_load": {
+      "kind": "boolean",
+      "description": "Wait for page to load.",
+      "default": true
+    },
+    "wait_for_page_to_load_timeout": {
+      "kind": "integer",
+      "description": "Seconds to wait for the page to load.",
+      "native_name": "WaitForPageToLoadTimeout",
+      "default": 60,
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "element": {
+      "kind": "web_element",
+      "description": "Supply an existing web control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "select_radio_button": {
+      "signature": "WebAutomation.SelectRadioButton.SelectRadioButton",
+      "when": {
+        "handle_dialog_action": "do_nothing",
+        "wait_for_page_to_load": true
+      },
+      "parameter_order": ["browser", "element", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "select_radio_button_close_dialog": {
+      "signature": "WebAutomation.SelectRadioButton.SelectRadioButtonCloseDialog",
+      "when": {
+        "handle_dialog_action": "close_it",
+        "wait_for_page_to_load": true
+      },
+      "parameter_order": ["browser", "element", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "select_radio_button_press_dialog_button": {
+      "signature": "WebAutomation.SelectRadioButton.SelectRadioButtonPressDialogButton",
+      "when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true
+      },
+      "parameter_order": ["browser", "element", "wait_for_page_to_load_timeout", "dialog_button"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "wait_for_page_to_load_timeout", "dialog_button"],
+        "editors": {
+          "dialog_button": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "select_radio_button_no_wait": {
+      "signature": "WebAutomation.SelectRadioButton.SelectRadioButtonNoWait",
+      "when": {
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["browser", "element"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element"]
+      }
+    }
+  }
+}

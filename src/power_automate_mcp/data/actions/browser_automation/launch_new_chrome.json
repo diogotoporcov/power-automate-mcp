@@ -1,0 +1,960 @@
+{
+  "id": "web_automation.launch_chrome",
+  "automation_id": "WebAutomation.LaunchChrome",
+  "description": "Launch new Chrome or attach to an existing tab.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "custom_profile": {
+      "kind": "boolean",
+      "description": "Supply a custom user data folder when launching a browser.",
+      "default": false,
+      "available_when": {
+        "launch_mode": "launch_new"
+      }
+    },
+    "attach_mode": {
+      "kind": "enum",
+      "description": "Choose the attach mode.",
+      "options": {
+        "by_title": "ByTitle",
+        "by_url": "ByUrl",
+        "foreground_window": "ForegroundWindow"
+      },
+      "default": "by_title",
+      "available_when": {
+        "launch_mode": "attach"
+      }
+    },
+    "match_mode": {
+      "kind": "enum",
+      "description": "Choose the match mode.",
+      "native_name": "MatchMode",
+      "options": {
+        "mixed": "Mixed",
+        "exact": "Exact",
+        "partial": "Partial",
+        "regex": "Regex"
+      },
+      "default": "mixed"
+    },
+    "attach_timeout": {
+      "kind": "integer",
+      "description": "Seconds to search for the existing tab.",
+      "native_name": "AttachTimeout",
+      "default": 5,
+      "available_when": {
+        "launch_mode": "attach"
+      }
+    },
+    "clear_cache": {
+      "kind": "boolean",
+      "description": "Clear the selected browser cache on launch.",
+      "native_name": "ClearCache",
+      "default": false,
+      "available_when": {
+        "communication_mode": "extension",
+        "launch_mode": "launch_new"
+      }
+    },
+    "clear_cookies": {
+      "kind": "boolean",
+      "description": "Clear cookies in the selected browser profile.",
+      "native_name": "ClearCookies",
+      "default": false,
+      "available_when": {
+        "launch_mode": "launch_new"
+      }
+    },
+    "dialog_button": {
+      "kind": "text",
+      "description": "Caption of the button to press in a browser dialog.",
+      "native_name": "DialogButton",
+      "default": "OK",
+      "available_when": {
+        "handle_dialog_action": "press_button",
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true
+      }
+    },
+    "handle_dialog_action": {
+      "kind": "enum",
+      "description": "Choose the handle dialog action.",
+      "options": {
+        "close_it": "CloseIt",
+        "press_button": "PressButton",
+        "do_nothing": "DoNothing"
+      },
+      "default": "do_nothing",
+      "available_when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true
+      }
+    },
+    "launch_mode": {
+      "kind": "enum",
+      "description": "Choose the launch mode.",
+      "options": {
+        "launch_new": "LaunchNew",
+        "attach": "Attach"
+      },
+      "default": "launch_new"
+    },
+    "tab_title": {
+      "kind": "text",
+      "description": "Tab title.",
+      "native_name": "TabTitle",
+      "available_when": {
+        "attach_mode": "by_title",
+        "launch_mode": "attach"
+      }
+    },
+    "tab_url": {
+      "kind": "text",
+      "description": "Tab url.",
+      "native_name": "TabUrl",
+      "available_when": {
+        "attach_mode": "by_url",
+        "launch_mode": "attach"
+      }
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "launch_mode": "launch_new"
+      }
+    },
+    "url": {
+      "kind": "text",
+      "description": "Url.",
+      "native_name": "Url",
+      "available_when": {
+        "launch_mode": "launch_new"
+      }
+    },
+    "wait_for_page_to_load": {
+      "kind": "boolean",
+      "description": "Wait for page to load.",
+      "default": true,
+      "available_when": {
+        "launch_mode": "launch_new"
+      }
+    },
+    "wait_for_page_to_load_timeout": {
+      "kind": "integer",
+      "description": "Seconds to wait for the page to load.",
+      "native_name": "WaitForPageToLoadTimeout",
+      "default": 60,
+      "available_when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true
+      }
+    },
+    "window_state": {
+      "kind": "enum",
+      "description": "Choose the window state.",
+      "native_name": "WindowState",
+      "options": {
+        "normal": "Normal",
+        "maximized": "Maximized",
+        "minimized": "Minimized"
+      },
+      "default": "normal",
+      "available_when": {
+        "launch_mode": "launch_new"
+      }
+    },
+    "communication_mode": {
+      "kind": "enum",
+      "description": "Choose the communication mode.",
+      "native_name": "CommunicationMode",
+      "options": {
+        "extension": "Extension",
+        "web_driver": "WebDriver"
+      },
+      "default": "extension",
+      "available_when": {
+        "launch_mode": "attach"
+      }
+    },
+    "profile_mode": {
+      "kind": "enum",
+      "description": "Choose automatic or default profile when not using a custom profile.",
+      "native_name": "PiPUserDataFolderMode",
+      "options": {
+        "automatic_profile": "AutomaticProfile",
+        "default_profile": "DefaultProfile"
+      },
+      "default": "automatic_profile",
+      "available_when": {
+        "custom_profile": false,
+        "launch_mode": "launch_new"
+      }
+    },
+    "profile_path": {
+      "kind": "folder",
+      "description": "Data directory for a custom profile.",
+      "native_name": "PiPUserDataFolderPath",
+      "available_when": {
+        "custom_profile": true,
+        "launch_mode": "launch_new"
+      }
+    },
+    "target_desktop": {
+      "kind": "text",
+      "description": "Desktop route supplied by the Designer. Omit to use the local computer.",
+      "native_name": "TargetDesktop"
+    }
+  },
+  "outputs": {
+    "browser": {
+      "native_name": "BrowserInstance",
+      "data_type": "browser_instance",
+      "default_variable": "Browser"
+    }
+  },
+  "variants": {
+    "launch_chrome": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChrome",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing",
+        "communication_mode": "extension",
+        "custom_profile": false
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "timeout",
+        "profile_mode",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "wait_for_page_to_load_timeout", "timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState",
+          "profile_mode": "WebAutomation.PiPUserDataFolderModeEnum"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_custom_profile": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeCustomProfile",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing",
+        "communication_mode": "extension",
+        "custom_profile": true
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "timeout",
+        "profile_path",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "timeout",
+          "profile_path",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "profile_path": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_close_dialog": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeCloseDialog",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it",
+        "communication_mode": "extension",
+        "custom_profile": false
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "timeout",
+        "profile_mode",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "wait_for_page_to_load_timeout", "timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState",
+          "profile_mode": "WebAutomation.PiPUserDataFolderModeEnum"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_close_dialog_custom_profile": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeCloseDialogCustomProfile",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it",
+        "communication_mode": "extension",
+        "custom_profile": true
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "timeout",
+        "profile_path",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "timeout",
+          "profile_path",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "profile_path": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_press_dialog_button": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromePressDialogButton",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button",
+        "communication_mode": "extension",
+        "custom_profile": false
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "dialog_button",
+        "timeout",
+        "profile_mode",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "dialog_button",
+          "timeout",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "dialog_button": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState",
+          "profile_mode": "WebAutomation.PiPUserDataFolderModeEnum"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_press_dialog_button_custom_profile": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromePressDialogButtonCustomProfile",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button",
+        "communication_mode": "extension",
+        "custom_profile": true
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "dialog_button",
+        "timeout",
+        "profile_path",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "dialog_button",
+          "timeout",
+          "profile_path",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "dialog_button": "text",
+          "profile_path": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_no_wait": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeNoWait",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": false,
+        "communication_mode": "extension",
+        "custom_profile": false
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "timeout",
+        "profile_mode",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState",
+          "profile_mode": "WebAutomation.PiPUserDataFolderModeEnum"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_no_wait_custom_profile": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeNoWaitCustomProfile",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": false,
+        "communication_mode": "extension",
+        "custom_profile": true
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "timeout",
+        "profile_path",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "timeout", "profile_path", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "profile_path": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_with_driver": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeWithDriver",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing",
+        "communication_mode": "web_driver",
+        "custom_profile": false
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "timeout",
+        "profile_mode",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "wait_for_page_to_load_timeout", "timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState",
+          "profile_mode": "WebAutomation.PiPUserDataFolderModeEnum"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_with_driver_custom_profile": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeWithDriverCustomProfile",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing",
+        "communication_mode": "web_driver",
+        "custom_profile": true
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "timeout",
+        "profile_path",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "timeout",
+          "profile_path",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "profile_path": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_with_driver_close_dialog": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeWithDriverCloseDialog",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it",
+        "communication_mode": "web_driver",
+        "custom_profile": false
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "timeout",
+        "profile_mode",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "wait_for_page_to_load_timeout", "timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState",
+          "profile_mode": "WebAutomation.PiPUserDataFolderModeEnum"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_with_driver_close_dialog_custom_profile": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeWithDriverCloseDialogCustomProfile",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it",
+        "communication_mode": "web_driver",
+        "custom_profile": true
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "timeout",
+        "profile_path",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "timeout",
+          "profile_path",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "profile_path": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_with_driver_press_dialog_button": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeWithDriverPressDialogButton",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button",
+        "communication_mode": "web_driver",
+        "custom_profile": false
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "dialog_button",
+        "timeout",
+        "profile_mode",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "dialog_button",
+          "timeout",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "dialog_button": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState",
+          "profile_mode": "WebAutomation.PiPUserDataFolderModeEnum"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_with_driver_press_dialog_button_custom_profile": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeWithDriverPressDialogButtonCustomProfile",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button",
+        "communication_mode": "web_driver",
+        "custom_profile": true
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "dialog_button",
+        "timeout",
+        "profile_path",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "dialog_button",
+          "timeout",
+          "profile_path",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "dialog_button": "text",
+          "profile_path": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0,
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_with_driver_no_wait": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeWithDriverNoWait",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": false,
+        "communication_mode": "web_driver",
+        "custom_profile": false
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cookies",
+        "timeout",
+        "profile_mode",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState",
+          "profile_mode": "WebAutomation.PiPUserDataFolderModeEnum"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_chrome_with_driver_no_wait_custom_profile": {
+      "signature": "WebAutomation.LaunchChrome.LaunchChromeWithDriverNoWaitCustomProfile",
+      "when": {
+        "launch_mode": "launch_new",
+        "wait_for_page_to_load": false,
+        "communication_mode": "web_driver",
+        "custom_profile": true
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cookies",
+        "timeout",
+        "profile_path",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "timeout", "profile_path", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "profile_path": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "attach_to_chrome_by_title": {
+      "signature": "WebAutomation.LaunchChrome.AttachToChromeByTitle",
+      "when": {
+        "launch_mode": "attach",
+        "attach_mode": "by_title"
+      },
+      "parameter_order": [
+        "match_mode",
+        "tab_title",
+        "communication_mode",
+        "attach_timeout",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["tab_title", "attach_timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "tab_title": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "match_mode": "WebAutomation.MatchMode",
+          "communication_mode": "WebAutomation.BrowserCommunicationMethod"
+        },
+        "minimum": {
+          "attach_timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "attach_to_chrome_by_url": {
+      "signature": "WebAutomation.LaunchChrome.AttachToChromeByUrl",
+      "when": {
+        "launch_mode": "attach",
+        "attach_mode": "by_url"
+      },
+      "parameter_order": [
+        "match_mode",
+        "tab_url",
+        "communication_mode",
+        "attach_timeout",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["tab_url", "attach_timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "tab_url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "match_mode": "WebAutomation.MatchMode",
+          "communication_mode": "WebAutomation.BrowserCommunicationMethod"
+        },
+        "minimum": {
+          "attach_timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "attach_to_foreground_chrome": {
+      "signature": "WebAutomation.LaunchChrome.AttachToForegroundChrome",
+      "when": {
+        "launch_mode": "attach",
+        "attach_mode": "foreground_window"
+      },
+      "parameter_order": ["communication_mode", "attach_timeout", "target_desktop"],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["attach_timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "communication_mode": "WebAutomation.BrowserCommunicationMethod"
+        },
+        "minimum": {
+          "attach_timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    }
+  },
+  "available_in": {
+    "match_mode": ["attach_to_chrome_by_title", "attach_to_chrome_by_url"]
+  }
+}

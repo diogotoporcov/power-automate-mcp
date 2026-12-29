@@ -1,0 +1,38 @@
+{
+  "id": "ui_automation.get_ui_control",
+  "automation_id": "UIAutomation.GetUIControl",
+  "description": "Store a reusable desktop control in a flow variable.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Power Automate for desktop release",
+      "description": "Dynamic UI and web control references.",
+      "url": "https://learn.microsoft.com/en-us/power-platform/released-versions/power-automate-desktop/2606"
+    }
+  ],
+  "parameters": {
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {
+    "ui_control": {
+      "native_name": "UIControl",
+      "data_type": "desktop_element",
+      "default_variable": "UIControl"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "UIAutomation.GetUIControl",
+      "when": {},
+      "parameter_order": ["element"],
+      "outputs": ["ui_control"],
+      "emission": {
+        "references": ["element"],
+        "optional_outputs": ["ui_control"]
+      }
+    }
+  }
+}

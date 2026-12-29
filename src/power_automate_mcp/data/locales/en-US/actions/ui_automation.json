@@ -1,0 +1,426 @@
+{
+  "ui_automation.click": {
+    "name": "Click UI element in window",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Element",
+      "click_type": "Click type",
+      "mouse_position_relative_to_element": "Mouse position relative to element",
+      "offset_x": "Offset x",
+      "offset_y": "Offset y",
+      "simulate": "Simulate"
+    }
+  },
+  "ui_automation.extract_data_from_window": {
+    "name": "Extract data from window",
+    "keywords": ["UI automation", "Data extraction"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "store_extracted_data_in": "Store extracted data in",
+      "bring_to_front": "Bring to front",
+      "element": "Control"
+    }
+  },
+  "ui_automation.get_element_details": {
+    "name": "Get details of the UI element in window",
+    "keywords": ["UI automation", "Data extraction"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Element",
+      "attribute_name": "Attribute name",
+      "bring_to_front": "Bring to front"
+    }
+  },
+  "ui_automation.get_selected_checkboxes_in_window": {
+    "name": "Get selected checkboxes in window",
+    "keywords": ["UI automation", "Data extraction"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "operation": "Operation",
+      "bring_to_front": "Bring to front",
+      "element": "Control"
+    }
+  },
+  "ui_automation.get_selected_radiobutton_in_window": {
+    "name": "Get selected radio button in window",
+    "keywords": ["UI automation", "Data extraction"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "operation": "Operation",
+      "bring_to_front": "Bring to front",
+      "element": "Control"
+    }
+  },
+  "ui_automation.get_ui_control": {
+    "name": "Get UI control",
+    "keywords": ["UI automation", "Data extraction"],
+    "parameters": {
+      "element": "Control"
+    }
+  },
+  "ui_automation.get_window_details": {
+    "name": "Get details of window",
+    "keywords": ["UI automation", "Data extraction"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "window": "Window",
+      "extraction_operation": "Extraction operation",
+      "bring_to_front": "Bring to front"
+    }
+  },
+  "ui_automation.take_screenshot_of_ui_element": {
+    "name": "Take screenshot of UI element",
+    "keywords": ["UI automation", "Data extraction"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Control",
+      "image_file_path": "Image file path",
+      "image_format": "Image format",
+      "save_mode": "Save mode"
+    }
+  },
+  "ui_automation.drag_and_drop_element": {
+    "name": "Drag and drop UI element in window",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Control to drag",
+      "click_type": "Click type",
+      "control_to_drop_over": "Control to drop over",
+      "mouse_down_offset_x": "Mouse down offset x",
+      "mouse_down_offset_y": "Mouse down offset y",
+      "mouse_up_offset_x": "Mouse up offset x",
+      "mouse_up_offset_y": "Mouse up offset y",
+      "rectangle_edge_point_for_mouse_down": "Rectangle edge point for mouse down",
+      "rectangle_edge_point_for_mouse_up": "Rectangle edge point for mouse up"
+    }
+  },
+  "ui_automation.expand_collapse_tree_node": {
+    "name": "Expand/collapse tree node in window",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "folders_path": "Folders path",
+      "operation": "Operation",
+      "use_regex": "Use regex",
+      "element": "Control"
+    }
+  },
+  "ui_automation.focus_text_field": {
+    "name": "Focus text field in window",
+    "keywords": ["UI automation", "Form filling"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Text field"
+    }
+  },
+  "ui_automation.populate_text_field": {
+    "name": "Populate text field in window",
+    "keywords": ["UI automation", "Form filling"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Text field",
+      "click_type": "Click type",
+      "mode": "Mode",
+      "text": "Text",
+      "simulate": "Simulate"
+    }
+  },
+  "ui_automation.press_button": {
+    "name": "Press button in window",
+    "keywords": ["UI automation", "Form filling"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Button",
+      "simulate": "Simulate"
+    }
+  },
+  "ui_automation.select_radio_button": {
+    "name": "Select radio button in window",
+    "keywords": ["UI automation", "Form filling"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Radio button"
+    }
+  },
+  "ui_automation.set_checkbox_state": {
+    "name": "Set checkbox state in window",
+    "keywords": ["UI automation", "Form filling"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Checkbox",
+      "checkbox_state": "Checkbox state"
+    }
+  },
+  "ui_automation.set_drop_down_list_value_in_window": {
+    "name": "Set drop-down list value in window",
+    "keywords": ["UI automation", "Form filling"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Drop down list",
+      "operation": "Operation",
+      "option_indices": "Options indeces",
+      "option_names": "Options names",
+      "use_regular_expressions": "Use regular expressions"
+    }
+  },
+  "if_ui_automation.if_remote_desktop_is_available": {
+    "name": "If virtual desktop available",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "mode": "Mode",
+      "element": "Control"
+    }
+  },
+  "if_ui_automation.if_window_contains": {
+    "name": "If window contains",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "instant_check": "Instant check",
+      "element": "Element",
+      "check_element_state": "Check element state",
+      "contains_mode": "Contains mode",
+      "state": "State",
+      "text": "Text",
+      "window": "Window"
+    }
+  },
+  "if_ui_automation.if_image": {
+    "name": "If image",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "check_mode": "Check mode",
+      "find_all_images": "Find all images",
+      "images": "Images",
+      "search_algorithm": "Search algorithm",
+      "search_for_image_on": "Search for image on",
+      "search_mode": "Search mode",
+      "tolerance": "Tolerance",
+      "x1": "X1",
+      "x2": "X2",
+      "y1": "Y1",
+      "y2": "Y2"
+    }
+  },
+  "wait_ui_automation.wait_for_image": {
+    "name": "Wait for image",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "check_mode": "Check mode",
+      "find_all_images": "Find all images",
+      "images": "Images",
+      "search_algorithm": "Search algorithm",
+      "search_for_image_on": "Search for image on",
+      "search_mode": "Search mode",
+      "tolerance": "Tolerance",
+      "x1": "X1",
+      "x2": "X2",
+      "y1": "Y1",
+      "y2": "Y2"
+    }
+  },
+  "ui_automation.select_menu_option": {
+    "name": "Select menu option in window",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Control"
+    }
+  },
+  "ui_automation.select_tab": {
+    "name": "Select tab in window",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Tab"
+    }
+  },
+  "ui_automation.use_desktop": {
+    "name": "Use desktop",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "click_type": "Click type",
+      "launch_new_application": "Launch new application",
+      "element": "Control"
+    }
+  },
+  "wait_ui_automation.wait_for_remote_desktop": {
+    "name": "Wait for virtual desktop",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "mode": "Mode",
+      "element": "Control"
+    }
+  },
+  "wait_ui_automation.wait_for_window_content": {
+    "name": "Wait for window content",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "element": "Element",
+      "check_element_state": "Check element state",
+      "contains_mode": "Contains mode",
+      "state": "State",
+      "text": "Text",
+      "window": "Window"
+    }
+  },
+  "ui_automation.close_window": {
+    "name": "Close window",
+    "keywords": ["UI automation", "Windows"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "window": "Window",
+      "class": "Class",
+      "find_window_mode": "Find window mode",
+      "title": "Title",
+      "window_instance": "Window instance"
+    }
+  },
+  "ui_automation.focus_window": {
+    "name": "Focus window",
+    "keywords": ["UI automation", "Windows"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "window": "Window",
+      "class": "Class",
+      "find_window_mode": "Find window mode",
+      "title": "Title",
+      "window_instance": "Window instance"
+    }
+  },
+  "ui_automation.get_window": {
+    "name": "Get window",
+    "keywords": ["UI automation", "Windows"],
+    "parameters": {
+      "bring_window_to_front": "Bring window to front",
+      "get_window_mode": "Get window mode",
+      "timeout": "Timeout",
+      "use_timeout": "Use timeout",
+      "element": "Control"
+    }
+  },
+  "if_ui_automation.if_window": {
+    "name": "If window",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "window": "Window",
+      "class": "Class",
+      "find_window_mode": "Find window mode",
+      "title": "Title",
+      "window_instance": "Window instance",
+      "window_mode": "Window mode",
+      "instant_check": "Instant check"
+    }
+  },
+  "ui_automation.move_window": {
+    "name": "Move window",
+    "keywords": ["UI automation", "Windows"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "window": "Window",
+      "class": "Class",
+      "find_window_mode": "Find window mode",
+      "title": "Title",
+      "window_instance": "Window instance",
+      "x": "X",
+      "y": "Y"
+    }
+  },
+  "ui_automation.resize_window": {
+    "name": "Resize window",
+    "keywords": ["UI automation", "Windows"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "window": "Window",
+      "class": "Class",
+      "find_window_mode": "Find window mode",
+      "height": "Height",
+      "title": "Title",
+      "width": "Width",
+      "window_instance": "Window instance"
+    }
+  },
+  "ui_automation.set_window_state": {
+    "name": "Set window state",
+    "keywords": ["UI automation", "Windows"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "window": "Window",
+      "class": "Class",
+      "find_window_mode": "Find window mode",
+      "state": "State",
+      "title": "Title",
+      "window_instance": "Window instance"
+    }
+  },
+  "ui_automation.set_window_visibility": {
+    "name": "Set window visibility",
+    "keywords": ["UI automation", "Windows"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "window": "Window",
+      "class": "Class",
+      "find_window_mode": "Find window mode",
+      "title": "Title",
+      "visibility": "Visibility",
+      "window_instance": "Window instance"
+    }
+  },
+  "wait_ui_automation.wait_for_window": {
+    "name": "Wait for window",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "window": "Window",
+      "class": "Class",
+      "find_window_mode": "Find window mode",
+      "focus_window": "Focus window",
+      "title": "Title",
+      "window_instance": "Window instance",
+      "window_mode": "Window mode"
+    }
+  },
+  "ui_automation.hover_on_element": {
+    "name": "Hover mouse over UI element in window",
+    "keywords": ["UI automation"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "element": "Element"
+    }
+  },
+  "ui_automation.extract_data_from_table": {
+    "name": "Extract data from table",
+    "keywords": ["UI automation", "Data extraction"],
+    "parameters": {
+      "use_timeout": "Use timeout",
+      "timeout": "Timeout",
+      "store_extracted_data_in": "Store extracted data in",
+      "bring_to_front": "Bring to front",
+      "element": "Control"
+    }
+  }
+}

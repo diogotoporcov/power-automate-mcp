@@ -1,0 +1,192 @@
+{
+  "id": "ui_automation.set_window_visibility",
+  "automation_id": "UIAutomation.SetWindowVisibility",
+  "description": "Set window visibility.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "window": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Window",
+      "available_when": {
+        "find_window_mode": "control"
+      }
+    },
+    "class": {
+      "kind": "text",
+      "description": "Window class pattern.",
+      "native_name": "Class",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "find_window_mode": {
+      "kind": "enum",
+      "description": "Choose the find window mode.",
+      "options": {
+        "control": "Control",
+        "instance_or_handle": "InstanceOrHandle",
+        "title_and_class": "TitleAndClass"
+      },
+      "default": "control"
+    },
+    "title": {
+      "kind": "text",
+      "description": "Window title pattern.",
+      "native_name": "Title",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "visibility": {
+      "kind": "enum",
+      "description": "Choose the visibility.",
+      "native_name": "Visibility",
+      "options": {
+        "visible": "Visible",
+        "hidden": "Hidden"
+      },
+      "default": "hidden"
+    },
+    "window_instance": {
+      "kind": "integer",
+      "description": "Window instance variable or numeric handle.",
+      "native_name": "WindowInstance",
+      "available_when": {
+        "find_window_mode": "instance_or_handle"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "set_visibility": {
+      "signature": "UIAutomation.SetWindowVisibility.SetVisibility",
+      "when": {
+        "find_window_mode": "control",
+        "use_timeout": false
+      },
+      "parameter_order": ["window", "visibility"],
+      "outputs": [],
+      "emission": {
+        "references": ["window"],
+        "option_prefixes": {
+          "visibility": "UIAutomation.Visibility"
+        }
+      }
+    },
+    "set_visibility_with_timeout": {
+      "signature": "UIAutomation.SetWindowVisibility.SetVisibilityWithTimeout",
+      "when": {
+        "find_window_mode": "control",
+        "use_timeout": true
+      },
+      "parameter_order": ["window", "visibility", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["window", "timeout"],
+        "option_prefixes": {
+          "visibility": "UIAutomation.Visibility"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "set_visibility_by_instance_or_handle": {
+      "signature": "UIAutomation.SetWindowVisibility.SetVisibilityByInstanceOrHandle",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "use_timeout": false
+      },
+      "parameter_order": ["window_instance", "visibility"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance"],
+        "option_prefixes": {
+          "visibility": "UIAutomation.Visibility"
+        }
+      }
+    },
+    "set_visibility_by_instance_or_handle_with_timeout": {
+      "signature": "UIAutomation.SetWindowVisibility.SetVisibilityByInstanceOrHandleWithTimeout",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "use_timeout": true
+      },
+      "parameter_order": ["window_instance", "visibility", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance", "timeout"],
+        "option_prefixes": {
+          "visibility": "UIAutomation.Visibility"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "set_visibility_by_title_class": {
+      "signature": "UIAutomation.SetWindowVisibility.SetVisibilityByTitleClass",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "use_timeout": false
+      },
+      "parameter_order": ["title", "class", "visibility"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "option_prefixes": {
+          "visibility": "UIAutomation.Visibility"
+        },
+        "optional": ["class"]
+      }
+    },
+    "set_visibility_by_title_class_with_timeout": {
+      "signature": "UIAutomation.SetWindowVisibility.SetVisibilityByTitleClassWithTimeout",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "use_timeout": true
+      },
+      "parameter_order": ["title", "class", "visibility", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class", "timeout"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "option_prefixes": {
+          "visibility": "UIAutomation.Visibility"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["class"]
+      }
+    }
+  }
+}

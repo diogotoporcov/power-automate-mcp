@@ -1,0 +1,193 @@
+{
+  "id": "ui_automation.set_window_state",
+  "automation_id": "UIAutomation.SetWindowState",
+  "description": "Set window state.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "window": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Window",
+      "available_when": {
+        "find_window_mode": "control"
+      }
+    },
+    "class": {
+      "kind": "text",
+      "description": "Window class pattern.",
+      "native_name": "Class",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "find_window_mode": {
+      "kind": "enum",
+      "description": "Choose the find window mode.",
+      "options": {
+        "control": "Control",
+        "instance_or_handle": "InstanceOrHandle",
+        "title_and_class": "TitleAndClass"
+      },
+      "default": "control"
+    },
+    "state": {
+      "kind": "enum",
+      "description": "Choose the state.",
+      "native_name": "State",
+      "options": {
+        "restored": "Restored",
+        "maximized": "Maximized",
+        "minimized": "Minimized"
+      },
+      "default": "restored"
+    },
+    "title": {
+      "kind": "text",
+      "description": "Window title pattern.",
+      "native_name": "Title",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "window_instance": {
+      "kind": "integer",
+      "description": "Window instance variable or numeric handle.",
+      "native_name": "WindowInstance",
+      "available_when": {
+        "find_window_mode": "instance_or_handle"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "set_state": {
+      "signature": "UIAutomation.SetWindowState.SetState",
+      "when": {
+        "find_window_mode": "control",
+        "use_timeout": false
+      },
+      "parameter_order": ["window", "state"],
+      "outputs": [],
+      "emission": {
+        "references": ["window"],
+        "option_prefixes": {
+          "state": "UIAutomation.WindowState"
+        }
+      }
+    },
+    "set_state_with_timeout": {
+      "signature": "UIAutomation.SetWindowState.SetStateWithTimeout",
+      "when": {
+        "find_window_mode": "control",
+        "use_timeout": true
+      },
+      "parameter_order": ["window", "state", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["window", "timeout"],
+        "option_prefixes": {
+          "state": "UIAutomation.WindowState"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "set_state_by_instance_or_handle": {
+      "signature": "UIAutomation.SetWindowState.SetStateByInstanceOrHandle",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "use_timeout": false
+      },
+      "parameter_order": ["window_instance", "state"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance"],
+        "option_prefixes": {
+          "state": "UIAutomation.WindowState"
+        }
+      }
+    },
+    "set_state_by_instance_or_handle_with_timeout": {
+      "signature": "UIAutomation.SetWindowState.SetStateByInstanceOrHandleWithTimeout",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "use_timeout": true
+      },
+      "parameter_order": ["window_instance", "state", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance", "timeout"],
+        "option_prefixes": {
+          "state": "UIAutomation.WindowState"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "set_state_by_title_class": {
+      "signature": "UIAutomation.SetWindowState.SetStateByTitleClass",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "use_timeout": false
+      },
+      "parameter_order": ["title", "class", "state"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "option_prefixes": {
+          "state": "UIAutomation.WindowState"
+        },
+        "optional": ["class"]
+      }
+    },
+    "set_state_by_title_class_with_timeout": {
+      "signature": "UIAutomation.SetWindowState.SetStateByTitleClassWithTimeout",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "use_timeout": true
+      },
+      "parameter_order": ["title", "class", "state", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class", "timeout"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "option_prefixes": {
+          "state": "UIAutomation.WindowState"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["class"]
+      }
+    }
+  }
+}

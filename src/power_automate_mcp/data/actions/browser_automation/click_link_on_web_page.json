@@ -1,0 +1,254 @@
+{
+  "id": "web_automation.click",
+  "automation_id": "WebAutomation.Click",
+  "description": "Click link on web page.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "click_type": {
+      "kind": "enum",
+      "description": "Choose the click type.",
+      "native_name": "ClickType",
+      "options": {
+        "left_click": "LeftClick",
+        "right_click": "RightClick",
+        "double_click": "DoubleClick",
+        "left_button_down": "LeftButtonDown",
+        "left_button_up": "LeftButtonUp",
+        "right_button_down": "RightButtonDown",
+        "right_button_up": "RightButtonUp",
+        "middle_click": "MiddleClick"
+      },
+      "default": "left_click"
+    },
+    "dialog_button": {
+      "kind": "text",
+      "description": "Caption of the button to press in a browser dialog.",
+      "native_name": "DialogButton",
+      "default": "OK",
+      "available_when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true
+      }
+    },
+    "handle_dialog_action": {
+      "kind": "enum",
+      "description": "Choose the handle dialog action.",
+      "options": {
+        "close_it": "CloseIt",
+        "press_button": "PressButton",
+        "do_nothing": "DoNothing"
+      },
+      "default": "do_nothing",
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "mouse_click": {
+      "kind": "boolean",
+      "description": "Mouse click.",
+      "native_name": "MouseClick",
+      "default": true
+    },
+    "mouse_position_relative_to_element": {
+      "kind": "enum",
+      "description": "Choose the mouse position relative to element.",
+      "native_name": "MousePositionRelativeToElement",
+      "options": {
+        "top_left": "TopLeft",
+        "top_center": "TopCenter",
+        "top_right": "TopRight",
+        "middle_left": "MiddleLeft",
+        "middle_center": "MiddleCenter",
+        "middle_right": "MiddleRight",
+        "bottom_left": "BottomLeft",
+        "bottom_center": "BottomCenter",
+        "bottom_right": "BottomRight"
+      },
+      "default": "middle_center",
+      "available_when": {
+        "mouse_click": true
+      }
+    },
+    "offset_x": {
+      "kind": "integer",
+      "description": "Offset x.",
+      "native_name": "OffsetX",
+      "default": 0,
+      "available_when": {
+        "mouse_click": true
+      }
+    },
+    "offset_y": {
+      "kind": "integer",
+      "description": "Offset y.",
+      "native_name": "OffsetY",
+      "default": 0,
+      "available_when": {
+        "mouse_click": true
+      }
+    },
+    "wait_for_page_to_load": {
+      "kind": "boolean",
+      "description": "Wait for page to load.",
+      "default": true
+    },
+    "wait_for_page_to_load_timeout": {
+      "kind": "integer",
+      "description": "Seconds to wait for the page to load.",
+      "native_name": "WaitForPageToLoadTimeout",
+      "default": 60,
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "element": {
+      "kind": "web_element",
+      "description": "Supply an existing web control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "click": {
+      "signature": "WebAutomation.Click.Click",
+      "when": {
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "click_type",
+        "mouse_click",
+        "wait_for_page_to_load_timeout",
+        "mouse_position_relative_to_element",
+        "offset_x",
+        "offset_y"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "browser",
+          "element",
+          "wait_for_page_to_load_timeout",
+          "offset_x",
+          "offset_y"
+        ],
+        "option_prefixes": {
+          "click_type": "WebAutomation.ClickType",
+          "mouse_position_relative_to_element": "WebAutomation.RectangleEdgePoint"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "click_close_dialog": {
+      "signature": "WebAutomation.Click.ClickCloseDialog",
+      "when": {
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "click_type",
+        "mouse_click",
+        "wait_for_page_to_load_timeout",
+        "mouse_position_relative_to_element",
+        "offset_x",
+        "offset_y"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "browser",
+          "element",
+          "wait_for_page_to_load_timeout",
+          "offset_x",
+          "offset_y"
+        ],
+        "option_prefixes": {
+          "click_type": "WebAutomation.ClickType",
+          "mouse_position_relative_to_element": "WebAutomation.RectangleEdgePoint"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "click_press_dialog_button": {
+      "signature": "WebAutomation.Click.ClickPressDialogButton",
+      "when": {
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "click_type",
+        "mouse_click",
+        "wait_for_page_to_load_timeout",
+        "dialog_button",
+        "mouse_position_relative_to_element",
+        "offset_x",
+        "offset_y"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "browser",
+          "element",
+          "wait_for_page_to_load_timeout",
+          "dialog_button",
+          "offset_x",
+          "offset_y"
+        ],
+        "editors": {
+          "dialog_button": "text"
+        },
+        "option_prefixes": {
+          "click_type": "WebAutomation.ClickType",
+          "mouse_position_relative_to_element": "WebAutomation.RectangleEdgePoint"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "click_no_wait": {
+      "signature": "WebAutomation.Click.ClickNoWait",
+      "when": {
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "click_type",
+        "mouse_click",
+        "mouse_position_relative_to_element",
+        "offset_x",
+        "offset_y"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "offset_x", "offset_y"],
+        "option_prefixes": {
+          "click_type": "WebAutomation.ClickType",
+          "mouse_position_relative_to_element": "WebAutomation.RectangleEdgePoint"
+        }
+      }
+    }
+  }
+}
