@@ -487,6 +487,10 @@ def test_simultaneous_ensurepath_stops_before_preflight(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Serialize concurrent PATH setup without touching the registry or profiles."""
+    from uuid import uuid4
+
+    # Windows scopes the mutex by command and SID, independently of Path.home.
+    monkeypatch.setattr(path_setup, "COMMAND", f"test-{uuid4().hex}")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     mutate = Mock()
     monkeypatch.setattr(path_setup, "_ensure_path", mutate)
