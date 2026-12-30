@@ -6,7 +6,7 @@ Use `desktop_action_serialize` to generate Robin without a session. To edit a fl
 
 ## Reuse a desktop control
 
-Bind the output of **Get UI control** to a variable. Use it in a desktop action that accepts the same kind of control. This example reads a table into a flow variable.
+Bind the output of **Get UI control** to a variable. For [Send keys](serialization.md#send-keys-to-a-ui-element), select `focus_and_send_keys_by_control` and pass that variable as `control`. Use it in a desktop action that accepts the same kind of control. This example reads a table into a flow variable.
 
 ```json
 {

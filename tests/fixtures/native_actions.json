@@ -782,6 +782,22 @@
     {
       "action": "mouse_and_keyboard.send_keys",
       "parameters": {
+        "variant": "focus_and_send_keys_by_control",
+        "text_to_send": "xyz",
+        "send_text_as_hardware_keys": true,
+        "control": {
+          "var": "CustomerInput"
+        },
+        "delay_between_keystrokes": 0
+      },
+      "outputs": {}
+    },
+    "MouseAndKeyboard.SendKeys.FocusAndSendKeysByControl TextToSend: $'''xyz''' SendTextAsHardwareKeys: True Control: CustomerInput DelayBetweenKeystrokes: 0"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.send_keys",
+      "parameters": {
         "variant": "focus_and_send_keys_by_instance_or_handle",
         "text_to_send": "sample",
         "send_text_as_hardware_keys": false,

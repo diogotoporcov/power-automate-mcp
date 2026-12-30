@@ -1,7 +1,7 @@
 {
   "id": "mouse_and_keyboard.send_keys",
   "automation_id": "MouseAndKeyboard.SendKeys",
-  "description": "Send text or key combinations to the foreground window or a specified window.",
+  "description": "Send text or key combinations to the foreground window, a UI element or a specified window.",
   "references": [
     {
       "title": "Microsoft Learn — Mouse and keyboard actions",
@@ -10,8 +10,8 @@
     },
     {
       "title": "Power Automate MCP — Classic Robin serialization",
-      "description": "Serialization limits for keystrokes sent to captured controls.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/serialization.md"
+      "description": "Author Send keys with native control references, variables and composed text.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/serialization.md"
     }
   ],
   "parameters": {
@@ -33,7 +33,8 @@
     "delay_between_keystrokes": {
       "kind": "integer",
       "native_name": "DelayBetweenKeystrokes",
-      "description": "Delay between keystrokes in milliseconds."
+      "description": "Delay between keystrokes in milliseconds.",
+      "default": 10
     },
     "send_text_as_hardware_keys": {
       "kind": "boolean",
@@ -42,9 +43,9 @@
       "default": false
     },
     "control": {
-      "kind": "variable",
+      "kind": "desktop_element",
       "native_name": "Control",
-      "description": "Target UI element."
+      "description": "Existing desktop UI element supplied by element_ref, a control variable or an access expression."
     },
     "window_instance": {
       "kind": "integer",
@@ -92,7 +93,16 @@
         "control",
         "delay_between_keystrokes"
       ],
-      "outputs": []
+      "outputs": [],
+      "emission": {
+        "references": ["text_to_send", "control", "delay_between_keystrokes"],
+        "minimum": {
+          "delay_between_keystrokes": 0
+        },
+        "editors": {
+          "text_to_send": "text"
+        }
+      }
     },
     "focus_and_send_keys_by_instance_or_handle": {
       "signature": "MouseAndKeyboard.SendKeys.FocusAndSendKeysByInstanceOrHandle",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Author [Send keys](docs/serialization.md#send-keys-to-a-ui-element) for desktop UI elements and default omitted delays to 10 ms for all four targets.
+
 - Manage Classic [variables](docs/variables.md) in the Designer, clear text and numeric defaults, and author named subflow arguments.
 - Allow explicit native variable merging on rename with `merge_if_exists` and report confirmed merges.
 

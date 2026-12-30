@@ -254,3 +254,46 @@ def test_control_variables_across_native_occurrences() -> None:
     assert result.robin.count("Control: LinkControl") == 3
     assert "TextField: FieldControl Text: Caption" in result.robin
     assert "Control: InputControl Text: LinkCaption" in result.robin
+
+
+def test_send_keys_batch_and_repository() -> None:
+    """Use one existing element for a direct send and a reusable control binding."""
+    ref = "appmask['Page']['Submit']"
+    element = {"element_ref": ref}
+    get = {
+        "action": "ui_automation.get_ui_control",
+        "parameters": {"element": element},
+        "outputs": {"ui_control": "Target"},
+    }
+
+    def send(control: dict[str, str]) -> dict[str, Any]:
+        return {
+            "action": "mouse_and_keyboard.send_keys",
+            "parameters": {
+                "variant": "focus_and_send_keys_by_control",
+                "control": control,
+                "text_to_send": "%Name%{Enter}",
+            },
+        }
+
+    actions = [get, send(element), send({"var": "Target"}), send({"var": "GLOBAL.Target"})]
+    payload: dict[str, Any] = {
+        "actions": actions,
+        "context": {"complete": True, "variables": ["GLOBAL.Target"]},
+    }
+    batch = editing.Batch(session_id="S", subflow="Main", placement="end", **payload)
+    result = compile_program(CATALOG, batch)
+
+    assert result == serialize(CATALOG, payload)
+    assert result.dependencies.produced == ["Target"]
+    assert result.dependencies.used == ["Target", "GLOBAL.Target"]
+    assert result.robin and result.robin.count(ref) == 2 and MARKER not in result.robin
+    assert result.robin.count("%%Name%%{Enter}") == 3
+
+    _, envelope = _document().split(MARKER)
+    _, repository = split(result.robin + "\n" + MARKER + envelope)
+    assert len(repository.controls) == 1
+    split(_document())[1].include(repository)
+
+    with pytest.raises(ValueError):
+        split(result.robin.replace(ref, "appmask['Page']['Other']") + "\n" + MARKER + envelope)
