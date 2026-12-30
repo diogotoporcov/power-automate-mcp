@@ -33,7 +33,7 @@ _FIELDS = set(
     "actions context variables subflows complete separator action variable value metadata "
     "enabled logging name note text seconds subflow body condition left right operator then "
     "cases default ignore_case else_if else index from to step item values handler "
-    "parameters outputs var expr expression "
+    "parameters inputs outputs var expr expression "
     "label reset message go_to timeout_seconds retry minimum maximum "
     "wait count exponential join title field_id submit_id kind columns rows rules cells "
     "column items direction type input output element_ref image_refs".split()
@@ -83,7 +83,24 @@ def shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Invali
         elif key not in _FIELDS:
             continue
 
-        if key in ("parameters", "outputs") and isinstance(cursor, dict):
+        if (
+            key in ("inputs", "outputs")
+            and isinstance(cursor, dict)
+            and cursor.get("action") == "run_subflow"
+        ):
+            bindings = cursor.get(key)
+            allowed = (
+                {
+                    argument
+                    for argument in bindings
+                    if isinstance(argument, str)
+                    and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,127}", argument)
+                }
+                if isinstance(bindings, dict)
+                else set()
+            )
+
+        elif key in ("parameters", "outputs") and isinstance(cursor, dict):
             owner = cursor.get("action")
             pair = catalog.authoring(owner) if isinstance(owner, str) else None
             allowed = set(getattr(pair[0], key)) if pair else set()
@@ -173,6 +190,9 @@ def bound_input(raw: object) -> None:
 
 
 def _identifier(name: str, path: str) -> str:
+    if name.lower().startswith("global."):
+        return "GLOBAL." + _identifier(name[7:], path)
+
     if name.casefold() in RESERVED:
         raise Invalid("INVALID_IDENTIFIER", path, "Choose a name distinct from a reserved word.")
 
@@ -234,7 +254,10 @@ class Document:
         if name not in required:
             required.append(name)
 
-        if name not in known and name not in missing:
+        if name not in missing and not any(
+            name == ("GLOBAL." + item[7:] if item.lower().startswith("global.") else item)
+            for item in known
+        ):
             if context.complete:
                 raise Invalid(
                     "UNRESOLVED_REFERENCE",
@@ -245,7 +268,7 @@ class Document:
             missing.append(name)
 
     def _read(self, name: str, path: str, scope: Scope) -> str:
-        _identifier(name, path)
+        name = _identifier(name, path)
 
         if not scope.reachable:
             return name
@@ -760,7 +783,31 @@ class Document:
             if scope.reachable:
                 self._external(name, path + "/subflow", subflow=True)
 
-            self._line(depth, "CALL " + name)
+            tokens = ["CALL", name]
+            seen: set[str] = set()
+            counts: dict[str, int] = {}
+
+            for key, argument in node.inputs.items():
+                location = path + "/inputs/" + key
+                _identifier(key, location)
+
+                if key.lower() in seen:
+                    raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
+
+                seen.add(key.lower())
+                tokens.extend((key + ":", self._value(argument, location, scope)))
+
+            for key, target in node.outputs.items():
+                location = path + "/outputs/" + key
+                _identifier(key, location)
+
+                if key.lower() in seen:
+                    raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
+
+                seen.add(key.lower())
+                tokens.extend((key + "=>", self._output(target, location, scope, counts)))
+
+            self._line(depth, " ".join(tokens))
 
         elif isinstance(node, a.Region):
             if not re.fullmatch(r"\w+(?: \w+)*", node.name):

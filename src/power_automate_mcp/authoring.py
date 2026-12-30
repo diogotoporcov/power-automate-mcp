@@ -12,6 +12,9 @@ MAX_DEPTH = 12
 MAX_BYTES = 512 * 1024
 
 type Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]*$", max_length=128)]
+type ScopedName = Annotated[
+    str, Field(pattern=r"^(?:[Gg][Ll][Oo][Bb][Aa][Ll]\.)?[A-Za-z][A-Za-z0-9_]{0,127}$")
+]
 type Text = Annotated[str, Field(max_length=MAX_TEXT)]
 _INT_MIN = -(2**31)
 _INT_MAX = 2**31 - 1
@@ -30,7 +33,7 @@ def _check_integral_float(value: float) -> float:
 class Variable(Contract):
     """Read a variable by identifier."""
 
-    var: Name
+    var: ScopedName
 
 
 type ExpressionBody = Annotated[str, Field(min_length=1, max_length=512)]
@@ -124,7 +127,7 @@ class Assignment(Contract):
     """Assign a value, a Classic expression or an ordered text composition."""
 
     action: Literal["set"]
-    variable: Name
+    variable: ScopedName
     value: InputValue
     metadata: Metadata = Field(default_factory=Metadata)
 
@@ -147,10 +150,12 @@ class Wait(Contract):
 
 
 class Call(Contract):
-    """Call a subflow without arguments."""
+    """Call a subflow with named input values and output bindings."""
 
     action: Literal["run_subflow"]
     subflow: Name
+    inputs: dict[Name, InputValue] = Field(default_factory=dict, max_length=64)
+    outputs: dict[Name, ScopedName] = Field(default_factory=dict, max_length=64)
 
 
 class Region(Contract):
@@ -734,7 +739,7 @@ type Body = Annotated[list[Node], Field(min_length=1, max_length=MAX_ACTIONS)]
 class Context(Contract):
     """Treat undeclared dependencies as external unless complete is true."""
 
-    variables: list[Name] = Field(default_factory=list, max_length=500)
+    variables: list[ScopedName] = Field(default_factory=list, max_length=500)
     subflows: list[Name] = Field(default_factory=list, max_length=500)
     complete: bool = False
 
