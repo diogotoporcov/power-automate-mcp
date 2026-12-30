@@ -93,3 +93,73 @@ def test_language_boundary() -> None:
     assert serialize(CATALOG, {"actions": ASSERT, "context": closed}).status == "invalid"
     short = ASSERT | {"parameters": {"assert_expression": {"var": "Passed"}}}
     assert serialize(CATALOG, {"actions": short}).robin == "Testing.Assert ValueToAssert: Passed"
+
+
+def test_card_properties() -> None:
+    """Retain ordered collections, literal metadata and explicit Classic operands."""
+    card: dict[str, Any] = {
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "FormTitle": ["Hello ", {"expr": "Customer"}],
+        "body": [
+            {"type": "TextBlock", "id": "Text block", "text": "50% João \"quoted\" \\ \n'''"},
+            {"type": "Input.Text", "id": "Email", "label": {"expression": "Customer.Name"}},
+            {
+                "type": "Input.ChoiceSet",
+                "id": "Color",
+                "isMultiSelect": True,
+                "choices": [{"title": "Blue", "value": "B"}, {"title": "Red", "value": "R"}],
+            },
+        ],
+        "actions": [
+            {"type": "Action.OpenUrl", "id": "Open URL", "url": {"var": "Address"}},
+            {"type": "Action.Submit", "id": "Accept", "title": "OK", "data": {"var": "Metadata"}},
+        ],
+    }
+    node = {
+        "action": "display.show_custom_dialog",
+        "parameters": {"card_template_json": card},
+        "outputs": {"button_pressed": "Chosen"},
+    }
+    request: dict[str, Any] = {"actions": node}
+    SCHEMA.validate(request)
+    result = serialize(CATALOG, request)
+    assert result.dependencies.used == ["Customer", "Address"]
+    assert result.dependencies.produced == ["Chosen"] and result.logical_count == 1
+    assert result.robin and "@@statistics" not in result.robin
+    assert result.robin.index("Blue") < result.robin.index("Red")
+    assert "@Email_Label: Customer.Name @Open_URL_Url: Address" in result.robin
+    assert "50% João" in result.robin and r"\'\'\'" in result.robin
+
+    batch = editing.Batch(session_id="S", subflow="Main", placement="end", **request)
+    assert compile_program(CATALOG, batch) == result
+
+    for component in [
+        {"type": "Action.Submit", "id": "Oops"},
+        {"type": "Input.ChoiceSet", "id": "Empty", "choices": []},
+        {"type": "Input.Text", "id": "Accept"},
+        {"type": "Input.Text", "id": "Oops", "label": {"raw": "SET X TO 1"}},
+    ]:
+        updated = card | {"body": [component]}
+        invalid = node | {"parameters": {"card_template_json": updated}}
+        assert serialize(CATALOG, {"actions": invalid}).status == "invalid"
+
+
+@pytest.mark.parametrize("kind", ["Text", "Number", "Date", "Time", "Toggle", "File", "ChoiceSet"])
+def test_input_components(kind: str) -> None:
+    """Carry component options without interpreting their contents as expressions."""
+    item: dict[str, Any] = {"type": "Input." + kind, "id": "Answer", "isRequired": True}
+
+    if kind == "ChoiceSet":
+        item["choices"] = [{"title": "First", "value": "A"}]
+
+    card = {
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "body": [{"type": "Image", "id": "Picture", "url": "example.png"}, item],
+        "actions": [{"type": "Action.Submit", "id": "Confirm", "title": "OK"}],
+    }
+    node = {"action": "display.show_custom_dialog", "parameters": {"card_template_json": card}}
+    result = serialize(CATALOG, {"actions": node})
+    assert result.robin and "Input." + kind in result.robin
+    assert result.logical_count == 1 and not result.dependencies.used

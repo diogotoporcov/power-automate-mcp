@@ -1,6 +1,5 @@
 """Check local transfers and render structured operands for classic Robin."""
 
-import json
 from dataclasses import dataclass
 
 from . import authoring as a
@@ -129,24 +128,3 @@ def filter_operator(rule: a.FilterRule | a.TableFilterRule, index: int, path: st
         raise Invalid("MISSING_FIELD", path + "/value", "Supply the comparison operand.")
 
     return _COMPARISONS.get(rule.operator, rule.operator.title().replace("_", ""))
-
-
-def card_template(card: a.Card, separator: str) -> str:
-    """Keep literal values outside the Adaptive Card JSON template."""
-    field, button = card.field_id, card.submit_id
-    template = {
-        "type": "AdaptiveCard",
-        "version": "1.4",
-        "id": "AdaptiveCard",
-        "body": [
-            {
-                "type": "Input.Text",
-                "id": field,
-                "value": "${" + field + "_Value}",
-                "label": "${" + field + "_Label}",
-            }
-        ],
-        "actions": [{"type": "Action.Submit", "id": button, "title": "${" + button + "_Title}"}],
-    }
-
-    return json.dumps(template, indent=2).replace('"', r"\"").replace("\n", separator)

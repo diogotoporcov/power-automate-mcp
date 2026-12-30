@@ -25,6 +25,7 @@
   },
   "display.show_custom_dialog": {
     "name": "Display custom form",
+    "aliases": ["Adaptive Card", "Input.File"],
     "keywords": ["Message boxes"]
   }
 }

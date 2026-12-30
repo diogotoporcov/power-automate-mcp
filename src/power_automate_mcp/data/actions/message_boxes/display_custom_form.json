@@ -1,24 +1,24 @@
 {
   "id": "display.show_custom_dialog",
   "automation_id": "Display.ShowCustomDialog",
-  "description": "Collect one labeled text input with a named submit action.",
+  "description": "Collect an Adaptive Card 1.4 response. Both outputs are optional. custom_form_data maps input IDs to submitted values (file path as text, multiple choices as comma-separated values). button_pressed returns the submit ID.",
   "references": [
     {
       "title": "Microsoft Learn — Message box actions",
-      "description": "Official documentation for Display custom form, covering form design and submitted values.",
+      "description": "Review form design and the two values returned on submission.",
       "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/display#showcustomdialog"
     },
     {
-      "title": "Power Automate MCP — Classic Robin serialization",
-      "description": "MCP guidance on the supported card_template_json structure and form output bindings.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/serialization.md"
+      "title": "Power Automate MCP — Custom forms",
+      "description": "Find the property matrix, Classic bindings, file and choice examples and submitted values.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/custom-forms.md"
     }
   ],
   "parameters": {
     "card_template_json": {
       "kind": "custom_form",
       "native_name": "CardTemplateJson",
-      "description": "One text field and one submit action, configured with the structured card model."
+      "description": "Supply type AdaptiveCard, version 1.4, body and nonempty actions. Each component needs type and a unique id starting with a letter (ASCII letters, digits, spaces and underscores). Body accepts TextBlock, Image and Input.Text, Number, Date, Time, Toggle, ChoiceSet or File. Actions accept Action.Submit and Action.OpenUrl. Use var, expr or compositions for FormTitle, labels, text, titles, URLs, errorMessage and nonnumeric defaults. Keep numeric fields, placeholder and choice pairs literal. See Custom forms for the full matrix."
     }
   },
   "outputs": {
@@ -39,7 +39,9 @@
       "when": {},
       "parameter_order": ["card_template_json"],
       "outputs": ["custom_form_data", "button_pressed"],
-      "emission": {}
+      "emission": {
+        "optional_outputs": ["custom_form_data", "button_pressed"]
+      }
     }
   }
 }

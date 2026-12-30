@@ -2,7 +2,15 @@
 
 from typing import Annotated, Literal, get_args
 
-from pydantic import AfterValidator, Discriminator, Field, Tag, WithJsonSchema, field_validator
+from pydantic import (
+    AfterValidator,
+    Discriminator,
+    Field,
+    JsonValue,
+    Tag,
+    WithJsonSchema,
+    field_validator,
+)
 
 from .models import ActionId, Contract
 
@@ -409,14 +417,37 @@ class Filter(Contract):
     outputs: FilterOutput
 
 
-class Card(Contract):
-    """Describe one text field and its submit button."""
+type CardText = Text | Variable | LongExpression | Expression | TextComposition
 
-    field_id: Name
-    label: Text | Variable
-    value: Text | Variable
-    submit_id: Name
-    title: Text | Variable
+
+class Card(Contract):
+    """Supply a PAD Adaptive Card with ordered components and unique IDs."""
+
+    type: Literal["AdaptiveCard"]
+    version: Literal["1.4"]
+    id: Literal["AdaptiveCard"] = "AdaptiveCard"
+    background: CardText | dict[str, JsonValue] | None = Field(
+        None,
+        alias="backgroundImage",
+        description="Image URL or object with url and literal layout options.",
+    )
+    body: list[dict[str, JsonValue]] = Field(
+        max_length=MAX_ACTIONS,
+        description=(
+            "TextBlock, Image or Input.Text, Number, Date, Time, Toggle, ChoiceSet or File. "
+            "Each needs type and id."
+        ),
+    )
+    actions: list[dict[str, JsonValue]] = Field(
+        min_length=1,
+        max_length=MAX_ACTIONS,
+        description="Action.Submit or Action.OpenUrl with type and id.",
+    )
+    form_title: CardText | None = Field(None, alias="FormTitle")
+    min_height: Text | None = Field(None, alias="minHeight")
+    alignment: Literal["top", "center", "bottom"] | None = Field(
+        None, alias="verticalContentAlignment"
+    )
 
 
 class CardFields(Contract):
@@ -428,16 +459,16 @@ class CardFields(Contract):
 class CardOutput(Contract):
     """Bind the submitted object and button ID."""
 
-    custom_form_data: Name
-    button_pressed: Name
+    custom_form_data: ScopedName | None = None
+    button_pressed: ScopedName | None = None
 
 
 class CustomDialog(Contract):
-    """Collect one text input using the reviewed Adaptive Card shape."""
+    """Collect form data and a submit button ID using a PAD Adaptive Card."""
 
     action: Literal["display.show_custom_dialog"]
     parameters: CardFields
-    outputs: CardOutput
+    outputs: CardOutput = Field(default_factory=CardOutput)
 
 
 class TableLiteral(Contract):

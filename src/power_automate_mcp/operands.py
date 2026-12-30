@@ -1,7 +1,10 @@
 """Encode Classic text, positional tables and directives without document state."""
 
+import json
 import re
 from collections.abc import Callable
+
+from pydantic import TypeAdapter, ValidationError
 
 from . import authoring as a
 from .composition import Invalid, comparison_token, filter_operator
@@ -186,6 +189,171 @@ def editor_text(value: str | a.TextComposition, profile: Editor, path: str, rend
         raise Invalid("UNSUPPORTED_VALUE", path, "Supply a nonempty database field.")
 
     return "$'''" + result + "'''"
+
+
+# Native argument order differs from the order of properties in the card JSON.
+_INPUT_TEXT = ("label", "value", "errorMessage")
+_DATE_TEXT = ("label", "value", "min", "max", "errorMessage")
+_CARD_BODY = {
+    "TextBlock": ("text",),
+    "Image": ("url", "altText"),
+    "Input.Text": (*_INPUT_TEXT, "regex"),
+    "Input.Number": ("label", "errorMessage"),
+    "Input.Date": _DATE_TEXT,
+    "Input.Time": _DATE_TEXT,
+    "Input.Toggle": ("label", "title", "value", "valueOn", "valueOff", "errorMessage"),
+    "Input.ChoiceSet": _INPUT_TEXT,
+    "Input.File": _INPUT_TEXT,
+}
+_CARD_ACTIONS = {"Action.OpenUrl": ("title", "url"), "Action.Submit": ("title",)}
+_CARD_TEXT = TypeAdapter(a.CardText)
+_LITERAL_OPTIONS = (
+    "style",
+    "spacing",
+    "height",
+    "width",
+    "size",
+    "horizontalAlignment",
+    "verticalAlignment",
+    "fillMode",
+    "fontType",
+    "weight",
+    "color",
+    "maxLength",
+    "maxLines",
+    "maxWidth",
+    "isMultiSelect",
+    "isMultiline",
+    "isRequired",
+    "isVisible",
+    "wrap",
+    "separator",
+    "isSubtle",
+    "italic",
+    "strikethrough",
+    "associatedInputs",
+)
+
+
+def _literal_options(component: dict[str, object], path: str) -> None:
+    """Keep layout flags and selectors separate from extensible JSON metadata."""
+    for key in _LITERAL_OPTIONS:
+        if isinstance(component.get(key), dict | list):
+            raise Invalid("INVALID_TYPE", path + "/" + key, f"Use a literal scalar for {key}.")
+
+    if "placeholder" in component and not isinstance(component["placeholder"], str):
+        raise Invalid(
+            "INVALID_TYPE",
+            path + "/placeholder",
+            "Use literal text for placeholder. Use label for Classic text.",
+        )
+
+
+def _choices(value: object, path: str) -> None:
+    if not isinstance(value, list) or not value:
+        raise Invalid("INVALID_STRUCTURE", path, "Supply a nonempty array of static choices.")
+
+    for index, choice in enumerate(value):
+        location = f"{path}/{index}"
+
+        if not isinstance(choice, dict):
+            raise Invalid("INVALID_STRUCTURE", location, "Supply a title and value pair.")
+
+        for key in ("title", "value"):
+            if not isinstance(choice.get(key), str):
+                raise Invalid(
+                    "INVALID_TYPE", location + "/" + key, f"Use literal text for choice {key}."
+                )
+
+
+def card_template(
+    card: a.Card, separator: str, path: str, render: Callable[[a.InputValue, str], str]
+) -> tuple[str, list[str]]:
+    """Separate explicit Classic operands from literal Adaptive Card properties."""
+    template = card.model_dump(by_alias=True, exclude_none=True)
+    arguments: list[str] = []
+    seen = {card.id.casefold()}
+
+    def bind(component: dict[str, object], key: str, stem: str, location: str) -> None:
+        if key not in component:
+            return
+
+        value = component[key]
+
+        try:
+            operand = _CARD_TEXT.validate_python(value, strict=True)
+
+        except ValidationError:
+            raise Invalid(
+                "INVALID_TYPE",
+                location + "/" + key,
+                f"Use text, var, expr, expression or a text composition for {key}.",
+            ) from None
+
+        if isinstance(operand, str) and "${" not in operand:
+            return
+
+        suffix = "Url" if key == "backgroundImage" else key[0].upper() + key[1:]
+        name = stem + "_" + suffix
+        arguments.append(f"@{name}: " + render(operand, location + "/" + key))
+        component[key] = "${" + name + "}"
+
+    bind(template, "FormTitle", card.id, path)
+    background = template.get("backgroundImage")
+
+    if isinstance(background, dict) and "url" in background:
+        _literal_options(background, path + "/backgroundImage")
+        bind(background, "url", card.id, path + "/backgroundImage")
+
+    else:
+        bind(template, "backgroundImage", card.id, path)
+
+    for collection, properties in (("body", _CARD_BODY), ("actions", _CARD_ACTIONS)):
+        for index, component in enumerate(template[collection]):
+            location = f"{path}/{collection}/{index}"
+            kind = component.get("type")
+            identifier = component.get("id")
+
+            if not isinstance(kind, str) or kind not in properties:
+                raise Invalid("INVALID_TYPE", location + "/type", "Choose a PAD form component.")
+
+            if not isinstance(identifier, str) or not re.fullmatch(
+                r"[A-Za-z][A-Za-z0-9_ ]{0,127}", identifier
+            ):
+                raise Invalid(
+                    "INVALID_IDENTIFIER",
+                    location + "/id",
+                    "Use a component ID starting with a letter.",
+                )
+
+            stem = identifier.replace(" ", "_")
+
+            if stem.casefold() in seen:
+                raise Invalid("INVALID_IDENTIFIER", location + "/id", "Use distinct component IDs.")
+
+            seen.add(stem.casefold())
+            _literal_options(component, location)
+
+            if kind == "Input.ChoiceSet":
+                _choices(component.get("choices"), location + "/choices")
+
+            elif kind == "Input.Number":
+                for key in ("value", "min", "max"):
+                    if key in component and type(component[key]) not in (int, float):
+                        raise Invalid(
+                            "INVALID_TYPE", location + "/" + key, f"Use a literal number for {key}."
+                        )
+
+            for key in properties[kind]:
+                bind(component, key, stem, location)
+
+    try:
+        encoded = json.dumps(template, ensure_ascii=False, indent=2, allow_nan=False)
+
+    except ValueError:
+        raise Invalid("INVALID_STRUCTURE", path, "Use finite JSON values.") from None
+
+    return _escape_quotes(_text(encoded, path)).replace("\n", separator), arguments
 
 
 def table_argument(

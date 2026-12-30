@@ -265,16 +265,25 @@ def test_filter_rules() -> None:
 def test_card_template() -> None:
     """Keep raw JSON out of the card and validate component names."""
     node = _example("display.show_custom_dialog")
+    reviewed = CATALOG.authoring(node["action"])
+    assert reviewed is not None
+    assert reviewed[1]["default"].optional_outputs == ["custom_form_data", "button_pressed"]
+
+    unbound = serialize(CATALOG, {"actions": node | {"outputs": {}}})
+    assert unbound.robin and "=>" not in unbound.robin
+    assert not unbound.dependencies.produced
+
     template = node["parameters"]["card_template_json"]
+
     for value in [
         "{}",
-        template | {"submit_id": template["field_id"]},
-        template | {"field_id": "X\nEND"},
+        template | {"actions": [{"type": "Action.Submit", "id": "Answer"}]},
+        template | {"body": [{"type": "Input.Text", "id": "X\nEND"}]},
     ]:
         bad = node | {"parameters": {"card_template_json": value}}
         assert serialize(CATALOG, {"actions": bad}).status == "invalid"
 
-    card = template | {"value": {"var": "Seed"}}
+    card = template | {"body": [template["body"][0] | {"value": {"var": "Seed"}}]}
     result = serialize(CATALOG, {"actions": node | {"parameters": {"card_template_json": card}}})
     assert result.dependencies.used == ["Seed"] and result.logical_count == 1
 
@@ -522,7 +531,6 @@ def test_category_search() -> None:
     "action",
     [
         "file.get_temp_path",
-        "display.show_custom_dialog",
         "clipboard.get_text",
         "clipboard.clear",
         "if_flow_control.if_safe_stop",

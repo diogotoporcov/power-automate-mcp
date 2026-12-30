@@ -2050,11 +2050,24 @@
       "action": "display.show_custom_dialog",
       "parameters": {
         "card_template_json": {
-          "field_id": "Answer",
-          "label": "R76 local",
-          "value": "Local choice",
-          "submit_id": "Accept",
-          "title": "Submit"
+          "type": "AdaptiveCard",
+          "version": "1.4",
+          "id": "AdaptiveCard",
+          "body": [
+            {
+              "type": "Input.Text",
+              "id": "Answer",
+              "value": ["Local choice"],
+              "label": ["R76 local"]
+            }
+          ],
+          "actions": [
+            {
+              "type": "Action.Submit",
+              "id": "Accept",
+              "title": ["Submit"]
+            }
+          ]
         }
       },
       "outputs": {
@@ -2062,7 +2075,7 @@
         "button_pressed": "ButtonPressed"
       }
     },
-    "@@statistics_Input_Text: '1'\n@@statistics_Action_Submit: '1'\nDisplay.ShowCustomDialog CardTemplateJson: '''{\n  \\\"type\\\": \\\"AdaptiveCard\\\",\n  \\\"version\\\": \\\"1.4\\\",\n  \\\"id\\\": \\\"AdaptiveCard\\\",\n  \\\"body\\\": [\n    {\n      \\\"type\\\": \\\"Input.Text\\\",\n      \\\"id\\\": \\\"Answer\\\",\n      \\\"value\\\": \\\"${Answer_Value}\\\",\n      \\\"label\\\": \\\"${Answer_Label}\\\"\n    }\n  ],\n  \\\"actions\\\": [\n    {\n      \\\"type\\\": \\\"Action.Submit\\\",\n      \\\"id\\\": \\\"Accept\\\",\n      \\\"title\\\": \\\"${Accept_Title}\\\"\n    }\n  ]\n}''' CustomFormData=> CustomFormData ButtonPressed=> ButtonPressed @Answer_Label: $'''R76 local''' @Answer_Value: $'''Local choice''' @Accept_Title: $'''Submit'''"
+    "Display.ShowCustomDialog CardTemplateJson: '''{\n  \\\"type\\\": \\\"AdaptiveCard\\\",\n  \\\"version\\\": \\\"1.4\\\",\n  \\\"id\\\": \\\"AdaptiveCard\\\",\n  \\\"body\\\": [\n    {\n      \\\"type\\\": \\\"Input.Text\\\",\n      \\\"id\\\": \\\"Answer\\\",\n      \\\"value\\\": \\\"${Answer_Value}\\\",\n      \\\"label\\\": \\\"${Answer_Label}\\\"\n    }\n  ],\n  \\\"actions\\\": [\n    {\n      \\\"type\\\": \\\"Action.Submit\\\",\n      \\\"id\\\": \\\"Accept\\\",\n      \\\"title\\\": \\\"${Accept_Title}\\\"\n    }\n  ]\n}''' CustomFormData=> CustomFormData ButtonPressed=> ButtonPressed @Answer_Label: $'''R76 local''' @Answer_Value: $'''Local choice''' @Accept_Title: $'''Submit'''"
   ],
   [
     {

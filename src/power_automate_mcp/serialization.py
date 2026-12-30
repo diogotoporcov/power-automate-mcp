@@ -13,16 +13,17 @@ from .composition import (
     Invalid,
     Scope,
     Transfers,
-    card_template,
     filter_operator,
     retry_line,
 )
 from .expressions import RESERVED, parse
+from .models import ActionDefinition
 from .operands import (
     _literal,
     _metadata,
     _script_directives,
     _text,
+    card_template,
     editor_text,
     single_quoted,
     table_argument,
@@ -36,8 +37,8 @@ _FIELDS = set(
     "cases default ignore_case else_if else index from to step item values handler "
     "parameters inputs outputs var expr expression "
     "label reset message go_to timeout_seconds retry minimum maximum "
-    "wait count exponential join title desktop_flow wait_for_flow_to_complete id "
-    "field_id submit_id kind columns rows rules cells "
+    "wait count exponential join title desktop_flow wait_for_flow_to_complete id version "
+    "kind columns rows rules cells "
     "column items direction type input output element_ref image_refs".split()
 )
 _DOTNET_TYPES = {
@@ -646,36 +647,35 @@ class Document:
             f"IgnoreCase: {fields.ignore_case} FilteredList=> {name}"
         )
 
-    def _card(self, node: a.CustomDialog, path: str, scope: Scope, depth: int) -> None:
+    def _card(
+        self,
+        node: a.CustomDialog,
+        definition: ActionDefinition,
+        path: str,
+        scope: Scope,
+        depth: int,
+    ) -> None:
         card = node.parameters.card_template_json
         base = path + "/parameters/card_template_json"
-        field = _identifier(card.field_id, base + "/field_id")
-        button = _identifier(card.submit_id, base + "/submit_id")
+        template, arguments = card_template(
+            card, self.separator, base, lambda value, loc: self._value(value, loc, scope)
+        )
 
-        if field.casefold() == button.casefold():
-            raise Invalid("INVALID_IDENTIFIER", base + "/submit_id", "Use distinct component IDs.")
-
-        label = self._value(card.label, base + "/label", scope)
-        initial = self._value(card.value, base + "/value", scope)
-        title = self._value(card.title, base + "/title", scope)
-
+        variant = definition.variants["default"]
+        tokens = [f"{variant.signature} CardTemplateJson: '''{template}'''"]
         counts: dict[str, int] = {}
-        obj = self._output(
-            node.outputs.custom_form_data, path + "/outputs/custom_form_data", scope, counts
-        )
-        pressed = self._output(
-            node.outputs.button_pressed, path + "/outputs/button_pressed", scope, counts
-        )
 
-        template = card_template(card, self.separator)
-        self._line(depth, "@@statistics_Input_Text: '1'", attached=True)
-        self._line(depth, "@@statistics_Action_Submit: '1'", attached=True)
-        self._line(
-            depth,
-            f"Display.ShowCustomDialog CardTemplateJson: '''{template}''' "
-            f"CustomFormData=> {obj} ButtonPressed=> {pressed} "
-            f"@{field}_Label: {label} @{field}_Value: {initial} @{button}_Title: {title}",
-        )
+        bindings = node.outputs.model_dump(exclude_none=True)
+
+        for key in variant.outputs:
+            native = definition.outputs[key].native_name
+            target = bindings.get(key)
+
+            if target is not None:
+                variable = self._output(target, path + "/outputs/" + key, scope, counts)
+                tokens.append(f"{native}=> {variable}")
+
+        self._line(depth, " ".join([*tokens, *arguments]))
 
     def _handler(self, node: a.Block, path: str, scope: Scope, depth: int) -> None:
         self._line(depth, "BLOCK " + _identifier(node.name, path + "/name"))
@@ -927,7 +927,7 @@ class Document:
                 self._line(depth, self._filter(node, path, scope))
 
             else:
-                self._card(node, path, scope, depth)
+                self._card(node, reviewed[0], path, scope, depth)
 
         elif isinstance(node, a.EventWait | a.CatalogWait):
             event = (

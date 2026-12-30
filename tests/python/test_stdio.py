@@ -692,6 +692,7 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_actions.json",
             "native_actions.json",
             "classic_calls.json",
+            "custom_forms.json",
         ):
             for node, expected in json.loads((fixtures / filename).read_bytes()):
                 request = {"actions": node, "separator": "lf"}
