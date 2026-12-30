@@ -291,8 +291,8 @@ def _settings(ui: Functions, form: Any, r: m.Settings, write: bool) -> bool:
     return True
 
 
-_MERGE_TITLE: Final = "Variable name is already in use."
-_MERGE_MESSAGE: Final = (
+_MERGE_TITLE: Final[str] = "Variable name is already in use."
+_MERGE_MESSAGE: Final[str] = (
     "Another variable with the same name already exists. Continuing will merge the two variables."
 )
 
@@ -583,7 +583,9 @@ class Panel:
         require(self.peer is None or self.peer == origin, "STALE_REFERENCE")
 
         if not r.merge_if_exists:
-            return VariableEditResult(status="NAME_CONFLICT", changed=False, message=MERGE_HINT)
+            return VariableEditResult.model_validate(
+                {"status": "NAME_CONFLICT", "changed": False, "message": MERGE_HINT}
+            )
 
         self.peer = origin
         return Merge(source, target, tuple(origin), tuple(peers[rows.index(target)]))

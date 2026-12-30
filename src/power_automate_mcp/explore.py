@@ -268,7 +268,9 @@ class MergeWarning(Contract):
     ] = "The Designer merged both variables. Review references, properties and sensitivity."
 
 
-MERGE_HINT: Final = "Name conflict. Set merge_if_exists to true to allow a supported native merge."
+MERGE_HINT: Final[str] = (
+    "Name conflict. Set merge_if_exists to true to allow a supported native merge."
+)
 
 
 class VariableEditResult(Managed):
