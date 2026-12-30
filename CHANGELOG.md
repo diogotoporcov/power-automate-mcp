@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Author Run desktop flow, Test a desktop flow and Assert with the Classic serializer and structured insertion. Bind selected flow arguments by their native names.
+- Supply an opaque formula to Evaluate Power Fx expression in a Classic flow.
+- **Breaking change.** Replace the single-field `card_template_json` template with an [Adaptive Card 1.4 object](docs/custom-forms.md). Bind either or both outputs. Compose file defaults, validation messages, toggle values, date and time bounds, image descriptions and background URLs with Classic values. Invalid literal options report their property path.
+- Reject whitespace-only assertion expressions. The failure message remains optional.
+
 ## 0.1.0a8
 
 ### Desktop and browser automation

@@ -271,6 +271,7 @@ Review our [security and privacy guidelines](https://github.com/diogotoporcov/po
 - [Desktop automation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/automation.md) — create, edit, save, and run flows.
 - [Variables](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/variables.md) covers argument management, default removal and local subflow calls.
 - [Debugging](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/debugging.md) — step through a flow, follow variable properties and inspect selected table rows or cells.
+- [Classic authoring](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/serialization.md#call-a-desktop-flow) — call desktop flows, author tests, evaluate a Power Fx formula and collect form responses.
 - [Action catalog](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/catalog.md#look-up-an-action) — find an action, compare its variants and choose a reference for your task.
 - [UI automation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/ui-automation.md) — control windows, send keys to UI elements, fill forms and extract desktop data.
 - [Browser automation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/browser-automation.md) — attach to browsers, reuse web controls and wait for content.

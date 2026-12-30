@@ -914,10 +914,112 @@ Use `parameters.variant` when the action defines a variant selector. Supply the 
 - File and folder fields accept paths and variable references. Collection and archive sources also accept references to collections. Use references for binary data, XML documents and nodes, lists and DataTables. File lists, folder lists and XML node lists describe what an action produces. The serializer checks the reference shape and availability, while Designer checks the actual object. A type in a description expresses the expected value family.
 - For file, folder, service and safe stop predicates, provide `then` and optionally `else`. File and service waits accept an optional top-level positive `timeout_seconds` or a reference. A service installation test can depend on its display name. State tests use the technical name. Start, stop, pause and resume were checked through insertion and recopy only.
 - For `web.invoke_web_service`, combine a destination (response text, file or directory), an authentication mode and a request mode. Each combination selects one of 30 signatures. The ordinary request mode takes `method` from `get`, `head`, `delete`, `options`, `patch`, `connect` or `trace`. POST and PUT have dedicated text and upload modes. Include query parameters in the URL. Custom headers and a text request body are optional where active. Upload uses `attachments`, a DataTable reference with Name and Attachment columns. Bind response headers, status and the selected text or file output. For `web.download_from_web`, choose one of 12 GET or POST signatures by destination and authentication. Where a POST table is required, supply a reference. Keep credentials out of literal examples and logs.
-- A custom form takes `card_template_json` with distinct `field_id` and `submit_id`, an input `label`, initial `value` and button `title`. This generates one Adaptive Card 1.4 text field and one submit action. Bind `custom_form_data` and `button_pressed`. Arbitrary card JSON is unsupported. Handle cancellation explicitly before relying on dialog output.
+- Use [Display custom form](#display-a-custom-form) to collect values by component ID. For a Power Fx formula in a Classic flow, see [Evaluate a Power Fx formula](expressions.md#evaluate-a-power-fx-formula).
 - For `variables.filter_list`, provide a source reference and one or more rules. Reuse the comparison, text or unary operators of a condition. Omit `value` for unary tests. Supply `join` as `and` or `or` after the first rule. The case flag defaults to false. Filtering creates a list and leaves the source available.
 - XML edits count as both a read and a write of the target. XPath validity, namespace resolution and matching nodes depend on the document. Clipboard actions run inside the flow. Copying a Robin fragment during editing uses a separate operation and captures the result immediately.
 - Date and time support includes signed offsets and date differences. The Designer can display a [deprecation notice for Specific time zone](compatibility.md#pad-004). Only the `current` variant emits `SPECIFIC_TIME_ZONE_DEPRECATION`.
+
+### Call a desktop flow
+
+Use the Run flow category to add a call to a Classic program. Select the target in the Designer and copy the configured action. Take `desktop_flow.id` from `FlowId` and `desktop_flow.name` from `@@flowname`. Replace the synthetic GUID and name below. A Console `flow_ref` belongs to its connection and cannot supply this GUID. The compiler works offline and never resolves names. The captured reference has no environment field.
+
+```json
+{
+  "actions": {
+    "action": "language_constructs.run_flow",
+    "parameters": {
+      "desktop_flow": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Example"
+      },
+      "inputs": {
+        "CustomerId": {
+          "var": "CurrentCustomer"
+        },
+        "Quantity": 3,
+        "Description": [
+          "Customer: ",
+          {
+            "expression": "Customer.Name"
+          }
+        ]
+      }
+    },
+    "outputs": {
+      "Total": "CalculatedTotal"
+    }
+  }
+}
+```
+
+```text
+@@flowname: 'Example'
+External.RunFlow FlowId: '00000000-0000-4000-8000-000000000001' WaitToComplete: True @CustomerId: CurrentCustomer @Quantity: 3 @Description: $'''Customer: %Customer.Name%''' @Total=> CalculatedTotal
+```
+
+Use the argument token following `@` exactly as copied, without the prefix. Keep the target argument separate from the caller's variable. For example, `CustomerId` reads `CurrentCustomer` and `Total` writes `CalculatedTotal`. Pass lists and objects by variable. Omit unused optional inputs and disabled outputs. With no arguments, omit both maps. Supply any required target arguments yourself. The compiler checks binding syntax and caller scope. It cannot verify the remote declaration, defaults or types.
+
+`wait_for_flow_to_complete` defaults to true. Set it to false to emit `WaitToComplete: False` and omit all outputs. Supplying output bindings in this mode fails serialization. See [Run desktop flow](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/runflow).
+
+### Author a test
+
+Both Testing actions are available for headless authoring and appeared in the Classic Designer. Use the [test case workflow](https://learn.microsoft.com/en-us/power-automate/desktop-flows/test-desktop-flows) for test execution. Test a desktop flow uses the same reference and argument maps as Run desktop flow. It always waits. Omit the wait field.
+
+```json
+{
+  "actions": {
+    "action": "language_constructs.run_test_flow",
+    "parameters": {
+      "desktop_flow": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Example"
+      },
+      "inputs": {
+        "CustomerId": {
+          "var": "CurrentCustomer"
+        }
+      }
+    },
+    "outputs": {
+      "Total": "CalculatedTotal"
+    }
+  }
+}
+```
+
+```text
+@@flowname: 'Example'
+External.RunTestFlow FlowId: '00000000-0000-4000-8000-000000000001' @CustomerId: CurrentCustomer @Total=> CalculatedTotal
+```
+
+Use a nonblank `assert_expression` and an optional `assertion_message`. Each accepts literal text, a variable, an expression or a text composition. The Designer flags empty and whitespace-only assertions. PAD evaluates the condition. This standalone example assumes `Total` is already defined.
+
+```json
+{
+  "actions": {
+    "action": "testing.assert",
+    "parameters": {
+      "assert_expression": {
+        "expr": "Total = 100"
+      },
+      "assertion_message": [
+        "Unexpected total: ",
+        {
+          "expr": "Total"
+        }
+      ]
+    }
+  }
+}
+```
+
+```text
+Testing.Assert ValueToAssert: Total = 100 ErrorMessage: $'''Unexpected total: %Total%'''
+```
+
+### Display a custom form
+
+Supply an Adaptive Card 1.4 object in `parameters.card_template_json`. See [Custom forms](custom-forms.md) for component IDs, field bindings, literal options and examples. Bind either or both [submitted values](variables.md#read-a-submitted-form).
 
 ### Local jumps and recovery
 

@@ -103,13 +103,17 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 - `inputs` — object keys `Name` values `InputValue` keys ≤ `64`, default `{}`.
 - `outputs` — object keys `Name` values `ScopedName` keys ≤ `64`, default `{}`.
 
-**`Card`** — object. Describe one text field and its submit button.
+**`Card`** — object. Supply a PAD Adaptive Card with ordered components and unique IDs.
 
-- `field_id` — `Name`, required.
-- `label` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
-- `value` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
-- `submit_id` — `Name`, required.
-- `title` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
+- `type` — string `"AdaptiveCard"`, required.
+- `version` — string `"1.4"`, required.
+- `id` — string `"AdaptiveCard"`, default `"AdaptiveCard"`.
+- `backgroundImage` — any of (`CardText` or object values `JsonValue` or null), default `null`. Image URL or object with url and literal layout options.
+- `body` — array of (object values `JsonValue`) items ≤ `500`, required. TextBlock, Image or Input.Text, Number, Date, Time, Toggle, ChoiceSet or File. Each needs type and id.
+- `actions` — array of (object values `JsonValue`) items ≥ `1` items ≤ `500`, required. Action.Submit or Action.OpenUrl with type and id.
+- `FormTitle` — any of (`CardText` or null), default `null`.
+- `minHeight` — any of (`power_automate_mcp__authoring__Text__1` or null), default `null`.
+- `verticalContentAlignment` — any of (string `"top"` or `"center"` or `"bottom"` or null), default `null`.
 
 **`CardFields`** — object. Supply a structured card without accepting a raw template.
 
@@ -117,8 +121,10 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 
 **`CardOutput`** — object. Bind the submitted object and button ID.
 
-- `custom_form_data` — `Name`, required.
-- `button_pressed` — `Name`, required.
+- `custom_form_data` — any of (`ScopedName` or null), default `null`.
+- `button_pressed` — any of (`ScopedName` or null), default `null`.
+
+**`CardText`** — any of (`power_automate_mcp__authoring__Text__1` or `Variable` or `LongExpression` or `Expression` or `TextComposition`).
 
 **`Case`** — object. Match one ordered alternative against the switch operand.
 
@@ -176,15 +182,20 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 
 **`Conventional`** — object. Bind canonical parameter and output IDs using a reviewed catalog variant.
 
-- `action` — `ActionId` excluding (`"if_ocr.if_text_on_screen"` or `"if_ui_automation.if_image"` or `"if_ui_automation.if_remote_desktop_is_available"` or `"if_ui_automation.if_window"` or `"if_ui_automation.if_window_contains"` or `"if_web_automation.if_web_page_contains"` or `"wait_ocr.wait_for_text_on_screen"` or `"wait_ui_automation.wait_for_image"` or `"wait_ui_automation.wait_for_remote_desktop"` or `"wait_ui_automation.wait_for_window"` or `"wait_ui_automation.wait_for_window_content"` or `"wait_web_automation.wait_for_web_page_content"` or `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"scripting.run_dot_net_script"`), required.
+- `action` — `ActionId` excluding (`"if_ocr.if_text_on_screen"` or `"if_ui_automation.if_image"` or `"if_ui_automation.if_remote_desktop_is_available"` or `"if_ui_automation.if_window"` or `"if_ui_automation.if_window_contains"` or `"if_web_automation.if_web_page_contains"` or `"wait_ocr.wait_for_text_on_screen"` or `"wait_ui_automation.wait_for_image"` or `"wait_ui_automation.wait_for_remote_desktop"` or `"wait_ui_automation.wait_for_window"` or `"wait_ui_automation.wait_for_window_content"` or `"wait_web_automation.wait_for_web_page_content"` or `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"language_constructs.run_test_flow"` or `"language_constructs.run_flow"` or `"scripting.run_dot_net_script"`), required.
 - `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
 - `outputs` — object values `Name` keys ≤ `64`, default `{}`.
 
-**`CustomDialog`** — object. Collect one text input using the reviewed Adaptive Card shape.
+**`CustomDialog`** — object. Collect form data and a submit button ID using a PAD Adaptive Card.
 
 - `action` — string `"display.show_custom_dialog"`, required.
 - `parameters` — `CardFields`, required.
-- `outputs` — `CardOutput`, required.
+- `outputs` — `CardOutput`, default `{}`.
+
+**`DesktopFlow`** — object. Use the exact flow name and FlowId from a Designer copy.
+
+- `id` — string pattern `^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`, required.
+- `name` — string length ≥ `1` length ≤ `512` pattern `^[^\r\n]+$`, required.
 
 **`DotNetInOut`** — object. Pass a value and bind its updated result.
 
@@ -265,6 +276,11 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 - `value` — any of (`Value` or null), default `null`.
 - `join` — any of (string `"and"` or `"or"` or null), default `null`.
 
+**`FlowFields`** — object. Use the argument names after @ in the copied action.
+
+- `desktop_flow` — `DesktopFlow`, required.
+- `inputs` — object keys `Name` values `InputValue` keys ≤ `64`, default `{}`.
+
 **`Goto`** — object. Jump to a local label in this body or an enclosing body.
 
 - `action` — string `"go_to"`, required.
@@ -279,6 +295,8 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 **`InputValue`** — exactly one of (`Value` or `TextComposition`).
 
 **`Integer`** — integer ≥ `-2147483648` ≤ `2147483647`.
+
+**`JsonValue`** — .
 
 **`Jump`** — object. Select a label in the current fragment as the recovery target.
 
@@ -321,7 +339,7 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 
 **`Name`** — string length ≤ `128` pattern `^[A-Za-z][A-Za-z0-9_]*$`.
 
-**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `CatalogCondition` or `CatalogWait` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
+**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `RunFlow` or `TestFlow` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `CatalogCondition` or `CatalogWait` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
 
 **`Predicate`** — string `"contains"` or `"not_contains"` or `"starts_with"` or `"not_starts_with"` or `"ends_with"` or `"not_ends_with"`.
 
@@ -349,6 +367,18 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 **`Return`** — object. Leave the current subflow.
 
 - `action` — string `"exit_subflow"`, required.
+
+**`RunFields`** — object. Choose whether to wait for output bindings.
+
+- `desktop_flow` — `DesktopFlow`, required.
+- `inputs` — object keys `Name` values `InputValue` keys ≤ `64`, default `{}`.
+- `wait_for_flow_to_complete` — boolean, default `true`.
+
+**`RunFlow`** — object. Bind enabled outputs only when waiting for completion.
+
+- `action` — string `"language_constructs.run_flow"`, required.
+- `parameters` — `RunFields`, required.
+- `outputs` — object keys `Name` values `ScopedName` keys ≤ `64`, default `{}`.
 
 **`ScopedName`** — string pattern `^(?:[Gg][Ll][Oo][Bb][Aa][Ll]\.)?[A-Za-z][A-Za-z0-9_]{0,127}$`.
 
@@ -403,6 +433,12 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 
 - `kind` — string `"row"`, required.
 - `cells` — array of (`Value`), required.
+
+**`TestFlow`** — object. Test a desktop flow and bind enabled outputs.
+
+- `action` — string `"language_constructs.run_test_flow"`, required.
+- `parameters` — `FlowFields`, required.
+- `outputs` — object keys `Name` values `ScopedName` keys ≤ `64`, default `{}`.
 
 **`TextComposition`** — array of (`Segment`) items ≥ `1` items ≤ `500`. Join literal strings and expr objects as text, even with one segment.
 
@@ -1315,13 +1351,17 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 - `inputs` — object keys `power_automate_mcp__authoring__Name` values `InputValue` keys ≤ `64`, default `{}`.
 - `outputs` — object keys `power_automate_mcp__authoring__Name` values `ScopedName` keys ≤ `64`, default `{}`.
 
-**`Card`** — object. Describe one text field and its submit button.
+**`Card`** — object. Supply a PAD Adaptive Card with ordered components and unique IDs.
 
-- `field_id` — `power_automate_mcp__authoring__Name`, required.
-- `label` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
-- `value` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
-- `submit_id` — `power_automate_mcp__authoring__Name`, required.
-- `title` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
+- `type` — string `"AdaptiveCard"`, required.
+- `version` — string `"1.4"`, required.
+- `id` — string `"AdaptiveCard"`, default `"AdaptiveCard"`.
+- `backgroundImage` — any of (`CardText` or object values `JsonValue` or null), default `null`. Image URL or object with url and literal layout options.
+- `body` — array of (object values `JsonValue`) items ≤ `500`, required. TextBlock, Image or Input.Text, Number, Date, Time, Toggle, ChoiceSet or File. Each needs type and id.
+- `actions` — array of (object values `JsonValue`) items ≥ `1` items ≤ `500`, required. Action.Submit or Action.OpenUrl with type and id.
+- `FormTitle` — any of (`CardText` or null), default `null`.
+- `minHeight` — any of (`power_automate_mcp__authoring__Text__1` or null), default `null`.
+- `verticalContentAlignment` — any of (string `"top"` or `"center"` or `"bottom"` or null), default `null`.
 
 **`CardFields`** — object. Supply a structured card without accepting a raw template.
 
@@ -1329,8 +1369,10 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 
 **`CardOutput`** — object. Bind the submitted object and button ID.
 
-- `custom_form_data` — `power_automate_mcp__authoring__Name`, required.
-- `button_pressed` — `power_automate_mcp__authoring__Name`, required.
+- `custom_form_data` — any of (`ScopedName` or null), default `null`.
+- `button_pressed` — any of (`ScopedName` or null), default `null`.
+
+**`CardText`** — any of (`power_automate_mcp__authoring__Text__1` or `Variable` or `LongExpression` or `Expression` or `TextComposition`).
 
 **`Case`** — object. Match one ordered alternative against the switch operand.
 
@@ -1388,15 +1430,20 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 
 **`Conventional`** — object. Bind canonical parameter and output IDs using a reviewed catalog variant.
 
-- `action` — `ActionId` excluding (`"if_ocr.if_text_on_screen"` or `"if_ui_automation.if_image"` or `"if_ui_automation.if_remote_desktop_is_available"` or `"if_ui_automation.if_window"` or `"if_ui_automation.if_window_contains"` or `"if_web_automation.if_web_page_contains"` or `"wait_ocr.wait_for_text_on_screen"` or `"wait_ui_automation.wait_for_image"` or `"wait_ui_automation.wait_for_remote_desktop"` or `"wait_ui_automation.wait_for_window"` or `"wait_ui_automation.wait_for_window_content"` or `"wait_web_automation.wait_for_web_page_content"` or `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"scripting.run_dot_net_script"`), required.
+- `action` — `ActionId` excluding (`"if_ocr.if_text_on_screen"` or `"if_ui_automation.if_image"` or `"if_ui_automation.if_remote_desktop_is_available"` or `"if_ui_automation.if_window"` or `"if_ui_automation.if_window_contains"` or `"if_web_automation.if_web_page_contains"` or `"wait_ocr.wait_for_text_on_screen"` or `"wait_ui_automation.wait_for_image"` or `"wait_ui_automation.wait_for_remote_desktop"` or `"wait_ui_automation.wait_for_window"` or `"wait_ui_automation.wait_for_window_content"` or `"wait_web_automation.wait_for_web_page_content"` or `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"language_constructs.run_test_flow"` or `"language_constructs.run_flow"` or `"scripting.run_dot_net_script"`), required.
 - `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
 - `outputs` — object values `power_automate_mcp__authoring__Name` keys ≤ `64`, default `{}`.
 
-**`CustomDialog`** — object. Collect one text input using the reviewed Adaptive Card shape.
+**`CustomDialog`** — object. Collect form data and a submit button ID using a PAD Adaptive Card.
 
 - `action` — string `"display.show_custom_dialog"`, required.
 - `parameters` — `CardFields`, required.
-- `outputs` — `CardOutput`, required.
+- `outputs` — `CardOutput`, default `{}`.
+
+**`DesktopFlow`** — object. Use the exact flow name and FlowId from a Designer copy.
+
+- `id` — string pattern `^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`, required.
+- `name` — string length ≥ `1` length ≤ `512` pattern `^[^\r\n]+$`, required.
 
 **`DotNetInOut`** — object. Pass a value and bind its updated result.
 
@@ -1477,6 +1524,11 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 - `value` — any of (`Value` or null), default `null`.
 - `join` — any of (string `"and"` or `"or"` or null), default `null`.
 
+**`FlowFields`** — object. Use the argument names after @ in the copied action.
+
+- `desktop_flow` — `DesktopFlow`, required.
+- `inputs` — object keys `power_automate_mcp__authoring__Name` values `InputValue` keys ≤ `64`, default `{}`.
+
 **`Goto`** — object. Jump to a local label in this body or an enclosing body.
 
 - `action` — string `"go_to"`, required.
@@ -1491,6 +1543,8 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 **`InputValue`** — exactly one of (`Value` or `TextComposition`).
 
 **`Integer`** — integer ≥ `-2147483648` ≤ `2147483647`.
+
+**`JsonValue`** — .
 
 **`Jump`** — object. Select a label in the current fragment as the recovery target.
 
@@ -1531,7 +1585,7 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 - `name` — any of (string length ≤ `128` or null), default `null`.
 - `note` — any of (string length ≤ `1024` or null), default `null`.
 
-**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `CatalogCondition` or `CatalogWait` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
+**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `RunFlow` or `TestFlow` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `CatalogCondition` or `CatalogWait` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
 
 **`Placement`** — string `"start"` or `"end"` or `"before"` or `"after"`.
 
@@ -1563,6 +1617,18 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 **`Return`** — object. Leave the current subflow.
 
 - `action` — string `"exit_subflow"`, required.
+
+**`RunFields`** — object. Choose whether to wait for output bindings.
+
+- `desktop_flow` — `DesktopFlow`, required.
+- `inputs` — object keys `power_automate_mcp__authoring__Name` values `InputValue` keys ≤ `64`, default `{}`.
+- `wait_for_flow_to_complete` — boolean, default `true`.
+
+**`RunFlow`** — object. Bind enabled outputs only when waiting for completion.
+
+- `action` — string `"language_constructs.run_flow"`, required.
+- `parameters` — `RunFields`, required.
+- `outputs` — object keys `power_automate_mcp__authoring__Name` values `ScopedName` keys ≤ `64`, default `{}`.
 
 **`ScopedName`** — string pattern `^(?:[Gg][Ll][Oo][Bb][Aa][Ll]\.)?[A-Za-z][A-Za-z0-9_]{0,127}$`.
 
@@ -1621,6 +1687,12 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 - `cells` — array of (`Value`), required.
 
 **`Target`** — string `"line"` or `"block"`.
+
+**`TestFlow`** — object. Test a desktop flow and bind enabled outputs.
+
+- `action` — string `"language_constructs.run_test_flow"`, required.
+- `parameters` — `FlowFields`, required.
+- `outputs` — object keys `power_automate_mcp__authoring__Name` values `ScopedName` keys ≤ `64`, default `{}`.
 
 **`TextComposition`** — array of (`Segment`) items ≥ `1` items ≤ `500`. Join literal strings and expr objects as text, even with one segment.
 

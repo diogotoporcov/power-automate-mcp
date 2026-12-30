@@ -4,6 +4,16 @@
 
 Search the same catalog for [email](email.md), [CMD sessions](cmd.md), [OCR](ocr.md), [workstation](workstation.md) and [terminal emulation](terminal-emulation.md). Use the selector inputs from the action description to identify active fields before serializing.
 
+| Designer category | Action                                                                     | Catalog ID                              | Robin signature                      |
+| ----------------- | -------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------ |
+| Run flow          | [Run desktop flow](serialization.md#call-a-desktop-flow)                   | `language_constructs.run_flow`          | `External.RunFlow`                   |
+| Testing           | [Test a desktop flow](serialization.md#author-a-test)                      | `language_constructs.run_test_flow`     | `External.RunTestFlow`               |
+| Testing           | [Assert](serialization.md#author-a-test)                                   | `testing.assert`                        | `Testing.Assert`                     |
+| Variables         | [Evaluate Power Fx expression](expressions.md#evaluate-a-power-fx-formula) | `language_constructs.evaluate_power_fx` | `External.EvaluatePowerFxExpression` |
+| Message boxes     | [Display custom form](custom-forms.md)                                     | `display.show_custom_dialog`            | `Display.ShowCustomDialog`           |
+
+A description lists fixed bindings. For both desktop flow calls, the selected flow determines the names and types in the dynamic `inputs` and `outputs` maps. A description with empty fixed outputs can still accept those bindings.
+
 ## Office and file transfer actions
 
 See [Excel](excel.md), [Word](word.md) and [FTP, SFTP and FTPS](ftp.md) for Classic selectors, instance references and complete serialization examples. Catalog search and serialization work headlessly. Desktop execution requires the corresponding applications or server. A successful serialization does not check credentials, document permissions or connectivity.
@@ -192,7 +202,7 @@ Exact observation keys retain field-level differences even across incompatible s
 
 See [UI automation](ui-automation.md) and [Browser automation](browser-automation.md) for control operands and instance lifetimes.
 
-All 946 registered signatures across 313 conventional actions have emission policies. This count covers the packaged catalog only. Execution evidence varies by signature. Exact technical identities and labels rank first. A category keyword or an exact namespace precedes incidental word matches. For example, searching for `Text` returns all 19 Text actions before other matches from other categories. File and folder predicates, service checks and safe stop use the same catalog lookup as ordinary actions. In a program they require a branch body. A label, a jump or an automatic closing delimiter belongs to the language grammar.
+All 950 registered signatures across 317 conventional actions have emission policies. This count covers the packaged catalog only. Execution evidence varies by signature. Exact technical identities and labels rank first. A category keyword or an exact namespace precedes incidental word matches. For example, searching for `Text` returns all 19 Text actions before other matches from other categories. File and folder predicates, service checks and safe stop use the same catalog lookup as ordinary actions. In a program they require a branch body. A label, a jump or an automatic closing delimiter belongs to the language grammar.
 
 Use the canonical ID when calling `desktop_action_describe`. For example, `web.invoke_web_service` lives in the HTTP category. Set `inputs.variant` to `post_upload` to narrow the description to one signature. Read its parameter order and output bindings before constructing a request. The enum keys are the public choices. A native enum token can differ from its public spelling. A partial description does not certify that any particular runtime variable has the required type.
 
