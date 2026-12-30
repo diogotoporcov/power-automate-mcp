@@ -1,0 +1,340 @@
+{
+  "id": "web_automation.go_to_web_page",
+  "automation_id": "WebAutomation.GoToWebPage",
+  "description": "Go to web page.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "dialog_button": {
+      "kind": "text",
+      "description": "Caption of the button to press in a browser dialog.",
+      "native_name": "DialogButton",
+      "default": "OK",
+      "available_when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true
+      }
+    },
+    "handle_dialog_action": {
+      "kind": "enum",
+      "description": "Choose the handle dialog action.",
+      "options": {
+        "close_it": "CloseIt",
+        "press_button": "PressButton",
+        "do_nothing": "DoNothing"
+      },
+      "default": "do_nothing",
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "navigation_type": {
+      "kind": "enum",
+      "description": "Choose the navigation type.",
+      "options": {
+        "navigate_to_url": "NavigateToUrl",
+        "navigate_back": "NavigateBack",
+        "navigate_forward": "NavigateForward",
+        "reload_web_page": "ReloadWebPage"
+      },
+      "default": "navigate_to_url"
+    },
+    "url": {
+      "kind": "text",
+      "description": "Url.",
+      "native_name": "Url",
+      "available_when": {
+        "navigation_type": "navigate_to_url"
+      }
+    },
+    "wait_for_page_to_load": {
+      "kind": "boolean",
+      "description": "Wait for page to load.",
+      "default": true
+    },
+    "wait_for_page_to_load_timeout": {
+      "kind": "integer",
+      "description": "Seconds to wait for the page to load.",
+      "native_name": "WaitForPageToLoadTimeout",
+      "default": 60,
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "go_to_web_page": {
+      "signature": "WebAutomation.GoToWebPage.GoToWebPage",
+      "when": {
+        "navigation_type": "navigate_to_url",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": ["browser", "url", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "url", "wait_for_page_to_load_timeout"],
+        "editors": {
+          "url": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "go_to_web_page_close_dialog": {
+      "signature": "WebAutomation.GoToWebPage.GoToWebPageCloseDialog",
+      "when": {
+        "navigation_type": "navigate_to_url",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": ["browser", "url", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "url", "wait_for_page_to_load_timeout"],
+        "editors": {
+          "url": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "go_to_web_page_press_dialog_button": {
+      "signature": "WebAutomation.GoToWebPage.GoToWebPagePressDialogButton",
+      "when": {
+        "navigation_type": "navigate_to_url",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": ["browser", "url", "wait_for_page_to_load_timeout", "dialog_button"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "url", "wait_for_page_to_load_timeout", "dialog_button"],
+        "editors": {
+          "url": "text",
+          "dialog_button": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "go_to_web_page_no_wait": {
+      "signature": "WebAutomation.GoToWebPage.GoToWebPageNoWait",
+      "when": {
+        "navigation_type": "navigate_to_url",
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["browser", "url"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "url"],
+        "editors": {
+          "url": "text"
+        }
+      }
+    },
+    "navigate_back": {
+      "signature": "WebAutomation.GoToWebPage.NavigateBack",
+      "when": {
+        "navigation_type": "navigate_back",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": ["browser", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "navigate_back_close_dialog": {
+      "signature": "WebAutomation.GoToWebPage.NavigateBackCloseDialog",
+      "when": {
+        "navigation_type": "navigate_back",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": ["browser", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "navigate_back_press_dialog_button": {
+      "signature": "WebAutomation.GoToWebPage.NavigateBackPressDialogButton",
+      "when": {
+        "navigation_type": "navigate_back",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": ["browser", "wait_for_page_to_load_timeout", "dialog_button"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "wait_for_page_to_load_timeout", "dialog_button"],
+        "editors": {
+          "dialog_button": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "navigate_back_no_wait": {
+      "signature": "WebAutomation.GoToWebPage.NavigateBackNoWait",
+      "when": {
+        "navigation_type": "navigate_back",
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["browser"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser"]
+      }
+    },
+    "navigate_forward": {
+      "signature": "WebAutomation.GoToWebPage.NavigateForward",
+      "when": {
+        "navigation_type": "navigate_forward",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": ["browser", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "navigate_forward_close_dialog": {
+      "signature": "WebAutomation.GoToWebPage.NavigateForwardCloseDialog",
+      "when": {
+        "navigation_type": "navigate_forward",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": ["browser", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "navigate_forward_press_dialog_button": {
+      "signature": "WebAutomation.GoToWebPage.NavigateForwardPressDialogButton",
+      "when": {
+        "navigation_type": "navigate_forward",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": ["browser", "wait_for_page_to_load_timeout", "dialog_button"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "wait_for_page_to_load_timeout", "dialog_button"],
+        "editors": {
+          "dialog_button": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "navigate_forward_no_wait": {
+      "signature": "WebAutomation.GoToWebPage.NavigateForwardNoWait",
+      "when": {
+        "navigation_type": "navigate_forward",
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["browser"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser"]
+      }
+    },
+    "reload_web_page": {
+      "signature": "WebAutomation.GoToWebPage.ReloadWebPage",
+      "when": {
+        "navigation_type": "reload_web_page",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": ["browser", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "reload_web_page_close_dialog": {
+      "signature": "WebAutomation.GoToWebPage.ReloadWebPageCloseDialog",
+      "when": {
+        "navigation_type": "reload_web_page",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": ["browser", "wait_for_page_to_load_timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "wait_for_page_to_load_timeout"],
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "reload_web_page_press_dialog_button": {
+      "signature": "WebAutomation.GoToWebPage.ReloadWebPagePressDialogButton",
+      "when": {
+        "navigation_type": "reload_web_page",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": ["browser", "wait_for_page_to_load_timeout", "dialog_button"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "wait_for_page_to_load_timeout", "dialog_button"],
+        "editors": {
+          "dialog_button": "text"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        }
+      }
+    },
+    "reload_web_page_no_wait": {
+      "signature": "WebAutomation.GoToWebPage.ReloadWebPageNoWait",
+      "when": {
+        "navigation_type": "reload_web_page",
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["browser"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser"]
+      }
+    }
+  }
+}

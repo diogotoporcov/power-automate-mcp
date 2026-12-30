@@ -1,0 +1,318 @@
+{
+  "web_automation.click": {
+    "name": "Click link on web page",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "click_type": "Click type",
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "mouse_click": "Mouse click",
+      "mouse_position_relative_to_element": "Mouse position relative to element",
+      "offset_x": "Offset x",
+      "offset_y": "Offset y",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.click_download_link": {
+    "name": "Click download link on web page",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "destination_folder": "Destination folder",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.close_web_browser": {
+    "name": "Close web browser",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "browser": "Browser instance"
+    }
+  },
+  "web_automation.create_new_tab": {
+    "name": "Create new tab",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "browser": "Browser instance",
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "url": "Url",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout"
+    }
+  },
+  "web_automation.get_details_of_element": {
+    "name": "Get details of element on web page",
+    "keywords": ["Browser automation", "Web data extraction"],
+    "parameters": {
+      "attribute_name": "Attribute name",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.get_details_of_web_page": {
+    "name": "Get details of web page",
+    "keywords": ["Browser automation", "Web data extraction"],
+    "parameters": {
+      "browser": "Browser instance",
+      "details_type": "Details type"
+    }
+  },
+  "web_automation.get_web_control": {
+    "name": "Get web control",
+    "keywords": ["Browser automation", "Web data extraction"],
+    "parameters": {
+      "element": "Control"
+    }
+  },
+  "web_automation.take_screenshot": {
+    "name": "Take screenshot of web page",
+    "keywords": ["Browser automation", "Web data extraction"],
+    "parameters": {
+      "element": "Control",
+      "file": "File",
+      "file_format": "File format",
+      "operation": "Operation",
+      "save_mode": "Save mode",
+      "browser": "Browser instance"
+    }
+  },
+  "web_automation.execute_javascript": {
+    "name": "Run JavaScript function on web page",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "browser": "Browser instance",
+      "javascript": "Javascript"
+    }
+  },
+  "web_automation.focus": {
+    "name": "Focus text field on web page",
+    "keywords": ["Browser automation", "Web form filling"],
+    "parameters": {
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.populate_text_field": {
+    "name": "Populate text field on web page",
+    "keywords": ["Browser automation", "Web form filling"],
+    "parameters": {
+      "dialog_button": "Dialog button",
+      "emulate_typing": "Emulate typing",
+      "handle_dialog_action": "Handle dialog action",
+      "mode": "Mode",
+      "text": "Text",
+      "unfocus_after_populate": "Unfocus after populate",
+      "use_physical_keyboard": "Use physical keyboard",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.press_button": {
+    "name": "Press button on web page",
+    "keywords": ["Browser automation", "Web form filling"],
+    "parameters": {
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.select_radio_button": {
+    "name": "Select radio button on web page",
+    "keywords": ["Browser automation", "Web form filling"],
+    "parameters": {
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.set_checkbox_state": {
+    "name": "Set check box state on web page",
+    "keywords": ["Browser automation", "Web form filling"],
+    "parameters": {
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "state": "State",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.set_drop_down_list_value": {
+    "name": "Set drop-down list value on web page",
+    "keywords": ["Browser automation", "Web form filling"],
+    "parameters": {
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "operation": "Operation",
+      "option_names": "Option names",
+      "option_indices": "Options indeces",
+      "use_regular_expression": "Use regular expression",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.go_to_web_page": {
+    "name": "Go to web page",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "browser": "Browser instance",
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "navigation_type": "Navigation type",
+      "url": "Url",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout"
+    }
+  },
+  "web_automation.hover_over_element": {
+    "name": "Hover mouse over element on web page",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "use_actual_mouse": "Use actual mouse",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "if_web_automation.if_web_page_contains": {
+    "name": "If web page contains",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "contains_mode": "Contains mode",
+      "text": "Text",
+      "check_element_state": "Check element state",
+      "state": "State",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  },
+  "web_automation.launch_chrome": {
+    "name": "Launch new Chrome",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "custom_profile": "Use custom profile",
+      "attach_mode": "Attach mode",
+      "match_mode": "Match mode",
+      "attach_timeout": "Attach timeout",
+      "clear_cache": "Clear cache",
+      "clear_cookies": "Clear cookies",
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "launch_mode": "Launch mode",
+      "tab_title": "Tab title",
+      "tab_url": "Tab url",
+      "timeout": "Timeout",
+      "url": "Url",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "window_state": "Window state",
+      "communication_mode": "Communication mode",
+      "profile_mode": "Pi p user data folder mode",
+      "profile_path": "Pi p user data folder path",
+      "target_desktop": "Target desktop"
+    }
+  },
+  "web_automation.launch_edge": {
+    "name": "Launch new Microsoft Edge",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "custom_profile": "Use custom profile",
+      "attach_mode": "Attach mode",
+      "match_mode": "Match mode",
+      "attach_timeout": "Attach timeout",
+      "clear_cache": "Clear cache",
+      "clear_cookies": "Clear cookies",
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "launch_mode": "Launch mode",
+      "tab_title": "Tab title",
+      "tab_url": "Tab url",
+      "timeout": "Timeout",
+      "url": "Url",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "window_state": "Window state",
+      "communication_mode": "Communication mode",
+      "profile_mode": "Pi p user data folder mode",
+      "profile_path": "Pi p user data folder path",
+      "target_desktop": "Target desktop"
+    }
+  },
+  "web_automation.launch_firefox": {
+    "name": "Launch new Firefox",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "custom_profile": "Use custom profile",
+      "attach_mode": "Attach mode",
+      "match_mode": "Match mode",
+      "attach_timeout": "Attach timeout",
+      "clear_cache": "Clear cache",
+      "clear_cookies": "Clear cookies",
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "launch_mode": "Launch mode",
+      "tab_title": "Tab title",
+      "tab_url": "Tab url",
+      "timeout": "Timeout",
+      "url": "Url",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "window_state": "Window state",
+      "communication_mode": "Communication mode",
+      "profile_mode": "Pi p user data folder mode",
+      "profile_path": "Pi p user data folder path",
+      "target_desktop": "Target desktop"
+    }
+  },
+  "web_automation.launch_internet_explorer": {
+    "name": "Launch new Internet Explorer",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "attach_mode": "Attach mode",
+      "attach_timeout": "Attach timeout",
+      "clear_cache": "Clear cache",
+      "clear_cookies": "Clear cookies",
+      "custom_user_agent_string": "Custom user agent string",
+      "dialog_button": "Dialog button",
+      "handle_dialog_action": "Handle dialog action",
+      "launch_mode": "Launch mode",
+      "tab_title": "Tab title",
+      "tab_url": "Tab url",
+      "url": "Url",
+      "wait_for_page_to_load": "Wait for page to load",
+      "wait_for_page_to_load_timeout": "Wait for page to load timeout",
+      "window_state": "Window state",
+      "target_desktop": "Target desktop"
+    }
+  },
+  "wait_web_automation.wait_for_web_page_content": {
+    "name": "Wait for web page content",
+    "keywords": ["Browser automation"],
+    "parameters": {
+      "contains_mode": "Contains mode",
+      "text": "Text",
+      "check_element_state": "Check element state",
+      "state": "State",
+      "browser": "Browser instance",
+      "element": "Control"
+    }
+  }
+}

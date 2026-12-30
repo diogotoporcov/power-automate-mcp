@@ -209,6 +209,15 @@ class Catalog:
         if not variants:
             raise QueryError("NO_VARIANT: Remove conflicting selectors and describe again.")
 
+        # Project each copied signature independently. A switch can be an emitted
+        # argument even when changing it does not select another signature.
+        for variant in variants.values():
+            variant.parameter_order[:] = [
+                key
+                for key in variant.parameter_order
+                if action.available(key, variant, inputs, partial=True)
+            ]
+
         fields = [set(v.parameter_order).union(v.when) for v in variants.values()]
 
         if not any(inputs.keys() <= available for available in fields):
@@ -228,10 +237,14 @@ class Catalog:
             parameters=active,
             authoring={
                 key: AuthoringInputs(
-                    references=policy.references,
-                    compositions=list(policy.editors),
-                    access_only=[k for k in policy.references if policy.access_only(action, k)],
-                    modifies=policy.modifies,
+                    references=[k for k in policy.references if k in variants[key].parameter_order],
+                    compositions=[k for k in policy.editors if k in variants[key].parameter_order],
+                    access_only=[
+                        k
+                        for k in policy.references
+                        if k in variants[key].parameter_order and policy.access_only(action, k)
+                    ],
+                    modifies=[k for k in policy.modifies if k in variants[key].parameter_order],
                 )
                 for key, policy in self._emission.get(action.id, {}).items()
                 if key in variants

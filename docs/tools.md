@@ -26,7 +26,7 @@ Use JSON objects and omit unused options. Each entry lists the modes that actual
 - [Panels and UI elements](#panels-and-ui-elements) (6)
 - [Action editing](#action-editing) (16)
 - [Execution and debugging](#execution-and-debugging) (9)
-- [Variables](#variables) (4)
+- [Variables](#variables) (10)
 
 ## Catalog and authoring
 
@@ -50,7 +50,7 @@ Search the action catalog without desktop access. Use the returned ID for descri
 Inspect action parameters and native signatures without desktop access. Omit inputs to see all choices before selecting a variant. See authoring for direct references, indexed reads and text composition by variant. Consult the linked references only when you need additional guidance.
 
 - `action` — `ActionId`, required. Canonical ID returned by search.
-- `inputs` — `Values`, default `{}`. Partial parameter values by ID. Omit unknown choices. Use JSON Booleans for switches and option IDs for enums.
+- `inputs` — `Values`, default `{}`. Explicit choices hide inactive arguments. Omit undecided choices to explore alternatives. Use JSON Booleans for switches and option IDs for enums.
 
 **`ActionId`** — string pattern `^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`.
 
@@ -64,7 +64,7 @@ Inspect action parameters and native signatures without desktop access. Omit inp
 
 `full`, `read-only`, `headless`
 
-Serialize a structured action or batch to classic Robin. Use strings for literal text, expr for Classic expressions without percent wrappers, and lists of strings and expr objects for messages. Review dependencies before editing.
+Generate portable classic Robin. Prefer desktop_action_insert for edits. Use strings for literal text, expr for Classic expressions without percent wrappers, and lists of strings and expr objects for messages. Review dependencies before editing.
 
 - `actions` — exactly one of (`Body` or `Node`), required. One action or a nonempty batch. Use strings for literal text, expr for values and lists of strings and expr objects for mixed text.
 - `context` — `Context`, default `{}`. Known names and optional closed-world checking.
@@ -72,12 +72,12 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 
 **`ActionId`** — string length ≤ `501` pattern `^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`.
 
-**`Argument`** — exactly one of (`InputValue` or `Compound`).
+**`Argument`** — exactly one of (`InputValue` or `Compound` or `ElementReference` or `ImageReferences`).
 
 **`Assignment`** — object. Assign a value, a Classic expression or an ordered text composition.
 
 - `action` — string `"set"`, required.
-- `variable` — `Name`, required.
+- `variable` — `ScopedName`, required.
 - `value` — `InputValue`, required.
 - `metadata` — `Metadata`, default `{}`.
 
@@ -96,10 +96,12 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 - `condition` — `Condition`, required.
 - `then` — `Body`, required.
 
-**`Call`** — object. Call a subflow without arguments.
+**`Call`** — object. Call a subflow with named input values and output bindings.
 
 - `action` — string `"run_subflow"`, required.
 - `subflow` — `Name`, required.
+- `inputs` — object keys `Name` values `InputValue` keys ≤ `64`, default `{}`.
+- `outputs` — object keys `Name` values `ScopedName` keys ≤ `64`, default `{}`.
 
 **`Card`** — object. Describe one text field and its submit button.
 
@@ -124,6 +126,21 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 - `value` — any of (`Value` or null), default `null`.
 - `ignore_case` — boolean, default `false`.
 - `body` — `Body`, required.
+
+**`CatalogCondition`** — object. Run a branch using a native predicate and its optional output bindings.
+
+- `action` — string `"if_ocr.if_text_on_screen"` or `"if_ui_automation.if_image"` or `"if_ui_automation.if_remote_desktop_is_available"` or `"if_ui_automation.if_window"` or `"if_ui_automation.if_window_contains"` or `"if_web_automation.if_web_page_contains"`, required.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
+- `outputs` — object values `Name` keys ≤ `64`, default `{}`.
+- `then` — `Body`, required.
+- `else` — `Body`, default `[]`.
+
+**`CatalogWait`** — object. Wait for a native condition and bind any results on success.
+
+- `action` — string `"wait_ocr.wait_for_text_on_screen"` or `"wait_ui_automation.wait_for_image"` or `"wait_ui_automation.wait_for_remote_desktop"` or `"wait_ui_automation.wait_for_window"` or `"wait_ui_automation.wait_for_window_content"` or `"wait_web_automation.wait_for_web_page_content"`, required.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
+- `outputs` — object values `Name` keys ≤ `64`, default `{}`.
+- `timeout_seconds` — any of (integer ≤ `2147483647` > `0` or `Variable` or null), default `null`.
 
 **`ColumnSelector`** — any of (`power_automate_mcp__authoring__Text__2` or `Index` or `Variable`).
 
@@ -153,13 +170,13 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 
 **`Context`** — object. Treat undeclared dependencies as external unless complete is true.
 
-- `variables` — array of (`Name`) items ≤ `500`, default `[]`.
+- `variables` — array of (`ScopedName`) items ≤ `500`, default `[]`.
 - `subflows` — array of (`Name`) items ≤ `500`, default `[]`.
 - `complete` — boolean, default `false`.
 
 **`Conventional`** — object. Bind canonical parameter and output IDs using a reviewed catalog variant.
 
-- `action` — `ActionId` excluding (`"if_ocr.if_text_on_screen"` or `"wait_ocr.wait_for_text_on_screen"` or `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"scripting.run_dot_net_script"`), required.
+- `action` — `ActionId` excluding (`"if_ocr.if_text_on_screen"` or `"if_ui_automation.if_image"` or `"if_ui_automation.if_remote_desktop_is_available"` or `"if_ui_automation.if_window"` or `"if_ui_automation.if_window_contains"` or `"if_web_automation.if_web_page_contains"` or `"wait_ocr.wait_for_text_on_screen"` or `"wait_ui_automation.wait_for_image"` or `"wait_ui_automation.wait_for_remote_desktop"` or `"wait_ui_automation.wait_for_window"` or `"wait_ui_automation.wait_for_window_content"` or `"wait_web_automation.wait_for_web_page_content"` or `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"scripting.run_dot_net_script"`), required.
 - `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
 - `outputs` — object values `Name` keys ≤ `64`, default `{}`.
 
@@ -210,6 +227,10 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 - `values` — exactly one of (array of (any of (`Integer` or `power_automate_mcp__authoring__Text__1`)) items ≥ `1` items ≤ `500` or `Variable`), required.
 - `body` — `Body`, required.
 
+**`ElementReference`** — object. One complete native control operand, supplied verbatim without a repository.
+
+- `element_ref` — string excluding (pattern `[\r\n]|^[iI][mM][gG][rR][eE][pP][oO]\[`) length ≤ `32768` pattern `^[^\W\d]\w*(?:\['(?:[^'\\\x00-\x1f\x7f-\x9f\u2028\u2029]|\\['\\])+'\])+$`, required.
+
 **`EventWait`** — object. Wait for a file or service event with an optional timeout in seconds.
 
 - `action` — string `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"`, required.
@@ -248,6 +269,10 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 
 - `action` — string `"go_to"`, required.
 - `label` — `Name`, required.
+
+**`ImageReferences`** — object. Reference images already stored in the destination flow, in search order.
+
+- `image_refs` — array of (string excluding (pattern `[\r\n]`) length ≤ `32768` pattern `^imgrepo\['(?:[^'\\\x00-\x1f\x7f-\x9f\u2028\u2029]|\\['\\])+'\]$`) items ≥ `1` items ≤ `500`, required.
 
 **`Index`** — integer ≥ `0` ≤ `2147483647`.
 
@@ -296,22 +321,7 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 
 **`Name`** — string length ≤ `128` pattern `^[A-Za-z][A-Za-z0-9_]*$`.
 
-**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `OcrCondition` or `OcrWait` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
-
-**`OcrCondition`** — object. Bind text coordinates within the branch guarded by the OCR predicate.
-
-- `action` — string `"if_ocr.if_text_on_screen"`, required.
-- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
-- `outputs` — object values `Name` keys ≤ `64`, default `{}`.
-- `then` — `Body`, required.
-- `else` — `Body`, default `[]`.
-
-**`OcrWait`** — object. Wait for an OCR match or its disappearance and bind native coordinates.
-
-- `action` — string `"wait_ocr.wait_for_text_on_screen"`, required.
-- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
-- `outputs` — object values `Name` keys ≤ `64`, default `{}`.
-- `timeout_seconds` — any of (integer ≤ `2147483647` > `0` or `Variable` or null), default `null`.
+**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `CatalogCondition` or `CatalogWait` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
 
 **`Predicate`** — string `"contains"` or `"not_contains"` or `"starts_with"` or `"not_starts_with"` or `"ends_with"` or `"not_ends_with"`.
 
@@ -339,6 +349,8 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 **`Return`** — object. Leave the current subflow.
 
 - `action` — string `"exit_subflow"`, required.
+
+**`ScopedName`** — string pattern `^(?:[Gg][Ll][Oo][Bb][Aa][Ll]\.)?[A-Za-z][A-Za-z0-9_]{0,127}$`.
 
 **`ScriptMetadata`** — object. Attach an action note independently of the script description.
 
@@ -400,7 +412,7 @@ Serialize a structured action or batch to classic Robin. Use strings for literal
 
 **`Variable`** — object. Read a variable by identifier.
 
-- `var` — `Name`, required.
+- `var` — `ScopedName`, required.
 
 **`Wait`** — object. Wait a positive whole or fractional number of seconds.
 
@@ -1255,27 +1267,391 @@ Designer. Delete only an explicitly authorized unused repository leaf. May chang
 
 `full`
 
-Designer. Insert a complete Robin fragment into the open draft in one Paste. May change the visible view.
+Designer. Insert actions or existing Robin in one Paste. For structured edits supply actions directly with optional context and separator. Reference existing controls by native element_ref or var. Check uncertain effects before retrying. May change the visible view.
 
 - `session_id` — `Token`, required. Opaque Designer session on this connection.
-- `subflow` — `Name`, required. Exact logical subflow in the open draft.
+- `subflow` — `power_automate_mcp__management__Name`, required. Exact logical subflow in the open draft.
 - `position` — any of (`Position` or null), default `null`. One-based logical margin.
 - `ref` — any of (`Token` or null), default `null`. Single occurrence selection_ref from action_select.
 - `target` — `Target`, default `"line"`. Use block only on a supported opening delimiter.
 - `placement` — `Placement`, required. Insert at an endpoint or relative to one anchor.
-- `robin` — `Source`, required. Pure Robin source, including any complete structures.
+- `robin` — `Source`, required for this input mode. Pure Robin source, including any complete structures.
+- `actions` — exactly one of (`Body` or `Node`), required for this input mode. One action or a nonempty batch. Use strings for literal text, expr for values and lists of strings and expr objects for mixed text.
+- `context` — `Context`, default `{}`. Known names and optional closed-world checking.
+- `separator` — string `"crlf"` or `"lf"`, default `"crlf"`. Generated line separator, without a trailing newline.
 
-**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+Choose `actions` with optional `context` and `separator`, or `robin`.
+
+**`ActionId`** — string length ≤ `501` pattern `^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`.
+
+**`Argument`** — exactly one of (`InputValue` or `Compound` or `ElementReference` or `ImageReferences`).
+
+**`Assignment`** — object. Assign a value, a Classic expression or an ordered text composition.
+
+- `action` — string `"set"`, required.
+- `variable` — `ScopedName`, required.
+- `value` — `InputValue`, required.
+- `metadata` — `Metadata`, default `{}`.
+
+**`Block`** — object. Handle errors in a complete block.
+
+- `action` — string `"block"`, required.
+- `name` — `power_automate_mcp__authoring__Name`, required.
+- `handler` — any of (string `"throw_error"` or `"next_action"` or `"repeat_action"` or `"repeat_block"` or `"end_block"` or `Jump`), required.
+- `retry` — any of (`Retry` or null), default `null`.
+- `body` — `Body`, required.
+
+**`Body`** — array of (`Node`) items ≥ `1` items ≤ `500`.
+
+**`Branch`** — object. Guard a nonempty branch.
+
+- `condition` — `Condition`, required.
+- `then` — `Body`, required.
+
+**`Call`** — object. Call a subflow with named input values and output bindings.
+
+- `action` — string `"run_subflow"`, required.
+- `subflow` — `power_automate_mcp__authoring__Name`, required.
+- `inputs` — object keys `power_automate_mcp__authoring__Name` values `InputValue` keys ≤ `64`, default `{}`.
+- `outputs` — object keys `power_automate_mcp__authoring__Name` values `ScopedName` keys ≤ `64`, default `{}`.
+
+**`Card`** — object. Describe one text field and its submit button.
+
+- `field_id` — `power_automate_mcp__authoring__Name`, required.
+- `label` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
+- `value` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
+- `submit_id` — `power_automate_mcp__authoring__Name`, required.
+- `title` — any of (`power_automate_mcp__authoring__Text__1` or `Variable`), required.
+
+**`CardFields`** — object. Supply a structured card without accepting a raw template.
+
+- `card_template_json` — `Card`, required.
+
+**`CardOutput`** — object. Bind the submitted object and button ID.
+
+- `custom_form_data` — `power_automate_mcp__authoring__Name`, required.
+- `button_pressed` — `power_automate_mcp__authoring__Name`, required.
+
+**`Case`** — object. Match one ordered alternative against the switch operand.
+
+- `operator` — any of (`Comparison` or `Predicate` or `Unary`), required.
+- `value` — any of (`Value` or null), default `null`.
+- `ignore_case` — boolean, default `false`.
+- `body` — `Body`, required.
+
+**`CatalogCondition`** — object. Run a branch using a native predicate and its optional output bindings.
+
+- `action` — string `"if_ocr.if_text_on_screen"` or `"if_ui_automation.if_image"` or `"if_ui_automation.if_remote_desktop_is_available"` or `"if_ui_automation.if_window"` or `"if_ui_automation.if_window_contains"` or `"if_web_automation.if_web_page_contains"`, required.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
+- `outputs` — object values `power_automate_mcp__authoring__Name` keys ≤ `64`, default `{}`.
+- `then` — `Body`, required.
+- `else` — `Body`, default `[]`.
+
+**`CatalogWait`** — object. Wait for a native condition and bind any results on success.
+
+- `action` — string `"wait_ocr.wait_for_text_on_screen"` or `"wait_ui_automation.wait_for_image"` or `"wait_ui_automation.wait_for_remote_desktop"` or `"wait_ui_automation.wait_for_window"` or `"wait_ui_automation.wait_for_window_content"` or `"wait_web_automation.wait_for_web_page_content"`, required.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
+- `outputs` — object values `power_automate_mcp__authoring__Name` keys ≤ `64`, default `{}`.
+- `timeout_seconds` — any of (integer ≤ `2147483647` > `0` or `Variable` or null), default `null`.
+
+**`ColumnSelector`** — any of (`power_automate_mcp__authoring__Text__2` or `Index` or `Variable`).
+
+**`Comment`** — object. Choose comment delimiters from the text.
+
+- `action` — string `"comment"`, required.
+- `text` — `power_automate_mcp__authoring__Text__1`, required.
+
+**`Comparison`** — string `"="` or `"<>"` or `"<"` or `">"` or `"<="` or `">="`.
+
+**`Compound`** — exactly one of (`TableLiteral` or `TableRow` or `TableFilters` or `TableJoin` or `DotNetParameters`).
+
+**`Condition`** — object. Test a value or compare two operands.
+
+- `left` — `Value`, required.
+- `operator` — any of (`Comparison` or `Predicate` or `Unary`), required.
+- `right` — any of (`Value` or null), default `null`.
+- `ignore_case` — boolean, default `false`.
+
+**`Conditional`** — object. Emit a complete IF with ordered alternatives.
+
+- `condition` — `Condition`, required.
+- `then` — `Body`, required.
+- `action` — string `"if"`, required.
+- `else_if` — array of (`Branch`) items ≤ `500`, default `[]`.
+- `else` — `Body`, default `[]`.
+
+**`Context`** — object. Treat undeclared dependencies as external unless complete is true.
+
+- `variables` — array of (`ScopedName`) items ≤ `500`, default `[]`.
+- `subflows` — array of (`power_automate_mcp__authoring__Name`) items ≤ `500`, default `[]`.
+- `complete` — boolean, default `false`.
+
+**`Conventional`** — object. Bind canonical parameter and output IDs using a reviewed catalog variant.
+
+- `action` — `ActionId` excluding (`"if_ocr.if_text_on_screen"` or `"if_ui_automation.if_image"` or `"if_ui_automation.if_remote_desktop_is_available"` or `"if_ui_automation.if_window"` or `"if_ui_automation.if_window_contains"` or `"if_web_automation.if_web_page_contains"` or `"wait_ocr.wait_for_text_on_screen"` or `"wait_ui_automation.wait_for_image"` or `"wait_ui_automation.wait_for_remote_desktop"` or `"wait_ui_automation.wait_for_window"` or `"wait_ui_automation.wait_for_window_content"` or `"wait_web_automation.wait_for_web_page_content"` or `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"` or `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"` or `"variables.filter_list"` or `"display.show_custom_dialog"` or `"scripting.run_dot_net_script"`), required.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
+- `outputs` — object values `power_automate_mcp__authoring__Name` keys ≤ `64`, default `{}`.
+
+**`CustomDialog`** — object. Collect one text input using the reviewed Adaptive Card shape.
+
+- `action` — string `"display.show_custom_dialog"`, required.
+- `parameters` — `CardFields`, required.
+- `outputs` — `CardOutput`, required.
+
+**`DotNetInOut`** — object. Pass a value and bind its updated result.
+
+- `name` — `power_automate_mcp__authoring__Name`, required.
+- `type` — string `"string"` or `"boolean"` or `"datatable"` or `"datetime"` or `"decimal"` or `"double"` or `"dynamic"` or `"integer"` or `"list"` or `"long"`, required.
+- `direction` — string `"in_out"`, required.
+- `input` — `Value`, required.
+- `output` — `power_automate_mcp__authoring__Name`, required.
+
+**`DotNetInput`** — object. Pass a value into the script.
+
+- `name` — `power_automate_mcp__authoring__Name`, required.
+- `type` — string `"string"` or `"boolean"` or `"datatable"` or `"datetime"` or `"decimal"` or `"double"` or `"dynamic"` or `"integer"` or `"list"` or `"long"`, required.
+- `direction` — string `"in"`, required.
+- `input` — `Value`, required.
+
+**`DotNetOutput`** — object. Bind a script result to a PAD variable.
+
+- `name` — `power_automate_mcp__authoring__Name`, required.
+- `type` — string `"string"` or `"boolean"` or `"datatable"` or `"datetime"` or `"decimal"` or `"double"` or `"dynamic"` or `"integer"` or `"list"` or `"long"`, required.
+- `direction` — string `"out"`, required.
+- `output` — `power_automate_mcp__authoring__Name`, required.
+
+**`DotNetParameters`** — object. Expand ordered script parameters into dynamic Robin arguments.
+
+- `kind` — string `"dotnet_parameters"`, required.
+- `items` — array of (exactly one of (`DotNetInput` or `DotNetOutput` or `DotNetInOut`)), required.
+
+**`DotNetScript`** — object. Use the catalog bindings and the reviewed occurrence properties for Run .NET script.
+
+- `action` — string `"scripting.run_dot_net_script"`, required.
+- `parameters` — object values `Argument` keys ≤ `64`, default `{}`.
+- `outputs` — object values `power_automate_mcp__authoring__Name` keys ≤ `64`, default `{}`.
+- `metadata` — `ScriptMetadata`, default `{}`.
+
+**`Each`** — object. Iterate over a literal list or a named collection.
+
+- `action` — string `"for_each"`, required.
+- `item` — `power_automate_mcp__authoring__Name`, required.
+- `values` — exactly one of (array of (any of (`Integer` or `power_automate_mcp__authoring__Text__1`)) items ≥ `1` items ≤ `500` or `Variable`), required.
+- `body` — `Body`, required.
+
+**`ElementReference`** — object. One complete native control operand, supplied verbatim without a repository.
+
+- `element_ref` — string excluding (pattern `[\r\n]|^[iI][mM][gG][rR][eE][pP][oO]\[`) length ≤ `32768` pattern `^[^\W\d]\w*(?:\['(?:[^'\\\x00-\x1f\x7f-\x9f\u2028\u2029]|\\['\\])+'\])+$`, required.
+
+**`EventWait`** — object. Wait for a file or service event with an optional timeout in seconds.
+
+- `action` — string `"wait_file.wait_for_file"` or `"wait_services.wait_for_service"`, required.
+- `parameters` — object values `InputValue` keys ≤ `64`, required.
+- `timeout_seconds` — any of (integer ≤ `2147483647` > `0` or `Variable` or null), default `null`.
+
+**`Expression`** — object. Supply a Classic expression body without outer percent signs.
+
+- `expr` — `ExpressionBody`, required.
+
+**`ExpressionBody`** — string length ≥ `1` length ≤ `512`.
+
+**`Filter`** — object. Apply a bounded rule table to the source collection.
+
+- `action` — string `"variables.filter_list"`, required.
+- `parameters` — `FilterFields`, required.
+- `outputs` — `FilterOutput`, required.
+
+**`FilterFields`** — object. Filter a list using ordered conditions.
+
+- `list_to_filter` — `Variable`, required.
+- `filter_parameters` — array of (`FilterRule`) items ≥ `1` items ≤ `500`, required.
+- `ignore_case` — boolean, default `false`.
+
+**`FilterOutput`** — object. Bind a fresh list.
+
+- `filtered_list` — `power_automate_mcp__authoring__Name`, required.
+
+**`FilterRule`** — object. Compare each item and join subsequent tests with an explicit connective.
+
+- `operator` — any of (`Comparison` or `Predicate` or `Unary`), required.
+- `value` — any of (`Value` or null), default `null`.
+- `join` — any of (string `"and"` or `"or"` or null), default `null`.
+
+**`Goto`** — object. Jump to a local label in this body or an enclosing body.
+
+- `action` — string `"go_to"`, required.
+- `label` — `power_automate_mcp__authoring__Name`, required.
+
+**`ImageReferences`** — object. Reference images already stored in the destination flow, in search order.
+
+- `image_refs` — array of (string excluding (pattern `[\r\n]`) length ≤ `32768` pattern `^imgrepo\['(?:[^'\\\x00-\x1f\x7f-\x9f\u2028\u2029]|\\['\\])+'\]$`) items ≥ `1` items ≤ `500`, required.
+
+**`Index`** — integer ≥ `0` ≤ `2147483647`.
+
+**`InputValue`** — exactly one of (`Value` or `TextComposition`).
+
+**`Integer`** — integer ≥ `-2147483648` ≤ `2147483647`.
+
+**`Jump`** — object. Select a label in the current fragment as the recovery target.
+
+- `go_to` — `power_automate_mcp__authoring__Name`, required.
+
+**`Label`** — object. Declare a unique local destination.
+
+- `action` — string `"label"`, required.
+- `name` — `power_automate_mcp__authoring__Name`, required.
+
+**`LastError`** — object. Bind the most recent flow error, optionally clearing it.
+
+- `action` — string `"get_last_error"`, required.
+- `variable` — `power_automate_mcp__authoring__Name`, required.
+- `reset` — boolean, default `false`.
+
+**`LongExpression`** — object. Spell the expression key in full.
+
+- `expression` — `ExpressionBody`, required.
+
+**`Loop`** — object. Count in either direction with a nonzero step.
+
+- `action` — string `"loop"`, required.
+- `index` — `power_automate_mcp__authoring__Name`, required.
+- `from` — any of (`Integer` or `Variable`), required.
+- `to` — any of (`Integer` or `Variable`), required.
+- `step` — any of (`Integer` or `Variable`), required.
+- `body` — `Body`, required.
+
+**`LoopControl`** — object. Transfer control to the nearest enclosing loop.
+
+- `action` — string `"exit_loop"` or `"next_loop"`, required.
+
+**`Metadata`** — object. Apply occurrence properties only to supported assignments.
+
+- `enabled` — boolean, default `true`.
+- `logging` — any of (boolean or null), default `null`.
+- `name` — any of (string length ≤ `128` or null), default `null`.
+- `note` — any of (string length ≤ `1024` or null), default `null`.
+
+**`Node`** — exactly one of (`Assignment` or `Comment` or `Wait` or `Call` or `Region` or `Conditional` or `Loop` or `Each` or `Switch` or `While` or `LoopControl` or `Process` or `CatalogCondition` or `CatalogWait` or `Label` or `Goto` or `Return` or `Stop` or `LastError` or `EventWait` or `Filter` or `CustomDialog` or `Block` or `DotNetScript` or `Conventional`).
 
 **`Placement`** — string `"start"` or `"end"` or `"before"` or `"after"`.
 
 **`Position`** — integer ≥ `1` ≤ `2147483647`.
 
+**`Predicate`** — string `"contains"` or `"not_contains"` or `"starts_with"` or `"not_starts_with"` or `"ends_with"` or `"not_ends_with"`.
+
+**`Process`** — object. Guard a body with a native catalog predicate.
+
+- `action` — string `"if_system.if_process"` or `"if_file.if_file"` or `"if_folder.if_folder_exists"` or `"if_services.if_service"` or `"if_flow_control.if_safe_stop"`, required.
+- `parameters` — object values `InputValue` keys ≤ `64`, required.
+- `then` — `Body`, required.
+- `else` — `Body`, default `[]`.
+
+**`Region`** — object. Group actions without adding indentation.
+
+- `action` — string `"region"`, required.
+- `name` — string length ≥ `1` length ≤ `128`, required.
+- `body` — `Body`, required.
+
+**`Retry`** — object. Configure the retry limit and optional exponential backoff.
+
+- `count` — integer ≤ `2147483647` > `0`, required.
+- `wait` — integer ≥ `0` ≤ `2147483647`, required.
+- `exponential` — boolean, default `false`.
+- `minimum` — any of (integer ≥ `0` ≤ `2147483647` or null), default `null`.
+- `maximum` — any of (integer ≥ `0` ≤ `2147483647` or null), default `null`.
+
+**`Return`** — object. Leave the current subflow.
+
+- `action` — string `"exit_subflow"`, required.
+
+**`ScopedName`** — string pattern `^(?:[Gg][Ll][Oo][Bb][Aa][Ll]\.)?[A-Za-z][A-Za-z0-9_]{0,127}$`.
+
+**`ScriptMetadata`** — object. Attach an action note independently of the script description.
+
+- `note` — string length ≤ `1024`, default `""`.
+
+**`Segment`** — exactly one of (`power_automate_mcp__authoring__Text__1` or `Expression` or `LongExpression`).
+
 **`Source`** — string length ≥ `1` length ≤ `1048576` pattern `^[^\x00]*[^\s\x00][^\x00]*$`.
+
+**`Stop`** — object. Finish the flow, optionally reporting an error.
+
+- `action` — string `"stop_flow"`, required.
+- `message` — any of (`power_automate_mcp__authoring__Text__1` or `Variable` or null), default `null`.
+
+**`Switch`** — object. Select a branch with an optional fallback.
+
+- `action` — string `"switch"`, required.
+- `value` — `Value`, required.
+- `cases` — array of (`Case`) items ≥ `1` items ≤ `500`, required.
+- `default` — `Body`, default `[]`.
+
+**`TableFilterRule`** — object. Compare one column and connect subsequent rules with AND or OR.
+
+- `column` — `ColumnSelector`, required.
+- `operator` — any of (`Comparison` or string `"contains"` or `"not_contains"` or `"starts_with"` or `"not_starts_with"` or `"ends_with"` or `"not_ends_with"` or `"is_empty"` or `"is_not_empty"` or `"is_blank"` or `"is_not_blank"`), required.
+- `value` — any of (`Value` or null), default `null`.
+- `join` — any of (string `"and"` or `"or"` or null), default `null`.
+
+**`TableFilters`** — object. Supply the ordered rules for filtering a data table.
+
+- `kind` — string `"table_filters"`, required.
+- `rules` — array of (`TableFilterRule`) items ≥ `1`, required.
+
+**`TableJoin`** — object. Supply the ordered column comparisons for joining two data tables.
+
+- `kind` — string `"table_join"`, required.
+- `rules` — array of (`TableJoinRule`) items ≥ `1`, required.
+
+**`TableJoinRule`** — object. Compare one column from each input table.
+
+- `left` — `ColumnSelector`, required.
+- `operator` — `Comparison`, required.
+- `right` — `ColumnSelector`, required.
+
+**`TableLiteral`** — object. Create a table with ordered headers and rows of equal width.
+
+- `kind` — string `"table"`, required.
+- `columns` — array of (`power_automate_mcp__authoring__Text__1`), required.
+- `rows` — array of (array of (`Value`)), required.
+
+**`TableRow`** — object. Supply cells for a single inserted row.
+
+- `kind` — string `"row"`, required.
+- `cells` — array of (`Value`), required.
 
 **`Target`** — string `"line"` or `"block"`.
 
+**`TextComposition`** — array of (`Segment`) items ≥ `1` items ≤ `500`. Join literal strings and expr objects as text, even with one segment.
+
 **`Token`** — string length ≥ `1` length ≤ `100`.
+
+**`Unary`** — string `"is_empty"` or `"is_not_empty"` or `"is_blank"` or `"is_not_blank"`.
+
+**`Value`** — exactly one of (`power_automate_mcp__authoring__Text__1` or `LongExpression` or `Integer` or number excluding (integer) or boolean or `Variable` or `Expression`).
+
+**`Variable`** — object. Read a variable by identifier.
+
+- `var` — `ScopedName`, required.
+
+**`Wait`** — object. Wait a positive whole or fractional number of seconds.
+
+- `action` — string `"wait"`, required.
+- `seconds` — any of (integer ≤ `2147483647` > `0` or number ≤ `2147483647` > `0`), required.
+
+**`While`** — object. Test a condition before each iteration.
+
+- `action` — string `"loop_condition"`, required.
+- `condition` — `Condition`, required.
+- `body` — `Body`, required.
+
+**`power_automate_mcp__authoring__Name`** — string length ≤ `128` pattern `^[A-Za-z][A-Za-z0-9_]*$`.
+
+**`power_automate_mcp__authoring__Text__1`** — string length ≤ `32768`.
+
+**`power_automate_mcp__authoring__Text__2`** — string length ≥ `1` length ≤ `32768`.
+
+**`power_automate_mcp__management__Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
 
 ### desktop_action_copy
 
@@ -1719,6 +2095,12 @@ Set one Ready Designer breakpoint. Check breakpoint_target. May navigate, select
 - [`desktop_variable_find_usages`](#desktop_variable_find_usages)
 - [`desktop_variable_read`](#desktop_variable_read)
 - [`desktop_variable_inspect`](#desktop_variable_inspect)
+- [`desktop_variable_create`](#desktop_variable_create)
+- [`desktop_variable_edit`](#desktop_variable_edit)
+- [`desktop_variable_delete`](#desktop_variable_delete)
+- [`desktop_variable_set_pinned`](#desktop_variable_set_pinned)
+- [`desktop_variable_reset`](#desktop_variable_reset)
+- [`desktop_variable_clear_values`](#desktop_variable_clear_values)
 
 ### desktop_variable_list
 
@@ -1780,11 +2162,11 @@ Focus named flow variables on the visible Designer tab. Returns potentially sens
 
 `full`
 
-Inspect one Designer variable. Use info, head, tail, page, row or cell. Page list items, property names or table rows with next_offset. Check clipped for cuts. Values may be sensitive. Requires foreground and selected scope. May move focus. Values can be residual. Check for open dialogs after interruption. Never retry automatically.
+Inspect one Designer variable. Use properties for configuration or info, head, tail, page, row or cell for values. Page list items, property names or table rows with next_offset. Check clipped for cuts. Values may be sensitive. Requires foreground and selected scope. May move focus. Values can be residual. Check for open dialogs after interruption. Never retry automatically.
 
 - `group` — `Group`, default `"flow"`. With name and scope only. A reference already identifies its group.
 - `path` — any of (array of (any of (integer ≥ `0` ≤ `2147483646` or string length ≤ `256`)) items ≥ `1` items ≤ `8` or null), default `null`. Literal keys and zero-based positions.
-- `operation` — any of (string `"info"` or `"head"` or `"tail"` or `"page"` or `"row"` or `"cell"` or null), default `null`. Tables default to info. Use row and column for a table cell.
+- `operation` — any of (string `"info"` or `"head"` or `"tail"` or `"page"` or `"row"` or `"cell"` or `"properties"` or null), default `null`. Tables default to info. Use row and column for a table cell.
 - `offset` — any of (integer ≥ `0` ≤ `2147483646` or null), default `null`. Zero-based start of a page.
 - `limit` — any of (integer ≥ `1` ≤ `25` or null), default `null`. Head, tail or page size. Defaults to five.
 - `columns` — any of (array of (any of (integer ≥ `0` ≤ `2147483646` or string length ≤ `256`)) items ≥ `1` items ≤ `16` or null), default `null`. Ordered, unique headers or positions.
@@ -1797,5 +2179,137 @@ Inspect one Designer variable. Use info, head, tail, page, row or cell. Page lis
 - `subflow` — any of (string length ≥ `1` length ≤ `128` or null), default `null`. Local owner only.
 
 **`Group`** — string `"input"` or `"output"` or `"flow"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_create
+
+`full`
+
+Designer. Create an input or output in the draft. Local arguments require subflow. May change the visible view.
+
+- `data_type` — any of (string `"text"` or `"number"` or `"boolean"` or `"list"` or `"custom_object"` or `"datatable"` or `"browser"` or `"excel"` or `"word"` or `"powerpoint"` or `"outlook"` or `"access"` or `"terminal"` or null), default `null`. Default type for Flow or declared global argument type.
+- `default_value` — any of (`DefaultValue` or null), default `null`. Literal default. Omit to preserve. Use JSON collections directly.
+- `external_name` — any of (`Name` or null), default `null`. External name of a global argument.
+- `description` — any of (string length ≤ `4096` or null), default `null`. Description of a global argument.
+- `sensitive` — any of (boolean or null), default `null`. Mark the variable as sensitive or explicitly remove the marking.
+- `optional` — any of (boolean or null), default `null`. Allow a global input to be omitted.
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `scope` — `Scope`, required. Global or local ownership. Omit with variable_ref.
+- `group` — string `"input"` or `"output"`, required. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+- `name` — `Name`, required. New internal name.
+
+**`DefaultValue`** — any of (string or integer or number or boolean or array of (`JsonValue`) or object values `JsonValue`).
+
+**`JsonValue`** — .
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_edit
+
+`full`
+
+Designer. Edit a variable in the draft. Supply name to rename. Merging requires explicit consent. May change the visible view.
+
+- `data_type` — any of (string `"text"` or `"number"` or `"boolean"` or `"list"` or `"custom_object"` or `"datatable"` or `"browser"` or `"excel"` or `"word"` or `"powerpoint"` or `"outlook"` or `"access"` or `"terminal"` or null), default `null`. Default type for Flow or declared global argument type.
+- `default_value` — any of (`DefaultValue` or null), default `null`. Literal default. Omit to preserve. Use JSON collections directly.
+- `external_name` — any of (`Name` or null), default `null`. External name of a global argument.
+- `description` — any of (string length ≤ `4096` or null), default `null`. Description of a global argument.
+- `sensitive` — any of (boolean or null), default `null`. Mark the variable as sensitive or explicitly remove the marking.
+- `optional` — any of (boolean or null), default `null`. Allow a global input to be omitted.
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `variable_ref` — any of (`Token` or null), default `null`. Opaque reference from the latest variable list in this session.
+- `target_name` — any of (`Name` or null), default `null`. Exact current name when addressing without variable_ref.
+- `scope` — any of (`Scope` or null), default `null`. Global or local ownership. Omit with variable_ref.
+- `group` — any of (`Group` or null), default `null`. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+- `name` — any of (`Name` or null), default `null`. New internal name. Conflicts require explicit merge consent.
+- `clear_default` — any of (boolean or null), default `false`. Clear a Text input or a Text or Number Flow default.
+- `merge_if_exists` — boolean, default `false`. Allow a native merge during rename. Requires name. Properties and sensitivity can be lost.
+
+**`DefaultValue`** — any of (string or integer or number or boolean or array of (`JsonValue`) or object values `JsonValue`).
+
+**`Group`** — string `"input"` or `"output"` or `"flow"`.
+
+**`JsonValue`** — .
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_delete
+
+`full`
+
+Designer. Delete one argument after exact confirmation. May break references. May change the visible view.
+
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `variable_ref` — any of (`Token` or null), default `null`. Opaque reference from the latest variable list in this session.
+- `target_name` — any of (`Name` or null), default `null`. Exact current name when addressing without variable_ref.
+- `scope` — any of (`Scope` or null), default `null`. Global or local ownership. Omit with variable_ref.
+- `group` — any of (string `"input"` or `"output"` or null), default `null`. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_set_pinned
+
+`full`
+
+Designer. Set the desired pin state of one variable. May change the visible view.
+
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `variable_ref` — any of (`Token` or null), default `null`. Opaque reference from the latest variable list in this session.
+- `target_name` — any of (`Name` or null), default `null`. Exact current name when addressing without variable_ref.
+- `scope` — any of (`Scope` or null), default `null`. Global or local ownership. Omit with variable_ref.
+- `group` — any of (`Group` or null), default `null`. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+- `pinned` — boolean, required. Desired pin state.
+
+**`Group`** — string `"input"` or `"output"` or `"flow"`.
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_reset
+
+`full`
+
+Designer. Reset a Flow variable when the native command is enabled. May change the visible view.
+
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `variable_ref` — any of (`Token` or null), default `null`. Opaque reference from the latest variable list in this session.
+- `target_name` — any of (`Name` or null), default `null`. Exact current name when addressing without variable_ref.
+- `scope` — any of (`Scope` or null), default `null`. Global or local ownership. Omit with variable_ref.
+- `group` — any of (string `"flow"` or null), default `null`. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_clear_values
+
+`full`
+
+Designer. Clear current Designer variable values while preserving defaults. May change the visible view.
+
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
 
 **`Token`** — string length ≥ `1` length ≤ `100`.

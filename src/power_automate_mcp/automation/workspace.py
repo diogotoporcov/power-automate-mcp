@@ -51,13 +51,19 @@ class Workspace(Functions):
                 self.activate()
 
             self._root()
+            if job.entry and job.peer:
+                self.verified_peer(job.entry, job.peer)
+
             result = self._execute(job)
 
             if managed:
                 self.dismiss()
                 self.front()
 
-                return Observation(result=result, command_digest=digest, receipt=self.receipt)
+                peers = getattr(self, "peers", []) if isinstance(job.request, m.Elements) else []
+                return Observation(
+                    result=result, command_digest=digest, receipt=self.receipt, peers=peers
+                )
 
             if isinstance(job.request, Search):
                 self.search_root()
@@ -78,7 +84,10 @@ class Workspace(Functions):
                 # all_positions already compared the last margin with the live subflow total.
                 count = self._logical_count(result.selected)
 
-            return Observation(result=result, revision=revision, logical_count=count)
+            variable_peers = self.variable_peers if isinstance(job.request, Variables) else []
+            return Observation(
+                result=result, revision=revision, logical_count=count, peers=variable_peers
+            )
 
         except Refused as problem:
             if isinstance(job.request, m.Browse | m.Mutation):

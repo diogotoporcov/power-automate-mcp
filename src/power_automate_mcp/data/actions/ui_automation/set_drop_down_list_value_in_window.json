@@ -1,0 +1,162 @@
+{
+  "id": "ui_automation.set_drop_down_list_value_in_window",
+  "automation_id": "UIAutomation.SetDropDownListValueInWindow",
+  "description": "Set drop-down list value in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "DropDownList"
+    },
+    "operation": {
+      "kind": "enum",
+      "description": "Choose the operation.",
+      "options": {
+        "clear_all_options": "ClearAllOptions",
+        "select_options_by_name": "SelectOptionsByName",
+        "select_options_by_index": "SelectOptionsByIndex"
+      },
+      "default": "clear_all_options"
+    },
+    "option_indices": {
+      "kind": "integer",
+      "description": "Option index, property access or variable containing indices.",
+      "native_name": "OptionsIndeces",
+      "available_when": {
+        "operation": "select_options_by_index"
+      }
+    },
+    "option_names": {
+      "kind": "text",
+      "description": "Names of the options to select.",
+      "native_name": "OptionsNames",
+      "available_when": {
+        "operation": "select_options_by_name"
+      }
+    },
+    "use_regular_expressions": {
+      "kind": "boolean",
+      "description": "Use regular expressions.",
+      "native_name": "UseRegularExpressions",
+      "default": false,
+      "available_when": {
+        "operation": "select_options_by_name"
+      }
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "clear_drop_down_list_value": {
+      "signature": "UIAutomation.SetDropDownListValueInWindow.ClearDropDownListValue",
+      "when": {
+        "operation": "clear_all_options",
+        "use_timeout": false
+      },
+      "parameter_order": ["element"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"]
+      }
+    },
+    "clear_drop_down_list_value_with_timeout": {
+      "signature": "UIAutomation.SetDropDownListValueInWindow.ClearDropDownListValueWithTimeout",
+      "when": {
+        "operation": "clear_all_options",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "timeout"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "set_drop_down_list_value_by_name": {
+      "signature": "UIAutomation.SetDropDownListValueInWindow.SetDropDownListValueByName",
+      "when": {
+        "operation": "select_options_by_name",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "option_names", "use_regular_expressions"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "option_names"],
+        "editors": {
+          "option_names": "text"
+        }
+      }
+    },
+    "set_drop_down_list_value_by_name_with_timeout": {
+      "signature": "UIAutomation.SetDropDownListValueInWindow.SetDropDownListValueByNameWithTimeout",
+      "when": {
+        "operation": "select_options_by_name",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "option_names", "use_regular_expressions", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "option_names", "timeout"],
+        "editors": {
+          "option_names": "text"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "set_drop_down_list_value_by_index": {
+      "signature": "UIAutomation.SetDropDownListValueInWindow.SetDropDownListValueByIndex",
+      "when": {
+        "operation": "select_options_by_index",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "option_indices"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "option_indices"],
+        "minimum": {
+          "option_indices": 0
+        }
+      }
+    },
+    "set_drop_down_list_value_by_index_with_timeout": {
+      "signature": "UIAutomation.SetDropDownListValueInWindow.SetDropDownListValueByIndexWithTimeout",
+      "when": {
+        "operation": "select_options_by_index",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "option_indices", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "option_indices", "timeout"],
+        "minimum": {
+          "option_indices": 0,
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

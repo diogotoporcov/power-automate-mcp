@@ -1,0 +1,52 @@
+{
+  "id": "web_automation.get_details_of_element",
+  "automation_id": "WebAutomation.GetDetailsOfElement",
+  "description": "Get details of element on web page.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "attribute_name": {
+      "kind": "text",
+      "description": "Attribute to read, such as Own Text. Enter custom attributes directly.",
+      "native_name": "AttributeName",
+      "default": "Own Text"
+    },
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "element": {
+      "kind": "web_element",
+      "description": "Supply an existing web control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {
+    "text": {
+      "native_name": "AttributeValue",
+      "data_type": "text",
+      "default_variable": "AttributeValue"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "WebAutomation.GetDetailsOfElement",
+      "when": {},
+      "parameter_order": ["browser", "element", "attribute_name"],
+      "outputs": ["text"],
+      "emission": {
+        "references": ["browser", "element", "attribute_name"],
+        "optional_outputs": ["text"],
+        "editors": {
+          "attribute_name": "text"
+        }
+      }
+    }
+  }
+}

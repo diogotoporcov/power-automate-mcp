@@ -42,6 +42,8 @@ def _variants() -> Iterator[tuple[str, dict[str, Any], list[str]]]:
             "cmd_session.json",
             "ocr.json",
             "workstation.json",
+            "ui_automation.json",
+            "browser_automation.json",
         )
         for case in json.loads((FIXTURES / source).read_bytes())
     )

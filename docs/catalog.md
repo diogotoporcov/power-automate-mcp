@@ -67,7 +67,7 @@ Add a project guide only when it explains an MCP input structure, serialization 
     {
       "title": "Power Automate MCP — Regular expressions",
       "description": "Examples of .NET captures, UTF-16 positions and first versus all matches.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/regex.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/regex.md"
     }
   ]
 }
@@ -190,7 +190,9 @@ Exact observation keys retain field-level differences even across incompatible s
 
 ## Desktop action variants
 
-The packaged records describe 644 module signatures across 253 actions. Exact technical identities and labels rank first. A category keyword or an exact namespace precedes incidental word matches. For example, searching for `Text` returns all 19 Text actions before the twelve matches from other categories. File and folder predicates, service checks and safe stop use the same catalog lookup as ordinary actions. In a program they require a branch body. A label, a jump or an automatic closing delimiter belongs to the language grammar.
+See [UI automation](ui-automation.md) and [Browser automation](browser-automation.md) for control operands and instance lifetimes.
+
+All 946 registered signatures across 313 conventional actions have emission policies. This count covers the packaged catalog only. Execution evidence varies by signature. Exact technical identities and labels rank first. A category keyword or an exact namespace precedes incidental word matches. For example, searching for `Text` returns all 19 Text actions before other matches from other categories. File and folder predicates, service checks and safe stop use the same catalog lookup as ordinary actions. In a program they require a branch body. A label, a jump or an automatic closing delimiter belongs to the language grammar.
 
 Use the canonical ID when calling `desktop_action_describe`. For example, `web.invoke_web_service` lives in the HTTP category. Set `inputs.variant` to `post_upload` to narrow the description to one signature. Read its parameter order and output bindings before constructing a request. The enum keys are the public choices. A native enum token can differ from its public spelling. A partial description does not certify that any particular runtime variable has the required type.
 

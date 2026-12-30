@@ -11,12 +11,12 @@
     {
       "title": "Power Automate MCP — Regular expressions",
       "description": "Examples of group substitutions and how Activate escape sequences changes replacement text.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/regex.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/regex.md"
     },
     {
       "title": "Power Automate MCP — Classic Robin serialization",
       "description": "Examples of Robin signature selection and empty replacements using a variable.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/serialization.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/serialization.md"
     }
   ],
   "parameters": {

@@ -11,7 +11,7 @@
     {
       "title": "Power Automate MCP — Database connections",
       "description": "Provider-specific connection settings, Oracle library requirements and examples of reusing an open handle.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/database.md#choose-a-provider"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/database.md#choose-a-provider"
     }
   ],
   "parameters": {

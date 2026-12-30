@@ -67,13 +67,13 @@ A string in a flow rule matches that name in every permitted environment. A tabl
 
 Each optional switch defaults to `true`. Set a switch to `false` to reject the whole operation. The server keeps legitimate text intact.
 
-| Switch            | Operations refused when disabled                                                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variable_values` | Variable previews and detailed inspection, including arguments and nested data. Variable names remain visible.                                     |
-| `action_source`   | Robin and subflow transfers, action edits and properties, text search, usage searches and error listings.                                          |
-| `clipboard`       | Source reads, Copy, Cut, Paste and edits that use the clipboard to verify actions, including Undo and Redo.                                        |
-| `ui_elements`     | UI element management, text search, error listings and source transfers or edits that can carry selectors and embedded metadata.                   |
-| `diagnostics`     | Error listings and edits that compare diagnostics (Insert, Paste, Delete, Replace, Duplicate, Move and Cut). Fixed outcome codes remain available. |
+| Switch            | Operations refused when disabled                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variable_values` | Variable previews, detailed inspection, configuration and all six variable management commands, including default removal. Variable names remain visible. |
+| `action_source`   | Robin and subflow transfers, action edits and properties, text search, usage searches and error listings.                                                 |
+| `clipboard`       | Source reads, Copy, Cut, Paste and edits that use the clipboard to verify actions, including Undo and Redo.                                               |
+| `ui_elements`     | UI element management, text search, error listings and source transfers or edits that can carry selectors and embedded metadata.                          |
+| `diagnostics`     | Error listings and edits that compare diagnostics (Insert, Paste, Delete, Replace, Duplicate, Move and Cut). Fixed outcome codes remain available.        |
 
 An operation can require several categories. For example, copying Robin requires clipboard, source and UI element access. These switches do not modify client-supplied local catalog, serialization or regex inputs. PAD sensitivity checks always apply to value readers. A literal in source, note, selector or diagnostic can still disclose a secret. Restrict those channels separately.
 

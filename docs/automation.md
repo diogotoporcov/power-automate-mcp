@@ -1,6 +1,6 @@
 # Automate a desktop flow
 
-Check [local access policies](access-policies.md) before discovery. A filtered inventory covers permitted resources only. Confirm both source and destination before requesting a new resource.
+Use [variable management](variables.md) to prepare inputs and outputs for local subflows. Check [local access policies](access-policies.md) before discovery. A filtered inventory covers permitted resources only. Confirm both source and destination before requesting a new resource.
 
 Use [full access](configuration.md#access-modes) on a test desktop. Check the account before opening the Console. Keep one connection throughout. Replace C with `console_id` from `desktop_console_open`, F with the chosen `flow_ref` from the listing and S with `session_id` from Edit, Create or Bind. Never reuse these across connections.
 
@@ -194,7 +194,7 @@ Pass the following arguments to individual calls. Replace S with the session and
 
 | Tool                       | Arguments                                                                                    | Effect                                                                                                       |
 | -------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `desktop_action_insert`    | `{"session_id":"S","subflow":"Main","placement":"end","robin":"# Example\nSET Value TO 42"}` | Insert one complete Robin fragment in a single Paste.                                                        |
+| `desktop_action_insert`    | `{"session_id":"S","subflow":"Main","placement":"end","robin":"# Example\nSET Value TO 42"}` | Insert structured actions or Robin in one Paste.                                                             |
 | `desktop_action_copy`      | `{"session_id":"S","subflow":"Main","start":2,"end":4}`                                      | Replace clipboard contents with Unicode Robin. Keep the returned `copy_ref`.                                 |
 | `desktop_action_paste`     | `{"session_id":"S","subflow":"Review","placement":"start","copy_ref":"P"}`                   | Paste in the same Designer session. Use the refreshed receipt for another Paste.                             |
 | `desktop_action_delete`    | `{"session_id":"S","subflow":"Main","position":2,"target":"block"}`                          | Remove the whole verified structure, including both delimiters.                                              |
@@ -204,7 +204,21 @@ Pass the following arguments to individual calls. Replace S with the session and
 
 Use one-based logical margins. Insert and Paste accept `start` or `end` without an anchor, or `before` and `after` with a `position`. For example, `{"session_id":"S","subflow":"Main","placement":"after","position":2,"target":"block","robin":"# Outside"}` inserts after the matching closer. The default `line` at the same opening inserts inside. A block requires a supported opener. Ordinary actions, intermediate branches, closers and unresolved spans cannot identify a block.
 
-For structured authoring, call `desktop_action_serialize` first with `{"actions":{"action":"set","variable":"Result","value":"Sample text"}}`. Review its Robin, dependencies and [compatibility warnings](serialization.md#compatibility-warnings) before execution. A blocking issue in `diagnostics` prevents generation. A successful result can include nonblocking `warnings`. Insert and Replace accept the resulting string or directly authored Robin. Serialization never applies an edit.
+To edit the draft directly, call `desktop_action_insert` with `actions` for a single action or an ordered batch. You can also supply `context` and `separator`. The tool validates the whole program with the [serialization rules](serialization.md) before issuing one Paste. For example, to append two actions, use the following request.
+
+```json
+{
+  "session_id": "S",
+  "subflow": "Main",
+  "placement": "end",
+  "actions": [
+    { "action": "set", "variable": "Counter", "value": 10 },
+    { "action": "set", "variable": "Next", "value": { "expr": "Counter + 1" } }
+  ]
+}
+```
+
+Use `desktop_action_serialize` separately to review the Robin, dependencies and [compatibility warnings](serialization.md#compatibility-warnings) or to work headlessly. To insert an existing fragment, supply only `robin` alongside the destination fields. Replace also accepts Robin. Keep any embedded repository intact. The Designer can add native definitions when it copies an action back. Unsupported dependencies or conflicting definitions can prevent confirmation. A single Paste can have partial effects. [Reconcile uncertain changes](#if-a-change-is-uncertain) before retrying.
 
 Choose one source with `position`, or an inclusive range with both `start` and `end`. A single current `selection_ref` from `desktop_action_select` can replace `position` as `ref`. Page references from `desktop_action_read` cannot authorize edits. Copy also accepts `"all":true` or distinct `positions` for ordinary actions. Supply complete structures. The Designer can accept code with authoring errors.
 
@@ -274,6 +288,8 @@ These tools require a bound Designer and the same stdio connection throughout. *
 | `desktop_subflow_close`          | `{"session_id":"S","subflow":"Verify","scope":"others"}`    | Close tabs relative to this open tab. Choose `current`, `others`, `all`, `left` or `right`. The inventory remains intact.            |
 
 Panel inventories return `entries`. Usage queries return `items`. Repeat filters and `limit` (1 through 100, default 25) with `cursor` set to `next_cursor`. Inspect `complete` separately. For Actions, omit the query to browse categories. Repeat the query and view with a returned `category_ref` to read children. A search can include an entire matching category. The action catalog search and the search inside the open flow remain separate. Only an exact reviewed AutomationId supplies `catalog_id`. Unknown favorite state, availability or Desktop/Web classification stays null.
+
+Use the opaque `element_ref` from `desktop_ui_element_list` only for management on the same connection. Display paths alone cannot establish the [native operand for action authoring](serialization.md#desktop-and-web-controls). Read an existing action to obtain that operand. Copied repositories can contain sensitive attributes and images.
 
 References expire after eviction, relevant changes or disconnect. After edits, list again. Inspect `status`, `dispatched` and `changed` before continuing. An unconfirmed dispatch can already have taken effect. Inspect the Designer before attempting another operation. `DECISION_REQUIRED` means additional consequences or insufficient dependency evidence prevented automatic confirmation. The populated UI elements workflows are experimental and have only synthetic validation in this release. See [panel and subflow limitations](architecture.md#panel-and-subflow-management).
 

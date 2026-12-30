@@ -1,0 +1,180 @@
+{
+  "id": "ui_automation.drag_and_drop_element",
+  "automation_id": "UIAutomation.DragAndDropElement",
+  "description": "Drag and drop UI element in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "ControlToDrag"
+    },
+    "click_type": {
+      "kind": "enum",
+      "description": "Choose the click type.",
+      "native_name": "ClickType",
+      "options": {
+        "left_click": "LeftClick",
+        "right_click": "RightClick"
+      },
+      "default": "left_click"
+    },
+    "control_to_drop_over": {
+      "kind": "desktop_element",
+      "description": "Destination desktop control for the drop.",
+      "native_name": "ControlToDropOver"
+    },
+    "mouse_down_offset_x": {
+      "kind": "integer",
+      "description": "Mouse down offset x.",
+      "native_name": "MouseDownOffsetX",
+      "default": 0
+    },
+    "mouse_down_offset_y": {
+      "kind": "integer",
+      "description": "Mouse down offset y.",
+      "native_name": "MouseDownOffsetY",
+      "default": 0
+    },
+    "mouse_up_offset_x": {
+      "kind": "integer",
+      "description": "Mouse up offset x.",
+      "native_name": "MouseUpOffsetX",
+      "default": 0
+    },
+    "mouse_up_offset_y": {
+      "kind": "integer",
+      "description": "Mouse up offset y.",
+      "native_name": "MouseUpOffsetY",
+      "default": 0
+    },
+    "rectangle_edge_point_for_mouse_down": {
+      "kind": "enum",
+      "description": "Choose the rectangle edge point for mouse down.",
+      "native_name": "RectangleEdgePointForMouseDown",
+      "options": {
+        "top_left": "TopLeft",
+        "top_center": "TopCenter",
+        "top_right": "TopRight",
+        "middle_left": "MiddleLeft",
+        "middle_center": "MiddleCenter",
+        "middle_right": "MiddleRight",
+        "bottom_left": "BottomLeft",
+        "bottom_center": "BottomCenter",
+        "bottom_right": "BottomRight"
+      },
+      "default": "middle_center"
+    },
+    "rectangle_edge_point_for_mouse_up": {
+      "kind": "enum",
+      "description": "Choose the rectangle edge point for mouse up.",
+      "native_name": "RectangleEdgePointForMouseUp",
+      "options": {
+        "top_left": "TopLeft",
+        "top_center": "TopCenter",
+        "top_right": "TopRight",
+        "middle_left": "MiddleLeft",
+        "middle_center": "MiddleCenter",
+        "middle_right": "MiddleRight",
+        "bottom_left": "BottomLeft",
+        "bottom_center": "BottomCenter",
+        "bottom_right": "BottomRight"
+      },
+      "default": "middle_center"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "drag_and_drop_element": {
+      "signature": "UIAutomation.DragAndDropElement.DragAndDropElement",
+      "when": {
+        "use_timeout": false
+      },
+      "parameter_order": [
+        "element",
+        "control_to_drop_over",
+        "click_type",
+        "mouse_down_offset_x",
+        "mouse_down_offset_y",
+        "rectangle_edge_point_for_mouse_down",
+        "mouse_up_offset_x",
+        "mouse_up_offset_y",
+        "rectangle_edge_point_for_mouse_up"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "element",
+          "control_to_drop_over",
+          "mouse_down_offset_x",
+          "mouse_down_offset_y",
+          "mouse_up_offset_x",
+          "mouse_up_offset_y"
+        ],
+        "option_prefixes": {
+          "click_type": "UIAutomation.DragAndDropClickType",
+          "rectangle_edge_point_for_mouse_down": "UIAutomation.RectangleEdgePoint",
+          "rectangle_edge_point_for_mouse_up": "UIAutomation.RectangleEdgePoint"
+        }
+      }
+    },
+    "drag_and_drop_element_with_timeout": {
+      "signature": "UIAutomation.DragAndDropElement.DragAndDropElementWithTimeout",
+      "when": {
+        "use_timeout": true
+      },
+      "parameter_order": [
+        "element",
+        "control_to_drop_over",
+        "click_type",
+        "mouse_down_offset_x",
+        "mouse_down_offset_y",
+        "rectangle_edge_point_for_mouse_down",
+        "mouse_up_offset_x",
+        "mouse_up_offset_y",
+        "rectangle_edge_point_for_mouse_up",
+        "timeout"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "element",
+          "control_to_drop_over",
+          "mouse_down_offset_x",
+          "mouse_down_offset_y",
+          "mouse_up_offset_x",
+          "mouse_up_offset_y",
+          "timeout"
+        ],
+        "option_prefixes": {
+          "click_type": "UIAutomation.DragAndDropClickType",
+          "rectangle_edge_point_for_mouse_down": "UIAutomation.RectangleEdgePoint",
+          "rectangle_edge_point_for_mouse_up": "UIAutomation.RectangleEdgePoint"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

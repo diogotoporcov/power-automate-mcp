@@ -96,6 +96,8 @@ class Emission(Contract):
                 "excel_column",
                 "excel_row",
                 "mail_messages",
+                "desktop_element",
+                "web_element",
             )
         )
 
@@ -157,6 +159,7 @@ class Emission(Contract):
                 in (
                     "list",
                     "variable",
+                    "browser_instance",
                     "sql_connection",
                     "excel_instance",
                     "word_instance",

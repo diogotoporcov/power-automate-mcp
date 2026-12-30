@@ -1,0 +1,67 @@
+{
+  "id": "ui_automation.press_button",
+  "automation_id": "UIAutomation.PressButton",
+  "description": "Press button in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Button"
+    },
+    "simulate": {
+      "kind": "boolean",
+      "description": "Use simulated interaction instead of physical input.",
+      "native_name": "Simulate",
+      "default": false
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "press_button": {
+      "signature": "UIAutomation.PressButton.PressButton",
+      "when": {
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "simulate"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"]
+      }
+    },
+    "press_button_with_timeout": {
+      "signature": "UIAutomation.PressButton.PressButtonWithTimeout",
+      "when": {
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "simulate", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "timeout"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

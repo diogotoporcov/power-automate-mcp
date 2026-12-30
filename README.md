@@ -267,10 +267,13 @@ Review our [security and privacy guidelines](https://github.com/diogotoporcov/po
 
 - [Installation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/installation.md) — requirements, installation checks, and troubleshooting.
 - [Configuration](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/configuration.md) — client settings, access modes, and command-line options.
-- [Tool reference](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/tools.md) — commands, arguments, and examples for the 84 available tools.
+- [Tool reference](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/tools.md) — commands, arguments, and examples for the 90 available tools.
 - [Desktop automation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/automation.md) — create, edit, save, and run flows.
+- [Variables](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/variables.md) covers argument management, default removal and local subflow calls.
 - [Debugging](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/debugging.md) — step through a flow, follow variable properties and inspect selected table rows or cells.
 - [Action catalog](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/catalog.md#look-up-an-action) — find an action, compare its variants and choose a reference for your task.
+- [UI automation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/ui-automation.md) — control windows, send keys to UI elements, fill forms and extract desktop data.
+- [Browser automation](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/browser-automation.md) — attach to browsers, reuse web controls and wait for content.
 - [Structured authoring](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/serialization.md) — generate Power Automate actions and programs from JSON.
 - [Database actions](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/database.md) — choose a provider, reuse SQL connections and read query results.
 - [Run .NET script](https://github.com/diogotoporcov/power-automate-mcp/blob/main/docs/dotnet-script.md) — bind C# and VB.NET parameters, pass PAD objects and diagnose assembly references.

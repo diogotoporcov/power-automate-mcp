@@ -1,0 +1,77 @@
+{
+  "id": "ui_automation.set_checkbox_state",
+  "automation_id": "UIAutomation.SetCheckboxState",
+  "description": "Set checkbox state in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Checkbox"
+    },
+    "checkbox_state": {
+      "kind": "enum",
+      "description": "Choose the checkbox state.",
+      "native_name": "CheckboxState",
+      "options": {
+        "checked": "Checked",
+        "unchecked": "Unchecked"
+      },
+      "default": "checked"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "set_checkbox_state": {
+      "signature": "UIAutomation.SetCheckboxState.SetCheckboxState",
+      "when": {
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "checkbox_state"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"],
+        "option_prefixes": {
+          "checkbox_state": "UIAutomation.CheckboxState"
+        }
+      }
+    },
+    "set_checkbox_state_with_timeout": {
+      "signature": "UIAutomation.SetCheckboxState.SetCheckboxStateWithTimeout",
+      "when": {
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "checkbox_state", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "timeout"],
+        "option_prefixes": {
+          "checkbox_state": "UIAutomation.CheckboxState"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

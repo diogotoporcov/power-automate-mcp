@@ -1,0 +1,120 @@
+{
+  "id": "ui_automation.extract_data_from_table",
+  "automation_id": "UIAutomation.ExtractDataFromTable",
+  "description": "Extract data from table.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "store_extracted_data_in": {
+      "kind": "enum",
+      "description": "Choose the store extracted data in.",
+      "options": {
+        "excel_spreadsheet": "ExcelSpreadsheet",
+        "variable": "Variable"
+      },
+      "default": "excel_spreadsheet"
+    },
+    "bring_to_front": {
+      "kind": "boolean",
+      "description": "Bring to front.",
+      "native_name": "BringToFront",
+      "default": true
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {
+    "excel_instance": {
+      "native_name": "ExcelInstance",
+      "data_type": "excel_instance",
+      "default_variable": "ExcelInstance"
+    },
+    "extracted_data": {
+      "native_name": "ExtractedData",
+      "data_type": "data_table",
+      "default_variable": "DataFromTable"
+    }
+  },
+  "variants": {
+    "extract_data_from_table": {
+      "signature": "UIAutomation.ExtractDataFromTable.ExtractDataFromTable",
+      "when": {
+        "store_extracted_data_in": "variable",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "bring_to_front"],
+      "outputs": ["extracted_data"],
+      "emission": {
+        "references": ["element"],
+        "optional_outputs": ["extracted_data"]
+      }
+    },
+    "extract_data_from_table_with_timeout": {
+      "signature": "UIAutomation.ExtractDataFromTable.ExtractDataFromTableWithTimeout",
+      "when": {
+        "store_extracted_data_in": "variable",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "bring_to_front", "timeout"],
+      "outputs": ["extracted_data"],
+      "emission": {
+        "references": ["element", "timeout"],
+        "optional_outputs": ["extracted_data"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "extract_data_from_table_in_excel_spreadsheet": {
+      "signature": "UIAutomation.ExtractDataFromTable.ExtractDataFromTableInExcelSpreadsheet",
+      "when": {
+        "store_extracted_data_in": "excel_spreadsheet",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "bring_to_front"],
+      "outputs": ["excel_instance"],
+      "emission": {
+        "references": ["element"],
+        "optional_outputs": ["excel_instance"]
+      }
+    },
+    "extract_data_from_table_in_excel_spreadsheet_with_timeout": {
+      "signature": "UIAutomation.ExtractDataFromTable.ExtractDataFromTableInExcelSpreadsheetWithTimeout",
+      "when": {
+        "store_extracted_data_in": "excel_spreadsheet",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "bring_to_front", "timeout"],
+      "outputs": ["excel_instance"],
+      "emission": {
+        "references": ["element", "timeout"],
+        "optional_outputs": ["excel_instance"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

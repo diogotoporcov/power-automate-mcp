@@ -1,0 +1,318 @@
+{
+  "id": "wait_ui_automation.wait_for_image",
+  "automation_id": "Wait.UIAutomation.WaitForImage",
+  "description": "Wait for image.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "check_mode": {
+      "kind": "enum",
+      "description": "Choose the check mode.",
+      "options": {
+        "appear": "Appear",
+        "disappear": "Disappear"
+      },
+      "default": "appear"
+    },
+    "find_all_images": {
+      "kind": "boolean",
+      "description": "Find all images.",
+      "native_name": "FindAllImages",
+      "default": false
+    },
+    "images": {
+      "kind": "image_list",
+      "description": "Ordered image_refs from the destination image repository.",
+      "native_name": "Images"
+    },
+    "search_algorithm": {
+      "kind": "enum",
+      "description": "Choose the search algorithm.",
+      "native_name": "SearchAlgorithm",
+      "options": {
+        "legacy": "Legacy",
+        "template": "Template"
+      },
+      "default": "legacy"
+    },
+    "search_for_image_on": {
+      "kind": "enum",
+      "description": "Choose the search for image on.",
+      "options": {
+        "entire_screen": "EntireScreen",
+        "foreground_window": "ForegroundWindow"
+      },
+      "default": "entire_screen"
+    },
+    "search_mode": {
+      "kind": "enum",
+      "description": "Choose the search mode.",
+      "options": {
+        "whole": "Whole",
+        "subregion": "Subregion"
+      },
+      "default": "whole"
+    },
+    "tolerance": {
+      "kind": "integer",
+      "description": "Tolerance.",
+      "native_name": "Tolerance",
+      "default": 10
+    },
+    "x1": {
+      "kind": "integer",
+      "description": "X1.",
+      "native_name": "X1",
+      "available_when": {
+        "search_mode": "subregion"
+      }
+    },
+    "x2": {
+      "kind": "integer",
+      "description": "X2.",
+      "native_name": "X2",
+      "available_when": {
+        "search_mode": "subregion"
+      }
+    },
+    "y1": {
+      "kind": "integer",
+      "description": "Y1.",
+      "native_name": "Y1",
+      "available_when": {
+        "search_mode": "subregion"
+      }
+    },
+    "y2": {
+      "kind": "integer",
+      "description": "Y2.",
+      "native_name": "Y2",
+      "available_when": {
+        "search_mode": "subregion"
+      }
+    }
+  },
+  "outputs": {
+    "x": {
+      "native_name": "X",
+      "data_type": "integer",
+      "default_variable": "X"
+    },
+    "y": {
+      "native_name": "Y",
+      "data_type": "integer",
+      "default_variable": "Y"
+    }
+  },
+  "variants": {
+    "to_appear_on_screen": {
+      "signature": "UIAutomation.WaitForImage.ToAppearOnScreen",
+      "when": {
+        "check_mode": "appear",
+        "search_for_image_on": "entire_screen",
+        "search_mode": "whole"
+      },
+      "parameter_order": ["images", "find_all_images", "tolerance", "search_algorithm"],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": ["tolerance"],
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_algorithm": "UIAutomation.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "tolerance": 0
+        },
+        "wait": true
+      }
+    },
+    "to_appear_on_subregion_of_screen": {
+      "signature": "UIAutomation.WaitForImage.ToAppearOnSubregionOfScreen",
+      "when": {
+        "check_mode": "appear",
+        "search_for_image_on": "entire_screen",
+        "search_mode": "subregion"
+      },
+      "parameter_order": [
+        "images",
+        "find_all_images",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "tolerance",
+        "search_algorithm"
+      ],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": ["x1", "x2", "y1", "y2", "tolerance"],
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_algorithm": "UIAutomation.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "tolerance": 0
+        },
+        "wait": true
+      }
+    },
+    "to_appear_on_foreground_window": {
+      "signature": "UIAutomation.WaitForImage.ToAppearOnForegroundWindow",
+      "when": {
+        "check_mode": "appear",
+        "search_for_image_on": "foreground_window",
+        "search_mode": "whole"
+      },
+      "parameter_order": ["images", "find_all_images", "tolerance", "search_algorithm"],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": ["tolerance"],
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_algorithm": "UIAutomation.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "tolerance": 0
+        },
+        "wait": true
+      }
+    },
+    "to_appear_on_subregion_of_foreground_window": {
+      "signature": "UIAutomation.WaitForImage.ToAppearOnSubregionOfForegroundWindow",
+      "when": {
+        "check_mode": "appear",
+        "search_for_image_on": "foreground_window",
+        "search_mode": "subregion"
+      },
+      "parameter_order": [
+        "images",
+        "find_all_images",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "tolerance",
+        "search_algorithm"
+      ],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": ["x1", "x2", "y1", "y2", "tolerance"],
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_algorithm": "UIAutomation.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "tolerance": 0
+        },
+        "wait": true
+      }
+    },
+    "to_disappear_from_screen": {
+      "signature": "UIAutomation.WaitForImage.ToDisappearFromScreen",
+      "when": {
+        "check_mode": "disappear",
+        "search_for_image_on": "entire_screen",
+        "search_mode": "whole"
+      },
+      "parameter_order": ["images", "find_all_images", "tolerance", "search_algorithm"],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": ["tolerance"],
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_algorithm": "UIAutomation.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "tolerance": 0
+        },
+        "wait": true
+      }
+    },
+    "to_disappear_from_subregion_of_screen": {
+      "signature": "UIAutomation.WaitForImage.ToDisappearFromSubregionOfScreen",
+      "when": {
+        "check_mode": "disappear",
+        "search_for_image_on": "entire_screen",
+        "search_mode": "subregion"
+      },
+      "parameter_order": [
+        "images",
+        "find_all_images",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "tolerance",
+        "search_algorithm"
+      ],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": ["x1", "x2", "y1", "y2", "tolerance"],
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_algorithm": "UIAutomation.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "tolerance": 0
+        },
+        "wait": true
+      }
+    },
+    "to_disappear_from_foreground_window": {
+      "signature": "UIAutomation.WaitForImage.ToDisappearFromForegroundWindow",
+      "when": {
+        "check_mode": "disappear",
+        "search_for_image_on": "foreground_window",
+        "search_mode": "whole"
+      },
+      "parameter_order": ["images", "find_all_images", "tolerance", "search_algorithm"],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": ["tolerance"],
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_algorithm": "UIAutomation.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "tolerance": 0
+        },
+        "wait": true
+      }
+    },
+    "to_disappear_from_subregion_of_foreground_window": {
+      "signature": "UIAutomation.WaitForImage.ToDisappearFromSubregionOfForegroundWindow",
+      "when": {
+        "check_mode": "disappear",
+        "search_for_image_on": "foreground_window",
+        "search_mode": "subregion"
+      },
+      "parameter_order": [
+        "images",
+        "find_all_images",
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "tolerance",
+        "search_algorithm"
+      ],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": ["x1", "x2", "y1", "y2", "tolerance"],
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_algorithm": "UIAutomation.ImageFinderAlgorithm"
+        },
+        "minimum": {
+          "tolerance": 0
+        },
+        "wait": true
+      }
+    }
+  }
+}

@@ -9,6 +9,7 @@ from .emission import Emission
 from .models import ActionDefinition, ActionVariant
 
 _COMPOUND_KINDS: dict[type[object], str] = {
+    a.ImageReferences: "image_list",
     a.DotNetParameters: "dotnet_parameters",
     a.TableLiteral: "table_literal",
     a.TableRow: "table_row",
@@ -59,8 +60,19 @@ def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
 
         value = values[key]
 
+        if field.kind in ("desktop_element", "web_element"):
+            if not isinstance(value, a.ElementReference | a.Variable | a.Expression):
+                raise Invalid(
+                    "INVALID_TYPE", base + "/" + key, "Supply element_ref, var or a control access."
+                )
+
+            continue
+
         if _COMPOUND_KINDS.get(type(value)) == field.kind:
             continue
+
+        if field.kind == "image_list":
+            raise Invalid("INVALID_TYPE", base + "/" + key, "Supply image_refs.")
 
         # Resolve reference and editor capabilities only for active native inputs.
         if (
@@ -119,6 +131,13 @@ def resolve(lookup: Lookup, node: a.Conventional, path: str) -> Resolved:
 
     for key in variant.parameter_order:
         location = base + "/" + key
+
+        if not definition.available(key, variant, values, partial=False):
+            if key in node.parameters:
+                raise Invalid("INACTIVE_PARAMETER", location, "Check the enabling argument.")
+
+            values.pop(key, None)
+            continue
 
         if key not in values and key in policy.defaults:
             values[key] = policy.defaults[key]

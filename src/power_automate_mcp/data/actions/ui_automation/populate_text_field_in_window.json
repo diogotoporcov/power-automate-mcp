@@ -1,0 +1,154 @@
+{
+  "id": "ui_automation.populate_text_field",
+  "automation_id": "UIAutomation.PopulateTextField",
+  "description": "Populate text field in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "TextField"
+    },
+    "click_type": {
+      "kind": "enum",
+      "description": "Choose the click type.",
+      "native_name": "ClickType",
+      "options": {
+        "single_click": "SingleClick",
+        "double_click": "DoubleClick",
+        "none": "None"
+      },
+      "default": "single_click",
+      "available_when": {
+        "simulate": false
+      }
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose the mode.",
+      "native_name": "Mode",
+      "options": {
+        "replace": "Replace",
+        "append": "Append"
+      },
+      "default": "replace"
+    },
+    "text": {
+      "kind": "text",
+      "description": "Text.",
+      "native_name": "Text"
+    },
+    "simulate": {
+      "kind": "boolean",
+      "description": "Use simulated interaction instead of physical input.",
+      "default": false
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "populate_text_field": {
+      "signature": "UIAutomation.PopulateTextField.PopulateTextField",
+      "when": {
+        "simulate": false,
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "text", "mode", "click_type"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "text"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "UIAutomation.PopulateTextMode",
+          "click_type": "UIAutomation.PopulateMouseClickType"
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "populate_text_field_with_timeout": {
+      "signature": "UIAutomation.PopulateTextField.PopulateTextFieldWithTimeout",
+      "when": {
+        "simulate": false,
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "text", "mode", "click_type", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "text", "timeout"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "UIAutomation.PopulateTextMode",
+          "click_type": "UIAutomation.PopulateMouseClickType"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "simulate_populate_text_field": {
+      "signature": "UIAutomation.PopulateTextField.SimulatePopulateTextField",
+      "when": {
+        "simulate": true,
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "text", "mode"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "text"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "UIAutomation.PopulateTextMode"
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "simulate_populate_text_field_with_timeout": {
+      "signature": "UIAutomation.PopulateTextField.SimulatePopulateTextFieldWithTimeout",
+      "when": {
+        "simulate": true,
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "text", "mode", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "text", "timeout"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "UIAutomation.PopulateTextMode"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "allow_empty": ["text"]
+      }
+    }
+  }
+}

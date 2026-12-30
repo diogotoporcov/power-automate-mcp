@@ -422,6 +422,13 @@ class Trees(Selection):
 
         return trees[0]
 
+    def verified_peer(self, entry: m.Entry, expected: list[int] | None) -> Any:
+        """Check the live tree identity in addition to the displayed path."""
+        node = resolve(self._element_rows(entry), entry)
+        require(expected and list(node.GetRuntimeId()) == expected, "STALE_REFERENCE")
+
+        return node
+
     def browse(self, r: m.Browse, parent: m.Entry | None) -> Managed:
         """Preserve native category descendants and the repository's contextual names."""
         self.complete = True
@@ -455,7 +462,15 @@ class Trees(Selection):
         elif parent:
             raise Refused("STALE_REFERENCE")
 
-        entries = [row for row, _ in rows if panel or r.query.casefold() in row.name.casefold()]
+        entries = []
+        self.peers: list[list[int]] = []
+        for row, node in rows:
+            if panel:
+                entries.append(row)
+
+            elif r.query.casefold() in row.name.casefold():
+                entries.append(row)
+                self.peers.append(list(node.GetRuntimeId()))
 
         return Managed(
             status="listed" if self.complete else "partial",

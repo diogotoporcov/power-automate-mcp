@@ -86,7 +86,7 @@ def test_native_order(node: dict[str, Any], native: str) -> None:
     assert result.logical_count == robin.balanced(robin.actions(native))
 
     args = node["parameters"]
-    selectors = {"variant": args["variant"]} if "variant" in args else {}
+    selectors = {key: args[key] for key in ("variant", "send_click", "search_mode") if key in args}
     description = CATALOG.describe(Describe(action=node["action"], inputs=selectors))
     assert description.status == "resolved"
     assert set(args) <= description.parameters.keys()
@@ -101,15 +101,16 @@ def test_native_order(node: dict[str, Any], native: str) -> None:
 def test_inventory() -> None:
     """Count distinct native signatures separately from structured delimiters."""
     actions = CATALOG.native_identities()
-    assert len(actions) == 253
+    assert len(actions) == 313
     signatures = [
         v.signature
         for key in actions.values()
         for v in CATALOG.describe(Describe(action=key)).variants.values()
     ]
-    assert len(signatures) == len(set(signatures)) == 644
+    assert len(signatures) == len(set(signatures)) == 946
     assert len(CASES) == 140
-    assert len(NATIVE_CASES) == 62
+    assert len(NATIVE_CASES) == 67
+    assert CATALOG.inventory() == (313, 946, 946)
     assert sum(sig.startswith("Web.") for sig in signatures) == 42
     assert CATALOG.search(Search(query="Filter list")).matches[0].id == "variables.filter_list"
 
@@ -510,7 +511,7 @@ def test_upload_reference() -> None:
 def test_category_search() -> None:
     """Keep category results ahead of incidental token hits even on the default page."""
     page = CATALOG.search(Search(query="Text"))
-    assert page.total == 39
+    assert page.total == 43
     assert all(hit.id.startswith("text.") for hit in page.matches[:19])
 
     for category, count in (("HTTP", 2), ("Message boxes", 7), ("Windows services", 6)):
@@ -564,7 +565,7 @@ def test_script_literals_and_references() -> None:
         (
             "mouse_and_keyboard.send_keys",
             {"variant": "focus_and_send_keys_by_control"},
-            "UNSUPPORTED_VARIANT",
+            "MISSING_PARAMETER",
         ),
         (
             "scripting.run_python_script",
@@ -585,7 +586,7 @@ def test_script_literals_and_references() -> None:
     ],
 )
 def test_native_boundaries(action: str, parameters: Values, code: str) -> None:
-    """Reject unsupported targets, inactive fields and literal keys before emission."""
+    """Reject incomplete targets, inactive fields and literal keys before emission."""
     node = {"action": action, "parameters": parameters}
     result = serialize(CATALOG, {"actions": [SET, node]})
 
@@ -653,3 +654,208 @@ def test_pdf_merge_order_warning() -> None:
 
     failed = serialize(CATALOG, {"actions": [merge, JUMP]})
     assert failed.robin is None and not failed.warnings
+
+
+def _send(**parameters: object) -> dict[str, Any]:
+    return {
+        "action": "mouse_and_keyboard.send_keys",
+        "parameters": {"variant": "focus_and_send_keys_by_control", **parameters},
+    }
+
+
+def test_send_keys_discovery_and_reads() -> None:
+    """Resolve active editors and collect only operand roots in emission order."""
+    key = "focus_and_send_keys_by_control"
+    action = "mouse_and_keyboard.send_keys"
+    assert CATALOG.search(Search(query="Send keys")).matches[0].id == action
+
+    description = CATALOG.describe(Describe(action=action, inputs={"variant": key}))
+    inputs = description.authoring[key]
+    assert inputs.references == ["text_to_send", "control", "delay_between_keystrokes"]
+    assert inputs.compositions == ["text_to_send"]
+    assert inputs.access_only == ["control", "delay_between_keystrokes"]
+    assert set(description.parameters) == {
+        "variant",
+        *inputs.references,
+        "send_text_as_hardware_keys",
+    }
+    assert description.parameters["control"].kind == "desktop_element"
+    assert description.parameters["delay_between_keystrokes"].default == 10
+    assert description.parameters["send_text_as_hardware_keys"].default is False
+
+    node = _send(
+        text_to_send=[
+            {"expr": "Customer.Name"},
+            " ",
+            {"expression": "Products[Index]['Price'] * Quantity"},
+        ],
+        control={"expr": "Controls[ControlIndex]"},
+        delay_between_keystrokes={"var": "KeyboardDelay"},
+    )
+    reads = [
+        "Customer",
+        "Products",
+        "Index",
+        "Quantity",
+        "Controls",
+        "ControlIndex",
+        "KeyboardDelay",
+    ]
+    partial = serialize(CATALOG, {"actions": node})
+    assert partial.dependencies.used == partial.dependencies.unresolved_variables == reads
+    assert partial.robin == (
+        "MouseAndKeyboard.SendKeys.FocusAndSendKeysByControl "
+        "TextToSend: $'''%Customer.Name% %Products[Index]['Price'] * Quantity%''' "
+        "SendTextAsHardwareKeys: False Control: Controls[ControlIndex] "
+        "DelayBetweenKeystrokes: KeyboardDelay"
+    )
+
+    context = {"complete": True, "variables": reads}
+    assert serialize(CATALOG, {"actions": node, "context": context}).robin == partial.robin
+    assert serialize(CATALOG, {"actions": node, "context": CLOSED}).robin is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ({"var": "CustomerName"}, "CustomerName"),
+        ({"expr": "Price * Quantity"}, "Price * Quantity"),
+        ([{"expression": "GLOBAL.Customer.Name"}], "$'''%GLOBAL.Customer.Name%'''"),
+        (
+            ["ação 😀 %Name%", {"expr": "Rows[I + 1].Name"}, "{Tab}10%{Enter}"],
+            "$'''ação 😀 %%Name%%%Rows[I + 1].Name%{Tab}10%%{Enter}'''",
+        ),
+        ("'{Backspace}'", r"$'''\'{Backspace}\''''"),
+    ],
+)
+def test_send_keys_text(text: object, expected: str) -> None:
+    """Keep the text envelope independent of keyboard notation."""
+    node = _send(text_to_send=text, control={"expr": "Form.Controls[Offsets[I] + 1]"})
+    result = serialize(CATALOG, {"actions": node})
+
+    assert result.robin == (
+        f"MouseAndKeyboard.SendKeys.FocusAndSendKeysByControl TextToSend: {expected} "
+        "SendTextAsHardwareKeys: False Control: Form.Controls[Offsets[I] + 1] "
+        "DelayBetweenKeystrokes: 10"
+    )
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"control": "Target"},
+        {"control": [{"expr": "Target"}]},
+        {"control": {"element_ref": "imgrepo['Icon']"}},
+        {"control": {"element_ref": "token"}},
+        {"control": {"element_ref": "appmask['Broken'"}},
+        {"control": {"expr": "A + B"}},
+        {"text_to_send": ""},
+        {"text_to_send": 42},
+        {"delay_between_keystrokes": -1},
+        {"delay_between_keystrokes": True},
+        {"delay_between_keystrokes": 1.5},
+        {"delay_between_keystrokes": {"expr": "Delay + 1"}},
+        {"send_text_as_hardware_keys": 1},
+        {"send_text_as_hardware_keys": {"var": "Flag"}},
+        {"window_instance": 1},
+        {"title": "Invalid"},
+        {"class": "Invalid"},
+    ],
+)
+def test_send_keys_invalid(override: dict[str, Any]) -> None:
+    """Fail the entire program for an invalid operand or inactive target."""
+    parameters = {"control": {"var": "Target"}, "text_to_send": "x"} | override
+    result = serialize(CATALOG, {"actions": [SET, _send(**parameters)]})
+
+    assert result.status == "invalid" and result.robin is None
+    assert not result.dependencies.used and not result.dependencies.produced
+
+
+def test_send_keys_defaults_and_required_fields() -> None:
+    """Match explicit defaults for every target and require both control and text."""
+    for node, _ in NATIVE_CASES:
+        if node["action"] != "mouse_and_keyboard.send_keys":
+            continue
+
+        parameters = node["parameters"].copy()
+        parameters.pop("delay_between_keystrokes")
+        parameters.pop("send_text_as_hardware_keys")
+        implicit = serialize(CATALOG, {"actions": node | {"parameters": parameters}})
+        parameters.update(delay_between_keystrokes=10, send_text_as_hardware_keys=False)
+        explicit = serialize(CATALOG, {"actions": node | {"parameters": parameters}})
+
+        assert implicit.status == "complete" and implicit.robin == explicit.robin
+
+    for incomplete in (_send(text_to_send="x"), _send(control={"var": "Target"})):
+        result = serialize(CATALOG, {"actions": incomplete})
+        assert result.diagnostics[0].code == "MISSING_PARAMETER"
+
+
+def test_move_mouse_to_image() -> None:
+    """Preserve search order, track numeric reads and separate selection from movement."""
+    action = "mouse_and_keyboard.move_mouse_to_image"
+    assert CATALOG.search(Search(query="Move mouse to image")).matches[0].id == action
+
+    missing = serialize(CATALOG, {"actions": {"action": action, "parameters": {}}})
+    assert missing.diagnostics[0].code == "MISSING_PARAMETER"
+
+    selectors: Values = {"search_mode": "subregion", "send_click": True}
+    description = CATALOG.describe(Describe(action=action, inputs=selectors))
+    assert description.status == "resolved"
+    assert description.parameters["timeout"].default == 5
+    assert description.parameters["occurrence"].native_name == "Occurence"
+    inputs = description.authoring["click_image_of_subregion"]
+    assert inputs.references == inputs.access_only
+    assert "images" not in inputs.references and not inputs.compositions
+
+    images = ["imgrepo['Second']", "imgrepo['First']", "imgrepo['Second']"]
+    parameters = {
+        **selectors,
+        "images": {"image_refs": images},
+        "x1": {"var": "LeftEdge"},
+        "y1": 0,
+        "x2": {"expr": "Bounds[Index].Right"},
+        "y2": 500,
+        "offset_y": -4,
+        "timeout": 0,
+        "seconds_before_click": {"var": "Delay"},
+    }
+    node = {"action": action, "parameters": parameters}
+    result = serialize(CATALOG, {"actions": node})
+
+    assert result.robin and "Images: [" + ", ".join(images) + "]" in result.robin
+    assert "OffsetX: 0 OffsetY: -4" in result.robin
+    assert "Timeout: 0 ClickType: MouseAndKeyboard.ClickType.LeftClick" in result.robin
+    assert result.dependencies.used == ["LeftEdge", "Bounds", "Index", "Delay"]
+    assert serialize(CATALOG, {"actions": node, "context": CLOSED}).robin is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"images": {"element_ref": "appmask['Page']['Button']"}},
+        {"images": {"image_refs": ["appmask['Page']['Button']"]}},
+        {"images": {"image_refs": []}},
+        {"images": {"var": "Image"}},
+        {"images": "Marker"},
+        {"search_mode": "subregion"},
+        {"x1": 1},
+        {"send_click": "true"},
+        {"click_type": "right_click"},
+        {"seconds_before_click": 1},
+        {"send_click": True, "seconds_before_click": -1},
+        {"occurrence": 0},
+        {"offset_x": True},
+        {"tolerance": -1},
+        {"movement_style": "slow"},
+        {"search_algorithm": {"var": "Algorithm"}},
+        {"timeout": -1},
+    ],
+)
+def test_invalid_image_target(change: dict[str, Any]) -> None:
+    """Reject malformed image operands and inconsistent or out-of-range settings."""
+    action = "mouse_and_keyboard.move_mouse_to_image"
+    parameters = {"images": {"image_refs": ["imgrepo['Marker']"]}} | change
+    result = serialize(CATALOG, {"actions": {"action": action, "parameters": parameters}})
+
+    assert result.status == "invalid" and result.robin is None

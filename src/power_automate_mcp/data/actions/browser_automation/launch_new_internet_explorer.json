@@ -1,0 +1,533 @@
+{
+  "id": "web_automation.launch_internet_explorer",
+  "automation_id": "WebAutomation.LaunchInternetExplorer",
+  "description": "Launch new Internet Explorer or attach to an existing tab.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "attach_mode": {
+      "kind": "enum",
+      "description": "Choose the attach mode.",
+      "options": {
+        "by_title": "ByTitle",
+        "by_url": "ByUrl",
+        "foreground_window": "ForegroundWindow"
+      },
+      "default": "by_title",
+      "available_when": {
+        "launch_mode": "attach_to_running_internet_explorer"
+      }
+    },
+    "attach_timeout": {
+      "kind": "integer",
+      "description": "Seconds to search for the existing tab.",
+      "native_name": "AttachTimeout",
+      "default": 5,
+      "available_when": {
+        "launch_mode": "attach_to_running_internet_explorer"
+      }
+    },
+    "clear_cache": {
+      "kind": "boolean",
+      "description": "Clear the selected browser cache on launch.",
+      "native_name": "ClearCache",
+      "default": false
+    },
+    "clear_cookies": {
+      "kind": "boolean",
+      "description": "Clear cookies in the selected browser profile.",
+      "native_name": "ClearCookies",
+      "default": false
+    },
+    "custom_user_agent_string": {
+      "kind": "text",
+      "description": "Custom user agent string.",
+      "native_name": "CustomUserAgentString",
+      "available_when": {
+        "launch_mode": "launch_new_automation_browser"
+      }
+    },
+    "dialog_button": {
+      "kind": "text",
+      "description": "Caption of the button to press in a browser dialog.",
+      "native_name": "DialogButton",
+      "default": "OK",
+      "available_when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true
+      }
+    },
+    "handle_dialog_action": {
+      "kind": "enum",
+      "description": "Choose the handle dialog action.",
+      "options": {
+        "close_it": "CloseIt",
+        "press_button": "PressButton",
+        "do_nothing": "DoNothing"
+      },
+      "default": "do_nothing",
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "launch_mode": {
+      "kind": "enum",
+      "description": "Choose the launch mode.",
+      "options": {
+        "launch_new_internet_explorer": "LaunchNewInternetExplorer",
+        "attach_to_running_internet_explorer": "AttachToRunningInternetExplorer",
+        "launch_new_automation_browser": "LaunchNewAutomationBrowser"
+      },
+      "default": "launch_new_internet_explorer"
+    },
+    "tab_title": {
+      "kind": "text",
+      "description": "Tab title.",
+      "native_name": "TabTitle",
+      "available_when": {
+        "attach_mode": "by_title",
+        "launch_mode": "attach_to_running_internet_explorer"
+      }
+    },
+    "tab_url": {
+      "kind": "text",
+      "description": "Tab url.",
+      "native_name": "TabUrl",
+      "available_when": {
+        "attach_mode": "by_url",
+        "launch_mode": "attach_to_running_internet_explorer"
+      }
+    },
+    "url": {
+      "kind": "text",
+      "description": "Url.",
+      "native_name": "Url"
+    },
+    "wait_for_page_to_load": {
+      "kind": "boolean",
+      "description": "Wait for page to load.",
+      "default": true
+    },
+    "wait_for_page_to_load_timeout": {
+      "kind": "integer",
+      "description": "Seconds to wait for the page to load.",
+      "native_name": "WaitForPageToLoadTimeout",
+      "default": 60,
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "window_state": {
+      "kind": "enum",
+      "description": "Choose the window state.",
+      "native_name": "WindowState",
+      "options": {
+        "normal": "Normal",
+        "maximized": "Maximized",
+        "minimized": "Minimized"
+      },
+      "default": "normal"
+    },
+    "target_desktop": {
+      "kind": "text",
+      "description": "Desktop route supplied by the Designer. Omit to use the local computer.",
+      "native_name": "TargetDesktop"
+    }
+  },
+  "outputs": {
+    "browser": {
+      "native_name": "BrowserInstance",
+      "data_type": "browser_instance",
+      "default_variable": "Browser"
+    }
+  },
+  "variants": {
+    "launch_internet_explorer": {
+      "signature": "WebAutomation.LaunchInternetExplorer.LaunchInternetExplorer",
+      "when": {
+        "launch_mode": "launch_new_internet_explorer",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "wait_for_page_to_load_timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_internet_explorer_close_dialog": {
+      "signature": "WebAutomation.LaunchInternetExplorer.LaunchInternetExplorerCloseDialog",
+      "when": {
+        "launch_mode": "launch_new_internet_explorer",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "wait_for_page_to_load_timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_internet_explorer_press_dialog_button": {
+      "signature": "WebAutomation.LaunchInternetExplorer.LaunchInternetExplorerPressDialogButton",
+      "when": {
+        "launch_mode": "launch_new_internet_explorer",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "dialog_button",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "wait_for_page_to_load_timeout", "dialog_button", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "dialog_button": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_internet_explorer_no_wait": {
+      "signature": "WebAutomation.LaunchInternetExplorer.LaunchInternetExplorerNoWait",
+      "when": {
+        "launch_mode": "launch_new_internet_explorer",
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": ["url", "window_state", "clear_cache", "clear_cookies", "target_desktop"],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "launch_automation_browser": {
+      "signature": "WebAutomation.LaunchInternetExplorer.LaunchAutomationBrowser",
+      "when": {
+        "launch_mode": "launch_new_automation_browser",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "do_nothing"
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "custom_user_agent_string",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "custom_user_agent_string",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "custom_user_agent_string": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "optional": ["custom_user_agent_string", "target_desktop"]
+      }
+    },
+    "launch_automation_browser_close_dialog": {
+      "signature": "WebAutomation.LaunchInternetExplorer.LaunchAutomationBrowserCloseDialog",
+      "when": {
+        "launch_mode": "launch_new_automation_browser",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "close_it"
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "custom_user_agent_string",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "custom_user_agent_string",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "custom_user_agent_string": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "optional": ["custom_user_agent_string", "target_desktop"]
+      }
+    },
+    "launch_automation_browser_press_dialog_button": {
+      "signature": "WebAutomation.LaunchInternetExplorer.LaunchAutomationBrowserPressDialogButton",
+      "when": {
+        "launch_mode": "launch_new_automation_browser",
+        "wait_for_page_to_load": true,
+        "handle_dialog_action": "press_button"
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "wait_for_page_to_load_timeout",
+        "dialog_button",
+        "custom_user_agent_string",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": [
+          "url",
+          "wait_for_page_to_load_timeout",
+          "dialog_button",
+          "custom_user_agent_string",
+          "target_desktop"
+        ],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "dialog_button": "text",
+          "custom_user_agent_string": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "optional": ["custom_user_agent_string", "target_desktop"]
+      }
+    },
+    "launch_automation_browser_no_wait": {
+      "signature": "WebAutomation.LaunchInternetExplorer.LaunchAutomationBrowserNoWait",
+      "when": {
+        "launch_mode": "launch_new_automation_browser",
+        "wait_for_page_to_load": false
+      },
+      "parameter_order": [
+        "url",
+        "window_state",
+        "clear_cache",
+        "clear_cookies",
+        "custom_user_agent_string",
+        "target_desktop"
+      ],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["url", "custom_user_agent_string", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "url": "text",
+          "custom_user_agent_string": "text",
+          "target_desktop": "text"
+        },
+        "option_prefixes": {
+          "window_state": "WebAutomation.BrowserWindowState"
+        },
+        "optional": ["custom_user_agent_string", "target_desktop"]
+      }
+    },
+    "attach_to_internet_explorer_by_title": {
+      "signature": "WebAutomation.LaunchInternetExplorer.AttachToInternetExplorerByTitle",
+      "when": {
+        "launch_mode": "attach_to_running_internet_explorer",
+        "attach_mode": "by_title"
+      },
+      "parameter_order": ["tab_title", "attach_timeout", "target_desktop"],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["tab_title", "attach_timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "tab_title": "text",
+          "target_desktop": "text"
+        },
+        "minimum": {
+          "attach_timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "attach_to_internet_explorer_by_url": {
+      "signature": "WebAutomation.LaunchInternetExplorer.AttachToInternetExplorerByUrl",
+      "when": {
+        "launch_mode": "attach_to_running_internet_explorer",
+        "attach_mode": "by_url"
+      },
+      "parameter_order": ["tab_url", "attach_timeout", "target_desktop"],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["tab_url", "attach_timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "tab_url": "text",
+          "target_desktop": "text"
+        },
+        "minimum": {
+          "attach_timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    },
+    "attach_to_foreground_internet_explorer": {
+      "signature": "WebAutomation.LaunchInternetExplorer.AttachToForegroundInternetExplorer",
+      "when": {
+        "launch_mode": "attach_to_running_internet_explorer",
+        "attach_mode": "foreground_window"
+      },
+      "parameter_order": ["attach_timeout", "target_desktop"],
+      "outputs": ["browser"],
+      "emission": {
+        "references": ["attach_timeout", "target_desktop"],
+        "optional_outputs": ["browser"],
+        "editors": {
+          "target_desktop": "text"
+        },
+        "minimum": {
+          "attach_timeout": 0
+        },
+        "optional": ["target_desktop"]
+      }
+    }
+  },
+  "available_in": {
+    "clear_cache": [
+      "launch_internet_explorer",
+      "launch_internet_explorer_close_dialog",
+      "launch_internet_explorer_press_dialog_button",
+      "launch_internet_explorer_no_wait",
+      "launch_automation_browser",
+      "launch_automation_browser_close_dialog",
+      "launch_automation_browser_press_dialog_button",
+      "launch_automation_browser_no_wait"
+    ],
+    "clear_cookies": [
+      "launch_internet_explorer",
+      "launch_internet_explorer_close_dialog",
+      "launch_internet_explorer_press_dialog_button",
+      "launch_internet_explorer_no_wait",
+      "launch_automation_browser",
+      "launch_automation_browser_close_dialog",
+      "launch_automation_browser_press_dialog_button",
+      "launch_automation_browser_no_wait"
+    ],
+    "url": [
+      "launch_internet_explorer",
+      "launch_internet_explorer_close_dialog",
+      "launch_internet_explorer_press_dialog_button",
+      "launch_internet_explorer_no_wait",
+      "launch_automation_browser",
+      "launch_automation_browser_close_dialog",
+      "launch_automation_browser_press_dialog_button",
+      "launch_automation_browser_no_wait"
+    ],
+    "wait_for_page_to_load": [
+      "launch_internet_explorer",
+      "launch_internet_explorer_close_dialog",
+      "launch_internet_explorer_press_dialog_button",
+      "launch_internet_explorer_no_wait",
+      "launch_automation_browser",
+      "launch_automation_browser_close_dialog",
+      "launch_automation_browser_press_dialog_button",
+      "launch_automation_browser_no_wait"
+    ],
+    "window_state": [
+      "launch_internet_explorer",
+      "launch_internet_explorer_close_dialog",
+      "launch_internet_explorer_press_dialog_button",
+      "launch_internet_explorer_no_wait",
+      "launch_automation_browser",
+      "launch_automation_browser_close_dialog",
+      "launch_automation_browser_press_dialog_button",
+      "launch_automation_browser_no_wait"
+    ]
+  }
+}

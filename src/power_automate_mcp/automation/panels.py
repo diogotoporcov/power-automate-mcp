@@ -857,21 +857,25 @@ class Panels(Canvas):
         complete = self._unfiltered()
         rows: list[Hit | Variable] = []
         matching = []
+        self.variable_peers: list[list[int]] = []
 
-        if tab == C.GLOBAL_TAB:
-            if complete:
-                self._materialize_global(self.one(tab))
+        if tab == C.GLOBAL_TAB and complete:
+            self._materialize_global(self.one(tab))
 
-            global_tab = self.one(tab)
-            empty = self.by_id(C.GLOBAL_EMPTY, global_tab)
+        selected = self.one(tab)
+        empty = self.by_id(C.GLOBAL_EMPTY if tab == C.GLOBAL_TAB else C.LOCAL_EMPTY, selected)
 
-            if len(empty) == 1 and not empty[0].CurrentIsOffscreen:
-                require(not target, "STALE_REFERENCE")
-                require(
-                    not self.by_id(C.VARIABLES_LIST_ITEM, global_tab)
-                    and self._pattern(global_tab, "SelectionItem").CurrentIsSelected
-                )
-                return inventory([], complete and self._unfiltered())
+        if len(empty) == 1 and not empty[0].CurrentIsOffscreen:
+            require(not target, "STALE_REFERENCE")
+            require(
+                not self.by_id(C.VARIABLES_LIST_ITEM, selected)
+                and self._pattern(selected, "SelectionItem").CurrentIsSelected
+            )
+
+            if r.subflow:
+                self._locate()
+
+            return inventory([], complete and self._unfiltered())
 
         for group, ids in _GROUPS.items():
             if r.group and group != r.group:
@@ -925,8 +929,12 @@ class Panels(Canvas):
             native = self._variable_nodes(container, count)
             complete &= len(native) == count
 
+            names: set[str] = set()
+
             for node in native:
                 name = self._variable_name(node)
+                require(node.CurrentName == name and name not in names, "VARIABLES_CHANGED")
+                names.add(name)
 
                 if r.query and r.query.casefold() not in name.casefold():
                     continue
@@ -953,6 +961,7 @@ class Panels(Canvas):
                     name=name, scope=r.scope, group=group, subflow=r.subflow, pinned=pinned
                 )
                 rows.append(row)
+                self.variable_peers.append(list(node.GetRuntimeId()))
 
             require(self.find(container, "AutomationId", counter)[0].CurrentName == str(count))
 

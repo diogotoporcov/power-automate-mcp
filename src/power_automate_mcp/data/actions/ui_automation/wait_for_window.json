@@ -1,0 +1,255 @@
+{
+  "id": "wait_ui_automation.wait_for_window",
+  "automation_id": "Wait.UIAutomation.WaitForWindow",
+  "description": "Wait for window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "window": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Window",
+      "available_when": {
+        "find_window_mode": "control"
+      }
+    },
+    "class": {
+      "kind": "text",
+      "description": "Window class pattern.",
+      "native_name": "Class",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "find_window_mode": {
+      "kind": "enum",
+      "description": "Choose the find window mode.",
+      "options": {
+        "control": "Control",
+        "instance_or_handle": "InstanceOrHandle",
+        "title_and_class": "TitleAndClass"
+      },
+      "default": "control"
+    },
+    "focus_window": {
+      "kind": "boolean",
+      "description": "Focus window.",
+      "native_name": "FocusWindow",
+      "default": false,
+      "available_when": {
+        "window_mode": "open"
+      }
+    },
+    "title": {
+      "kind": "text",
+      "description": "Window title pattern.",
+      "native_name": "Title",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "window_instance": {
+      "kind": "integer",
+      "description": "Window instance variable or numeric handle.",
+      "native_name": "WindowInstance",
+      "available_when": {
+        "find_window_mode": "instance_or_handle"
+      }
+    },
+    "window_mode": {
+      "kind": "enum",
+      "description": "Choose the window mode.",
+      "options": {
+        "open": "Open",
+        "close": "Close",
+        "become_focused": "BecomeFocused",
+        "lose_focus": "LoseFocus"
+      },
+      "default": "open"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "to_open": {
+      "signature": "UIAutomation.WaitForWindow.ToOpen",
+      "when": {
+        "find_window_mode": "control",
+        "window_mode": "open"
+      },
+      "parameter_order": ["window", "focus_window"],
+      "outputs": [],
+      "emission": {
+        "references": ["window"],
+        "wait": true
+      }
+    },
+    "to_open_by_instance_or_handle": {
+      "signature": "UIAutomation.WaitForWindow.ToOpenByInstanceOrHandle",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "window_mode": "open"
+      },
+      "parameter_order": ["window_instance", "focus_window"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance"],
+        "wait": true
+      }
+    },
+    "to_open_by_title_class": {
+      "signature": "UIAutomation.WaitForWindow.ToOpenByTitleClass",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "window_mode": "open"
+      },
+      "parameter_order": ["title", "class", "focus_window"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "optional": ["class"],
+        "wait": true
+      }
+    },
+    "to_close": {
+      "signature": "UIAutomation.WaitForWindow.ToClose",
+      "when": {
+        "find_window_mode": "control",
+        "window_mode": "close"
+      },
+      "parameter_order": ["window"],
+      "outputs": [],
+      "emission": {
+        "references": ["window"],
+        "wait": true
+      }
+    },
+    "to_close_by_instance_or_handle": {
+      "signature": "UIAutomation.WaitForWindow.ToCloseByInstanceOrHandle",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "window_mode": "close"
+      },
+      "parameter_order": ["window_instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance"],
+        "wait": true
+      }
+    },
+    "to_close_by_title_class": {
+      "signature": "UIAutomation.WaitForWindow.ToCloseByTitleClass",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "window_mode": "close"
+      },
+      "parameter_order": ["title", "class"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "optional": ["class"],
+        "wait": true
+      }
+    },
+    "to_become_focused": {
+      "signature": "UIAutomation.WaitForWindow.ToBecomeFocused",
+      "when": {
+        "find_window_mode": "control",
+        "window_mode": "become_focused"
+      },
+      "parameter_order": ["window"],
+      "outputs": [],
+      "emission": {
+        "references": ["window"],
+        "wait": true
+      }
+    },
+    "to_become_focused_by_instance_or_handle": {
+      "signature": "UIAutomation.WaitForWindow.ToBecomeFocusedByInstanceOrHandle",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "window_mode": "become_focused"
+      },
+      "parameter_order": ["window_instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance"],
+        "wait": true
+      }
+    },
+    "to_become_focused_by_title_class": {
+      "signature": "UIAutomation.WaitForWindow.ToBecomeFocusedByTitleClass",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "window_mode": "become_focused"
+      },
+      "parameter_order": ["title", "class"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "optional": ["class"],
+        "wait": true
+      }
+    },
+    "to_lose_focus": {
+      "signature": "UIAutomation.WaitForWindow.ToLoseFocus",
+      "when": {
+        "find_window_mode": "control",
+        "window_mode": "lose_focus"
+      },
+      "parameter_order": ["window"],
+      "outputs": [],
+      "emission": {
+        "references": ["window"],
+        "wait": true
+      }
+    },
+    "to_lose_focus_by_instance_or_handle": {
+      "signature": "UIAutomation.WaitForWindow.ToLoseFocusByInstanceOrHandle",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "window_mode": "lose_focus"
+      },
+      "parameter_order": ["window_instance"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance"],
+        "wait": true
+      }
+    },
+    "to_lose_focus_by_title_class": {
+      "signature": "UIAutomation.WaitForWindow.ToLoseFocusByTitleClass",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "window_mode": "lose_focus"
+      },
+      "parameter_order": ["title", "class"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "optional": ["class"],
+        "wait": true
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "wait_ui_automation.wait_for_remote_desktop",
+  "automation_id": "Wait.UIAutomation.WaitForRemoteDesktop",
+  "description": "Wait for virtual desktop.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "kind": "enum",
+      "description": "Choose the mode.",
+      "native_name": "Mode",
+      "options": {
+        "is_available": "IsAvailable",
+        "is_not_available": "IsNotAvailable"
+      },
+      "default": "is_available"
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "UIAutomation.WaitForRemoteDesktop",
+      "when": {},
+      "parameter_order": ["mode", "element"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"],
+        "option_prefixes": {
+          "mode": "UIAutomation.CheckRemoteDesktopAvailabilityMode"
+        },
+        "wait": true
+      }
+    }
+  }
+}

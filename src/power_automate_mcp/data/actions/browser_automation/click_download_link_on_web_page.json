@@ -1,0 +1,55 @@
+{
+  "id": "web_automation.click_download_link",
+  "automation_id": "WebAutomation.ClickDownloadLink",
+  "description": "Click a download link. This legacy action requires Internet Explorer. For direct downloads, consider HTTP actions.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "destination_folder": {
+      "kind": "folder",
+      "description": "Destination folder.",
+      "native_name": "DestinationFolder"
+    },
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "element": {
+      "kind": "web_element",
+      "description": "Supply an existing web control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {
+    "downloaded_file": {
+      "native_name": "DownloadedFile",
+      "data_type": "file",
+      "default_variable": "DownloadedFile"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "WebAutomation.ClickDownloadLink",
+      "when": {},
+      "parameter_order": ["browser", "element", "destination_folder"],
+      "outputs": ["downloaded_file"],
+      "emission": {
+        "compatibility_warning": {
+          "code": "LEGACY_BROWSER_REQUIRED",
+          "message": "This legacy action requires Internet Explorer. For direct downloads, consider HTTP actions."
+        },
+        "references": ["browser", "element", "destination_folder"],
+        "optional_outputs": ["downloaded_file"],
+        "editors": {
+          "destination_folder": "text"
+        }
+      }
+    }
+  }
+}

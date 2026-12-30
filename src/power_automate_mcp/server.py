@@ -6,17 +6,18 @@ from typing import Final
 from mcp import MCPError, types
 from mcp.server import Server, ServerRequestContext
 from mcp.server.stdio import stdio_server
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from . import authoring, debugging, editing, execution, explore, lifecycle, management, regex_tools
 from .access import Refusal
 from .canvas import ReadActions
 from .catalog import Catalog, QueryError
+from .composition import Invalid
 from .console import CREATION, TOOLS, FromTemplate, Operation, Result, RunResult
 from .models import Contract, Describe, Description, Search, SearchResult
 from .modes import Mode
 from .policy import advertised, categories
-from .serialization import serialize
+from .serialization import bound_input, compile_program, serialize, shape_error
 from .sessions import (
     ActionResult,
     Bind,
@@ -289,6 +290,8 @@ def _tools() -> list[types.Tool]:
             if issubclass(request_type, editing.Inspection)
             else editing.Report
             if name in editing.TOOLS
+            else explore.VariableEditResult
+            if request_type is management.EditVariable
             else explore.Managed
             if name in management.TOOLS
             else explore.Result
@@ -304,11 +307,40 @@ def _tools() -> list[types.Tool]:
             clipboard["enum"].remove("published")
             clipboard["description"] = "Independent clipboard restoration outcome."
 
+        schema = request_type.model_json_schema()
+        if request_type is editing.Insert:
+            schema = TypeAdapter(editing.Insert | editing.Batch).json_schema()
+            # Keep arguments discoverable for clients that only enumerate top-level fields.
+            variants = schema.pop("anyOf")
+            branches = [schema["$defs"].pop(v["$ref"].split("/")[-1]) for v in variants]
+            properties = {k: v for branch in branches for k, v in branch["properties"].items()}
+            schema.update(
+                type="object",
+                additionalProperties=False,
+                properties=properties,
+                required=[key for key in branches[0]["required"] if key in branches[1]["required"]],
+                oneOf=[
+                    {
+                        "required": branch["required"],
+                        "not": {
+                            "anyOf": [
+                                {"required": [key]}
+                                for key in properties
+                                if key not in branch["properties"]
+                            ]
+                        },
+                    }
+                    for branch in branches
+                ],
+            )
+
         tools.append(
             types.Tool(
                 name=name,
-                description=f"Designer. {request_type.__doc__} May change the visible view.",
-                input_schema=request_type.model_json_schema(),
+                description=" ".join(
+                    f"Designer. {request_type.__doc__} May change the visible view.".split()
+                ),
+                input_schema=schema,
                 output_schema=output,
             )
         )
@@ -326,7 +358,7 @@ def _tools() -> list[types.Tool]:
     tools.append(
         types.Tool(
             name=SERIALIZE,
-            description="Serialize a structured action or batch to classic Robin. "
+            description="Generate portable classic Robin. Prefer desktop_action_insert for edits. "
             "Use strings for literal text, expr for Classic expressions without "
             "percent wrappers, and lists of strings and expr objects for messages. "
             "Review dependencies before editing.",
@@ -413,8 +445,27 @@ async def serve(catalog: Catalog, sessions: Sessions | None, mode: Mode = Mode.F
             raise MCPError(-32602, "Unknown tool. Refresh tools/list.")
 
         if params.name in explore.ALL_TOOLS:
+            input_type = explore.ALL_TOOLS[params.name]
             try:
-                request = explore.ALL_TOOLS[params.name].model_validate(params.arguments)
+                if input_type is editing.Insert and "actions" in (params.arguments or {}):
+                    bound_input(params.arguments)
+                    try:
+                        batch = editing.Batch.model_validate(params.arguments)
+                    except ValidationError as error:
+                        raise shape_error(error, catalog, params.arguments) from None
+
+                    compiled = compile_program(catalog, batch)
+                    assert compiled.robin is not None
+                    request: explore.Bound = editing.Insert(
+                        **batch.model_dump(include=set(editing.Destination.model_fields)),
+                        robin=compiled.robin,
+                    )
+                else:
+                    request = input_type.model_validate(params.arguments)
+
+            except Invalid as invalid:
+                issue = invalid.issue
+                return _error(f"{issue.code} {issue.path} {issue.message}")
 
             except ValidationError:
                 return _error(INVALID)

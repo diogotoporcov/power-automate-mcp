@@ -1,0 +1,46 @@
+{
+  "id": "web_automation.execute_javascript",
+  "automation_id": "WebAutomation.ExecuteJavascript",
+  "description": "Run JavaScript function on web page.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "javascript": {
+      "kind": "text",
+      "description": "Multiline ExecuteScript function. Its return value becomes the result.",
+      "native_name": "Javascript"
+    }
+  },
+  "outputs": {
+    "result": {
+      "native_name": "Result",
+      "data_type": "text",
+      "default_variable": "Result"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "WebAutomation.ExecuteJavascript",
+      "when": {},
+      "parameter_order": ["browser", "javascript"],
+      "outputs": ["result"],
+      "emission": {
+        "references": ["browser", "javascript"],
+        "optional_outputs": ["result"],
+        "editors": {
+          "javascript": "multiline"
+        }
+      }
+    }
+  }
+}

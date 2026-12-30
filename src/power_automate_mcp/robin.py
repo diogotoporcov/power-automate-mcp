@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterator
 
 from .designer import WORKSPACE
+from .repository import references, split
 
 _ACTION = re.compile(r"(?:[A-Z][A-Z_0-9]*|\w+(?:\.\w+)+|\*\*(?:END)?REGION)(?=\s|$)")
 _DIRECTIVE = re.compile(r"@@\w+:")
@@ -78,6 +79,7 @@ def definition_matches(text: str, name: str) -> bool:
     closed = False
 
     try:
+        text, _ = split(text)
         for unit in _units(text):
             if closed:
                 return False
@@ -114,6 +116,7 @@ def definition_matches(text: str, name: str) -> bool:
 
 def actions(text: str) -> list[str]:
     """Group directives and inline handlers with the margin they describe."""
+    text, _ = split(text)
     rows: list[str] = []
     pending: list[str] = []
     block = False
@@ -175,7 +178,15 @@ def actions(text: str) -> list[str]:
 def body_matches(text: str, expected: int) -> bool:
     """Count logical units only within the observed lexical subset."""
     try:
-        return len(actions(text)) == expected
+        body, repo = split(text)
+        if (
+            not (repo.controls or repo.images)
+            and ("appmask[" in body or "imgrepo[" in body)
+            and references(body)
+        ):
+            return False
+
+        return len(actions(body)) == expected
 
     except ValueError:
         return False

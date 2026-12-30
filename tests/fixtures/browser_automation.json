@@ -1,0 +1,3346 @@
+[
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.click",
+        "parameters": {
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "click_type": "left_click",
+          "mouse_click": true,
+          "wait_for_page_to_load_timeout": 10,
+          "mouse_position_relative_to_element": "top_left",
+          "offset_x": 10,
+          "offset_y": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.Click.Click BrowserInstance: Browser Control: WebTarget ClickType: WebAutomation.ClickType.LeftClick MouseClick: True WaitForPageToLoadTimeout: 10 MousePositionRelativeToElement: WebAutomation.RectangleEdgePoint.TopLeft OffsetX: 10 OffsetY: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.click",
+        "parameters": {
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "click_type": "left_click",
+          "mouse_click": true,
+          "wait_for_page_to_load_timeout": 10,
+          "mouse_position_relative_to_element": "top_left",
+          "offset_x": 10,
+          "offset_y": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.Click.ClickCloseDialog BrowserInstance: Browser Control: WebTarget ClickType: WebAutomation.ClickType.LeftClick MouseClick: True WaitForPageToLoadTimeout: 10 MousePositionRelativeToElement: WebAutomation.RectangleEdgePoint.TopLeft OffsetX: 10 OffsetY: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.click",
+        "parameters": {
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "click_type": "left_click",
+          "mouse_click": true,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "mouse_position_relative_to_element": "top_left",
+          "offset_x": 10,
+          "offset_y": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.Click.ClickPressDialogButton BrowserInstance: Browser Control: WebTarget ClickType: WebAutomation.ClickType.LeftClick MouseClick: True WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' MousePositionRelativeToElement: WebAutomation.RectangleEdgePoint.TopLeft OffsetX: 10 OffsetY: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.click",
+        "parameters": {
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "click_type": "left_click",
+          "mouse_click": true,
+          "mouse_position_relative_to_element": "top_left",
+          "offset_x": 10,
+          "offset_y": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.Click.ClickNoWait BrowserInstance: Browser Control: WebTarget ClickType: WebAutomation.ClickType.LeftClick MouseClick: True MousePositionRelativeToElement: WebAutomation.RectangleEdgePoint.TopLeft OffsetX: 10 OffsetY: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.click_download_link",
+        "parameters": {
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "destination_folder": "A"
+        },
+        "outputs": {
+          "downloaded_file": "DownloadedFile"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.ClickDownloadLink BrowserInstance: Browser Control: WebTarget DestinationFolder: $'''A''' DownloadedFile=> DownloadedFile"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.close_web_browser",
+        "parameters": {
+          "browser": {
+            "var": "Browser"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.CloseWebBrowser BrowserInstance: Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.create_new_tab",
+        "parameters": {
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "browser": {
+            "var": "Browser"
+          },
+          "url": "about:blank",
+          "wait_for_page_to_load_timeout": 10
+        },
+        "outputs": {
+          "new_browser_instance": "NewBrowser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.CreateNewTab.CreateNewTab BrowserInstance: Browser Url: $'''about:blank''' WaitForPageToLoadTimeout: 10 NewBrowserInstance=> NewBrowser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.create_new_tab",
+        "parameters": {
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "browser": {
+            "var": "Browser"
+          },
+          "url": "about:blank",
+          "wait_for_page_to_load_timeout": 10
+        },
+        "outputs": {
+          "new_browser_instance": "NewBrowser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.CreateNewTab.CreateNewTabCloseDialog BrowserInstance: Browser Url: $'''about:blank''' WaitForPageToLoadTimeout: 10 NewBrowserInstance=> NewBrowser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.create_new_tab",
+        "parameters": {
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "browser": {
+            "var": "Browser"
+          },
+          "url": "about:blank",
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        },
+        "outputs": {
+          "new_browser_instance": "NewBrowser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.CreateNewTab.CreateNewTabPressDialogButton BrowserInstance: Browser Url: $'''about:blank''' WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' NewBrowserInstance=> NewBrowser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.create_new_tab",
+        "parameters": {
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "url": "about:blank"
+        },
+        "outputs": {
+          "new_browser_instance": "NewBrowser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.CreateNewTab.CreateNewTabNoWait BrowserInstance: Browser Url: $'''about:blank''' NewBrowserInstance=> NewBrowser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.get_details_of_element",
+        "parameters": {
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "attribute_name": "Own Text"
+        },
+        "outputs": {
+          "text": "AttributeValue"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GetDetailsOfElement BrowserInstance: Browser Control: WebTarget AttributeName: $'''Own Text''' AttributeValue=> AttributeValue"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.get_details_of_web_page",
+        "parameters": {
+          "browser": {
+            "var": "Browser"
+          },
+          "details_type": "description"
+        },
+        "outputs": {
+          "details": "WebPageProperty"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GetDetailsOfWebPage BrowserInstance: Browser DetailsType: WebAutomation.DetailsType.Description Details=> WebPageProperty"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.get_web_control",
+        "parameters": {
+          "element": {
+            "var": "WebTarget"
+          }
+        },
+        "outputs": {
+          "web_control": "WebControl"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GetWebControl Control: WebTarget WebControl=> WebControl"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.take_screenshot",
+        "parameters": {
+          "operation": "web_page",
+          "save_mode": "clipboard",
+          "browser": {
+            "var": "Browser"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.TakeScreenshot.TakeScreenshot BrowserInstance: Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.take_screenshot",
+        "parameters": {
+          "operation": "element",
+          "save_mode": "clipboard",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.TakeScreenshot.TakeScreenshotOfElement BrowserInstance: Browser Control: WebTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.take_screenshot",
+        "parameters": {
+          "operation": "web_page",
+          "save_mode": "file",
+          "browser": {
+            "var": "Browser"
+          },
+          "file": "A",
+          "file_format": "bmp"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.TakeScreenshot.TakeScreenshotSaveToFile BrowserInstance: Browser File: $'''A''' FileFormat: WebAutomation.FileFormat.Bmp"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.take_screenshot",
+        "parameters": {
+          "operation": "element",
+          "save_mode": "file",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "file": "A",
+          "file_format": "bmp"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.TakeScreenshot.TakeScreenshotOfElementSaveToFile BrowserInstance: Browser Control: WebTarget File: $'''A''' FileFormat: WebAutomation.FileFormat.Bmp"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.execute_javascript",
+        "parameters": {
+          "browser": {
+            "var": "Browser"
+          },
+          "javascript": "function ExecuteScript() { return 1; }"
+        },
+        "outputs": {
+          "result": "Result"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.ExecuteJavascript BrowserInstance: Browser Javascript: $'''function ExecuteScript() { return 1; }''' Result=> Result"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.focus",
+        "parameters": {
+          "handle_dialog_action": "do_nothing",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.Focus.Focus BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.focus",
+        "parameters": {
+          "handle_dialog_action": "close_it",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.Focus.FocusCloseDialog BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.focus",
+        "parameters": {
+          "handle_dialog_action": "press_button",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.Focus.FocusPressDialogButton BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.focus",
+        "parameters": {
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.Focus.FocusNoWait BrowserInstance: Browser Control: WebTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.populate_text_field",
+        "parameters": {
+          "handle_dialog_action": "do_nothing",
+          "wait_for_page_to_load": true,
+          "use_physical_keyboard": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "emulate_typing": false,
+          "unfocus_after_populate": false,
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PopulateTextField.PopulateTextField BrowserInstance: Browser Control: WebTarget Text: $'''A''' Mode: WebAutomation.PopulateTextMode.Replace EmulateTyping: False UnfocusAfterPopulate: False WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.populate_text_field",
+        "parameters": {
+          "handle_dialog_action": "close_it",
+          "wait_for_page_to_load": true,
+          "use_physical_keyboard": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "emulate_typing": false,
+          "unfocus_after_populate": false,
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PopulateTextField.PopulateTextFieldCloseDialog BrowserInstance: Browser Control: WebTarget Text: $'''A''' Mode: WebAutomation.PopulateTextMode.Replace EmulateTyping: False UnfocusAfterPopulate: False WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.populate_text_field",
+        "parameters": {
+          "handle_dialog_action": "press_button",
+          "wait_for_page_to_load": true,
+          "use_physical_keyboard": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "emulate_typing": false,
+          "unfocus_after_populate": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PopulateTextField.PopulateTextFieldPressDialogButton BrowserInstance: Browser Control: WebTarget Text: $'''A''' Mode: WebAutomation.PopulateTextMode.Replace EmulateTyping: False UnfocusAfterPopulate: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.populate_text_field",
+        "parameters": {
+          "wait_for_page_to_load": false,
+          "use_physical_keyboard": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "emulate_typing": false,
+          "unfocus_after_populate": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PopulateTextField.PopulateTextFieldNoWait BrowserInstance: Browser Control: WebTarget Text: $'''A''' Mode: WebAutomation.PopulateTextMode.Replace EmulateTyping: False UnfocusAfterPopulate: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.populate_text_field",
+        "parameters": {
+          "handle_dialog_action": "do_nothing",
+          "wait_for_page_to_load": true,
+          "use_physical_keyboard": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "unfocus_after_populate": false,
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PopulateTextField.PopulateTextFieldUsePhysicalKeyboard BrowserInstance: Browser Control: WebTarget Text: $'''A''' Mode: WebAutomation.PopulateTextMode.Replace UnfocusAfterPopulate: False WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.populate_text_field",
+        "parameters": {
+          "handle_dialog_action": "close_it",
+          "wait_for_page_to_load": true,
+          "use_physical_keyboard": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "unfocus_after_populate": false,
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PopulateTextField.PopulateTextFieldCloseDialogUsePhysicalKeyboard BrowserInstance: Browser Control: WebTarget Text: $'''A''' Mode: WebAutomation.PopulateTextMode.Replace UnfocusAfterPopulate: False WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.populate_text_field",
+        "parameters": {
+          "handle_dialog_action": "press_button",
+          "wait_for_page_to_load": true,
+          "use_physical_keyboard": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "unfocus_after_populate": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PopulateTextField.PopulateTextFieldPressDialogButtonUsePhysicalKeyboard BrowserInstance: Browser Control: WebTarget Text: $'''A''' Mode: WebAutomation.PopulateTextMode.Replace UnfocusAfterPopulate: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.populate_text_field",
+        "parameters": {
+          "wait_for_page_to_load": false,
+          "use_physical_keyboard": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "text": "A",
+          "mode": "replace",
+          "unfocus_after_populate": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PopulateTextField.PopulateTextFieldNoWaitUsePhysicalKeyboard BrowserInstance: Browser Control: WebTarget Text: $'''A''' Mode: WebAutomation.PopulateTextMode.Replace UnfocusAfterPopulate: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.press_button",
+        "parameters": {
+          "handle_dialog_action": "do_nothing",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PressButton.PressButton BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.press_button",
+        "parameters": {
+          "handle_dialog_action": "close_it",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PressButton.PressButtonCloseDialog BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.press_button",
+        "parameters": {
+          "handle_dialog_action": "press_button",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PressButton.PressButtonPressDialogButton BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.press_button",
+        "parameters": {
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.PressButton.PressButtonNoWait BrowserInstance: Browser Control: WebTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.select_radio_button",
+        "parameters": {
+          "handle_dialog_action": "do_nothing",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SelectRadioButton.SelectRadioButton BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.select_radio_button",
+        "parameters": {
+          "handle_dialog_action": "close_it",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SelectRadioButton.SelectRadioButtonCloseDialog BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.select_radio_button",
+        "parameters": {
+          "handle_dialog_action": "press_button",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SelectRadioButton.SelectRadioButtonPressDialogButton BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.select_radio_button",
+        "parameters": {
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SelectRadioButton.SelectRadioButtonNoWait BrowserInstance: Browser Control: WebTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_checkbox_state",
+        "parameters": {
+          "handle_dialog_action": "do_nothing",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "state": "checked",
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetCheckboxState.SetCheckboxState BrowserInstance: Browser Control: WebTarget State: WebAutomation.CheckboxState.Checked WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_checkbox_state",
+        "parameters": {
+          "handle_dialog_action": "close_it",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "state": "checked",
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetCheckboxState.SetCheckboxStateCloseDialog BrowserInstance: Browser Control: WebTarget State: WebAutomation.CheckboxState.Checked WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_checkbox_state",
+        "parameters": {
+          "handle_dialog_action": "press_button",
+          "wait_for_page_to_load": true,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "state": "checked",
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetCheckboxState.SetCheckboxStatePressDialogButton BrowserInstance: Browser Control: WebTarget State: WebAutomation.CheckboxState.Checked WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_checkbox_state",
+        "parameters": {
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "state": "checked"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetCheckboxState.SetCheckboxStateNoWait BrowserInstance: Browser Control: WebTarget State: WebAutomation.CheckboxState.Checked"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "select_options_by_name",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "option_names": "A",
+          "use_regular_expression": false,
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.SetDropDownListValueByName BrowserInstance: Browser Control: WebTarget OptionNames: $'''A''' UseRegularExpression: False WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "select_options_by_index",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "option_indices": 1,
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.SetDropDownListValueByIndex BrowserInstance: Browser Control: WebTarget OptionsIndeces: 1 WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "clear_all_options",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.ClearDropDownListValue BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "select_options_by_name",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "option_names": "A",
+          "use_regular_expression": false,
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.SetDropDownListValueByNameCloseDialog BrowserInstance: Browser Control: WebTarget OptionNames: $'''A''' UseRegularExpression: False WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "select_options_by_index",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "option_indices": 1,
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.SetDropDownListValueByIndexCloseDialog BrowserInstance: Browser Control: WebTarget OptionsIndeces: 1 WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "clear_all_options",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.ClearDropDownListValueCloseDialog BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "select_options_by_name",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "option_names": "A",
+          "use_regular_expression": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.SetDropDownListValueByNamePressDialogButton BrowserInstance: Browser Control: WebTarget OptionNames: $'''A''' UseRegularExpression: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "select_options_by_index",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "option_indices": 1,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.SetDropDownListValueByIndexPressDialogButton BrowserInstance: Browser Control: WebTarget OptionsIndeces: 1 WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "clear_all_options",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.ClearDropDownListValuePressDialogButton BrowserInstance: Browser Control: WebTarget WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "select_options_by_name",
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "option_names": "A",
+          "use_regular_expression": false
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.SetDropDownListValueByNameNoWait BrowserInstance: Browser Control: WebTarget OptionNames: $'''A''' UseRegularExpression: False"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "select_options_by_index",
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "option_indices": 1
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.SetDropDownListValueByIndexNoWait BrowserInstance: Browser Control: WebTarget OptionsIndeces: 1"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.set_drop_down_list_value",
+        "parameters": {
+          "operation": "clear_all_options",
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.SetDropDownListValue.ClearDropDownListValueNoWait BrowserInstance: Browser Control: WebTarget"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_to_url",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "browser": {
+            "var": "Browser"
+          },
+          "url": "about:blank",
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.GoToWebPage BrowserInstance: Browser Url: $'''about:blank''' WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_to_url",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "browser": {
+            "var": "Browser"
+          },
+          "url": "about:blank",
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.GoToWebPageCloseDialog BrowserInstance: Browser Url: $'''about:blank''' WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_to_url",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "browser": {
+            "var": "Browser"
+          },
+          "url": "about:blank",
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.GoToWebPagePressDialogButton BrowserInstance: Browser Url: $'''about:blank''' WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_to_url",
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          },
+          "url": "about:blank"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.GoToWebPageNoWait BrowserInstance: Browser Url: $'''about:blank'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_back",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "browser": {
+            "var": "Browser"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.NavigateBack BrowserInstance: Browser WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_back",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "browser": {
+            "var": "Browser"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.NavigateBackCloseDialog BrowserInstance: Browser WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_back",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "browser": {
+            "var": "Browser"
+          },
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.NavigateBackPressDialogButton BrowserInstance: Browser WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_back",
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.NavigateBackNoWait BrowserInstance: Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_forward",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "browser": {
+            "var": "Browser"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.NavigateForward BrowserInstance: Browser WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_forward",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "browser": {
+            "var": "Browser"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.NavigateForwardCloseDialog BrowserInstance: Browser WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_forward",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "browser": {
+            "var": "Browser"
+          },
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.NavigateForwardPressDialogButton BrowserInstance: Browser WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "navigate_forward",
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.NavigateForwardNoWait BrowserInstance: Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "reload_web_page",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "browser": {
+            "var": "Browser"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.ReloadWebPage BrowserInstance: Browser WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "reload_web_page",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "browser": {
+            "var": "Browser"
+          },
+          "wait_for_page_to_load_timeout": 10
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.ReloadWebPageCloseDialog BrowserInstance: Browser WaitForPageToLoadTimeout: 10"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "reload_web_page",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "browser": {
+            "var": "Browser"
+          },
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.ReloadWebPagePressDialogButton BrowserInstance: Browser WaitForPageToLoadTimeout: 10 DialogButton: $'''A'''"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.go_to_web_page",
+        "parameters": {
+          "navigation_type": "reload_web_page",
+          "wait_for_page_to_load": false,
+          "browser": {
+            "var": "Browser"
+          }
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.GoToWebPage.ReloadWebPageNoWait BrowserInstance: Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.hover_over_element",
+        "parameters": {
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "use_actual_mouse": true
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.HoverOverElement BrowserInstance: Browser Control: WebTarget UseActualMouse: True"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_web_automation.if_web_page_contains",
+        "parameters": {
+          "check_element_state": false,
+          "contains_mode": "contains_element",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          }
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (WebAutomation.IfWebPageContains.WebPageContainsElement BrowserInstance: Browser Control: WebTarget) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_web_automation.if_web_page_contains",
+        "parameters": {
+          "contains_mode": "does_not_contain_element",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          }
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (WebAutomation.IfWebPageContains.WebPageDoesNotContainElement BrowserInstance: Browser Control: WebTarget) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_web_automation.if_web_page_contains",
+        "parameters": {
+          "contains_mode": "contains_text",
+          "browser": {
+            "var": "Browser"
+          },
+          "text": "A"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (WebAutomation.IfWebPageContains.WebPageContainsText BrowserInstance: Browser Text: $'''A''') THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_web_automation.if_web_page_contains",
+        "parameters": {
+          "contains_mode": "does_not_contain_text",
+          "browser": {
+            "var": "Browser"
+          },
+          "text": "A"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (WebAutomation.IfWebPageContains.WebPageDoesNotContainText BrowserInstance: Browser Text: $'''A''') THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "if_web_automation.if_web_page_contains",
+        "parameters": {
+          "check_element_state": true,
+          "contains_mode": "contains_element",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "state": "enabled"
+        },
+        "then": [
+          {
+            "action": "wait",
+            "seconds": 1
+          }
+        ]
+      },
+      "separator": "lf"
+    },
+    "robin": "IF (WebAutomation.IfWebPageContains.WebPageContainsElementInState BrowserInstance: Browser Control: WebTarget State: WebAutomation.ElementState.Enabled) THEN\n    WAIT 1\nEND"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChrome Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeCloseDialog Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeCloseDialogCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromePressDialogButton Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromePressDialogButtonCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeNoWait Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeNoWaitCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeWithDriver Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeWithDriverCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeWithDriverCloseDialog Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeWithDriverCloseDialogCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeWithDriverPressDialogButton Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeWithDriverPressDialogButtonCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeWithDriverNoWait Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.LaunchChromeWithDriverNoWaitCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "attach",
+          "attach_mode": "by_title",
+          "match_mode": "mixed",
+          "tab_title": "A",
+          "communication_mode": "extension",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.AttachToChromeByTitle MatchMode: WebAutomation.MatchMode.Mixed TabTitle: $'''A''' CommunicationMode: WebAutomation.BrowserCommunicationMethod.Extension AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "attach",
+          "attach_mode": "by_url",
+          "match_mode": "mixed",
+          "tab_url": "about:blank",
+          "communication_mode": "extension",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.AttachToChromeByUrl MatchMode: WebAutomation.MatchMode.Mixed TabUrl: $'''about:blank''' CommunicationMode: WebAutomation.BrowserCommunicationMethod.Extension AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_chrome",
+        "parameters": {
+          "launch_mode": "attach",
+          "attach_mode": "foreground_window",
+          "communication_mode": "extension",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchChrome.AttachToForegroundChrome CommunicationMode: WebAutomation.BrowserCommunicationMethod.Extension AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdge Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeCloseDialog Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeCloseDialogCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgePressDialogButton Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgePressDialogButtonCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeNoWait Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeNoWaitCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeWithDriver Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeWithDriverCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeWithDriverCloseDialog Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeWithDriverCloseDialogCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeWithDriverPressDialogButton Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeWithDriverPressDialogButtonCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeWithDriverNoWait Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.LaunchEdgeWithDriverNoWaitCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "attach",
+          "attach_mode": "by_title",
+          "match_mode": "mixed",
+          "tab_title": "A",
+          "communication_mode": "extension",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.AttachToEdgeByTitle MatchMode: WebAutomation.MatchMode.Mixed TabTitle: $'''A''' CommunicationMode: WebAutomation.BrowserCommunicationMethod.Extension AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "attach",
+          "attach_mode": "by_url",
+          "match_mode": "mixed",
+          "tab_url": "about:blank",
+          "communication_mode": "extension",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.AttachToEdgeByUrl MatchMode: WebAutomation.MatchMode.Mixed TabUrl: $'''about:blank''' CommunicationMode: WebAutomation.BrowserCommunicationMethod.Extension AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_edge",
+        "parameters": {
+          "launch_mode": "attach",
+          "attach_mode": "foreground_window",
+          "communication_mode": "extension",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchEdge.AttachToTheForegroundEdge CommunicationMode: WebAutomation.BrowserCommunicationMethod.Extension AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefox Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxCloseDialog Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxCloseDialogCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxPressDialogButton Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxPressDialogButtonCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "extension",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxNoWait Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "extension",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxNoWaitCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxWithDriver Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxWithDriverCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxWithDriverCloseDialog Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxWithDriverCloseDialogCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxWithDriverPressDialogButton Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxWithDriverPressDialogButtonCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "web_driver",
+          "custom_profile": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_mode": "automatic_profile",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxWithDriverNoWait Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False Timeout: 10 PiPUserDataFolderMode: WebAutomation.PiPUserDataFolderModeEnum.AutomaticProfile TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "launch_new",
+          "wait_for_page_to_load": false,
+          "communication_mode": "web_driver",
+          "custom_profile": true,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cookies": false,
+          "timeout": 10,
+          "profile_path": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.LaunchFirefoxWithDriverNoWaitCustomProfile Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCookies: False Timeout: 10 PiPUserDataFolderPath: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "attach",
+          "attach_mode": "by_title",
+          "match_mode": "mixed",
+          "tab_title": "A",
+          "communication_mode": "extension",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.AttachToFirefoxByTitle MatchMode: WebAutomation.MatchMode.Mixed TabTitle: $'''A''' CommunicationMode: WebAutomation.BrowserCommunicationMethod.Extension AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "attach",
+          "attach_mode": "by_url",
+          "match_mode": "mixed",
+          "tab_url": "about:blank",
+          "communication_mode": "extension",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.AttachToFirefoxByUrl MatchMode: WebAutomation.MatchMode.Mixed TabUrl: $'''about:blank''' CommunicationMode: WebAutomation.BrowserCommunicationMethod.Extension AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_firefox",
+        "parameters": {
+          "launch_mode": "attach",
+          "attach_mode": "foreground_window",
+          "communication_mode": "extension",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchFirefox.AttachToForegroundFirefox CommunicationMode: WebAutomation.BrowserCommunicationMethod.Extension AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "launch_new_internet_explorer",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.LaunchInternetExplorer Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "launch_new_internet_explorer",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.LaunchInternetExplorerCloseDialog Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "launch_new_internet_explorer",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.LaunchInternetExplorerPressDialogButton Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "launch_new_internet_explorer",
+          "wait_for_page_to_load": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.LaunchInternetExplorerNoWait Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "launch_new_automation_browser",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "do_nothing",
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "custom_user_agent_string": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.LaunchAutomationBrowser Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 CustomUserAgentString: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "launch_new_automation_browser",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "close_it",
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "custom_user_agent_string": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.LaunchAutomationBrowserCloseDialog Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 CustomUserAgentString: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "launch_new_automation_browser",
+          "wait_for_page_to_load": true,
+          "handle_dialog_action": "press_button",
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "wait_for_page_to_load_timeout": 10,
+          "dialog_button": "A",
+          "custom_user_agent_string": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.LaunchAutomationBrowserPressDialogButton Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False WaitForPageToLoadTimeout: 10 DialogButton: $'''A''' CustomUserAgentString: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "launch_new_automation_browser",
+          "wait_for_page_to_load": false,
+          "url": "about:blank",
+          "window_state": "normal",
+          "clear_cache": false,
+          "clear_cookies": false,
+          "custom_user_agent_string": "A",
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.LaunchAutomationBrowserNoWait Url: $'''about:blank''' WindowState: WebAutomation.BrowserWindowState.Normal ClearCache: False ClearCookies: False CustomUserAgentString: $'''A''' TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "attach_to_running_internet_explorer",
+          "attach_mode": "by_title",
+          "tab_title": "A",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.AttachToInternetExplorerByTitle TabTitle: $'''A''' AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "attach_to_running_internet_explorer",
+          "attach_mode": "by_url",
+          "tab_url": "about:blank",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.AttachToInternetExplorerByUrl TabUrl: $'''about:blank''' AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "web_automation.launch_internet_explorer",
+        "parameters": {
+          "launch_mode": "attach_to_running_internet_explorer",
+          "attach_mode": "foreground_window",
+          "attach_timeout": 10,
+          "target_desktop": "{\"DisplayName\":\"Local Computer\",\"Route\":{\"ServerType\":\"Local\",\"ServerAddress\":\"\"}}"
+        },
+        "outputs": {
+          "browser": "Browser"
+        }
+      },
+      "separator": "lf"
+    },
+    "robin": "WebAutomation.LaunchInternetExplorer.AttachToForegroundInternetExplorer AttachTimeout: 10 TargetDesktop: $'''{\\\"DisplayName\\\":\\\"Local Computer\\\",\\\"Route\\\":{\\\"ServerType\\\":\\\"Local\\\",\\\"ServerAddress\\\":\\\"\\\"}}''' BrowserInstance=> Browser"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_web_automation.wait_for_web_page_content",
+        "parameters": {
+          "check_element_state": false,
+          "contains_mode": "to_contain_element",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (WebAutomation.WaitForWebPageContent.WebPageToContainElement BrowserInstance: Browser Control: WebTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_web_automation.wait_for_web_page_content",
+        "parameters": {
+          "contains_mode": "to_not_contain_element",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          }
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (WebAutomation.WaitForWebPageContent.WebPageToNotContainElement BrowserInstance: Browser Control: WebTarget) FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_web_automation.wait_for_web_page_content",
+        "parameters": {
+          "contains_mode": "to_contain_text",
+          "browser": {
+            "var": "Browser"
+          },
+          "text": "A"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (WebAutomation.WaitForWebPageContent.WebPageToContainText BrowserInstance: Browser Text: $'''A''') FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_web_automation.wait_for_web_page_content",
+        "parameters": {
+          "contains_mode": "to_not_contain_text",
+          "browser": {
+            "var": "Browser"
+          },
+          "text": "A"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (WebAutomation.WaitForWebPageContent.WebPageToNotContainText BrowserInstance: Browser Text: $'''A''') FOR 3"
+  },
+  {
+    "request": {
+      "actions": {
+        "action": "wait_web_automation.wait_for_web_page_content",
+        "parameters": {
+          "check_element_state": true,
+          "contains_mode": "to_contain_element",
+          "browser": {
+            "var": "Browser"
+          },
+          "element": {
+            "var": "WebTarget"
+          },
+          "state": "enabled"
+        },
+        "timeout_seconds": 3
+      },
+      "separator": "lf"
+    },
+    "robin": "WAIT (WebAutomation.WaitForWebPageContent.WebPageToContainElementInState BrowserInstance: Browser Control: WebTarget State: WebAutomation.ElementState.Enabled) FOR 3"
+  }
+]

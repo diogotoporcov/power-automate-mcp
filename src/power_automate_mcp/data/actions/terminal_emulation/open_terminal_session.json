@@ -11,7 +11,7 @@
     {
       "title": "Connect to an emulator",
       "description": "Distinguish Reflection and HLLAPI inputs and reuse a session.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/terminal-emulation.md#connect-to-an-emulator"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/terminal-emulation.md#connect-to-an-emulator"
     }
   ],
   "parameters": {

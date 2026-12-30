@@ -33,10 +33,10 @@ _FIELDS = set(
     "actions context variables subflows complete separator action variable value metadata "
     "enabled logging name note text seconds subflow body condition left right operator then "
     "cases default ignore_case else_if else index from to step item values handler "
-    "parameters outputs var expr expression "
+    "parameters inputs outputs var expr expression "
     "label reset message go_to timeout_seconds retry minimum maximum "
     "wait count exponential join title field_id submit_id kind columns rows rules cells "
-    "column items direction type input output".split()
+    "column items direction type input output element_ref image_refs".split()
 )
 _DOTNET_TYPES = {
     "string": "String",
@@ -57,7 +57,8 @@ def _limit(path: str) -> NoReturn:
     raise Invalid("LIMIT_EXCEEDED", path, "Reduce the size, count or nesting of this fragment.")
 
 
-def _shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Invalid:
+def shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Invalid:
+    """Expose only known argument locations and static messages."""
     issue = error.errors(include_input=False, include_context=False, include_url=False)[0]
     kind = issue["type"]
     parts: list[str] = []
@@ -82,7 +83,24 @@ def _shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Inval
         elif key not in _FIELDS:
             continue
 
-        if key in ("parameters", "outputs") and isinstance(cursor, dict):
+        if (
+            key in ("inputs", "outputs")
+            and isinstance(cursor, dict)
+            and cursor.get("action") == "run_subflow"
+        ):
+            bindings = cursor.get(key)
+            allowed = (
+                {
+                    argument
+                    for argument in bindings
+                    if isinstance(argument, str)
+                    and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,127}", argument)
+                }
+                if isinstance(bindings, dict)
+                else set()
+            )
+
+        elif key in ("parameters", "outputs") and isinstance(cursor, dict):
             owner = cursor.get("action")
             pair = catalog.authoring(owner) if isinstance(owner, str) else None
             allowed = set(getattr(pair[0], key)) if pair else set()
@@ -101,6 +119,12 @@ def _shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Inval
             path,
             "Check the occurrence properties supported by this action.",
         )
+
+    if "image_refs" in parts and kind != "extra_forbidden":
+        return Invalid("INVALID_REFERENCE", path, "Supply a complete native image reference.")
+
+    if path.endswith("/element_ref"):
+        return Invalid("INVALID_REFERENCE", path, "Supply one complete native control operand.")
 
     if kind == "string_pattern_mismatch" and path.endswith("/action"):
         return Invalid("UNKNOWN_ACTION", path, "Use a supported construct or canonical catalog ID.")
@@ -126,8 +150,8 @@ def _shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Inval
     return Invalid("INVALID_VALUE", path, "Check the JSON type, supported syntax and bounds.")
 
 
-def _bound(raw: object) -> None:
-    # Stop oversized recursive inputs before model construction and error expansion.
+def bound_input(raw: object) -> None:
+    """Stop oversized recursive inputs before model construction and error expansion."""
     pending = [(raw, 0, False)]
     count = 1
     size = 0
@@ -166,6 +190,9 @@ def _bound(raw: object) -> None:
 
 
 def _identifier(name: str, path: str) -> str:
+    if name.lower().startswith("global."):
+        return "GLOBAL." + _identifier(name[7:], path)
+
     if name.casefold() in RESERVED:
         raise Invalid("INVALID_IDENTIFIER", path, "Choose a name distinct from a reserved word.")
 
@@ -227,7 +254,10 @@ class Document:
         if name not in required:
             required.append(name)
 
-        if name not in known and name not in missing:
+        if name not in missing and not any(
+            name == ("GLOBAL." + item[7:] if item.lower().startswith("global.") else item)
+            for item in known
+        ):
             if context.complete:
                 raise Invalid(
                     "UNRESOLVED_REFERENCE",
@@ -238,7 +268,7 @@ class Document:
             missing.append(name)
 
     def _read(self, name: str, path: str, scope: Scope) -> str:
-        _identifier(name, path)
+        name = _identifier(name, path)
 
         if not scope.reachable:
             return name
@@ -362,6 +392,12 @@ class Document:
     def _argument(self, value: a.Argument, path: str, scope: Scope) -> str:
         if isinstance(value, a.TableLiteral | a.TableRow | a.TableFilters | a.TableJoin):
             return table_argument(value, path, lambda part, loc: self._value(part, loc, scope))
+
+        if isinstance(value, a.ImageReferences):
+            return "[" + ", ".join(value.image_refs) + "]"
+
+        if isinstance(value, a.ElementReference):
+            return value.element_ref
 
         assert not isinstance(value, a.DotNetParameters)
         return self._value(value, path, scope)
@@ -747,7 +783,31 @@ class Document:
             if scope.reachable:
                 self._external(name, path + "/subflow", subflow=True)
 
-            self._line(depth, "CALL " + name)
+            tokens = ["CALL", name]
+            seen: set[str] = set()
+            counts: dict[str, int] = {}
+
+            for key, argument in node.inputs.items():
+                location = path + "/inputs/" + key
+                _identifier(key, location)
+
+                if key.lower() in seen:
+                    raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
+
+                seen.add(key.lower())
+                tokens.extend((key + ":", self._value(argument, location, scope)))
+
+            for key, target in node.outputs.items():
+                location = path + "/outputs/" + key
+                _identifier(key, location)
+
+                if key.lower() in seen:
+                    raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
+
+                seen.add(key.lower())
+                tokens.extend((key + "=>", self._output(target, location, scope, counts)))
+
+            self._line(depth, " ".join(tokens))
 
         elif isinstance(node, a.Region):
             if not re.fullmatch(r"\w+(?: \w+)*", node.name):
@@ -765,11 +825,11 @@ class Document:
         elif isinstance(node, a.Switch):
             self._switch(node, path, scope, depth, level)
 
-        elif isinstance(node, a.Process | a.OcrCondition):
+        elif isinstance(node, a.Process | a.CatalogCondition):
             branch = scope.copy()
             predicate = (
                 node
-                if isinstance(node, a.OcrCondition)
+                if isinstance(node, a.CatalogCondition)
                 else a.Conventional(action=node.action, parameters=dict(node.parameters))
             )
             statement = self._conventional(predicate, path, branch)
@@ -811,10 +871,10 @@ class Document:
             else:
                 self._card(node, path, scope, depth)
 
-        elif isinstance(node, a.EventWait | a.OcrWait):
+        elif isinstance(node, a.EventWait | a.CatalogWait):
             event = (
                 node
-                if isinstance(node, a.OcrWait)
+                if isinstance(node, a.CatalogWait)
                 else a.Conventional(action=node.action, parameters=dict(node.parameters))
             )
             # FOR follows the output bindings in Robin, but reads the incoming scope.
@@ -948,28 +1008,33 @@ class Document:
 def serialize(catalog: Catalog, raw: object) -> a.Result:
     """Validate one untrusted request and return an atomic structured outcome."""
     try:
-        _bound(raw)
+        bound_input(raw)
 
         try:
             request = a.Request.model_validate(raw)
 
         except ValidationError as error:
-            raise _shape_error(error, catalog, raw) from None
+            raise shape_error(error, catalog, raw) from None
 
-        incoming: dict[str, set[str]] = {}
-
-        # Reuse isolated definitions within this request, including subsequent passes.
-        lookup = cache(catalog.authoring)
-
-        # Backward jumps can introduce previously unreachable paths at earlier labels.
-        for _ in range(a.MAX_ACTIONS + 1):
-            document = Document(lookup, request, incoming)
-            source = document.render()
-
-            if not document.transfers.changed:
-                return document.result(source)
-
-        _limit("/actions")
+        return compile_program(catalog, request)
 
     except Invalid as error:
         return a.Result(status="invalid", robin=None, diagnostics=[error.issue])
+
+
+def compile_program(catalog: Catalog, request: a.Request) -> a.Result:
+    """Compile a validated program for a portable result or a single insertion."""
+    incoming: dict[str, set[str]] = {}
+
+    # Reuse isolated definitions within this request, including subsequent passes.
+    lookup = cache(catalog.authoring)
+
+    # Backward jumps can introduce previously unreachable paths at earlier labels.
+    for _ in range(a.MAX_ACTIONS + 1):
+        document = Document(lookup, request, incoming)
+        source = document.render()
+
+        if not document.transfers.changed:
+            return document.result(source)
+
+    _limit("/actions")

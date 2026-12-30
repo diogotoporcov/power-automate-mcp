@@ -1,0 +1,174 @@
+{
+  "id": "ui_automation.move_window",
+  "automation_id": "UIAutomation.MoveWindow",
+  "description": "Move window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "window": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Window",
+      "available_when": {
+        "find_window_mode": "control"
+      }
+    },
+    "class": {
+      "kind": "text",
+      "description": "Window class pattern.",
+      "native_name": "Class",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "find_window_mode": {
+      "kind": "enum",
+      "description": "Choose the find window mode.",
+      "options": {
+        "control": "Control",
+        "instance_or_handle": "InstanceOrHandle",
+        "title_and_class": "TitleAndClass"
+      },
+      "default": "control"
+    },
+    "title": {
+      "kind": "text",
+      "description": "Window title pattern.",
+      "native_name": "Title",
+      "available_when": {
+        "find_window_mode": "title_and_class"
+      }
+    },
+    "window_instance": {
+      "kind": "integer",
+      "description": "Window instance variable or numeric handle.",
+      "native_name": "WindowInstance",
+      "available_when": {
+        "find_window_mode": "instance_or_handle"
+      }
+    },
+    "x": {
+      "kind": "integer",
+      "description": "X.",
+      "native_name": "X"
+    },
+    "y": {
+      "kind": "integer",
+      "description": "Y.",
+      "native_name": "Y"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "move": {
+      "signature": "UIAutomation.MoveWindow.Move",
+      "when": {
+        "find_window_mode": "control",
+        "use_timeout": false
+      },
+      "parameter_order": ["window", "x", "y"],
+      "outputs": [],
+      "emission": {
+        "references": ["window", "x", "y"]
+      }
+    },
+    "move_with_timeout": {
+      "signature": "UIAutomation.MoveWindow.MoveWithTimeout",
+      "when": {
+        "find_window_mode": "control",
+        "use_timeout": true
+      },
+      "parameter_order": ["window", "x", "y", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["window", "x", "y", "timeout"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "move_by_instance_or_handle": {
+      "signature": "UIAutomation.MoveWindow.MoveByInstanceOrHandle",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "use_timeout": false
+      },
+      "parameter_order": ["window_instance", "x", "y"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance", "x", "y"]
+      }
+    },
+    "move_by_instance_or_handle_with_timeout": {
+      "signature": "UIAutomation.MoveWindow.MoveByInstanceOrHandleWithTimeout",
+      "when": {
+        "find_window_mode": "instance_or_handle",
+        "use_timeout": true
+      },
+      "parameter_order": ["window_instance", "x", "y", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["window_instance", "x", "y", "timeout"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "move_by_title_class": {
+      "signature": "UIAutomation.MoveWindow.MoveByTitleClass",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "use_timeout": false
+      },
+      "parameter_order": ["title", "class", "x", "y"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class", "x", "y"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "optional": ["class"]
+      }
+    },
+    "move_by_title_class_with_timeout": {
+      "signature": "UIAutomation.MoveWindow.MoveByTitleClassWithTimeout",
+      "when": {
+        "find_window_mode": "title_and_class",
+        "use_timeout": true
+      },
+      "parameter_order": ["title", "class", "x", "y", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["title", "class", "x", "y", "timeout"],
+        "editors": {
+          "title": "text",
+          "class": "text"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["class"]
+      }
+    }
+  }
+}

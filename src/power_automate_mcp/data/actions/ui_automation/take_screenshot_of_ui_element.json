@@ -1,0 +1,143 @@
+{
+  "id": "ui_automation.take_screenshot_of_ui_element",
+  "automation_id": "UIAutomation.TakeScreenshotOfUIElement",
+  "description": "Take screenshot of UI element.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    },
+    "image_file_path": {
+      "kind": "file",
+      "description": "Image file path.",
+      "native_name": "ImageFilePath",
+      "available_when": {
+        "save_mode": "file"
+      }
+    },
+    "image_format": {
+      "kind": "enum",
+      "description": "Choose the image format.",
+      "native_name": "ImageFormat",
+      "options": {
+        "bmp": "Bmp",
+        "gif": "Gif",
+        "jpeg": "Jpeg",
+        "png": "Png",
+        "tiff": "Tiff"
+      },
+      "default": "bmp",
+      "available_when": {
+        "save_mode": "file"
+      }
+    },
+    "save_mode": {
+      "kind": "enum",
+      "description": "Choose the save mode.",
+      "options": {
+        "clipboard": "Clipboard",
+        "file": "File"
+      },
+      "default": "clipboard"
+    }
+  },
+  "outputs": {
+    "image_file": {
+      "native_name": "ImageFile",
+      "data_type": "file",
+      "default_variable": "ImageFile"
+    }
+  },
+  "variants": {
+    "take_screenshot_of_ui_element": {
+      "signature": "UIAutomation.TakeScreenshotOfUIElement.TakeScreenshotOfUIElement",
+      "when": {
+        "save_mode": "clipboard",
+        "use_timeout": false
+      },
+      "parameter_order": ["element"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"]
+      }
+    },
+    "take_screenshot_of_ui_element_with_timeout": {
+      "signature": "UIAutomation.TakeScreenshotOfUIElement.TakeScreenshotOfUIElementWithTimeout",
+      "when": {
+        "save_mode": "clipboard",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "timeout"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "take_screenshot_of_ui_element_and_save_to_file": {
+      "signature": "UIAutomation.TakeScreenshotOfUIElement.TakeScreenshotOfUIElementAndSaveToFile",
+      "when": {
+        "save_mode": "file",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "image_file_path", "image_format"],
+      "outputs": ["image_file"],
+      "emission": {
+        "references": ["element", "image_file_path"],
+        "optional_outputs": ["image_file"],
+        "editors": {
+          "image_file_path": "text"
+        },
+        "option_prefixes": {
+          "image_format": "UIAutomation.ImageFormat"
+        }
+      }
+    },
+    "take_screenshot_of_ui_element_and_save_to_file_with_timeout": {
+      "signature": "UIAutomation.TakeScreenshotOfUIElement.TakeScreenshotOfUIElementAndSaveToFileWithTimeout",
+      "when": {
+        "save_mode": "file",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "image_file_path", "image_format", "timeout"],
+      "outputs": ["image_file"],
+      "emission": {
+        "references": ["element", "image_file_path", "timeout"],
+        "optional_outputs": ["image_file"],
+        "editors": {
+          "image_file_path": "text"
+        },
+        "option_prefixes": {
+          "image_format": "UIAutomation.ImageFormat"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

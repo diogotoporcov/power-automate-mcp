@@ -45,6 +45,7 @@ class Functions(Trees):
     """Reconcile every authoring command against independent native observations."""
 
     dropdown: NativeSurface | None = None
+    modal_document: Callable[[], Any] | None = None
 
     def _strip(self) -> tuple[list[str], list[Any], str | None]:
         strip, nodes, records = tabs(self.uia, self.lib, self.front())
@@ -537,6 +538,11 @@ class Functions(Trees):
 
     def manage(self, r: m.Browse | m.Mutation, job: Job) -> Managed:
         """Route typed requests without exposing native command names."""
+        if isinstance(r, m.VariableCommand):
+            from .variables import change
+
+            return change(self, r, job.variable, job.peer)
+
         if isinstance(r, m.Browse):
             return self.browse(r, job.entry)
 

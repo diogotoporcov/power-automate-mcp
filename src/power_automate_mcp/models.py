@@ -1,6 +1,7 @@
 """Strict contracts for maintained catalog data and local queries."""
 
 import re
+from collections.abc import Mapping
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -89,7 +90,8 @@ class Describe(Contract):
     )
     inputs: Values = Field(
         default_factory=dict,
-        description="Partial parameter values by ID. Omit unknown choices. "
+        description="Explicit choices hide inactive arguments. "
+        "Omit undecided choices to explore alternatives. "
         "Use JSON Booleans for switches and option IDs for enums.",
         examples=[{"use_regex": False}],
     )
@@ -193,6 +195,10 @@ class ParameterDefinition(Contract):
         "mail_messages",
         "excel_column",
         "excel_row",
+        "desktop_element",
+        "web_element",
+        "image_list",
+        "browser_instance",
         "rgb_hex",
     ] = Field(description="Accepted value family.")
     native_name: str | None = Field(
@@ -200,7 +206,7 @@ class ParameterDefinition(Contract):
     )
     default: Scalar | None = Field(default=None, description="Observed default if known.")
     available_when: Values = Field(
-        default_factory=dict, description="Required selector equalities."
+        default_factory=dict, description="Required selector or argument equalities."
     )
     options: dict[Key, str] = Field(default_factory=dict, description="Option IDs and meanings.")
 
@@ -239,6 +245,8 @@ class ParameterDefinition(Contract):
             "folder",
             "file_collection",
             "archive_sources",
+            "desktop_element",
+            "web_element",
             "date_value",
         )
 
@@ -283,6 +291,10 @@ class OutputDefinition(Contract):
         "xml_node",
         "xml_node_list",
         "value",
+        "desktop_element",
+        "web_element",
+        "window_instance",
+        "browser_instance",
     ] = Field(description="Produced value type.")
     native_name: str = Field(description="Native output binding.")
     default_variable: str = Field(description="Suggested variable name.")
@@ -349,6 +361,30 @@ class ActionDefinition(ActionRecord):
         default_factory=dict, exclude_if=lambda fields: not fields
     )
 
+    def available(
+        self, key: str, variant: ActionVariant, values: Mapping[str, object], *, partial: bool
+    ) -> bool:
+        """Follow the validated dependency graph without assuming omitted discovery choices."""
+        for parent, expected in self.parameters[key].available_when.items():
+            # A selector can also be a native argument under a different variant.
+            if parent in variant.when:
+                if variant.when[parent] != expected:
+                    return False
+
+                continue
+
+            if parent in values:
+                if values[parent] != expected:
+                    return False
+
+            elif not partial:
+                return False
+
+            if not self.available(parent, variant, values, partial=partial):
+                return False
+
+        return True
+
     @model_validator(mode="after")
     def check_references(self) -> Self:
         """Reject unresolved conditions, dependency cycles and inconsistent native orders."""
@@ -405,7 +441,10 @@ class ActionDefinition(ActionRecord):
                 k
                 for k, p in self.parameters.items()
                 if (p.native_name or p.kind == "dotnet_parameters")
-                and p.available_when.items() <= variant.when.items()
+                and all(
+                    variant.when.get(parent) == value or parent in variant.parameter_order
+                    for parent, value in p.available_when.items()
+                )
                 and (k not in self.available_in or key in self.available_in[k])
             }
 

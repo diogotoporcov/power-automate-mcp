@@ -50,7 +50,11 @@ GROUPS = {
         "designer_run designer_pause designer_resume designer_stop designer_wait "
         "designer_debug_status designer_step breakpoint_list breakpoint_set"
     ),
-    "Variables": "variable_list variable_find_usages variable_read variable_inspect",
+    "Variables": (
+        "variable_list variable_find_usages variable_read variable_inspect "
+        "variable_create variable_edit variable_delete variable_set_pinned "
+        "variable_reset variable_clear_values"
+    ),
 }
 BOUNDS = {
     "minLength": "length ≥",
@@ -117,6 +121,9 @@ def _fields(schema: Schema) -> list[str]:
         elif "default" in field:
             presence = "default " + _value(field["default"])
 
+        elif name in {"actions", "robin"} and "oneOf" in schema:
+            presence = "required for this input mode"
+
         elif name == "template_ref":
             presence = "required for `template` only"
 
@@ -139,7 +146,15 @@ def _fields(schema: Schema) -> list[str]:
 def _parameters(schema: Schema) -> list[str]:
     lines = _fields(schema) or ["No arguments."]
 
-    if "oneOf" in schema:
+    if {"actions", "robin"} <= schema.get("properties", {}).keys():
+        lines.extend(
+            [
+                "",
+                "Choose `actions` with optional `context` and `separator`, or `robin`.",
+            ]
+        )
+
+    elif "oneOf" in schema:
         lines.extend(["", "Choose " + _kind({"oneOf": schema["oneOf"]}) + "."])
 
     for name, definition in schema.get("$defs", {}).items():

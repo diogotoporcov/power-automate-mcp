@@ -1,0 +1,93 @@
+{
+  "id": "ui_automation.get_window_details",
+  "automation_id": "UIAutomation.GetWindowDetails",
+  "description": "Get details of window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "window": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Window"
+    },
+    "extraction_operation": {
+      "kind": "enum",
+      "description": "Choose the extraction operation.",
+      "native_name": "ExtractionOperation",
+      "options": {
+        "title": "Title",
+        "text": "Text",
+        "bounds": "Bounds",
+        "process_name": "ProcessName"
+      },
+      "default": "title"
+    },
+    "bring_to_front": {
+      "kind": "boolean",
+      "description": "Bring to front.",
+      "native_name": "BringToFront",
+      "default": true
+    }
+  },
+  "outputs": {
+    "property": {
+      "native_name": "Property",
+      "data_type": "value",
+      "default_variable": "WindowProperty"
+    }
+  },
+  "variants": {
+    "get_window_details": {
+      "signature": "UIAutomation.GetWindowDetails.GetWindowDetails",
+      "when": {
+        "use_timeout": false
+      },
+      "parameter_order": ["window", "extraction_operation", "bring_to_front"],
+      "outputs": ["property"],
+      "emission": {
+        "references": ["window"],
+        "optional_outputs": ["property"],
+        "option_prefixes": {
+          "extraction_operation": "UIAutomation.WindowProperties"
+        }
+      }
+    },
+    "get_window_details_with_timeout": {
+      "signature": "UIAutomation.GetWindowDetails.GetWindowDetailsWithTimeout",
+      "when": {
+        "use_timeout": true
+      },
+      "parameter_order": ["window", "extraction_operation", "bring_to_front", "timeout"],
+      "outputs": ["property"],
+      "emission": {
+        "references": ["window", "timeout"],
+        "optional_outputs": ["property"],
+        "option_prefixes": {
+          "extraction_operation": "UIAutomation.WindowProperties"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

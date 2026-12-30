@@ -1,0 +1,173 @@
+{
+  "id": "ui_automation.click",
+  "automation_id": "UIAutomation.Click",
+  "description": "Click UI element in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Element"
+    },
+    "click_type": {
+      "kind": "enum",
+      "description": "Choose the click type.",
+      "native_name": "ClickType",
+      "options": {
+        "left_click": "LeftClick",
+        "right_click": "RightClick",
+        "double_click": "DoubleClick",
+        "left_button_down": "LeftButtonDown",
+        "left_button_up": "LeftButtonUp",
+        "right_button_down": "RightButtonDown",
+        "right_button_up": "RightButtonUp",
+        "middle_click": "MiddleClick"
+      },
+      "default": "left_click",
+      "available_when": {
+        "simulate": false
+      }
+    },
+    "mouse_position_relative_to_element": {
+      "kind": "enum",
+      "description": "Choose the mouse position relative to element.",
+      "native_name": "MousePositionRelativeToElement",
+      "options": {
+        "top_left": "TopLeft",
+        "top_center": "TopCenter",
+        "top_right": "TopRight",
+        "middle_left": "MiddleLeft",
+        "middle_center": "MiddleCenter",
+        "middle_right": "MiddleRight",
+        "bottom_left": "BottomLeft",
+        "bottom_center": "BottomCenter",
+        "bottom_right": "BottomRight"
+      },
+      "default": "middle_center",
+      "available_when": {
+        "simulate": false
+      }
+    },
+    "offset_x": {
+      "kind": "integer",
+      "description": "Offset x.",
+      "native_name": "OffsetX",
+      "default": 0,
+      "available_when": {
+        "simulate": false
+      }
+    },
+    "offset_y": {
+      "kind": "integer",
+      "description": "Offset y.",
+      "native_name": "OffsetY",
+      "default": 0,
+      "available_when": {
+        "simulate": false
+      }
+    },
+    "simulate": {
+      "kind": "boolean",
+      "description": "Use simulated interaction instead of physical input.",
+      "default": false
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "click": {
+      "signature": "UIAutomation.Click.Click",
+      "when": {
+        "simulate": false,
+        "use_timeout": false
+      },
+      "parameter_order": [
+        "element",
+        "click_type",
+        "mouse_position_relative_to_element",
+        "offset_x",
+        "offset_y"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "offset_x", "offset_y"],
+        "option_prefixes": {
+          "click_type": "UIAutomation.ClickType",
+          "mouse_position_relative_to_element": "UIAutomation.RectangleEdgePoint"
+        }
+      }
+    },
+    "click_with_timeout": {
+      "signature": "UIAutomation.Click.ClickWithTimeout",
+      "when": {
+        "simulate": false,
+        "use_timeout": true
+      },
+      "parameter_order": [
+        "element",
+        "click_type",
+        "mouse_position_relative_to_element",
+        "offset_x",
+        "offset_y",
+        "timeout"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "offset_x", "offset_y", "timeout"],
+        "option_prefixes": {
+          "click_type": "UIAutomation.ClickType",
+          "mouse_position_relative_to_element": "UIAutomation.RectangleEdgePoint"
+        },
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "simulate_click": {
+      "signature": "UIAutomation.Click.SimulateClick",
+      "when": {
+        "simulate": true,
+        "use_timeout": false
+      },
+      "parameter_order": ["element"],
+      "outputs": [],
+      "emission": {
+        "references": ["element"]
+      }
+    },
+    "simulate_click_with_timeout": {
+      "signature": "UIAutomation.Click.SimulateClickWithTimeout",
+      "when": {
+        "simulate": true,
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "timeout"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

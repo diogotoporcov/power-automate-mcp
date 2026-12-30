@@ -1,0 +1,96 @@
+{
+  "id": "ui_automation.expand_collapse_tree_node",
+  "automation_id": "UIAutomation.ExpandCollapseTreeNode",
+  "description": "Expand/collapse tree node in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "folders_path": {
+      "kind": "text",
+      "description": "Folders path.",
+      "native_name": "FoldersPath"
+    },
+    "operation": {
+      "kind": "enum",
+      "description": "Choose the operation.",
+      "native_name": "Operation",
+      "options": {
+        "expand": "Expand",
+        "collapse": "Collapse"
+      },
+      "default": "expand"
+    },
+    "use_regex": {
+      "kind": "boolean",
+      "description": "Use regex.",
+      "native_name": "UseRegex",
+      "default": false
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "expand_collapse_tree_node": {
+      "signature": "UIAutomation.ExpandCollapseTreeNode.ExpandCollapseTreeNode",
+      "when": {
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "folders_path", "use_regex", "operation"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "folders_path"],
+        "editors": {
+          "folders_path": "text"
+        },
+        "option_prefixes": {
+          "operation": "UIAutomation.TreeNodeOperation"
+        },
+        "optional": ["folders_path"]
+      }
+    },
+    "expand_collapse_tree_node_with_timeout": {
+      "signature": "UIAutomation.ExpandCollapseTreeNode.ExpandCollapseTreeNodeWithTimeout",
+      "when": {
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "folders_path", "use_regex", "operation", "timeout"],
+      "outputs": [],
+      "emission": {
+        "references": ["element", "folders_path", "timeout"],
+        "editors": {
+          "folders_path": "text"
+        },
+        "option_prefixes": {
+          "operation": "UIAutomation.TreeNodeOperation"
+        },
+        "minimum": {
+          "timeout": 0
+        },
+        "optional": ["folders_path"]
+      }
+    }
+  }
+}

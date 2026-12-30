@@ -1,8 +1,8 @@
 """Public contracts for classic Robin fragments."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
-from pydantic import AfterValidator, Discriminator, Field, Tag, WithJsonSchema
+from pydantic import AfterValidator, Discriminator, Field, Tag, WithJsonSchema, field_validator
 
 from .models import ActionId, Contract
 
@@ -12,6 +12,9 @@ MAX_DEPTH = 12
 MAX_BYTES = 512 * 1024
 
 type Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]*$", max_length=128)]
+type ScopedName = Annotated[
+    str, Field(pattern=r"^(?:[Gg][Ll][Oo][Bb][Aa][Ll]\.)?[A-Za-z][A-Za-z0-9_]{0,127}$")
+]
 type Text = Annotated[str, Field(max_length=MAX_TEXT)]
 _INT_MIN = -(2**31)
 _INT_MAX = 2**31 - 1
@@ -30,7 +33,7 @@ def _check_integral_float(value: float) -> float:
 class Variable(Contract):
     """Read a variable by identifier."""
 
-    var: Name
+    var: ScopedName
 
 
 type ExpressionBody = Annotated[str, Field(min_length=1, max_length=512)]
@@ -124,7 +127,7 @@ class Assignment(Contract):
     """Assign a value, a Classic expression or an ordered text composition."""
 
     action: Literal["set"]
-    variable: Name
+    variable: ScopedName
     value: InputValue
     metadata: Metadata = Field(default_factory=Metadata)
 
@@ -147,10 +150,12 @@ class Wait(Contract):
 
 
 class Call(Contract):
-    """Call a subflow without arguments."""
+    """Call a subflow with named input values and output bindings."""
 
     action: Literal["run_subflow"]
     subflow: Name
+    inputs: dict[Name, InputValue] = Field(default_factory=dict, max_length=64)
+    outputs: dict[Name, ScopedName] = Field(default_factory=dict, max_length=64)
 
 
 class Region(Contract):
@@ -517,7 +522,48 @@ type Compound = Annotated[
 ]
 
 
+class ElementReference(Contract):
+    """One complete native control operand, supplied verbatim without a repository."""
+
+    element_ref: str = Field(
+        max_length=MAX_TEXT,
+        json_schema_extra={"not": {"pattern": r"[\r\n]|^[iI][mM][gG][rR][eE][pP][oO]\["}},
+        pattern=r"^[^\W\d]\w*(?:\['(?:[^'\\\x00-\x1f\x7f-\x9f\u2028\u2029]|\\['\\])+'\])+$",
+        repr=False,
+    )
+
+    @field_validator("element_ref")
+    @classmethod
+    def control_symbol(cls, value: str) -> str:
+        """Reserve the native image repository without rewriting other symbols."""
+        if value.partition("[")[0].lower() == "imgrepo":
+            raise ValueError("Expected a native control operand")
+
+        return value
+
+
+class ImageReferences(Contract):
+    """Reference images already stored in the destination flow, in search order."""
+
+    image_refs: list[
+        Annotated[
+            str,
+            Field(
+                max_length=MAX_TEXT,
+                pattern=r"^imgrepo\['(?:[^'\\\x00-\x1f\x7f-\x9f\u2028\u2029]|\\['\\])+'\]$",
+                json_schema_extra={"not": {"pattern": r"[\r\n]"}},
+            ),
+        ]
+    ] = Field(min_length=1, max_length=MAX_ACTIONS, repr=False)
+
+
 def _argument_tag(value: object) -> str:
+    if isinstance(value, ImageReferences) or (isinstance(value, dict) and "image_refs" in value):
+        return "image_operands"
+
+    if isinstance(value, ElementReference) or (isinstance(value, dict) and "element_ref" in value):
+        return "control_operand"
+
     if isinstance(value, dict) and "kind" in value:
         return "compound_argument"
 
@@ -528,8 +574,29 @@ def _argument_tag(value: object) -> str:
 
 
 type Argument = Annotated[
-    Annotated[InputValue, Tag("scalar_argument")] | Annotated[Compound, Tag("compound_argument")],
+    Annotated[InputValue, Tag("scalar_argument")]
+    | Annotated[Compound, Tag("compound_argument")]
+    | Annotated[ElementReference, Tag("control_operand")]
+    | Annotated[ImageReferences, Tag("image_operands")],
     Discriminator(_argument_tag),
+]
+
+
+_Predicate = Literal[
+    "if_ocr.if_text_on_screen",
+    "if_ui_automation.if_image",
+    "if_ui_automation.if_remote_desktop_is_available",
+    "if_ui_automation.if_window",
+    "if_ui_automation.if_window_contains",
+    "if_web_automation.if_web_page_contains",
+]
+_Wait = Literal[
+    "wait_ocr.wait_for_text_on_screen",
+    "wait_ui_automation.wait_for_image",
+    "wait_ui_automation.wait_for_remote_desktop",
+    "wait_ui_automation.wait_for_window",
+    "wait_ui_automation.wait_for_window_content",
+    "wait_web_automation.wait_for_web_page_content",
 ]
 
 
@@ -541,8 +608,8 @@ class Conventional(Contract):
         json_schema_extra={
             "not": {
                 "enum": [
-                    "if_ocr.if_text_on_screen",
-                    "wait_ocr.wait_for_text_on_screen",
+                    *get_args(_Predicate),
+                    *get_args(_Wait),
                     "if_system.if_process",
                     "if_file.if_file",
                     "if_folder.if_folder_exists",
@@ -561,18 +628,18 @@ class Conventional(Contract):
     outputs: dict[str, Name] = Field(default_factory=dict, max_length=64)
 
 
-class OcrCondition(Conventional):
-    """Bind text coordinates within the branch guarded by the OCR predicate."""
+class CatalogCondition(Conventional):
+    """Run a branch using a native predicate and its optional output bindings."""
 
-    action: Literal["if_ocr.if_text_on_screen"]
+    action: _Predicate
     then: "Body"
     otherwise: "Body" = Field(default_factory=list, alias="else")
 
 
-class OcrWait(Conventional):
-    """Wait for an OCR match or its disappearance and bind native coordinates."""
+class CatalogWait(Conventional):
+    """Wait for a native condition and bind any results on success."""
 
-    action: Literal["wait_ocr.wait_for_text_on_screen"]
+    action: _Wait
     timeout_seconds: Annotated[int, Field(gt=0, le=_INT_MAX)] | Variable | None = None
 
 
@@ -606,6 +673,12 @@ def _action_tag(value: object) -> str:
     if key in ("wait_file.wait_for_file", "wait_services.wait_for_service"):
         return "event_wait"
 
+    if key in get_args(_Predicate):
+        return "catalog_predicate"
+
+    if key in get_args(_Wait):
+        return "catalog_wait"
+
     special = (
         "label",
         "go_to",
@@ -626,8 +699,6 @@ def _action_tag(value: object) -> str:
         "block",
         "switch",
         "loop_condition",
-        "if_ocr.if_text_on_screen",
-        "wait_ocr.wait_for_text_on_screen",
         "if_system.if_process",
     )
 
@@ -647,8 +718,8 @@ type Node = Annotated[
     | Annotated[While, Tag("node_loop_condition")]
     | Annotated[LoopControl, Tag("loop_control")]
     | Annotated[Process, Tag("node_if_system.if_process")]
-    | Annotated[OcrCondition, Tag("node_if_ocr.if_text_on_screen")]
-    | Annotated[OcrWait, Tag("node_wait_ocr.wait_for_text_on_screen")]
+    | Annotated[CatalogCondition, Tag("catalog_predicate")]
+    | Annotated[CatalogWait, Tag("catalog_wait")]
     | Annotated[Label, Tag("node_label")]
     | Annotated[Goto, Tag("node_go_to")]
     | Annotated[Return, Tag("node_exit_subflow")]
@@ -668,7 +739,7 @@ type Body = Annotated[list[Node], Field(min_length=1, max_length=MAX_ACTIONS)]
 class Context(Contract):
     """Treat undeclared dependencies as external unless complete is true."""
 
-    variables: list[Name] = Field(default_factory=list, max_length=500)
+    variables: list[ScopedName] = Field(default_factory=list, max_length=500)
     subflows: list[Name] = Field(default_factory=list, max_length=500)
     complete: bool = False
 

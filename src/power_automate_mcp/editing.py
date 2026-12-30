@@ -5,6 +5,7 @@ from typing import Annotated, ClassVar, Final, Literal, Self
 
 from pydantic import Field, model_validator
 
+from . import authoring
 from .canvas import Block
 from .management import Bound, Name, Position, Severity, Token
 from .models import Contract
@@ -45,8 +46,17 @@ class Destination(Action):
         return self
 
 
+class Batch(Destination, authoring.Request):
+    """Compile one structured action or ordered program for an insertion."""
+
+
 class Insert(Destination):
-    """Insert a complete Robin fragment into the open draft in one Paste."""
+    """Insert actions or existing Robin in one Paste.
+
+    For structured edits supply actions
+    directly with optional context and separator. Reference existing controls by native
+    element_ref or var. Check uncertain effects before retrying.
+    """
 
     robin: Source = Field(description="Pure Robin source, including any complete structures.")
 

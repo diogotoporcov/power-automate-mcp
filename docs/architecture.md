@@ -4,6 +4,10 @@ The server answers two questions about its packaged catalog. Search identifies a
 
 The [tool reference](tools.md) renders the public lists for each mode without opening a desktop session. The [configuration guide](configuration.md) covers startup and client settings.
 
+## Variable management
+
+The management route carries typed variable changes through the existing connection worker. The controller retains opaque references with private UIA row identifiers. The adapter selects an owner and checks a fresh item provider before acting. The editor, confirmation prompt and result are separate observations. Properties use the inspection route and omit current and default values. [Variable management](variables.md) describes the supported forms and the limits of row identity.
+
 ## Contract evolution
 
 Breaking changes are allowed when they improve architecture, maintainability, usability or correctness. Maintain only the current MCP contract. Remove superseded representations, validation rules, examples and tests together. Keep alternatives only when they serve a current functional purpose.
@@ -18,7 +22,7 @@ Consider a client looking for the native signature `Text.Replace.ReplaceTextWith
 
 1. **Startup.** The `power-automate-mcp` entry point calls `main()` in `__main__.py`. It resolves immutable settings in `modes.py`. Help and version exit before the catalog or MCP imports. The local `doctor.py` command uses `automation/diagnostics.py` for Windows evidence and the existing isolated regex runtime for a functional check. Server startup loads the catalog once.
 2. **Loading.** `load_catalog()` reads installed package resources. The loader checks for duplicate JSON keys. Typed records check references, conditions, argument membership, duplicates and output references. The record supplies the native argument order, which tests verify against the example. The catalog builds lookup terms from separate language packs.
-3. **Discovery.** `server.serve()` builds 84 tools using input and output schemas from their models. `policy.py` checks complete classification, adds behavioral annotations and filters the list. Dispatch checks exact membership in the frozen set of advertised names before validation. See [ADR 0012](decisions/0012-operational-modes.md).
+3. **Discovery.** `server.serve()` builds 90 tools using input and output schemas from their models. `policy.py` checks complete classification, adds behavioral annotations and filters the list. Dispatch checks exact membership in the frozen set of advertised names before validation. See [ADR 0012](decisions/0012-operational-modes.md).
 4. **Search.** The adapter validates a `Search` request. `Catalog.search()` recognizes the exact signature, returns `text.replace` and identifies its `regex` variant. Ranking and the result limit apply to distinct actions.
 5. **Description.** The client calls `desktop_action_describe` with `{"action":"text.replace","inputs":{"use_regex":true}}`. Search did not set any session state. The request supplies the selector explicitly.
 6. **Response.** The catalog reports the regex signature, its active fields, ordered arguments and output metadata. The adapter emits equivalent structured and JSON text results. Closing stdin ends the process.
@@ -255,6 +259,8 @@ One native Copy can advance the clipboard sequence several times while the Desig
 `editing.py` defines strict requests and the compact effect report. The existing exploration channel routes them through the same session lock and MTA worker. A digest covers the private job. The parent checks operation, counts, interval and receipt type before publishing a new opaque token. The connection retires action pages and exploration references for bindings to the edited Designer after a possible write. Single selection references require the same tab, selection, margins, runtime identities and observed structure. An edit with indistinguishable evidence between checks can escape detection.
 
 A block operand binds the first matching closer, the normalized Robin sequence and the observed runtime identities. The next source or neighborhood read must reproduce that exact block. A balanced prefix followed by an outside action cannot authorize a block edit. Ordinary ranges may contain multiple complete structures. For block Copy, temporary capture precedes verified publication. Replace checks the shifted source again before deletion.
+
+Structured Insert and portable serialization share the same program compiler. The server submits only the validated Robin and destination to the editing worker. Control operands are restricted to catalog control parameters. Local screen and leaf references require distinct live peers before dispatch. The repository reader checks dependency closure in native copies and compares definitions across observations, including functional image records. It supports local controls and root-level images. Nested image folders and connection dependencies are rejected.
 
 After an insertion, duplication or paste, a confirmation range ending at the last action can use Shift+End or Select All on a fully projected list. The worker checks the logical anchor, walks the native item container, retains the virtual elements for the observation and compares every selected identity with the expected sequence membership. It checks the last logical margin and compares the entire recopied Robin fragment, including the available neighbors. Projected ordinals alone never authorize an edit. Collapsed or incomplete projections use the existing margin path when detected before selection. Contradictions after dispatch stop confirmation without replay.
 

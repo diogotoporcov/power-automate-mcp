@@ -1,5 +1,9 @@
 # Power Automate Desktop compatibility
 
+## Classic variables
+
+The [variable editor](variables.md) integration uses English form titles and exact confirmation prompts. A recreated or virtualized row can invalidate an earlier reference. Other languages and Designer builds may return an unavailable command or an unconfirmed effect.
+
 ## Classic desktop actions
 
 [Email](email.md) requires a compatible mail server for execution. [Terminal emulation](terminal-emulation.md) requires a supported provider. [OCR](ocr.md) depends on local language resources. [Workstation](workstation.md) and [CMD](cmd.md) actions run in the target Windows environment. Discovery and serialization work without these runtime resources.

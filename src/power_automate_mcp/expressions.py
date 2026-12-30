@@ -201,6 +201,15 @@ class _Parser:
         if self.current == "(":
             return self.call(token, depth)
 
+        if token.lower() == "global" and self.current == ".":
+            self.take()
+            member = self.take()
+
+            if not _NAME.fullmatch(member) or member.lower() in RESERVED:
+                _syntax(self.path)
+
+            token = "GLOBAL." + member
+
         access = self.current in (".", "[")
         source = token
         reads: tuple[str, ...] = (token,)

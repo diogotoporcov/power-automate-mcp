@@ -2,6 +2,10 @@
 
 [Bind the Designer](automation.md#from-the-console-to-an-active-subflow) and confirm permission to run the current draft. Use [execution controls](#run-an-open-designer), [step through a small example](#debug-an-open-draft) or [inspect a value](#inspect-one-variable).
 
+See [variable management](variables.md) for configuration, pins and clearing residual values.
+
+Flow defaults help debug a partial run. Initialize ordinary state in actions. Run from here with default values can skip earlier actions that built collections or established other state. Clear values removes current values while preserving defaults. Reset to default value remained disabled in observed Ready and paused cases even with different current and default values. The server reports a disabled command in Ready and requires an idle Designer for management.
+
 ## Run an open Designer
 
 Use full mode and review all reachable subflows first. `desktop_flow_run` and `desktop_flow_stop` use the [published flow in the Console](automation.md#run-a-published-flow). The following calls operate on the open Designer, including unsaved changes. They never save, publish or retry a command.

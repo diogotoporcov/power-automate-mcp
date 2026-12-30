@@ -1,0 +1,120 @@
+{
+  "id": "ui_automation.get_selected_radiobutton_in_window",
+  "automation_id": "UIAutomation.GetSelectedRadiobuttonInWindow",
+  "description": "Get selected radio button in window.",
+  "references": [
+    {
+      "title": "Microsoft Learn — UI automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/uiautomation"
+    }
+  ],
+  "parameters": {
+    "use_timeout": {
+      "kind": "boolean",
+      "description": "Use timeout.",
+      "default": false
+    },
+    "timeout": {
+      "kind": "integer",
+      "description": "Time limit in seconds.",
+      "native_name": "Timeout",
+      "default": 60,
+      "available_when": {
+        "use_timeout": true
+      }
+    },
+    "operation": {
+      "kind": "enum",
+      "description": "Choose the operation.",
+      "options": {
+        "get_selected_radiobutton_in_group": "GetSelectedRadiobuttonInGroup",
+        "get_radiobutton_state": "GetRadiobuttonState"
+      },
+      "default": "get_selected_radiobutton_in_group"
+    },
+    "bring_to_front": {
+      "kind": "boolean",
+      "description": "Bring to front.",
+      "native_name": "BringToFront",
+      "default": true
+    },
+    "element": {
+      "kind": "desktop_element",
+      "description": "Supply an existing desktop control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {
+    "radiobutton_state": {
+      "native_name": "RadiobuttonState",
+      "data_type": "boolean",
+      "default_variable": "IsSelected"
+    },
+    "selected_radiobutton": {
+      "native_name": "SelectedRadiobutton",
+      "data_type": "text",
+      "default_variable": "SelectedRadiobutton"
+    }
+  },
+  "variants": {
+    "get_selected_radiobutton": {
+      "signature": "UIAutomation.GetSelectedRadiobuttonInWindow.GetSelectedRadiobutton",
+      "when": {
+        "operation": "get_selected_radiobutton_in_group",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "bring_to_front"],
+      "outputs": ["selected_radiobutton"],
+      "emission": {
+        "references": ["element"],
+        "optional_outputs": ["selected_radiobutton"]
+      }
+    },
+    "get_selected_radiobutton_with_timeout": {
+      "signature": "UIAutomation.GetSelectedRadiobuttonInWindow.GetSelectedRadiobuttonWithTimeout",
+      "when": {
+        "operation": "get_selected_radiobutton_in_group",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "bring_to_front", "timeout"],
+      "outputs": ["selected_radiobutton"],
+      "emission": {
+        "references": ["element", "timeout"],
+        "optional_outputs": ["selected_radiobutton"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    },
+    "get_radio_button_state": {
+      "signature": "UIAutomation.GetSelectedRadiobuttonInWindow.GetRadioButtonState",
+      "when": {
+        "operation": "get_radiobutton_state",
+        "use_timeout": false
+      },
+      "parameter_order": ["element", "bring_to_front"],
+      "outputs": ["radiobutton_state"],
+      "emission": {
+        "references": ["element"],
+        "optional_outputs": ["radiobutton_state"]
+      }
+    },
+    "get_radio_button_state_with_timeout": {
+      "signature": "UIAutomation.GetSelectedRadiobuttonInWindow.GetRadioButtonStateWithTimeout",
+      "when": {
+        "operation": "get_radiobutton_state",
+        "use_timeout": true
+      },
+      "parameter_order": ["element", "bring_to_front", "timeout"],
+      "outputs": ["radiobutton_state"],
+      "emission": {
+        "references": ["element", "timeout"],
+        "optional_outputs": ["radiobutton_state"],
+        "minimum": {
+          "timeout": 0
+        }
+      }
+    }
+  }
+}

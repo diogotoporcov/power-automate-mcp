@@ -11,7 +11,7 @@
     {
       "title": "Power Automate MCP — Data table serialization",
       "description": "Examples of row literals, escaped cell values and list or DataRow references.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/serialization.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/serialization.md"
     }
   ],
   "parameters": {

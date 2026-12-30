@@ -1,0 +1,370 @@
+{
+  "id": "mouse_and_keyboard.move_mouse_to_image",
+  "automation_id": "MouseAndKeyboard.MoveMouseToImage",
+  "description": "Move to an occurrence of a visible repository image and optionally click it.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Mouse and keyboard actions",
+      "description": "Image search, mouse movement and click settings.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#movemousetoimage"
+    }
+  ],
+  "parameters": {
+    "images": {
+      "kind": "image_list",
+      "description": "Ordered image_refs from the destination image repository.",
+      "native_name": "Images"
+    },
+    "search_mode": {
+      "kind": "enum",
+      "description": "Search the whole target or a rectangle relative to its origin.",
+      "options": {
+        "whole": "Whole",
+        "subregion": "Subregion"
+      },
+      "default": "whole"
+    },
+    "search_for_image_on": {
+      "kind": "enum",
+      "description": "Search the visible screen or foreground window.",
+      "options": {
+        "entire_screen": "EntireScreen",
+        "foreground_window": "ForegroundWindow"
+      },
+      "default": "entire_screen",
+      "native_name": "SearchForImageOn"
+    },
+    "x1": {
+      "kind": "integer",
+      "description": "X coordinate of the start of the search rectangle.",
+      "native_name": "X1",
+      "available_when": {
+        "search_mode": "subregion"
+      }
+    },
+    "y1": {
+      "kind": "integer",
+      "description": "Y coordinate of the start of the search rectangle.",
+      "native_name": "Y1",
+      "available_when": {
+        "search_mode": "subregion"
+      }
+    },
+    "x2": {
+      "kind": "integer",
+      "description": "X coordinate of the end of the search rectangle.",
+      "native_name": "X2",
+      "available_when": {
+        "search_mode": "subregion"
+      }
+    },
+    "y2": {
+      "kind": "integer",
+      "description": "Y coordinate of the end of the search rectangle.",
+      "native_name": "Y2",
+      "available_when": {
+        "search_mode": "subregion"
+      }
+    },
+    "tolerance": {
+      "kind": "integer",
+      "description": "Allowed difference from the stored image.",
+      "native_name": "Tolerance",
+      "default": 10
+    },
+    "search_algorithm": {
+      "kind": "enum",
+      "description": "Use legacy for Basic or template for Advanced matching.",
+      "native_name": "SearchAlgorithm",
+      "options": {
+        "legacy": "Legacy",
+        "template": "Template"
+      },
+      "default": "legacy"
+    },
+    "position_relative_to_image": {
+      "kind": "enum",
+      "native_name": "MousePositionOnImage",
+      "description": "Anchor for the mouse offsets within the matched image.",
+      "options": {
+        "top_left": "TopLeft",
+        "top_center": "TopCenter",
+        "top_right": "TopRight",
+        "middle_left": "MiddleLeft",
+        "middle_center": "MiddleCenter",
+        "middle_right": "MiddleRight",
+        "bottom_left": "BottomLeft",
+        "bottom_center": "BottomCenter",
+        "bottom_right": "BottomRight"
+      },
+      "default": "middle_center"
+    },
+    "offset_x": {
+      "kind": "integer",
+      "native_name": "OffsetX",
+      "description": "Horizontal displacement in pixels, positive to the right.",
+      "default": 0
+    },
+    "offset_y": {
+      "kind": "integer",
+      "native_name": "OffsetY",
+      "description": "Vertical displacement in pixels, positive downwards.",
+      "default": 0
+    },
+    "occurrence": {
+      "kind": "integer",
+      "native_name": "Occurence",
+      "description": "One-based occurrence of the matching image.",
+      "default": 1
+    },
+    "timeout": {
+      "kind": "integer",
+      "native_name": "Timeout",
+      "description": "Seconds to wait for a match. Zero disables waiting.",
+      "default": 5
+    },
+    "movement_style": {
+      "kind": "enum",
+      "native_name": "MovementStyle",
+      "description": "Movement style.",
+      "options": {
+        "instant": "Instant",
+        "animate_slow": "AnimateSlow",
+        "animate_normal": "AnimateNormal",
+        "animate_fast": "AnimateFast"
+      },
+      "default": "instant"
+    },
+    "send_click": {
+      "kind": "boolean",
+      "description": "Send a click after moving to the image.",
+      "default": false
+    },
+    "click_type": {
+      "kind": "enum",
+      "native_name": "ClickType",
+      "description": "Click type.",
+      "options": {
+        "left_click": "LeftClick",
+        "right_click": "RightClick",
+        "double_click": "DoubleClick",
+        "left_button_down": "LeftButtonDown",
+        "left_button_up": "LeftButtonUp",
+        "right_button_down": "RightButtonDown",
+        "right_button_up": "RightButtonUp",
+        "middle_click": "MiddleClick"
+      },
+      "default": "left_click",
+      "available_when": {
+        "send_click": true
+      }
+    },
+    "seconds_before_click": {
+      "kind": "integer",
+      "native_name": "SecondsBeforeClick",
+      "description": "Seconds to wait after moving and before clicking.",
+      "default": 0,
+      "available_when": {
+        "send_click": true
+      }
+    }
+  },
+  "outputs": {
+    "x": {
+      "native_name": "X",
+      "data_type": "integer",
+      "default_variable": "X"
+    },
+    "y": {
+      "native_name": "Y",
+      "data_type": "integer",
+      "default_variable": "Y"
+    }
+  },
+  "variants": {
+    "move_mouse_to_image": {
+      "signature": "MouseAndKeyboard.MoveMouseToImage.MoveMouseToImage",
+      "when": {
+        "search_mode": "whole",
+        "send_click": false
+      },
+      "parameter_order": [
+        "images",
+        "search_for_image_on",
+        "position_relative_to_image",
+        "offset_x",
+        "offset_y",
+        "tolerance",
+        "movement_style",
+        "occurrence",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": ["offset_x", "offset_y", "tolerance", "occurrence", "timeout"],
+        "minimum": {
+          "occurrence": 1,
+          "tolerance": 0,
+          "timeout": 0
+        },
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_for_image_on": "MouseAndKeyboard.SearchTarget",
+          "position_relative_to_image": "MouseAndKeyboard.PositionOnImage",
+          "movement_style": "MouseAndKeyboard.MovementStyle",
+          "search_algorithm": "MouseAndKeyboard.ImageFinderAlgorithm"
+        }
+      }
+    },
+    "click_image": {
+      "signature": "MouseAndKeyboard.MoveMouseToImage.ClickImage",
+      "when": {
+        "search_mode": "whole",
+        "send_click": true
+      },
+      "parameter_order": [
+        "images",
+        "search_for_image_on",
+        "position_relative_to_image",
+        "offset_x",
+        "offset_y",
+        "tolerance",
+        "movement_style",
+        "occurrence",
+        "timeout",
+        "click_type",
+        "seconds_before_click",
+        "search_algorithm"
+      ],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": [
+          "offset_x",
+          "offset_y",
+          "tolerance",
+          "occurrence",
+          "timeout",
+          "seconds_before_click"
+        ],
+        "minimum": {
+          "occurrence": 1,
+          "tolerance": 0,
+          "timeout": 0,
+          "seconds_before_click": 0
+        },
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_for_image_on": "MouseAndKeyboard.SearchTarget",
+          "position_relative_to_image": "MouseAndKeyboard.PositionOnImage",
+          "movement_style": "MouseAndKeyboard.MovementStyle",
+          "click_type": "MouseAndKeyboard.ClickType",
+          "search_algorithm": "MouseAndKeyboard.ImageFinderAlgorithm"
+        }
+      }
+    },
+    "move_mouse_to_image_of_subregion": {
+      "signature": "MouseAndKeyboard.MoveMouseToImage.MoveMouseToImageOfSubregion",
+      "when": {
+        "search_mode": "subregion",
+        "send_click": false
+      },
+      "parameter_order": [
+        "images",
+        "search_for_image_on",
+        "x1",
+        "y1",
+        "x2",
+        "y2",
+        "position_relative_to_image",
+        "offset_x",
+        "offset_y",
+        "tolerance",
+        "movement_style",
+        "occurrence",
+        "timeout",
+        "search_algorithm"
+      ],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": [
+          "x1",
+          "y1",
+          "x2",
+          "y2",
+          "offset_x",
+          "offset_y",
+          "tolerance",
+          "occurrence",
+          "timeout"
+        ],
+        "minimum": {
+          "occurrence": 1,
+          "tolerance": 0,
+          "timeout": 0
+        },
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_for_image_on": "MouseAndKeyboard.SearchTarget",
+          "position_relative_to_image": "MouseAndKeyboard.PositionOnImage",
+          "movement_style": "MouseAndKeyboard.MovementStyle",
+          "search_algorithm": "MouseAndKeyboard.ImageFinderAlgorithm"
+        }
+      }
+    },
+    "click_image_of_subregion": {
+      "signature": "MouseAndKeyboard.MoveMouseToImage.ClickImageOfSubregion",
+      "when": {
+        "search_mode": "subregion",
+        "send_click": true
+      },
+      "parameter_order": [
+        "images",
+        "search_for_image_on",
+        "x1",
+        "y1",
+        "x2",
+        "y2",
+        "position_relative_to_image",
+        "offset_x",
+        "offset_y",
+        "tolerance",
+        "movement_style",
+        "occurrence",
+        "timeout",
+        "click_type",
+        "seconds_before_click",
+        "search_algorithm"
+      ],
+      "outputs": ["x", "y"],
+      "emission": {
+        "references": [
+          "x1",
+          "y1",
+          "x2",
+          "y2",
+          "offset_x",
+          "offset_y",
+          "tolerance",
+          "occurrence",
+          "timeout",
+          "seconds_before_click"
+        ],
+        "minimum": {
+          "occurrence": 1,
+          "tolerance": 0,
+          "timeout": 0,
+          "seconds_before_click": 0
+        },
+        "optional_outputs": ["x", "y"],
+        "option_prefixes": {
+          "search_for_image_on": "MouseAndKeyboard.SearchTarget",
+          "position_relative_to_image": "MouseAndKeyboard.PositionOnImage",
+          "movement_style": "MouseAndKeyboard.MovementStyle",
+          "click_type": "MouseAndKeyboard.ClickType",
+          "search_algorithm": "MouseAndKeyboard.ImageFinderAlgorithm"
+        }
+      }
+    }
+  }
+}

@@ -3200,3 +3200,26 @@ def test_cut_virtual_survivors(case: str) -> None:
     assert result.result.status == ("partial" if case == "complete" else "EFFECT_UNKNOWN")
     assert desk.down.count(ord("X")) == 1 and desk.down[-1] == ord("X")
     assert desk.text == "external" and counter > 0
+
+
+@pytest.mark.parametrize("names,ids", [("AA", (1, 2)), ("BB", (1, 2)), ("AB", (1, 1)), ("A", (1,))])
+def test_distinct_control_bindings(names: str, ids: tuple[int, ...]) -> None:
+    """Never let a duplicated path or peer hide another required binding."""
+    desk = Desk(["# Previous"])
+    rows = []
+    for name, identity in zip(names, ids, strict=True):
+        entry = Mock(kind="element", path=["Local", "Page"])
+        entry.name = name
+        peer = Mock()
+        peer.GetRuntimeId.return_value = [identity]
+        rows.append((entry, peer))
+
+    desk.ui._walk.return_value = rows
+    body = "\n".join(
+        f"WebAutomation.GetWebControl Control: appmask['Page']['{key}'] WebControl=> Target"
+        for key in "ABA"
+    )
+    request = ed.Insert(session_id="s", subflow="Main", placement="end", robin=body)
+    result = desk.run(request)
+    assert result.status in {"STALE_REFERENCE", "AMBIGUOUS_TARGET"}
+    assert not result.dispatched and not desk.events and desk.rows == ["# Previous"]

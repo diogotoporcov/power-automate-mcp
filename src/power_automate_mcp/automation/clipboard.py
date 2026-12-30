@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from importlib import import_module
 from threading import Event, Thread
 from time import monotonic, sleep
-from typing import Final
+from typing import Final, Literal
 
 from .. import deadlines
 from ..explore import Result
@@ -18,6 +18,7 @@ _POLL_S: Final[float] = 0.02
 class Clipboard:
     """Capture fresh Designer text into private memory."""
 
+    outcome: Literal["unused", "published", "external", "failed", "unknown"]
     initial: tuple[int, int] | None = None
 
     def __init__(self, pid: int) -> None:

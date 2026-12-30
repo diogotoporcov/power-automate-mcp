@@ -1,0 +1,343 @@
+{
+  "id": "web_automation.populate_text_field",
+  "automation_id": "WebAutomation.PopulateTextField",
+  "description": "Populate text field on web page.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Browser automation actions",
+      "description": "Native action parameters and behavior.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/webautomation"
+    }
+  ],
+  "parameters": {
+    "dialog_button": {
+      "kind": "text",
+      "description": "Caption of the button to press in a browser dialog.",
+      "native_name": "DialogButton",
+      "default": "OK",
+      "available_when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true
+      }
+    },
+    "emulate_typing": {
+      "kind": "boolean",
+      "description": "Send individual characters when using simulated input.",
+      "native_name": "EmulateTyping",
+      "default": true,
+      "available_when": {
+        "use_physical_keyboard": false
+      }
+    },
+    "handle_dialog_action": {
+      "kind": "enum",
+      "description": "Choose the handle dialog action.",
+      "options": {
+        "close_it": "CloseIt",
+        "press_button": "PressButton",
+        "do_nothing": "DoNothing"
+      },
+      "default": "do_nothing",
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "mode": {
+      "kind": "enum",
+      "description": "Choose the mode.",
+      "native_name": "Mode",
+      "options": {
+        "replace": "Replace",
+        "append": "Append"
+      },
+      "default": "replace"
+    },
+    "text": {
+      "kind": "text",
+      "description": "Text.",
+      "native_name": "Text"
+    },
+    "unfocus_after_populate": {
+      "kind": "boolean",
+      "description": "Move focus away after filling the field.",
+      "native_name": "UnfocusAfterPopulate",
+      "default": true
+    },
+    "use_physical_keyboard": {
+      "kind": "boolean",
+      "description": "Use physical keyboard.",
+      "default": true
+    },
+    "wait_for_page_to_load": {
+      "kind": "boolean",
+      "description": "Wait for page to load.",
+      "default": true
+    },
+    "wait_for_page_to_load_timeout": {
+      "kind": "integer",
+      "description": "Seconds to wait for the page to load.",
+      "native_name": "WaitForPageToLoadTimeout",
+      "default": 60,
+      "available_when": {
+        "wait_for_page_to_load": true
+      }
+    },
+    "browser": {
+      "kind": "browser_instance",
+      "description": "Browser instance variable returned by launch or tab creation.",
+      "native_name": "BrowserInstance"
+    },
+    "element": {
+      "kind": "web_element",
+      "description": "Supply an existing web control using element_ref, var or an indexed or property read.",
+      "native_name": "Control"
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "populate_text_field": {
+      "signature": "WebAutomation.PopulateTextField.PopulateTextField",
+      "when": {
+        "handle_dialog_action": "do_nothing",
+        "wait_for_page_to_load": true,
+        "use_physical_keyboard": false
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "text",
+        "mode",
+        "emulate_typing",
+        "unfocus_after_populate",
+        "wait_for_page_to_load_timeout"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "text", "wait_for_page_to_load_timeout"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "WebAutomation.PopulateTextMode"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "populate_text_field_close_dialog": {
+      "signature": "WebAutomation.PopulateTextField.PopulateTextFieldCloseDialog",
+      "when": {
+        "handle_dialog_action": "close_it",
+        "wait_for_page_to_load": true,
+        "use_physical_keyboard": false
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "text",
+        "mode",
+        "emulate_typing",
+        "unfocus_after_populate",
+        "wait_for_page_to_load_timeout"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "text", "wait_for_page_to_load_timeout"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "WebAutomation.PopulateTextMode"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "populate_text_field_press_dialog_button": {
+      "signature": "WebAutomation.PopulateTextField.PopulateTextFieldPressDialogButton",
+      "when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true,
+        "use_physical_keyboard": false
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "text",
+        "mode",
+        "emulate_typing",
+        "unfocus_after_populate",
+        "wait_for_page_to_load_timeout",
+        "dialog_button"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "browser",
+          "element",
+          "text",
+          "wait_for_page_to_load_timeout",
+          "dialog_button"
+        ],
+        "editors": {
+          "text": "multiline",
+          "dialog_button": "text"
+        },
+        "option_prefixes": {
+          "mode": "WebAutomation.PopulateTextMode"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "populate_text_field_no_wait": {
+      "signature": "WebAutomation.PopulateTextField.PopulateTextFieldNoWait",
+      "when": {
+        "wait_for_page_to_load": false,
+        "use_physical_keyboard": false
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "text",
+        "mode",
+        "emulate_typing",
+        "unfocus_after_populate"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "text"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "WebAutomation.PopulateTextMode"
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "populate_text_field_use_physical_keyboard": {
+      "signature": "WebAutomation.PopulateTextField.PopulateTextFieldUsePhysicalKeyboard",
+      "when": {
+        "handle_dialog_action": "do_nothing",
+        "wait_for_page_to_load": true,
+        "use_physical_keyboard": true
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "text",
+        "mode",
+        "unfocus_after_populate",
+        "wait_for_page_to_load_timeout"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "text", "wait_for_page_to_load_timeout"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "WebAutomation.PopulateTextMode"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "populate_text_field_close_dialog_use_physical_keyboard": {
+      "signature": "WebAutomation.PopulateTextField.PopulateTextFieldCloseDialogUsePhysicalKeyboard",
+      "when": {
+        "handle_dialog_action": "close_it",
+        "wait_for_page_to_load": true,
+        "use_physical_keyboard": true
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "text",
+        "mode",
+        "unfocus_after_populate",
+        "wait_for_page_to_load_timeout"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "text", "wait_for_page_to_load_timeout"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "WebAutomation.PopulateTextMode"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "populate_text_field_press_dialog_button_use_physical_keyboard": {
+      "signature": "WebAutomation.PopulateTextField.PopulateTextFieldPressDialogButtonUsePhysicalKeyboard",
+      "when": {
+        "handle_dialog_action": "press_button",
+        "wait_for_page_to_load": true,
+        "use_physical_keyboard": true
+      },
+      "parameter_order": [
+        "browser",
+        "element",
+        "text",
+        "mode",
+        "unfocus_after_populate",
+        "wait_for_page_to_load_timeout",
+        "dialog_button"
+      ],
+      "outputs": [],
+      "emission": {
+        "references": [
+          "browser",
+          "element",
+          "text",
+          "wait_for_page_to_load_timeout",
+          "dialog_button"
+        ],
+        "editors": {
+          "text": "multiline",
+          "dialog_button": "text"
+        },
+        "option_prefixes": {
+          "mode": "WebAutomation.PopulateTextMode"
+        },
+        "minimum": {
+          "wait_for_page_to_load_timeout": 0
+        },
+        "allow_empty": ["text"]
+      }
+    },
+    "populate_text_field_no_wait_use_physical_keyboard": {
+      "signature": "WebAutomation.PopulateTextField.PopulateTextFieldNoWaitUsePhysicalKeyboard",
+      "when": {
+        "wait_for_page_to_load": false,
+        "use_physical_keyboard": true
+      },
+      "parameter_order": ["browser", "element", "text", "mode", "unfocus_after_populate"],
+      "outputs": [],
+      "emission": {
+        "references": ["browser", "element", "text"],
+        "editors": {
+          "text": "multiline"
+        },
+        "option_prefixes": {
+          "mode": "WebAutomation.PopulateTextMode"
+        },
+        "allow_empty": ["text"]
+      }
+    }
+  }
+}

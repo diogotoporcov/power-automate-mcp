@@ -11,7 +11,7 @@
     {
       "title": "Read and replace text",
       "description": "Account for paragraph and table marks, page ranges and wildcard options.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/word.md#read-and-replace-text"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/word.md#read-and-replace-text"
     }
   ],
   "parameters": {
