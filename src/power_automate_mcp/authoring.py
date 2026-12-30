@@ -149,6 +149,42 @@ class Wait(Contract):
     )
 
 
+class DesktopFlow(Contract):
+    """Use the exact flow name and FlowId from a Designer copy."""
+
+    id: str = Field(pattern=r"^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
+    name: str = Field(min_length=1, max_length=512, pattern=r"^[^\r\n]+$")
+
+
+class FlowFields(Contract):
+    """Use the argument names after @ in the copied action."""
+
+    desktop_flow: DesktopFlow
+    inputs: dict[Name, InputValue] = Field(default_factory=dict, max_length=64)
+
+
+class RunFields(FlowFields):
+    """Choose whether to wait for output bindings."""
+
+    wait_for_flow_to_complete: bool = True
+
+
+class TestFlow(Contract):
+    """Test a desktop flow and bind enabled outputs."""
+
+    action: Literal["language_constructs.run_test_flow"]
+    parameters: FlowFields
+    outputs: dict[Name, ScopedName] = Field(default_factory=dict, max_length=64)
+
+
+class RunFlow(Contract):
+    """Bind enabled outputs only when waiting for completion."""
+
+    action: Literal["language_constructs.run_flow"]
+    parameters: RunFields
+    outputs: dict[Name, ScopedName] = Field(default_factory=dict, max_length=64)
+
+
 class Call(Contract):
     """Call a subflow with named input values and output bindings."""
 
@@ -619,6 +655,8 @@ class Conventional(Contract):
                     "wait_services.wait_for_service",
                     "variables.filter_list",
                     "display.show_custom_dialog",
+                    "language_constructs.run_test_flow",
+                    "language_constructs.run_flow",
                     "scripting.run_dot_net_script",
                 ]
             }
@@ -687,6 +725,8 @@ def _action_tag(value: object) -> str:
         "get_last_error",
         "variables.filter_list",
         "display.show_custom_dialog",
+        "language_constructs.run_test_flow",
+        "language_constructs.run_flow",
         "scripting.run_dot_net_script",
         "set",
         "comment",
@@ -710,6 +750,8 @@ type Node = Annotated[
     | Annotated[Comment, Tag("node_comment")]
     | Annotated[Wait, Tag("node_wait")]
     | Annotated[Call, Tag("node_run_subflow")]
+    | Annotated[RunFlow, Tag("node_language_constructs.run_flow")]
+    | Annotated[TestFlow, Tag("node_language_constructs.run_test_flow")]
     | Annotated[Region, Tag("node_region")]
     | Annotated[Conditional, Tag("node_if")]
     | Annotated[Loop, Tag("node_loop")]

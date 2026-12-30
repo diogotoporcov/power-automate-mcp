@@ -184,6 +184,8 @@ class ParameterDefinition(Contract):
         "data_table",
         "date_value",
         "custom_form",
+        "desktop_flow",
+        "flow_inputs",
         "filter_rules",
         "dotnet_parameters",
         "table_literal",
@@ -440,7 +442,7 @@ class ActionDefinition(ActionRecord):
             expected = {
                 k
                 for k, p in self.parameters.items()
-                if (p.native_name or p.kind == "dotnet_parameters")
+                if (p.native_name or p.kind in ("dotnet_parameters", "flow_inputs"))
                 and all(
                     variant.when.get(parent) == value or parent in variant.parameter_order
                     for parent, value in p.available_when.items()

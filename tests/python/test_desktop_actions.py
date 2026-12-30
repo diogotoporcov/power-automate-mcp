@@ -101,16 +101,16 @@ def test_native_order(node: dict[str, Any], native: str) -> None:
 def test_inventory() -> None:
     """Count distinct native signatures separately from structured delimiters."""
     actions = CATALOG.native_identities()
-    assert len(actions) == 313
+    assert len(actions) == 316
     signatures = [
         v.signature
         for key in actions.values()
         for v in CATALOG.describe(Describe(action=key)).variants.values()
     ]
-    assert len(signatures) == len(set(signatures)) == 946
+    assert len(signatures) == len(set(signatures)) == 949
     assert len(CASES) == 140
     assert len(NATIVE_CASES) == 67
-    assert CATALOG.inventory() == (313, 946, 946)
+    assert CATALOG.inventory() == (316, 949, 949)
     assert sum(sig.startswith("Web.") for sig in signatures) == 42
     assert CATALOG.search(Search(query="Filter list")).matches[0].id == "variables.filter_list"
 

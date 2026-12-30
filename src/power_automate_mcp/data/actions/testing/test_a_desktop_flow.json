@@ -1,0 +1,40 @@
+{
+  "id": "language_constructs.run_test_flow",
+  "automation_id": "LanguageConstructs.RunTestFlow",
+  "description": "Bind selected flow outputs by native argument name in outputs. Test calls always wait.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Testing actions",
+      "description": "Review the target flow and the wait behavior of a desktop flow test.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/testing#runtestflow"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "Supply the target reference and enable selected output bindings.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/serialization.md#author-a-test"
+    }
+  ],
+  "parameters": {
+    "desktop_flow": {
+      "kind": "desktop_flow",
+      "native_name": "FlowId",
+      "description": "Provide id (native GUID) and name (exact display name) from a copied flow call."
+    },
+    "inputs": {
+      "kind": "flow_inputs",
+      "description": "Map native argument names without @ to Classic values or compositions."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "External.RunTestFlow",
+      "when": {},
+      "parameter_order": ["desktop_flow", "inputs"],
+      "outputs": [],
+      "emission": {
+        "optional": ["inputs"]
+      }
+    }
+  }
+}

@@ -24,6 +24,7 @@ from .operands import (
     _script_directives,
     _text,
     editor_text,
+    single_quoted,
     table_argument,
 )
 from .resolution import Lookup, resolve
@@ -35,7 +36,8 @@ _FIELDS = set(
     "cases default ignore_case else_if else index from to step item values handler "
     "parameters inputs outputs var expr expression "
     "label reset message go_to timeout_seconds retry minimum maximum "
-    "wait count exponential join title field_id submit_id kind columns rows rules cells "
+    "wait count exponential join title desktop_flow wait_for_flow_to_complete id "
+    "field_id submit_id kind columns rows rules cells "
     "column items direction type input output element_ref image_refs".split()
 )
 _DOTNET_TYPES = {
@@ -125,6 +127,9 @@ def shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Invali
 
     if path.endswith("/element_ref"):
         return Invalid("INVALID_REFERENCE", path, "Supply one complete native control operand.")
+
+    if path.endswith("/desktop_flow/id"):
+        return Invalid("INVALID_IDENTIFIER", path, "Supply the complete native FlowId GUID.")
 
     if kind == "string_pattern_mismatch" and path.endswith("/action"):
         return Invalid("UNKNOWN_ACTION", path, "Use a supported construct or canonical catalog ID.")
@@ -732,6 +737,40 @@ class Document:
             if before is not None:
                 scope.join([before, scope])
 
+    def _bindings(
+        self,
+        tokens: list[str],
+        inputs: dict[str, a.InputValue],
+        outputs: dict[str, str],
+        path: str,
+        scope: Scope,
+        *,
+        prefix: str = "",
+    ) -> None:
+        base = path + "/parameters" if prefix else path
+        seen: set[str] = set()
+        counts: dict[str, int] = {}
+
+        for key, argument in inputs.items():
+            location = base + "/inputs/" + key
+            _identifier(key, location)
+
+            if key.lower() in seen:
+                raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
+
+            seen.add(key.lower())
+            tokens.extend((prefix + key + ":", self._value(argument, location, scope)))
+
+        for key, target in outputs.items():
+            location = path + "/outputs/" + key
+            _identifier(key, location)
+
+            if key.lower() in seen:
+                raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
+
+            seen.add(key.lower())
+            tokens.extend((prefix + key + "=>", self._output(target, location, scope, counts)))
+
     def _node(self, node: a.Node, path: str, scope: Scope, depth: int, level: int) -> None:
         self.nodes += 1
 
@@ -784,29 +823,7 @@ class Document:
                 self._external(name, path + "/subflow", subflow=True)
 
             tokens = ["CALL", name]
-            seen: set[str] = set()
-            counts: dict[str, int] = {}
-
-            for key, argument in node.inputs.items():
-                location = path + "/inputs/" + key
-                _identifier(key, location)
-
-                if key.lower() in seen:
-                    raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
-
-                seen.add(key.lower())
-                tokens.extend((key + ":", self._value(argument, location, scope)))
-
-            for key, target in node.outputs.items():
-                location = path + "/outputs/" + key
-                _identifier(key, location)
-
-                if key.lower() in seen:
-                    raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
-
-                seen.add(key.lower())
-                tokens.extend((key + "=>", self._output(target, location, scope, counts)))
-
+            self._bindings(tokens, node.inputs, node.outputs, path, scope)
             self._line(depth, " ".join(tokens))
 
         elif isinstance(node, a.Region):
@@ -854,7 +871,7 @@ class Document:
         elif isinstance(node, a.Label | a.Goto | a.Return | a.Stop | a.LastError):
             self._line(depth, self._transfer(node, path, scope))
 
-        elif isinstance(node, a.Filter | a.CustomDialog):
+        elif isinstance(node, a.Filter | a.CustomDialog | a.RunFlow | a.TestFlow):
             reviewed = self.lookup(node.action)
 
             if not reviewed:
@@ -865,7 +882,39 @@ class Document:
                     "UNSUPPORTED_VARIANT", path + "/action", "Enable the default variant."
                 )
 
-            if isinstance(node, a.Filter):
+            if isinstance(node, a.RunFlow | a.TestFlow):
+                flow = node.parameters.desktop_flow
+                name = _text(flow.name, path + "/parameters/desktop_flow/name")
+
+                if not name.strip():
+                    raise Invalid(
+                        "INVALID_IDENTIFIER",
+                        path + "/parameters/desktop_flow/name",
+                        "Supply the display name.",
+                    )
+
+                signature = reviewed[0].variants["default"].signature
+                tokens = [signature, f"FlowId: '{flow.id}'"]
+
+                if isinstance(node, a.RunFlow):
+                    wait = node.parameters.wait_for_flow_to_complete
+
+                    if not wait and node.outputs:
+                        raise Invalid(
+                            "INVALID_STRUCTURE",
+                            path + "/outputs",
+                            "Wait for completion to bind outputs.",
+                        )
+
+                    tokens.append(f"WaitToComplete: {wait}")
+
+                self._bindings(
+                    tokens, node.parameters.inputs, node.outputs, path, scope, prefix="@"
+                )
+                self._line(depth, "@@flowname: '" + single_quoted(name) + "'", attached=True)
+                self._line(depth, " ".join(tokens))
+
+            elif isinstance(node, a.Filter):
                 self._line(depth, self._filter(node, path, scope))
 
             else:

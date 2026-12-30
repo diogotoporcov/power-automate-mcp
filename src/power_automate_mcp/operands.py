@@ -19,8 +19,13 @@ def _text(value: str, path: str) -> str:
     return value
 
 
+def single_quoted(text: str) -> str:
+    """Escape a single-quoted Robin operand without Classic interpolation."""
+    return text.replace("\\", "\\\\").replace("'", "\\'")
+
+
 def _escape_quotes(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')
+    return single_quoted(text).replace('"', '\\"')
 
 
 def _literal(value: str, path: str) -> str:
@@ -170,6 +175,9 @@ def editor_text(value: str | a.TextComposition, profile: Editor, path: str, rend
 
     flush()
     result = "".join(parts)
+
+    if profile == "nonblank" and not result.strip():
+        raise Invalid("UNSUPPORTED_VALUE", path, "Supply text containing a non-space character.")
 
     if profile == "source" and not result.strip():
         raise Invalid("UNSUPPORTED_VALUE", path, "Supply script source.")

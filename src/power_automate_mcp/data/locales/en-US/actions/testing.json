@@ -1,0 +1,8 @@
+{
+  "language_constructs.run_test_flow": {
+    "name": "Test a desktop flow"
+  },
+  "testing.assert": {
+    "name": "Assert"
+  }
+}

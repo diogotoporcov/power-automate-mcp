@@ -1,0 +1,46 @@
+{
+  "id": "language_constructs.run_flow",
+  "automation_id": "LanguageConstructs.RunFlow",
+  "description": "Bind selected flow outputs by native argument name in outputs. Omit outputs when waiting is disabled.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Run flow actions",
+      "description": "Check the wait setting and when called flow outputs become available.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/runflow#runflow"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "Find the native reference and supply named inputs and outputs.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/serialization.md#call-a-desktop-flow"
+    }
+  ],
+  "parameters": {
+    "desktop_flow": {
+      "kind": "desktop_flow",
+      "native_name": "FlowId",
+      "description": "Provide id (native GUID) and name (exact display name) from a copied flow call."
+    },
+    "wait_for_flow_to_complete": {
+      "kind": "boolean",
+      "native_name": "WaitToComplete",
+      "description": "Disable to omit all output bindings.",
+      "default": true
+    },
+    "inputs": {
+      "kind": "flow_inputs",
+      "description": "Map native argument names without @ to Classic values or compositions."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "External.RunFlow",
+      "when": {},
+      "parameter_order": ["desktop_flow", "wait_for_flow_to_complete", "inputs"],
+      "outputs": [],
+      "emission": {
+        "optional": ["inputs"]
+      }
+    }
+  }
+}
