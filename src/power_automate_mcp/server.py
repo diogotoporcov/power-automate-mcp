@@ -290,6 +290,8 @@ def _tools() -> list[types.Tool]:
             if issubclass(request_type, editing.Inspection)
             else editing.Report
             if name in editing.TOOLS
+            else explore.VariableEditResult
+            if request_type is management.EditVariable
             else explore.Managed
             if name in management.TOOLS
             else explore.Result

@@ -1,8 +1,8 @@
 """Typed panel and subflow commands and their observable identities."""
 
-from typing import Annotated, Final, Literal
+from typing import Annotated, Any, Final, Literal, Self
 
-from pydantic import Field
+from pydantic import ConfigDict, Field, JsonValue, model_validator
 
 from .designer import WORKSPACE
 from .models import Contract
@@ -145,7 +145,414 @@ class Close(Target):
     scope: CloseScope = Field(default="current", description="Tab set relative to the named tab.")
 
 
+def _variable_schema(schema: dict[str, Any]) -> None:
+    """Match flat addresses and scope-specific settings on the public wire."""
+    fields = schema["properties"]
+    null = {"type": "null"}
+    text = {"type": "string"}
+    for key, description in {
+        "target_name": "Exact current name when addressing without variable_ref.",
+        "variable_ref": "Opaque reference from the latest variable list in this session.",
+        "scope": "Global or local ownership. Omit with variable_ref.",
+        "subflow": "Exact owner of a local variable only.",
+        "group": "Variable category. Omit with variable_ref.",
+        "name": "New internal name. Conflicts require explicit merge consent."
+        if "merge_if_exists" in fields
+        else "New internal name.",
+        "pinned": "Desired pin state.",
+        "data_type": "Default type for Flow or declared global argument type.",
+        "clear_default": "Clear a Text input or a Text or Number Flow default.",
+        "default_value": "Literal default. Omit to preserve. Use JSON collections directly.",
+        "sensitive": "Mark the variable as sensitive or explicitly remove the marking.",
+        "optional": "Allow a global input to be omitted.",
+        "external_name": "External name of a global argument.",
+        "description": "Description of a global argument.",
+    }.items():
+        if key in fields:
+            fields[key]["description"] = description
+
+    named = "target_name" in fields
+    common = {"group": text, "target_name": text, "variable_ref": null} if named else {}
+    rules: list[dict[str, Any]] = []
+    selectors = []
+
+    for scope in ("local", "global"):
+        owner = {"scope": {"const": scope}, "subflow": text if scope == "local" else null}
+        required = ["scope", "group"] + (["target_name"] if named else [])
+
+        if scope == "local":
+            required.append("subflow")
+
+        selectors.append({"properties": {**common, **owner}, "required": required})
+
+    if named:
+        selectors.append(
+            {
+                "required": ["variable_ref"],
+                "properties": {
+                    "variable_ref": text,
+                    "scope": null,
+                    "group": null,
+                    "target_name": null,
+                    "subflow": null,
+                },
+            }
+        )
+
+    rules.append({"oneOf": selectors})
+
+    if "sensitive" in fields:
+        for group in ("input", "output", "flow"):
+            for scope in ("local", "global"):
+                disabled: set[str] = set()
+
+                if scope == "local" or group == "flow":
+                    disabled.update(("external_name", "description", "optional"))
+
+                if group == "output":
+                    disabled.update(("default_value", "optional"))
+
+                if scope == "local" and group != "flow":
+                    disabled.update(("data_type", "default_value"))
+
+                if disabled:
+                    rules.append(
+                        {
+                            "if": {
+                                "required": ["group", "scope"],
+                                "properties": {
+                                    "group": {"const": group},
+                                    "scope": {"const": scope},
+                                },
+                            },
+                            "then": {"properties": dict.fromkeys(sorted(disabled), null)},
+                        }
+                    )
+
+        if named:
+            rules.append(
+                {
+                    "anyOf": [
+                        {"required": [k], "properties": {k: {"not": null}}}
+                        for k in ("name", *Settings.model_fields)
+                    ]
+                    + [
+                        {
+                            "required": ["clear_default"],
+                            "properties": {"clear_default": {"const": True}},
+                        }
+                    ]
+                }
+            )
+
+            rules.append(
+                {
+                    "if": {
+                        "required": ["merge_if_exists"],
+                        "properties": {"merge_if_exists": {"const": True}},
+                    },
+                    "then": {"required": ["name"], "properties": {"name": text}},
+                }
+            )
+
+            rules.append(
+                {
+                    "if": {
+                        "required": ["clear_default"],
+                        "properties": {"clear_default": {"const": True}},
+                    },
+                    "then": {
+                        "properties": {
+                            "default_value": null,
+                            "data_type": {"enum": ["text", "number", None]},
+                            "group": {"enum": ["input", "flow", None]},
+                        },
+                        "not": {
+                            "required": ["group"],
+                            "properties": {"group": {"const": "input"}},
+                            "anyOf": [
+                                {"properties": {"scope": {"const": "local"}}},
+                                {
+                                    "required": ["data_type"],
+                                    "properties": {"data_type": {"const": "number"}},
+                                },
+                            ],
+                        },
+                    },
+                }
+            )
+
+        for kind, value_type in (
+            ("text", "string"),
+            ("number", "number"),
+            ("boolean", "boolean"),
+            ("list", "array"),
+            ("custom_object", "object"),
+            ("datatable", "array"),
+        ):
+            test: dict[str, Any] = {"const": kind}
+            needs_type = named or kind != "text"
+
+            if not needs_type:
+                test = {"enum": [kind, None]}
+
+            rules.append(
+                {
+                    "if": {
+                        "properties": {"data_type": test},
+                        "required": ["data_type"] if needs_type else [],
+                    },
+                    "then": {"properties": {"default_value": {"type": [value_type, "null"]}}},
+                }
+            )
+
+        rules.append(
+            {
+                "if": {
+                    "required": ["data_type"],
+                    "properties": {"data_type": {"enum": list(INSTANCES)}},
+                },
+                "then": {
+                    "properties": {
+                        "default_value": null,
+                        "group": {"enum": ["input", "output", None]},
+                    }
+                },
+            }
+        )
+        rules.append(
+            {
+                "if": {
+                    "required": ["data_type"],
+                    "properties": {"data_type": {"const": "datatable"}},
+                },
+                "then": {
+                    "properties": {
+                        "default_value": {
+                            "items": {"type": "object", "additionalProperties": {"type": "string"}}
+                        }
+                    }
+                },
+            }
+        )
+
+    schema["allOf"] = rules
+
+
+INSTANCES: Final[dict[str, str]] = {
+    "browser": "Browser",
+    "excel": "Excel",
+    "word": "Word",
+    "powerpoint": "PowerPoint",
+    "outlook": "Outlook",
+    "access": "Access",
+    "terminal": "Terminal",
+}
+type DefaultValue = str | int | float | bool | list[JsonValue] | dict[str, JsonValue]
+
+
+def accepts(kind: str, value: DefaultValue) -> bool:
+    """Treat booleans, numbers and structured constants as distinct JSON types."""
+    if kind == "datatable":
+        return isinstance(value, list) and all(
+            isinstance(row, dict) and all(isinstance(cell, str) for cell in row.values())
+            for row in value
+        )
+
+    if kind == "number":
+        return type(value) in (int, float)
+
+    return type(value) is {"text": str, "boolean": bool, "list": list, "custom_object": dict}.get(
+        kind
+    )
+
+
+class Settings(Contract):
+    """Supply only configuration changes. Null preserves a setting."""
+
+    @model_validator(mode="after")
+    def type_matches(self) -> Self:
+        """Defer to the current type only when editing without a new type."""
+        if (
+            self.default_value is not None
+            and self.data_type
+            and not accepts(self.data_type, self.default_value)
+        ):
+            raise ValueError("Incompatible default type")
+
+        return self
+
+    data_type: (
+        Literal[
+            "text",
+            "number",
+            "boolean",
+            "list",
+            "custom_object",
+            "datatable",
+            "browser",
+            "excel",
+            "word",
+            "powerpoint",
+            "outlook",
+            "access",
+            "terminal",
+        ]
+        | None
+    ) = None
+    default_value: DefaultValue | None = Field(None, repr=False)
+    external_name: Name | None = Field(None, repr=False)
+    description: str | None = Field(None, max_length=4096, repr=False)
+    sensitive: bool | None = None
+    optional: bool | None = None
+
+    def compatible_fields(self, scope: Scope, group: Group) -> bool:
+        """Check the resolved native form before opening it."""
+        if group == "flow" and self.data_type in INSTANCES:
+            return False
+
+        if scope == "local" or group == "flow":
+            if any(v is not None for v in (self.external_name, self.description, self.optional)):
+                return False
+
+        if group == "output" and (self.optional is not None or self.default_value is not None):
+            return False
+
+        if scope == "local" and group != "flow":
+            return self.data_type is None and self.default_value is None
+
+        return True
+
+
+class CreateVariable(Bound, Settings):
+    """Create an input or output in the draft. Local arguments require subflow."""
+
+    model_config = ConfigDict(json_schema_extra=_variable_schema)
+
+    scope: Scope
+    group: Literal["input", "output"]
+    subflow: Name | None = None
+    name: Name
+
+    @model_validator(mode="after")
+    def owner(self) -> Self:
+        """Require a unique owner and the matching form fields."""
+        if (self.scope == "local") != bool(self.subflow) or not self.compatible_fields(
+            self.scope, self.group
+        ):
+            raise ValueError("Incompatible variable configuration")
+
+        if self.default_value is not None and not accepts(
+            self.data_type or "text", self.default_value
+        ):
+            raise ValueError("Invalid default type")
+
+        return self
+
+
+class VariableTarget(Bound):
+    """Use a current reference or an exact target_name, group and scope."""
+
+    model_config = ConfigDict(json_schema_extra=_variable_schema)
+
+    variable_ref: Token | None = None
+    target_name: Name | None = None
+    scope: Scope | None = None
+    group: Group | None = None
+    subflow: Name | None = None
+
+    @model_validator(mode="after")
+    def address(self) -> Self:
+        """Prevent mixed selectors."""
+        if self.variable_ref:
+            if any((self.target_name, self.scope, self.group, self.subflow)):
+                raise ValueError("Mixed variable address")
+
+        elif not (self.target_name and self.group and self.scope) or (
+            self.scope == "local"
+        ) != bool(self.subflow):
+            raise ValueError("Incomplete variable address")
+
+        return self
+
+
+class EditVariable(VariableTarget, Settings):
+    """Edit a variable in the draft. Supply name to rename. Merging requires explicit consent."""
+
+    name: Name | None = None
+    clear_default: bool | None = False
+    merge_if_exists: bool = Field(
+        False,
+        strict=True,
+        description=(
+            "Allow a native merge during rename. Requires name. "
+            "Properties and sensitivity can be lost."
+        ),
+    )
+
+    def compatible_fields(self, scope: Scope, group: Group) -> bool:
+        """Limit removal to editors with a writable scalar default."""
+        if self.clear_default and not (
+            group == "flow"
+            or (scope == "global" and group == "input" and self.data_type != "number")
+        ):
+            return False
+
+        return super().compatible_fields(scope, group)
+
+    @model_validator(mode="after")
+    def patch(self) -> Self:
+        """Resolve conditional fields again for opaque references."""
+        if self.merge_if_exists and not self.name:
+            raise ValueError("Merging requires a name")
+
+        if self.scope and self.group and not self.compatible_fields(self.scope, self.group):
+            raise ValueError("Incompatible setting")
+
+        if self.clear_default:
+            if self.default_value is not None or self.data_type not in (None, "text", "number"):
+                raise ValueError("Incompatible default removal")
+
+        elif not self.name and all(getattr(self, key) is None for key in Settings.model_fields):
+            raise ValueError("Missing change")
+
+        return self
+
+
+class DeleteVariable(VariableTarget):
+    """Delete one argument after exact confirmation. May break references."""
+
+    group: Literal["input", "output"] | None = None
+
+
+class PinVariable(VariableTarget):
+    """Set the desired pin state of one variable."""
+
+    pinned: bool
+
+
+class ResetVariable(VariableTarget):
+    """Reset a Flow variable when the native command is enabled."""
+
+    group: Literal["flow"] | None = None
+
+
+class ClearValues(Bound):
+    """Clear current Designer variable values while preserving defaults."""
+
+
+VariableCommand = (
+    CreateVariable | EditVariable | DeleteVariable | PinVariable | ResetVariable | ClearValues
+)
+
+
 TOOLS: Final[dict[str, type[Bound]]] = {
+    "desktop_variable_create": CreateVariable,
+    "desktop_variable_edit": EditVariable,
+    "desktop_variable_delete": DeleteVariable,
+    "desktop_variable_set_pinned": PinVariable,
+    "desktop_variable_reset": ResetVariable,
+    "desktop_variable_clear_values": ClearValues,
     "desktop_action_panel_search": Panel,
     "desktop_action_set_favorite": Favorite,
     "desktop_ui_element_list": Elements,
@@ -166,7 +573,8 @@ TOOLS: Final[dict[str, type[Bound]]] = {
 Usage = ElementUsages | SubflowUsages
 Browse = Panel | Elements
 Mutation = (
-    Favorite
+    VariableCommand
+    | Favorite
     | DeleteElement
     | RenameElement
     | Create

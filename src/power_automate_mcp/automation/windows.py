@@ -840,7 +840,14 @@ def _inspect(
                             return execute(uia, library, request, active_root, check_cancelled)
 
                         assert request.exploration
+
+                        def modal_document() -> Any:
+                            check_cancelled()
+
+                            return document()
+
                         workspace = Workspace(uia, library, active_root, hwnd, pid, "")
+                        workspace.modal_document = modal_document
                         workspace.environment = identity.environment_name
                         workspace.preference = request.preference
                         workspace.language = request.language

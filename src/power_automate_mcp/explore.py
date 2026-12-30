@@ -259,6 +259,32 @@ class Managed(Result):
     tabs: list[str] | None = Field(default=None, description="Open tabs in visual order.")
 
 
+class MergeWarning(Contract):
+    """Report only an observed native merge, without variable contents."""
+
+    code: Literal["VARIABLES_MERGED"] = "VARIABLES_MERGED"
+    message: Literal[
+        "The Designer merged both variables. Review references, properties and sensitivity."
+    ] = "The Designer merged both variables. Review references, properties and sensitivity."
+
+
+MERGE_HINT: Final = "Name conflict. Set merge_if_exists to true to allow a supported native merge."
+
+
+class VariableEditResult(Managed):
+    """Describe a verified merge or an actionable name conflict."""
+
+    warnings: list[MergeWarning] = Field(
+        default_factory=list,
+        max_length=1,
+        description="Only a verified native merge produces a warning.",
+    )
+    message: (
+        Literal["Name conflict. Set merge_if_exists to true to allow a supported native merge."]
+        | None
+    ) = Field(None, description="Consent guidance for a supported name conflict.")
+
+
 class Edited(Result):
     """Carry a compact authoring report through the shared exploration channel."""
 
@@ -357,7 +383,11 @@ class Job(Contract):
             raise ValueError("Mismatched management evidence")
 
         using_hit = isinstance(r, Goto) and bool(r.hit_ref)
-        using_variable = isinstance(r, Usages) or isinstance(self.source, Usages)
+        using_variable = (
+            isinstance(r, Usages)
+            or isinstance(self.source, Usages)
+            or (isinstance(r, m.VariableTarget) and bool(r.variable_ref))
+        )
         using_selection = (isinstance(r, Robin) and bool(r.selection_ref)) or (
             isinstance(r, ed.Action) and bool(r.ref)
         )
@@ -393,7 +423,7 @@ _FAILURES: Final[frozenset[str]] = frozenset(
         "UNEXPECTED_DIALOG UNKNOWN_LOCATION UNSAFE_POINT VARIABLE_UNAVAILABLE VARIABLES_CHANGED "
         "VIEW_CHANGED STALE_CURSOR RESPONSE_TOO_LARGE COMMAND_UNAVAILABLE TARGET_NOT_FOUND "
         "AMBIGUOUS_TARGET NAME_CONFLICT INVALID_NAME MAIN_PROTECTED MANUAL_ORDER_REQUIRED "
-        "DECISION_REQUIRED EFFECT_UNKNOWN AUTOMATION_FAILED"
+        "DECISION_REQUIRED EFFECT_UNKNOWN AUTOMATION_FAILED INCOMPATIBLE_PROPERTY"
     ).split()
 )
 
@@ -455,6 +485,30 @@ def _compatible_change(job: Job, result: Managed, receipt: m.Receipt | None) -> 
 
     fields = set(result.model_dump(exclude_defaults=True)) - {"status"}
 
+    if isinstance(result, VariableEditResult):
+        if not isinstance(r, m.EditVariable) or not r.name:
+            return False
+
+        if result.warnings:
+            return (
+                not receipt
+                and r.merge_if_exists
+                and result
+                == VariableEditResult(
+                    status="confirmed", changed=True, dispatched=True, warnings=[MergeWarning()]
+                )
+            )
+
+        if result.message:
+            return (
+                not receipt
+                and not r.merge_if_exists
+                and result.status == "NAME_CONFLICT"
+                and result.dispatched is False
+                and result.changed is False
+                and not fields - {"message", "changed"}
+            )
+
     if result.status.isupper():
         return (
             result.status in _FAILURES
@@ -463,6 +517,15 @@ def _compatible_change(job: Job, result: Managed, receipt: m.Receipt | None) -> 
             and result.changed is not True
             and (result.dispatched is False or result.changed is None)
             and (result.status != "EFFECT_UNKNOWN" or result.dispatched is not False)
+        )
+
+    if isinstance(r, m.VariableCommand):
+        return (
+            not receipt
+            and result.status == "confirmed"
+            and not fields - {"changed", "dispatched"}
+            and result.changed is not None
+            and result.changed == result.dispatched
         )
 
     if isinstance(r, m.Browse):
@@ -588,7 +651,7 @@ class Observation(Contract):
     """Private result with optional selection fingerprint."""
 
     peers: list[list[int]] = Field(default_factory=list)
-    result: Result | Managed | Edited
+    result: Result | Managed | VariableEditResult | Edited
     command_digest: str | None = None
     action_copy: ed.Receipt | None = None
     receipt: m.Receipt | None = None
@@ -600,9 +663,14 @@ class Observation(Contract):
         result = self.result
 
         if self.peers and not (
-            isinstance(r, m.Elements)
-            and isinstance(result, Managed)
-            and len(self.peers) == len(result.entries)
+            (
+                (
+                    isinstance(r, m.Elements)
+                    and isinstance(result, Managed)
+                    and len(self.peers) == len(result.entries)
+                )
+                or (isinstance(r, Variables) and len(self.peers) == len(result.items))
+            )
             and all(0 < len(peer) <= 64 for peer in self.peers)
         ):
             return False
@@ -879,8 +947,12 @@ class References:
         elif isinstance(r, m.Paste):
             fields["receipt"] = get(r.copy_ref, "copy")[0].receipt
 
-        elif isinstance(r, Usages):
-            fields["variable"] = get(r.variable_ref, "variable")[0].variable
+        elif isinstance(r, Usages | m.VariableTarget) and r.variable_ref:
+            prior_variable = get(r.variable_ref, "variable")[0]
+            fields["variable"] = prior_variable.variable
+
+            if isinstance(r, m.VariableTarget):
+                fields["peer"] = prior_variable.peer
 
         elif isinstance(r, Goto) and r.hit_ref:
             saved = get(r.hit_ref, "hit")[0]
@@ -986,7 +1058,8 @@ class References:
 
         for i, row in enumerate(items):
             if isinstance(row, Variable):
-                key = self._put("variable", replace(saved, variable=row))
+                peer = observation.peers[offset + i] if observation.peers else None
+                key = self._put("variable", replace(saved, variable=row, peer=peer))
                 items[i] = row.model_copy(update={"variable_ref": key})
 
             elif row.subflow and row.position:

@@ -271,7 +271,7 @@ def test_installed_default_and_export(tmp_path: Path) -> None:
 
     with _client(tmp_path) as send:
         tools = {tool["name"] for tool in send("tools/list", {})["result"]["tools"]}
-        assert len(tools) == (84 if windows else 6)
+        assert len(tools) == (90 if windows else 6)
 
         if not windows:
             assert tools == {
@@ -461,6 +461,12 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "desktop_action_expand",
             "desktop_action_read_robin",
             "desktop_subflow_read",
+            "desktop_variable_create",
+            "desktop_variable_edit",
+            "desktop_variable_delete",
+            "desktop_variable_set_pinned",
+            "desktop_variable_reset",
+            "desktop_variable_clear_values",
             "desktop_action_panel_search",
             "desktop_action_set_favorite",
             "desktop_ui_element_list",
@@ -863,6 +869,18 @@ def test_tools(tmp_path: Path, mode: str) -> None:
             "designer_close": {"on_unsaved": "refuse"},
             "flow_search": {"query": "Wait"},
             "variable_list": {},
+            "variable_create": {"name": "Sample", "scope": "global", "group": "input"},
+            "variable_edit": {
+                "variable_ref": MARKER,
+                "sensitive": True,
+                "clear_default": True,
+                "name": "Customer",
+                "merge_if_exists": True,
+            },
+            "variable_delete": {"variable_ref": MARKER},
+            "variable_set_pinned": {"variable_ref": MARKER, "pinned": True},
+            "variable_reset": {"variable_ref": MARKER},
+            "variable_clear_values": {},
             "variable_find_usages": {"variable_ref": MARKER},
             "error_list": {},
             "action_goto": {"hit_ref": MARKER},

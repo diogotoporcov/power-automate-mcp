@@ -84,7 +84,10 @@ class Workspace(Functions):
                 # all_positions already compared the last margin with the live subflow total.
                 count = self._logical_count(result.selected)
 
-            return Observation(result=result, revision=revision, logical_count=count)
+            variable_peers = self.variable_peers if isinstance(job.request, Variables) else []
+            return Observation(
+                result=result, revision=revision, logical_count=count, peers=variable_peers
+            )
 
         except Refused as problem:
             if isinstance(job.request, m.Browse | m.Mutation):

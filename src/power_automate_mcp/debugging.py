@@ -131,7 +131,7 @@ class Range(Contract):
         "flow", description="With name and scope only. A reference already identifies its group."
     )
     path: Path | None = Field(None, description="Literal keys and zero-based positions.")
-    operation: Literal["info", "head", "tail", "page", "row", "cell"] | None = Field(
+    operation: Literal["info", "head", "tail", "page", "row", "cell", "properties"] | None = Field(
         None,
         description="Tables default to info. Use row and column for a table cell.",
     )
@@ -157,6 +157,9 @@ class Range(Contract):
     def projection(self) -> Self:
         """Leave field and row availability to the observed representation."""
         op = self.operation
+
+        if op == "properties" and (self.path or self.columns):
+            raise ValueError("Configuration has no object path")
 
         if (self.column is not None) != (op == "cell"):
             raise ValueError("Only cell requires column")
@@ -234,6 +237,7 @@ def _inspection_schema(schema: dict[str, Any]) -> None:
 
     for op, allowed in {
         "info": (),
+        "properties": (),
         "head": ("limit", "columns"),
         "tail": ("limit", "columns"),
         "page": ("offset", "limit", "columns"),
@@ -246,6 +250,9 @@ def _inspection_schema(schema: dict[str, Any]) -> None:
             if key not in allowed
         }
         required = []
+
+        if op == "properties":
+            fields["path"] = null
 
         if op in ("cell", "row"):
             key = "column" if op == "cell" else "row"
@@ -521,7 +528,42 @@ class Property(Contract):
     complete: Literal[False] = False
 
 
-type Content = TextValue | DisplayValue | BooleanValue | ListPage | Table | Structure | Property
+class Configuration(Contract):
+    """Configuration without any current or default value."""
+
+    type: Literal["properties"] = "properties"
+    data_type: str | None = None
+    external_name: str | None = None
+    description: str | None = None
+    optional: bool | None = None
+    sensitive: bool
+    pinned: bool | None = None
+    default_field: bool = False
+    has_default: bool | None = None
+
+    @model_validator(mode="after")
+    def protected(self) -> Self:
+        """Disallow free-form metadata on sensitive observations."""
+        if self.sensitive and (
+            self.external_name is not None
+            or self.description is not None
+            or self.has_default is not None
+        ):
+            raise ValueError("Unexpected sensitive metadata")
+
+        return self
+
+
+type Content = (
+    Configuration
+    | TextValue
+    | DisplayValue
+    | BooleanValue
+    | ListPage
+    | Table
+    | Structure
+    | Property
+)
 
 
 class Detail(Contract):
@@ -590,6 +632,9 @@ class Detail(Contract):
             return False
 
         page = self.content
+
+        if request.operation == "properties" or isinstance(page, Configuration):
+            return request.operation == "properties" and isinstance(page, Configuration)
 
         if isinstance(page, Table):
             return page.matches(request)
@@ -890,7 +935,8 @@ TOOLS: Final[dict[str, tuple[type[Request | Variables | Inspect], str]]] = {
     ),
     "desktop_variable_inspect": (
         Inspect,
-        "Inspect one Designer variable. Use info, head, tail, page, row or cell. "
+        "Inspect one Designer variable. Use properties for configuration or "
+        "info, head, tail, page, row or cell for values. "
         "Page list items, property names or table rows with next_offset. Check clipped for cuts. "
         "Values may be sensitive. "
         "Requires foreground and selected scope. May move focus. Values can be residual. "

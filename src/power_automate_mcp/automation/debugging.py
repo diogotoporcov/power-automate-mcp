@@ -1042,6 +1042,49 @@ def _variables(
         assert document and check and state in ("paused", "ready", "runtime_error")
         selector = job.variable
         node = locate(selector)
+
+        if job.operation == "properties":
+            from ..explore import Variables
+            from .variables import Panel, configuration
+
+            require(state == "ready")
+            verify()
+            query = Variables(session_id=job.session_id, scope=selector.scope, subflow=owner)
+            ui.modal_document = document
+            scoped = Panel(ui, query)
+            row = scoped.row(selector.name, job.group)
+            require(ui.uia.CompareElements(node, row))
+            check()
+            pinned = ui._pattern(ui.one(C.PIN_CHECK_BOX, row), "Toggle").CurrentToggleState
+            require(pinned in (ui.lib.ToggleState_On, ui.lib.ToggleState_Off))
+            form = scoped.edit(row, job.group, selector.name)
+            title = form.CurrentName
+
+            try:
+                scoped.check(modal=True)
+                config = configuration(ui, form, row)
+                require(config == configuration(ui, form, row))
+                require(ui.uia.CompareElements(form, scoped.dialog(title)))
+
+            finally:
+                require(ui.uia.CompareElements(form, scoped.dialog(title)))
+                cancel = C.VARIABLE_CANCEL if job.group == "flow" else C.ARGUMENT_CANCEL
+                dispatch(ui.invoke(ui.one(cancel, form)))
+                wait(lambda: ui.gui.GetForegroundWindow() == ui.hwnd)
+
+            verify()
+            stable()
+            require(ui.uia.CompareElements(node, matching(selector)))
+
+            return api.Detail(
+                status="observed",
+                variable=selector,
+                active_subflow=ui.name,
+                execution_status=state,
+                content=config.model_copy(update={"pinned": pinned == ui.lib.ToggleState_On}),
+                group=job.group,
+            )
+
         listing_id = listing.CurrentAutomationId
 
         def confirm(root: Any, *, modal: bool = False) -> None:
