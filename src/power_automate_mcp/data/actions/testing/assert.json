@@ -1,0 +1,46 @@
+{
+  "id": "testing.assert",
+  "automation_id": "Testing.Assert",
+  "description": "Check an expression with an optional failure message in a test.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Testing actions",
+      "description": "Review the assertion fields and the purpose of the failure message.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/testing#assertaction"
+    },
+    {
+      "title": "Power Automate MCP — Classic Robin serialization",
+      "description": "Author an assertion using a Classic expression and a composed message.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/serialization.md#author-a-test"
+    }
+  ],
+  "parameters": {
+    "assert_expression": {
+      "kind": "text",
+      "native_name": "ValueToAssert",
+      "description": "Nonblank expression to check."
+    },
+    "assertion_message": {
+      "kind": "text",
+      "native_name": "ErrorMessage",
+      "description": "Message on failure."
+    }
+  },
+  "outputs": {},
+  "variants": {
+    "default": {
+      "signature": "Testing.Assert",
+      "when": {},
+      "parameter_order": ["assert_expression", "assertion_message"],
+      "outputs": [],
+      "emission": {
+        "optional": ["assertion_message"],
+        "references": ["assert_expression", "assertion_message"],
+        "editors": {
+          "assert_expression": "nonblank",
+          "assertion_message": "text"
+        }
+      }
+    }
+  }
+}

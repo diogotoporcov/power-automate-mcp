@@ -11,7 +11,7 @@
     {
       "title": "Choose a workbook and range",
       "description": "Reuse workbook variables and select the source and destination for worksheet copies.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/excel.md#choose-a-workbook-and-range"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/excel.md#choose-a-workbook-and-range"
     }
   ],
   "parameters": {

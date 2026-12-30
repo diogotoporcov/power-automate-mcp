@@ -4,6 +4,30 @@ Choose the shape according to the value the next action needs. In `desktop_actio
 
 Inside a locally scoped subflow, use `{"expr":"global.CustomerId"}` to read a global variable alongside a local `CustomerId`. The compiler records `GLOBAL.CustomerId` as a separate dependency. Additional property or index access applies to that variable. Each local caller resolves its own unqualified names, including in forwarded argument expressions. See [local arguments](variables.md#call-a-local-subflow).
 
+## Evaluate a Power Fx formula
+
+Use Variables > Evaluate Power Fx expression inside a Classic flow. Supply the formula as a string. You are responsible for its syntax, references and types. The serializer escapes backslashes and apostrophes for the `$fx` literal and preserves percent signs. It never scans the formula for Classic dependencies. Omit `result` to disable the binding. A bound result has the generic `value` type.
+
+```json
+{
+  "actions": {
+    "action": "language_constructs.evaluate_power_fx",
+    "parameters": {
+      "expression": "Sum(10, 20)"
+    },
+    "outputs": {
+      "result": "CalculatedValue"
+    }
+  }
+}
+```
+
+```text
+External.EvaluatePowerFxExpression Expression: $fx'Sum(10, 20)' Result=> CalculatedValue
+```
+
+Microsoft Learn lists this action as [Run Power Fx expression](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#run-power-fx-expression). The Designer uses Evaluate Power Fx expression. Both names work in catalog search. See the [2612 release notes](https://learn.microsoft.com/en-us/power-platform/released-versions/power-automate-desktop/2612).
+
 ## Preserve a value or build text
 
 A JSON string is literal, even when it looks like a variable. Use `var` to pass an existing value directly. Use `expr` for a calculation, property or index. Leave out the outer percent signs.

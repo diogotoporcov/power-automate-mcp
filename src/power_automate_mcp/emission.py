@@ -49,7 +49,7 @@ class InclusiveRange(Contract):
             raise ValueError("Invalid duplicate switch")
 
 
-type Editor = Literal["text", "multiline", "imports", "source", "sql", "required_text"]
+type Editor = Literal["text", "multiline", "imports", "source", "sql", "required_text", "nonblank"]
 
 
 class HttpBody(Contract):
@@ -107,7 +107,11 @@ class Emission(Contract):
         fields = definition.parameters
         order = variant.parameter_order if self.order is None else self.order
         # Dynamic parameter rows have no single native argument name.
-        names = [fields[k].native_name for k in order if fields[k].kind != "dotnet_parameters"]
+        names = [
+            fields[k].native_name
+            for k in order
+            if fields[k].kind not in ("dotnet_parameters", "flow_inputs")
+        ]
         names.extend(definition.outputs[k].native_name for k in variant.outputs)
 
         if (

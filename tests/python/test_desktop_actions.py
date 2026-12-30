@@ -101,16 +101,16 @@ def test_native_order(node: dict[str, Any], native: str) -> None:
 def test_inventory() -> None:
     """Count distinct native signatures separately from structured delimiters."""
     actions = CATALOG.native_identities()
-    assert len(actions) == 313
+    assert len(actions) == 317
     signatures = [
         v.signature
         for key in actions.values()
         for v in CATALOG.describe(Describe(action=key)).variants.values()
     ]
-    assert len(signatures) == len(set(signatures)) == 946
+    assert len(signatures) == len(set(signatures)) == 950
     assert len(CASES) == 140
     assert len(NATIVE_CASES) == 67
-    assert CATALOG.inventory() == (313, 946, 946)
+    assert CATALOG.inventory() == (317, 950, 950)
     assert sum(sig.startswith("Web.") for sig in signatures) == 42
     assert CATALOG.search(Search(query="Filter list")).matches[0].id == "variables.filter_list"
 
@@ -265,16 +265,25 @@ def test_filter_rules() -> None:
 def test_card_template() -> None:
     """Keep raw JSON out of the card and validate component names."""
     node = _example("display.show_custom_dialog")
+    reviewed = CATALOG.authoring(node["action"])
+    assert reviewed is not None
+    assert reviewed[1]["default"].optional_outputs == ["custom_form_data", "button_pressed"]
+
+    unbound = serialize(CATALOG, {"actions": node | {"outputs": {}}})
+    assert unbound.robin and "=>" not in unbound.robin
+    assert not unbound.dependencies.produced
+
     template = node["parameters"]["card_template_json"]
+
     for value in [
         "{}",
-        template | {"submit_id": template["field_id"]},
-        template | {"field_id": "X\nEND"},
+        template | {"actions": [{"type": "Action.Submit", "id": "Answer"}]},
+        template | {"body": [{"type": "Input.Text", "id": "X\nEND"}]},
     ]:
         bad = node | {"parameters": {"card_template_json": value}}
         assert serialize(CATALOG, {"actions": bad}).status == "invalid"
 
-    card = template | {"value": {"var": "Seed"}}
+    card = template | {"body": [template["body"][0] | {"value": {"var": "Seed"}}]}
     result = serialize(CATALOG, {"actions": node | {"parameters": {"card_template_json": card}}})
     assert result.dependencies.used == ["Seed"] and result.logical_count == 1
 
@@ -522,7 +531,6 @@ def test_category_search() -> None:
     "action",
     [
         "file.get_temp_path",
-        "display.show_custom_dialog",
         "clipboard.get_text",
         "clipboard.clear",
         "if_flow_control.if_safe_stop",

@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.1.0a9
+
+### Classic flow calls and testing
+
+- Author [Run desktop flow and Test a desktop flow](docs/serialization.md#call-a-desktop-flow) with the target name and native flow ID. Supply named inputs and bind selected outputs. When Run desktop flow continues without waiting, omit all output bindings.
+- Use [Assert](docs/serialization.md#author-a-test) with a Classic expression and an optional message. Blank assertion expressions now produce a diagnostic.
+- Supply a formula to [Evaluate Power Fx expression](docs/expressions.md#evaluate-a-power-fx-formula) without switching the flow language. Bind the result when needed.
+
+### Breaking changes
+
+[Display custom form](docs/custom-forms.md) now requires an Adaptive Card 1.4 object in `parameters.card_template_json`. Move the former `field_id`, label and initial value into an input in `body`. Move the submit ID and title into `actions`. For example, use this object as the parameter value.
+
+```json
+{
+  "type": "AdaptiveCard",
+  "version": "1.4",
+  "body": [{ "type": "Input.Text", "id": "Name", "label": "Name", "value": { "var": "Customer" } }],
+  "actions": [{ "type": "Action.Submit", "id": "Accept", "title": "OK" }]
+}
+```
+
+- Compose supported properties with Classic variables, expressions and text. Search for Adaptive Card or Input.File and describe the action to find supported properties. Diagnostics identify incompatible literal options by path.
+- Bind either or both [form outputs](docs/variables.md#read-a-submitted-form). File inputs return an absolute path as text or an empty string. Multiple selections return comma-separated values. The pressed button returns its ID.
+
+### Catalog
+
+The packaged catalog contains 317 conventional actions, 950 Robin signatures and 950 emission policies. The server exposes 90 tools in full mode, 9 in read-only mode and 6 in headless mode.
+
 ## 0.1.0a8
 
 ### Desktop and browser automation

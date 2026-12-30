@@ -1,0 +1,241 @@
+[
+  [
+    {
+      "action": "display.show_custom_dialog",
+      "parameters": {
+        "card_template_json": {
+          "type": "AdaptiveCard",
+          "version": "1.4",
+          "id": "AdaptiveCard",
+          "body": [
+            {
+              "type": "Input.File",
+              "id": "Attachment",
+              "value": {
+                "var": "Seed"
+              },
+              "isRequired": true,
+              "label": [
+                "Choose ",
+                {
+                  "expr": "Seed"
+                }
+              ],
+              "errorMessage": [
+                "Missing ",
+                {
+                  "expr": "Seed"
+                }
+              ]
+            },
+            {
+              "type": "Input.ChoiceSet",
+              "id": "Choice set input",
+              "value": {
+                "var": "Seed"
+              },
+              "style": "compact",
+              "isMultiSelect": true,
+              "choices": [
+                {
+                  "title": "%Seed%",
+                  "value": "%Seed%"
+                },
+                {
+                  "title": "Option %Seed%",
+                  "value": "second"
+                }
+              ],
+              "label": [
+                "X ",
+                {
+                  "expr": "Seed"
+                }
+              ]
+            },
+            {
+              "type": "Input.Toggle",
+              "id": "Toggle input",
+              "title": {
+                "var": "Seed"
+              },
+              "valueOn": {
+                "var": "Seed"
+              },
+              "valueOff": {
+                "var": "Seed"
+              },
+              "value": {
+                "var": "Seed"
+              },
+              "label": [
+                "X ",
+                {
+                  "expr": "Seed"
+                }
+              ]
+            },
+            {
+              "id": "Image",
+              "type": "Image",
+              "url": {
+                "var": "Seed"
+              },
+              "altText": {
+                "var": "Seed"
+              }
+            },
+            {
+              "type": "Input.Text",
+              "id": "Text input",
+              "value": {
+                "var": "Seed"
+              },
+              "regex": {
+                "var": "Seed"
+              },
+              "label": [
+                "X ",
+                {
+                  "expr": "Seed"
+                }
+              ],
+              "errorMessage": {
+                "var": "Seed"
+              }
+            },
+            {
+              "type": "Input.Number",
+              "id": "Number input",
+              "label": {
+                "var": "Seed"
+              },
+              "errorMessage": {
+                "var": "Seed"
+              }
+            },
+            {
+              "type": "Input.Date",
+              "id": "Date input",
+              "value": {
+                "var": "Seed"
+              },
+              "min": {
+                "var": "Seed"
+              },
+              "max": {
+                "var": "Seed"
+              },
+              "label": {
+                "var": "Seed"
+              },
+              "errorMessage": {
+                "var": "Seed"
+              }
+            },
+            {
+              "type": "Input.Time",
+              "id": "Time input",
+              "value": {
+                "var": "Seed"
+              },
+              "min": {
+                "var": "Seed"
+              },
+              "max": {
+                "var": "Seed"
+              },
+              "label": {
+                "var": "Seed"
+              },
+              "errorMessage": {
+                "var": "Seed"
+              }
+            },
+            {
+              "type": "TextBlock",
+              "id": "Text block",
+              "text": {
+                "var": "Seed"
+              }
+            }
+          ],
+          "actions": [
+            {
+              "type": "Action.OpenUrl",
+              "id": "Open URL",
+              "url": {
+                "var": "Seed"
+              },
+              "title": {
+                "var": "Seed"
+              }
+            },
+            {
+              "type": "Action.Submit",
+              "id": "Submit",
+              "title": {
+                "var": "Seed"
+              }
+            }
+          ]
+        }
+      },
+      "outputs": {
+        "custom_form_data": "CustomFormData",
+        "button_pressed": "ButtonPressed"
+      }
+    },
+    "Display.ShowCustomDialog CardTemplateJson: '''{\n  \\\"type\\\": \\\"AdaptiveCard\\\",\n  \\\"version\\\": \\\"1.4\\\",\n  \\\"id\\\": \\\"AdaptiveCard\\\",\n  \\\"body\\\": [\n    {\n      \\\"type\\\": \\\"Input.File\\\",\n      \\\"id\\\": \\\"Attachment\\\",\n      \\\"value\\\": \\\"${Attachment_Value}\\\",\n      \\\"isRequired\\\": true,\n      \\\"label\\\": \\\"${Attachment_Label}\\\",\n      \\\"errorMessage\\\": \\\"${Attachment_ErrorMessage}\\\"\n    },\n    {\n      \\\"type\\\": \\\"Input.ChoiceSet\\\",\n      \\\"id\\\": \\\"Choice set input\\\",\n      \\\"value\\\": \\\"${Choice_set_input_Value}\\\",\n      \\\"style\\\": \\\"compact\\\",\n      \\\"isMultiSelect\\\": true,\n      \\\"choices\\\": [\n        {\n          \\\"title\\\": \\\"%Seed%\\\",\n          \\\"value\\\": \\\"%Seed%\\\"\n        },\n        {\n          \\\"title\\\": \\\"Option %Seed%\\\",\n          \\\"value\\\": \\\"second\\\"\n        }\n      ],\n      \\\"label\\\": \\\"${Choice_set_input_Label}\\\"\n    },\n    {\n      \\\"type\\\": \\\"Input.Toggle\\\",\n      \\\"id\\\": \\\"Toggle input\\\",\n      \\\"title\\\": \\\"${Toggle_input_Title}\\\",\n      \\\"valueOn\\\": \\\"${Toggle_input_ValueOn}\\\",\n      \\\"valueOff\\\": \\\"${Toggle_input_ValueOff}\\\",\n      \\\"value\\\": \\\"${Toggle_input_Value}\\\",\n      \\\"label\\\": \\\"${Toggle_input_Label}\\\"\n    },\n    {\n      \\\"id\\\": \\\"Image\\\",\n      \\\"type\\\": \\\"Image\\\",\n      \\\"url\\\": \\\"${Image_Url}\\\",\n      \\\"altText\\\": \\\"${Image_AltText}\\\"\n    },\n    {\n      \\\"type\\\": \\\"Input.Text\\\",\n      \\\"id\\\": \\\"Text input\\\",\n      \\\"value\\\": \\\"${Text_input_Value}\\\",\n      \\\"regex\\\": \\\"${Text_input_Regex}\\\",\n      \\\"label\\\": \\\"${Text_input_Label}\\\",\n      \\\"errorMessage\\\": \\\"${Text_input_ErrorMessage}\\\"\n    },\n    {\n      \\\"type\\\": \\\"Input.Number\\\",\n      \\\"id\\\": \\\"Number input\\\",\n      \\\"label\\\": \\\"${Number_input_Label}\\\",\n      \\\"errorMessage\\\": \\\"${Number_input_ErrorMessage}\\\"\n    },\n    {\n      \\\"type\\\": \\\"Input.Date\\\",\n      \\\"id\\\": \\\"Date input\\\",\n      \\\"value\\\": \\\"${Date_input_Value}\\\",\n      \\\"min\\\": \\\"${Date_input_Min}\\\",\n      \\\"max\\\": \\\"${Date_input_Max}\\\",\n      \\\"label\\\": \\\"${Date_input_Label}\\\",\n      \\\"errorMessage\\\": \\\"${Date_input_ErrorMessage}\\\"\n    },\n    {\n      \\\"type\\\": \\\"Input.Time\\\",\n      \\\"id\\\": \\\"Time input\\\",\n      \\\"value\\\": \\\"${Time_input_Value}\\\",\n      \\\"min\\\": \\\"${Time_input_Min}\\\",\n      \\\"max\\\": \\\"${Time_input_Max}\\\",\n      \\\"label\\\": \\\"${Time_input_Label}\\\",\n      \\\"errorMessage\\\": \\\"${Time_input_ErrorMessage}\\\"\n    },\n    {\n      \\\"type\\\": \\\"TextBlock\\\",\n      \\\"id\\\": \\\"Text block\\\",\n      \\\"text\\\": \\\"${Text_block_Text}\\\"\n    }\n  ],\n  \\\"actions\\\": [\n    {\n      \\\"type\\\": \\\"Action.OpenUrl\\\",\n      \\\"id\\\": \\\"Open URL\\\",\n      \\\"url\\\": \\\"${Open_URL_Url}\\\",\n      \\\"title\\\": \\\"${Open_URL_Title}\\\"\n    },\n    {\n      \\\"type\\\": \\\"Action.Submit\\\",\n      \\\"id\\\": \\\"Submit\\\",\n      \\\"title\\\": \\\"${Submit_Title}\\\"\n    }\n  ]\n}''' CustomFormData=> CustomFormData ButtonPressed=> ButtonPressed @Attachment_Label: $'''Choose %Seed%''' @Attachment_Value: Seed @Attachment_ErrorMessage: $'''Missing %Seed%''' @Choice_set_input_Label: $'''X %Seed%''' @Choice_set_input_Value: Seed @Toggle_input_Label: $'''X %Seed%''' @Toggle_input_Title: Seed @Toggle_input_Value: Seed @Toggle_input_ValueOn: Seed @Toggle_input_ValueOff: Seed @Image_Url: Seed @Image_AltText: Seed @Text_input_Label: $'''X %Seed%''' @Text_input_Value: Seed @Text_input_ErrorMessage: Seed @Text_input_Regex: Seed @Number_input_Label: Seed @Number_input_ErrorMessage: Seed @Date_input_Label: Seed @Date_input_Value: Seed @Date_input_Min: Seed @Date_input_Max: Seed @Date_input_ErrorMessage: Seed @Time_input_Label: Seed @Time_input_Value: Seed @Time_input_Min: Seed @Time_input_Max: Seed @Time_input_ErrorMessage: Seed @Text_block_Text: Seed @Open_URL_Title: Seed @Open_URL_Url: Seed @Submit_Title: Seed"
+  ],
+  [
+    {
+      "action": "display.show_custom_dialog",
+      "parameters": {
+        "card_template_json": {
+          "type": "AdaptiveCard",
+          "version": "1.4",
+          "id": "AdaptiveCard",
+          "backgroundImage": {
+            "url": {
+              "var": "Seed"
+            },
+            "fillMode": "repeat"
+          },
+          "body": [
+            {
+              "type": "Input.Number",
+              "id": "Number input",
+              "value": 7.0,
+              "min": 1.0,
+              "max": 10.0
+            },
+            {
+              "type": "Input.Toggle",
+              "id": "Toggle input",
+              "title": "New toggle input",
+              "valueOn": "True",
+              "valueOff": "False",
+              "isRequired": true,
+              "errorMessage": {
+                "var": "Seed"
+              }
+            }
+          ],
+          "actions": [
+            {
+              "type": "Action.Submit",
+              "id": "Submit",
+              "title": "Ok"
+            }
+          ]
+        }
+      },
+      "outputs": {
+        "custom_form_data": "CustomFormData3",
+        "button_pressed": "ButtonPressed3"
+      }
+    },
+    "Display.ShowCustomDialog CardTemplateJson: '''{\n  \\\"type\\\": \\\"AdaptiveCard\\\",\n  \\\"version\\\": \\\"1.4\\\",\n  \\\"id\\\": \\\"AdaptiveCard\\\",\n  \\\"backgroundImage\\\": {\n    \\\"url\\\": \\\"${AdaptiveCard_Url}\\\",\n    \\\"fillMode\\\": \\\"repeat\\\"\n  },\n  \\\"body\\\": [\n    {\n      \\\"type\\\": \\\"Input.Number\\\",\n      \\\"id\\\": \\\"Number input\\\",\n      \\\"value\\\": 7.0,\n      \\\"min\\\": 1.0,\n      \\\"max\\\": 10.0\n    },\n    {\n      \\\"type\\\": \\\"Input.Toggle\\\",\n      \\\"id\\\": \\\"Toggle input\\\",\n      \\\"title\\\": \\\"New toggle input\\\",\n      \\\"valueOn\\\": \\\"True\\\",\n      \\\"valueOff\\\": \\\"False\\\",\n      \\\"isRequired\\\": true,\n      \\\"errorMessage\\\": \\\"${Toggle_input_ErrorMessage}\\\"\n    }\n  ],\n  \\\"actions\\\": [\n    {\n      \\\"type\\\": \\\"Action.Submit\\\",\n      \\\"id\\\": \\\"Submit\\\",\n      \\\"title\\\": \\\"Ok\\\"\n    }\n  ]\n}''' CustomFormData=> CustomFormData3 ButtonPressed=> ButtonPressed3 @AdaptiveCard_Url: Seed @Toggle_input_ErrorMessage: Seed"
+  ]
+]

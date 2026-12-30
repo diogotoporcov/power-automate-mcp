@@ -1,0 +1,56 @@
+[
+  [
+    {
+      "action": "language_constructs.run_flow",
+      "parameters": {
+        "desktop_flow": { "id": "00000000-0000-4000-8000-000000000001", "name": "Example" },
+        "inputs": {
+          "CustomerId": { "var": "CurrentCustomer" },
+          "Quantity": 3,
+          "Description": ["Customer: ", { "expression": "Customer.Name" }]
+        }
+      },
+      "outputs": { "Total": "CalculatedTotal" }
+    },
+    "@@flowname: 'Example'\nExternal.RunFlow FlowId: '00000000-0000-4000-8000-000000000001' WaitToComplete: True @CustomerId: CurrentCustomer @Quantity: 3 @Description: $'''Customer: %Customer.Name%''' @Total=> CalculatedTotal"
+  ],
+  [
+    {
+      "action": "language_constructs.run_flow",
+      "parameters": {
+        "desktop_flow": { "id": "00000000-0000-4000-8000-000000000001", "name": "Example" },
+        "wait_for_flow_to_complete": false
+      }
+    },
+    "@@flowname: 'Example'\nExternal.RunFlow FlowId: '00000000-0000-4000-8000-000000000001' WaitToComplete: False"
+  ],
+  [
+    {
+      "action": "language_constructs.run_test_flow",
+      "parameters": {
+        "desktop_flow": { "id": "00000000-0000-4000-8000-000000000001", "name": "Example" },
+        "inputs": { "CustomerId": { "var": "CurrentCustomer" } }
+      },
+      "outputs": { "Total": "CalculatedTotal" }
+    },
+    "@@flowname: 'Example'\nExternal.RunTestFlow FlowId: '00000000-0000-4000-8000-000000000001' @CustomerId: CurrentCustomer @Total=> CalculatedTotal"
+  ],
+  [
+    {
+      "action": "testing.assert",
+      "parameters": {
+        "assert_expression": { "expr": "Total = 100" },
+        "assertion_message": ["Unexpected total: ", { "expr": "Total" }]
+      }
+    },
+    "Testing.Assert ValueToAssert: Total = 100 ErrorMessage: $'''Unexpected total: %Total%'''"
+  ],
+  [
+    {
+      "action": "language_constructs.evaluate_power_fx",
+      "parameters": { "expression": "\"O'Brien 50% \\x\"" },
+      "outputs": { "result": "Result" }
+    },
+    "External.EvaluatePowerFxExpression Expression: $fx'\"O\\'Brien 50% \\\\x\"' Result=> Result"
+  ]
+]

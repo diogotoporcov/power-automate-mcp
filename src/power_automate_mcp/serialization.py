@@ -13,17 +13,19 @@ from .composition import (
     Invalid,
     Scope,
     Transfers,
-    card_template,
     filter_operator,
     retry_line,
 )
 from .expressions import RESERVED, parse
+from .models import ActionDefinition
 from .operands import (
     _literal,
     _metadata,
     _script_directives,
     _text,
+    card_template,
     editor_text,
+    single_quoted,
     table_argument,
 )
 from .resolution import Lookup, resolve
@@ -35,7 +37,8 @@ _FIELDS = set(
     "cases default ignore_case else_if else index from to step item values handler "
     "parameters inputs outputs var expr expression "
     "label reset message go_to timeout_seconds retry minimum maximum "
-    "wait count exponential join title field_id submit_id kind columns rows rules cells "
+    "wait count exponential join title desktop_flow wait_for_flow_to_complete id version "
+    "kind columns rows rules cells "
     "column items direction type input output element_ref image_refs".split()
 )
 _DOTNET_TYPES = {
@@ -125,6 +128,9 @@ def shape_error(error: ValidationError, catalog: Catalog, raw: object) -> Invali
 
     if path.endswith("/element_ref"):
         return Invalid("INVALID_REFERENCE", path, "Supply one complete native control operand.")
+
+    if path.endswith("/desktop_flow/id"):
+        return Invalid("INVALID_IDENTIFIER", path, "Supply the complete native FlowId GUID.")
 
     if kind == "string_pattern_mismatch" and path.endswith("/action"):
         return Invalid("UNKNOWN_ACTION", path, "Use a supported construct or canonical catalog ID.")
@@ -452,7 +458,16 @@ class Document:
             if isinstance(node, a.DotNetScript) and key == "description":
                 continue
 
-            if isinstance(value, a.Expression):
+            if field.kind == "power_fx":
+                if not isinstance(value, str) or not value.strip():
+                    raise Invalid(
+                        "INVALID_TYPE", location, "Supply Power Fx source as a nonempty string."
+                    )
+
+                _text(value.replace("\t", " "), location)
+                encoded = "$fx'" + single_quoted(value) + "'"
+
+            elif isinstance(value, a.Expression):
                 encoded = self._expression(
                     value, location, scope, access_only=key not in policy.editors
                 )
@@ -632,36 +647,35 @@ class Document:
             f"IgnoreCase: {fields.ignore_case} FilteredList=> {name}"
         )
 
-    def _card(self, node: a.CustomDialog, path: str, scope: Scope, depth: int) -> None:
+    def _card(
+        self,
+        node: a.CustomDialog,
+        definition: ActionDefinition,
+        path: str,
+        scope: Scope,
+        depth: int,
+    ) -> None:
         card = node.parameters.card_template_json
         base = path + "/parameters/card_template_json"
-        field = _identifier(card.field_id, base + "/field_id")
-        button = _identifier(card.submit_id, base + "/submit_id")
+        template, arguments = card_template(
+            card, self.separator, base, lambda value, loc: self._value(value, loc, scope)
+        )
 
-        if field.casefold() == button.casefold():
-            raise Invalid("INVALID_IDENTIFIER", base + "/submit_id", "Use distinct component IDs.")
-
-        label = self._value(card.label, base + "/label", scope)
-        initial = self._value(card.value, base + "/value", scope)
-        title = self._value(card.title, base + "/title", scope)
-
+        variant = definition.variants["default"]
+        tokens = [f"{variant.signature} CardTemplateJson: '''{template}'''"]
         counts: dict[str, int] = {}
-        obj = self._output(
-            node.outputs.custom_form_data, path + "/outputs/custom_form_data", scope, counts
-        )
-        pressed = self._output(
-            node.outputs.button_pressed, path + "/outputs/button_pressed", scope, counts
-        )
 
-        template = card_template(card, self.separator)
-        self._line(depth, "@@statistics_Input_Text: '1'", attached=True)
-        self._line(depth, "@@statistics_Action_Submit: '1'", attached=True)
-        self._line(
-            depth,
-            f"Display.ShowCustomDialog CardTemplateJson: '''{template}''' "
-            f"CustomFormData=> {obj} ButtonPressed=> {pressed} "
-            f"@{field}_Label: {label} @{field}_Value: {initial} @{button}_Title: {title}",
-        )
+        bindings = node.outputs.model_dump(exclude_none=True)
+
+        for key in variant.outputs:
+            native = definition.outputs[key].native_name
+            target = bindings.get(key)
+
+            if target is not None:
+                variable = self._output(target, path + "/outputs/" + key, scope, counts)
+                tokens.append(f"{native}=> {variable}")
+
+        self._line(depth, " ".join([*tokens, *arguments]))
 
     def _handler(self, node: a.Block, path: str, scope: Scope, depth: int) -> None:
         self._line(depth, "BLOCK " + _identifier(node.name, path + "/name"))
@@ -732,6 +746,40 @@ class Document:
             if before is not None:
                 scope.join([before, scope])
 
+    def _bindings(
+        self,
+        tokens: list[str],
+        inputs: dict[str, a.InputValue],
+        outputs: dict[str, str],
+        path: str,
+        scope: Scope,
+        *,
+        prefix: str = "",
+    ) -> None:
+        base = path + "/parameters" if prefix else path
+        seen: set[str] = set()
+        counts: dict[str, int] = {}
+
+        for key, argument in inputs.items():
+            location = base + "/inputs/" + key
+            _identifier(key, location)
+
+            if key.lower() in seen:
+                raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
+
+            seen.add(key.lower())
+            tokens.extend((prefix + key + ":", self._value(argument, location, scope)))
+
+        for key, target in outputs.items():
+            location = path + "/outputs/" + key
+            _identifier(key, location)
+
+            if key.lower() in seen:
+                raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
+
+            seen.add(key.lower())
+            tokens.extend((prefix + key + "=>", self._output(target, location, scope, counts)))
+
     def _node(self, node: a.Node, path: str, scope: Scope, depth: int, level: int) -> None:
         self.nodes += 1
 
@@ -784,29 +832,7 @@ class Document:
                 self._external(name, path + "/subflow", subflow=True)
 
             tokens = ["CALL", name]
-            seen: set[str] = set()
-            counts: dict[str, int] = {}
-
-            for key, argument in node.inputs.items():
-                location = path + "/inputs/" + key
-                _identifier(key, location)
-
-                if key.lower() in seen:
-                    raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
-
-                seen.add(key.lower())
-                tokens.extend((key + ":", self._value(argument, location, scope)))
-
-            for key, target in node.outputs.items():
-                location = path + "/outputs/" + key
-                _identifier(key, location)
-
-                if key.lower() in seen:
-                    raise Invalid("INVALID_STRUCTURE", location, "Use distinct argument names.")
-
-                seen.add(key.lower())
-                tokens.extend((key + "=>", self._output(target, location, scope, counts)))
-
+            self._bindings(tokens, node.inputs, node.outputs, path, scope)
             self._line(depth, " ".join(tokens))
 
         elif isinstance(node, a.Region):
@@ -854,7 +880,7 @@ class Document:
         elif isinstance(node, a.Label | a.Goto | a.Return | a.Stop | a.LastError):
             self._line(depth, self._transfer(node, path, scope))
 
-        elif isinstance(node, a.Filter | a.CustomDialog):
+        elif isinstance(node, a.Filter | a.CustomDialog | a.RunFlow | a.TestFlow):
             reviewed = self.lookup(node.action)
 
             if not reviewed:
@@ -865,11 +891,43 @@ class Document:
                     "UNSUPPORTED_VARIANT", path + "/action", "Enable the default variant."
                 )
 
-            if isinstance(node, a.Filter):
+            if isinstance(node, a.RunFlow | a.TestFlow):
+                flow = node.parameters.desktop_flow
+                name = _text(flow.name, path + "/parameters/desktop_flow/name")
+
+                if not name.strip():
+                    raise Invalid(
+                        "INVALID_IDENTIFIER",
+                        path + "/parameters/desktop_flow/name",
+                        "Supply the display name.",
+                    )
+
+                signature = reviewed[0].variants["default"].signature
+                tokens = [signature, f"FlowId: '{flow.id}'"]
+
+                if isinstance(node, a.RunFlow):
+                    wait = node.parameters.wait_for_flow_to_complete
+
+                    if not wait and node.outputs:
+                        raise Invalid(
+                            "INVALID_STRUCTURE",
+                            path + "/outputs",
+                            "Wait for completion to bind outputs.",
+                        )
+
+                    tokens.append(f"WaitToComplete: {wait}")
+
+                self._bindings(
+                    tokens, node.parameters.inputs, node.outputs, path, scope, prefix="@"
+                )
+                self._line(depth, "@@flowname: '" + single_quoted(name) + "'", attached=True)
+                self._line(depth, " ".join(tokens))
+
+            elif isinstance(node, a.Filter):
                 self._line(depth, self._filter(node, path, scope))
 
             else:
-                self._card(node, path, scope, depth)
+                self._card(node, reviewed[0], path, scope, depth)
 
         elif isinstance(node, a.EventWait | a.CatalogWait):
             event = (

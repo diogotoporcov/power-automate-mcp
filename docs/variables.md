@@ -2,6 +2,18 @@
 
 [Bind the Designer](automation.md#from-the-console-to-an-active-subflow) in full mode. These commands change the open Designer or draft. They can select a tab, expand a group or leave the variables panel open. Save the draft separately. No variable command publishes a flow.
 
+## Read a submitted form
+
+Bind `custom_form_data` to `FormData` and `button_pressed` to `SelectedButton` in [Display custom form](custom-forms.md). Omit either binding to disable it. The object uses input IDs as keys. In a submitted form, inspection and JSON conversion returned the following values.
+
+```json
+{"Customer":"Ana","Quantity":"7","Approved":"True","Day":"2026-12-29","Hour":"13:45","One":"B","Many":"B,R","Empty":""}
+```
+
+Read `{"expr":"FormData.Quantity"}` as text and convert it before numeric operations. The toggle returned its configured string, the single choice returned its value and multiple selections returned comma-separated values. The empty text input retained its key. Buttons labeled OK and Other returned their IDs `Accept` and `Decline` in `SelectedButton`. Check the submit ID before using the data. These examples cover submission only.
+
+For an [Input.File](custom-forms.md#select-a-file) named `Attachment`, read `{"expr":"FormData.Attachment"}`. A selection returns a full path as text. An optional empty selection keeps its key and returns an empty string. Check for empty text before using the path.
+
 ## Choose an owner and group
 
 | Scope  | Group           | Configuration                                                                                  |
