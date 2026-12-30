@@ -1,17 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a8
 
-- [Move the mouse to an image](docs/serialization.md#move-mouse-to-image) and optionally click a match on screen or within the foreground window.
+### Desktop and browser automation
 
-- Author [Send keys](docs/serialization.md#send-keys-to-a-ui-element) for desktop UI elements and default omitted delays to 10 ms for all four targets.
+- Author 60 additional Classic actions through the existing catalog tools. The packaged catalog now covers 313 actions and 946 Robin signatures.
+- Use [UI automation](docs/ui-automation.md) to find windows, interact with desktop controls and extract tables. Use [browser automation](docs/browser-automation.md) to launch or attach to browsers, work with web controls and wait for page conditions.
+- Reuse native control operands and variables that hold controls. Insert a structured action or ordered batch with one paste. Verify embedded control and image dependencies on readback. The destination must already contain the referenced resources.
+- [Send keys](docs/serialization.md#send-keys-to-a-ui-element) to a UI element with composed text and native keyboard notation. Omitted delays now default to 10 ms for all four targets.
+- [Move the mouse to an image](docs/serialization.md#move-mouse-to-image) on screen or in the foreground window. Limit the search to a rectangle, choose the match and offsets, and optionally click. Review input actions before running them.
 
-- Manage Classic [variables](docs/variables.md) in the Designer, clear text and numeric defaults, and author named subflow arguments.
-- Allow explicit native variable merging on rename with `merge_if_exists` and report confirmed merges.
+### Variables and subflows
 
-- Author [UI automation](docs/ui-automation.md) and [browser automation](docs/browser-automation.md) actions with reusable control variables, native references, window and browser instances, conditions, waits and desktop extraction.
-- Insert one structured action or an ordered batch directly into a draft.
-- Verify embedded local repositories when copying and editing Designer actions.
+- Manage [variables](docs/variables.md), including global and local inputs and outputs. Inspect and edit properties, clear supported defaults, rename variables and delete arguments.
+- Confirm supported native merges explicitly with `merge_if_exists`. A merge can redirect existing reads and writes and change metadata. Check the merge warning and review the draft.
+- Pin or unpin variables, reset eligible Flow variables and clear current values separately from configured defaults. Variable management requires full mode and the corresponding access policy.
+- Pass named inputs and bind outputs when calling local subflows. Use `GLOBAL.` to distinguish global reads from local names in [Classic expressions](docs/expressions.md).
+
+### Reliability
+
+- Check repository identities after insertion and report incompatible operands at the affected input. Inspect the draft before retrying any operation with an uncertain effect.
+- Isolate concurrent PATH configuration checks in the test suite.
 
 ## 0.1.0a7
 

@@ -11,7 +11,7 @@
     {
       "title": "Inspect and synchronize folders",
       "description": "Read local and remote result properties and check filters before deleting destination files.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/ftp.md#inspect-and-synchronize-folders"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/ftp.md#inspect-and-synchronize-folders"
     }
   ],
   "parameters": {

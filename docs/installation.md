@@ -47,6 +47,8 @@ This example selects Python 3.12 with the Windows Python launcher. If you alread
 py -3.12 -m pip install --pre power-automate-mcp
 ```
 
+To install this exact preview, run `py -3.12 -m pip install power-automate-mcp==0.1.0a8`.
+
 **[pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html)**
 
 ```powershell

@@ -11,7 +11,7 @@
     {
       "title": "Append and sort rows",
       "description": "Prepare copied cells and a sort table with the direction tokens Asc and Desc.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/excel.md#append-and-sort-rows"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/excel.md#append-and-sort-rows"
     }
   ],
   "parameters": {

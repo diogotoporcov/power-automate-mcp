@@ -11,7 +11,7 @@
     {
       "title": "Power Automate MCP — Data table serialization",
       "description": "Guidance on scope selection, empty replacements, in-place changes and result coordinates.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a7/docs/serialization.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/serialization.md"
     }
   ],
   "parameters": {
