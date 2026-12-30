@@ -89,6 +89,43 @@ UIAutomation.Click.Click Element: SubmitControl ClickType: UIAutomation.ClickTyp
 
 The serializer records the control variable as a read. It preserves a native operand verbatim, including percent signs. Neither a repository symbol nor an element name becomes a variable dependency. Headless serialization checks the operand's structure. It cannot check existence, register an element or resolve a management token. The destination must already contain the referenced control. Live insertion supports verified local paths with a screen and a leaf.
 
+### Move mouse to image
+
+[Move mouse to image](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#movemousetoimage) searches visible pixels. Pass one or more existing image operands in search order. Copy them from the destination flow. This example assumes its repository already contains the illustrated marker.
+
+```json
+{
+  "actions": {
+    "action": "mouse_and_keyboard.move_mouse_to_image",
+    "parameters": {
+      "images": {
+        "image_refs": [
+          "imgrepo['Marker']"
+        ]
+      },
+      "search_for_image_on": "foreground_window",
+      "offset_x": 3,
+      "offset_y": -4,
+      "timeout": 2
+    },
+    "outputs": {
+      "x": "FoundX",
+      "y": "FoundY"
+    }
+  }
+}
+```
+
+```text
+MouseAndKeyboard.MoveMouseToImage.MoveMouseToImage Images: [imgrepo['Marker']] SearchForImageOn: MouseAndKeyboard.SearchTarget.ForegroundWindow MousePositionOnImage: MouseAndKeyboard.PositionOnImage.MiddleCenter OffsetX: 3 OffsetY: -4 Tolerance: 10 MovementStyle: MouseAndKeyboard.MovementStyle.Instant Occurence: 1 Timeout: 2 SearchAlgorithm: MouseAndKeyboard.ImageFinderAlgorithm.Legacy X=> FoundX Y=> FoundY
+```
+
+- Set `search_for_image_on` to `entire_screen` (default) or `foreground_window`. The window must already be in front. Set `search_mode` to `subregion` and supply `x1`, `y1`, `x2` and `y2` relative to that target to limit the search. The default is `whole`.
+- Choose `legacy` (Basic) or `template` (Advanced) with `search_algorithm`. Defaults are Basic, tolerance 10 and occurrence 1. Robin spells the occurrence argument `Occurence`. Set `timeout` to zero to disable waiting. The tested Designer defaults to five seconds. Handle missing images as action errors.
+- The pointer moves instantly to `middle_center` by default. Choose one of nine anchors with `position_relative_to_image`. Signed offsets move right and down for positive values. Use `movement_style` for animation. Bind optional outputs `x` and `y` to read the resulting screen coordinates.
+- Set `send_click` to `true` only when a click is intended. This activates `click_type` and `seconds_before_click`, initially `left_click` and zero. Check the foreground application, match and offsets before enabling clicks.
+- Use variables or property and index reads for numeric inputs. Supply literal selectors. Only `image_refs` accepts repository images. Serialization checks the operand syntax offline and emits no repository. Review the actual images and any Designer diagnostics before running. A missing repository entry can leave an invalid action on the canvas with `EFFECT_UNKNOWN`. Inspect the affected range before making further edits.
+
 ### Send keys to a UI element
 
 Choose the target with the `variant` of [Send keys](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard#sendkeys).
@@ -815,14 +852,14 @@ The expanded description response adds parameter and output families. Consumers 
 
 ### PDF, mouse and keyboard, cryptography and scripting
 
-These four groups contain 31 actions and 64 serializable signatures. The [native action fixtures](../tests/fixtures/native_actions.json) cover 63 signatures. The [Run .NET script fixtures](../tests/fixtures/dotnet_script.json) cover the remaining signature with multiple Designer captures for C# and VB.NET. Use `desktop_action_serialize` to generate a fragment. Searching, describing and serializing leave the desktop and files untouched. Review scripts and input actions before running a flow.
+These four groups contain 32 actions and 68 serializable signatures. The [native action fixtures](../tests/fixtures/native_actions.json) cover 67 signatures. The [Run .NET script fixtures](../tests/fixtures/dotnet_script.json) cover the remaining signature with multiple Designer captures for C# and VB.NET. Use `desktop_action_serialize` to generate a fragment. Searching, describing and serializing leave the desktop and files untouched. Review scripts and input actions before running a flow.
 
-| Designer group                                                                                                          | Actions | Serializable signatures | Scope                                                                                                                                                                                                                                                |
-| ----------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [PDF](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf)                             | 5       | 11                      | Extract embedded text, tables or images from all pages, one page or a range. Split pages with a selection such as `1,3-5`. Merge from a list reference and [verify document order](compatibility.md#pad-005).                                        |
-| [Mouse and keyboard](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard) | 12      | 19                      | Mouse position and movement, clicks, keys, keyboard identifiers and waits. Windows OCR supports waiting for text on the entire screen. All four [Send keys targets](#send-keys-to-a-ui-element) support emission. Moving to an image is unavailable. |
-| [Cryptography](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography)           | 8       | 20                      | AES with optional salt and initialization vector, hashes and keyed hashes. Match the encoding to the file contents. Supply keys, salt, initialization vectors and PDF passwords by variable reference.                                               |
-| [Scripting](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting)                 | 6       | 14                      | DOS commands with optional working directory and code page, VBScript, JavaScript, PowerShell, Python and Run .NET script (C# and VB.NET). Choose a timeout variant where available.                                                                  |
+| Designer group                                                                                                          | Actions | Serializable signatures | Scope                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [PDF](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/pdf)                             | 5       | 11                      | Extract embedded text, tables or images from all pages, one page or a range. Split pages with a selection such as `1,3-5`. Merge from a list reference and [verify document order](compatibility.md#pad-005).                                                                         |
+| [Mouse and keyboard](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/mouseandkeyboard) | 13      | 23                      | Mouse position and movement, clicks, keys, keyboard identifiers and waits. Windows OCR supports waiting for text on the entire screen. All four [Send keys targets](#send-keys-to-a-ui-element) support emission. [Move mouse to image](#move-mouse-to-image) can also click a match. |
+| [Cryptography](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/cryptography)           | 8       | 20                      | AES with optional salt and initialization vector, hashes and keyed hashes. Match the encoding to the file contents. Supply keys, salt, initialization vectors and PDF passwords by variable reference.                                                                                |
+| [Scripting](https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/scripting)                 | 6       | 14                      | DOS commands with optional working directory and code page, VBScript, JavaScript, PowerShell, Python and Run .NET script (C# and VB.NET). Choose a timeout variant where available.                                                                                                   |
 
 For example, extract the text layer of one PDF page. Scanned pages may require separate OCR.
 

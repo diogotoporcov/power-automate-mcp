@@ -262,8 +262,8 @@ Run `doctor` outside the MCP client. It reads local package and platform informa
 Example excerpt from a Windows installation
 
 ```text
-[PASS] Action catalog             312 definitions
-[PASS] Robin policies             942 signatures, 942 policies, 0 descriptive only
+[PASS] Action catalog             313 definitions
+[PASS] Robin policies             946 signatures, 946 policies, 0 descriptive only
 [PASS] Server startup             Imports and 90 tool schemas ready
 [PASS] Native regex engine        Isolated match passed
 [PASS] UI Automation              Type library readable, session untested

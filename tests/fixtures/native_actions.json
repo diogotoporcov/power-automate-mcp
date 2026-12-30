@@ -1087,5 +1087,105 @@
       }
     },
     "MouseAndKeyboard.WaitForShortcutKey.WaitForShortcutKeyAndProceedOnTimeout InputKeys: Shortcuts ContinueAfter: 10 IndexOfShortcutKeyPressed=> IndexOfShortcutKeyPressed"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.move_mouse_to_image",
+      "parameters": {
+        "images": {
+          "image_refs": ["imgrepo['Marker']"]
+        },
+        "search_mode": "whole",
+        "send_click": false
+      },
+      "outputs": {
+        "x": "X2",
+        "y": "Y2"
+      }
+    },
+    "MouseAndKeyboard.MoveMouseToImage.MoveMouseToImage Images: [imgrepo['Marker']] SearchForImageOn: MouseAndKeyboard.SearchTarget.EntireScreen MousePositionOnImage: MouseAndKeyboard.PositionOnImage.MiddleCenter OffsetX: 0 OffsetY: 0 Tolerance: 10 MovementStyle: MouseAndKeyboard.MovementStyle.Instant Occurence: 1 Timeout: 5 SearchAlgorithm: MouseAndKeyboard.ImageFinderAlgorithm.Legacy X=> X2 Y=> Y2"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.move_mouse_to_image",
+      "parameters": {
+        "images": {
+          "image_refs": ["imgrepo['Marker']"]
+        },
+        "search_mode": "whole",
+        "send_click": true,
+        "search_for_image_on": "foreground_window",
+        "position_relative_to_image": "top_left",
+        "offset_x": -3,
+        "offset_y": 4,
+        "movement_style": "animate_normal",
+        "occurrence": 2,
+        "search_algorithm": "template"
+      },
+      "outputs": {
+        "x": "X2",
+        "y": "Y2"
+      }
+    },
+    "MouseAndKeyboard.MoveMouseToImage.ClickImage Images: [imgrepo['Marker']] SearchForImageOn: MouseAndKeyboard.SearchTarget.ForegroundWindow MousePositionOnImage: MouseAndKeyboard.PositionOnImage.TopLeft OffsetX: -3 OffsetY: 4 Tolerance: 10 MovementStyle: MouseAndKeyboard.MovementStyle.AnimateNormal Occurence: 2 Timeout: 5 ClickType: MouseAndKeyboard.ClickType.LeftClick SecondsBeforeClick: 0 SearchAlgorithm: MouseAndKeyboard.ImageFinderAlgorithm.Template X=> X2 Y=> Y2"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.move_mouse_to_image",
+      "parameters": {
+        "images": {
+          "image_refs": ["imgrepo['Marker']"]
+        },
+        "search_mode": "subregion",
+        "send_click": false,
+        "search_for_image_on": "foreground_window",
+        "position_relative_to_image": "top_left",
+        "offset_x": -3,
+        "offset_y": 4,
+        "movement_style": "animate_normal",
+        "occurrence": 2,
+        "search_algorithm": "template",
+        "x1": 12,
+        "y1": 23,
+        "x2": 650,
+        "y2": 440,
+        "timeout": 0
+      },
+      "outputs": {
+        "x": "X2",
+        "y": "Y2"
+      }
+    },
+    "MouseAndKeyboard.MoveMouseToImage.MoveMouseToImageOfSubregion Images: [imgrepo['Marker']] SearchForImageOn: MouseAndKeyboard.SearchTarget.ForegroundWindow X1: 12 Y1: 23 X2: 650 Y2: 440 MousePositionOnImage: MouseAndKeyboard.PositionOnImage.TopLeft OffsetX: -3 OffsetY: 4 Tolerance: 10 MovementStyle: MouseAndKeyboard.MovementStyle.AnimateNormal Occurence: 2 Timeout: 0 SearchAlgorithm: MouseAndKeyboard.ImageFinderAlgorithm.Template X=> X2 Y=> Y2"
+  ],
+  [
+    {
+      "action": "mouse_and_keyboard.move_mouse_to_image",
+      "parameters": {
+        "images": {
+          "image_refs": ["imgrepo['Marker']"]
+        },
+        "search_mode": "subregion",
+        "send_click": true,
+        "search_for_image_on": "foreground_window",
+        "position_relative_to_image": "top_left",
+        "offset_x": -3,
+        "offset_y": 4,
+        "movement_style": "animate_normal",
+        "occurrence": 2,
+        "search_algorithm": "template",
+        "x1": 12,
+        "y1": 23,
+        "x2": 650,
+        "y2": 440,
+        "click_type": "right_click",
+        "seconds_before_click": 2
+      },
+      "outputs": {
+        "x": "X2",
+        "y": "Y2"
+      }
+    },
+    "MouseAndKeyboard.MoveMouseToImage.ClickImageOfSubregion Images: [imgrepo['Marker']] SearchForImageOn: MouseAndKeyboard.SearchTarget.ForegroundWindow X1: 12 Y1: 23 X2: 650 Y2: 440 MousePositionOnImage: MouseAndKeyboard.PositionOnImage.TopLeft OffsetX: -3 OffsetY: 4 Tolerance: 10 MovementStyle: MouseAndKeyboard.MovementStyle.AnimateNormal Occurence: 2 Timeout: 5 ClickType: MouseAndKeyboard.ClickType.RightClick SecondsBeforeClick: 2 SearchAlgorithm: MouseAndKeyboard.ImageFinderAlgorithm.Template X=> X2 Y=> Y2"
   ]
 ]

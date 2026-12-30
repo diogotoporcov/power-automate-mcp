@@ -11,6 +11,9 @@
   "mouse_and_keyboard.move_mouse": {
     "name": "Move mouse"
   },
+  "mouse_and_keyboard.move_mouse_to_image": {
+    "name": "Move mouse to image"
+  },
   "mouse_and_keyboard.move_mouse_to_text_on_screen_with_ocr": {
     "name": "Move mouse to text on screen (OCR)"
   },

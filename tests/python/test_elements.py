@@ -53,10 +53,23 @@ def test_reference_and_literal_boundaries() -> None:
 
 def test_mixed_image_dependency_identity() -> None:
     """Match every real image path and preserve changes in pixel and record data."""
-    body, payload = _document().split(MARKER)
-    envelope = json.loads(payload)
+    body, repository = _document().split(MARKER)
+    envelope = json.loads(repository)
     record = {"Id": "opaque", "Name": "Icon", "Screenshot": _png(), "ScreenshotPath": "local.png"}
-    source = "WAIT (UIAutomation.WaitForImage.ToAppearOnScreen Images: [imgrepo['Icon']])\n"
+    operand = {"image_refs": ["imgrepo['Icon']"]}
+    move = {"action": "mouse_and_keyboard.move_mouse_to_image", "parameters": {"images": operand}}
+
+    payload: dict[str, Any] = {"actions": [move, move]}
+    batch = editing.Batch(session_id="S", subflow="Main", placement="end", **payload)
+    result = compile_program(CATALOG, batch)
+
+    assert result == serialize(CATALOG, payload)
+    assert result.robin and MARKER not in result.robin
+    assert result.robin.count("imgrepo['Icon']") == 2
+    source = (
+        result.robin
+        + "\nWAIT (UIAutomation.WaitForImage.ToAppearOnScreen Images: [imgrepo['Icon']])\n"
+    )
 
     def document() -> str:
         envelope["ImageRepositorySymbol"]["Repository"] = json.dumps(

@@ -86,7 +86,7 @@ def test_native_order(node: dict[str, Any], native: str) -> None:
     assert result.logical_count == robin.balanced(robin.actions(native))
 
     args = node["parameters"]
-    selectors = {"variant": args["variant"]} if "variant" in args else {}
+    selectors = {key: args[key] for key in ("variant", "send_click", "search_mode") if key in args}
     description = CATALOG.describe(Describe(action=node["action"], inputs=selectors))
     assert description.status == "resolved"
     assert set(args) <= description.parameters.keys()
@@ -101,16 +101,16 @@ def test_native_order(node: dict[str, Any], native: str) -> None:
 def test_inventory() -> None:
     """Count distinct native signatures separately from structured delimiters."""
     actions = CATALOG.native_identities()
-    assert len(actions) == 312
+    assert len(actions) == 313
     signatures = [
         v.signature
         for key in actions.values()
         for v in CATALOG.describe(Describe(action=key)).variants.values()
     ]
-    assert len(signatures) == len(set(signatures)) == 942
+    assert len(signatures) == len(set(signatures)) == 946
     assert len(CASES) == 140
-    assert len(NATIVE_CASES) == 63
-    assert CATALOG.inventory() == (312, 942, 942)
+    assert len(NATIVE_CASES) == 67
+    assert CATALOG.inventory() == (313, 946, 946)
     assert sum(sig.startswith("Web.") for sig in signatures) == 42
     assert CATALOG.search(Search(query="Filter list")).matches[0].id == "variables.filter_list"
 
@@ -789,3 +789,73 @@ def test_send_keys_defaults_and_required_fields() -> None:
     for incomplete in (_send(text_to_send="x"), _send(control={"var": "Target"})):
         result = serialize(CATALOG, {"actions": incomplete})
         assert result.diagnostics[0].code == "MISSING_PARAMETER"
+
+
+def test_move_mouse_to_image() -> None:
+    """Preserve search order, track numeric reads and separate selection from movement."""
+    action = "mouse_and_keyboard.move_mouse_to_image"
+    assert CATALOG.search(Search(query="Move mouse to image")).matches[0].id == action
+
+    missing = serialize(CATALOG, {"actions": {"action": action, "parameters": {}}})
+    assert missing.diagnostics[0].code == "MISSING_PARAMETER"
+
+    selectors: Values = {"search_mode": "subregion", "send_click": True}
+    description = CATALOG.describe(Describe(action=action, inputs=selectors))
+    assert description.status == "resolved"
+    assert description.parameters["timeout"].default == 5
+    assert description.parameters["occurrence"].native_name == "Occurence"
+    inputs = description.authoring["click_image_of_subregion"]
+    assert inputs.references == inputs.access_only
+    assert "images" not in inputs.references and not inputs.compositions
+
+    images = ["imgrepo['Second']", "imgrepo['First']", "imgrepo['Second']"]
+    parameters = {
+        **selectors,
+        "images": {"image_refs": images},
+        "x1": {"var": "LeftEdge"},
+        "y1": 0,
+        "x2": {"expr": "Bounds[Index].Right"},
+        "y2": 500,
+        "offset_y": -4,
+        "timeout": 0,
+        "seconds_before_click": {"var": "Delay"},
+    }
+    node = {"action": action, "parameters": parameters}
+    result = serialize(CATALOG, {"actions": node})
+
+    assert result.robin and "Images: [" + ", ".join(images) + "]" in result.robin
+    assert "OffsetX: 0 OffsetY: -4" in result.robin
+    assert "Timeout: 0 ClickType: MouseAndKeyboard.ClickType.LeftClick" in result.robin
+    assert result.dependencies.used == ["LeftEdge", "Bounds", "Index", "Delay"]
+    assert serialize(CATALOG, {"actions": node, "context": CLOSED}).robin is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"images": {"element_ref": "appmask['Page']['Button']"}},
+        {"images": {"image_refs": ["appmask['Page']['Button']"]}},
+        {"images": {"image_refs": []}},
+        {"images": {"var": "Image"}},
+        {"images": "Marker"},
+        {"search_mode": "subregion"},
+        {"x1": 1},
+        {"send_click": "true"},
+        {"click_type": "right_click"},
+        {"seconds_before_click": 1},
+        {"send_click": True, "seconds_before_click": -1},
+        {"occurrence": 0},
+        {"offset_x": True},
+        {"tolerance": -1},
+        {"movement_style": "slow"},
+        {"search_algorithm": {"var": "Algorithm"}},
+        {"timeout": -1},
+    ],
+)
+def test_invalid_image_target(change: dict[str, Any]) -> None:
+    """Reject malformed image operands and inconsistent or out-of-range settings."""
+    action = "mouse_and_keyboard.move_mouse_to_image"
+    parameters = {"images": {"image_refs": ["imgrepo['Marker']"]}} | change
+    result = serialize(CATALOG, {"actions": {"action": action, "parameters": parameters}})
+
+    assert result.status == "invalid" and result.robin is None

@@ -282,6 +282,7 @@ _RUNTIME = {
     "data/actions/mouse_and_keyboard/get_keyboard_identifier.json",
     "data/actions/mouse_and_keyboard/get_mouse_position.json",
     "data/actions/mouse_and_keyboard/move_mouse.json",
+    "data/actions/mouse_and_keyboard/move_mouse_to_image.json",
     "data/actions/mouse_and_keyboard/move_mouse_to_text_on_screen_ocr.json",
     "data/actions/mouse_and_keyboard/press_release_key.json",
     "data/actions/mouse_and_keyboard/send_keys.json",

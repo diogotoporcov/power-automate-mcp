@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Move the mouse to an image](docs/serialization.md#move-mouse-to-image) and optionally click a match on screen or within the foreground window.
+
 - Author [Send keys](docs/serialization.md#send-keys-to-a-ui-element) for desktop UI elements and default omitted delays to 10 ms for all four targets.
 
 - Manage Classic [variables](docs/variables.md) in the Designer, clear text and numeric defaults, and author named subflow arguments.
