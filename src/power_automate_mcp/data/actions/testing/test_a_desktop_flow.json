@@ -11,7 +11,7 @@
     {
       "title": "Power Automate MCP — Classic Robin serialization",
       "description": "Supply the target reference and enable selected output bindings.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/serialization.md#author-a-test"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/serialization.md#author-a-test"
     }
   ],
   "parameters": {

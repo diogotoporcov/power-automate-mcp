@@ -11,7 +11,7 @@
     {
       "title": "Power Automate MCP — Classic expressions and text",
       "description": "Pass formula source through Classic Robin without interpreting its contents.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/expressions.md#evaluate-a-power-fx-formula"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/expressions.md#evaluate-a-power-fx-formula"
     }
   ],
   "parameters": {

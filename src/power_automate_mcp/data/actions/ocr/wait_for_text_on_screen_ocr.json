@@ -11,7 +11,7 @@
     {
       "title": "Select an OCR engine",
       "description": "Select compatible language fields, scale and search regions.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/ocr.md#select-an-ocr-engine"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/ocr.md#select-an-ocr-engine"
     }
   ],
   "parameters": {

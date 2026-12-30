@@ -11,7 +11,7 @@
     {
       "title": "Choose a capture target",
       "description": "Limit the captured area and select a destination.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/workstation.md#choose-a-capture-target"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/workstation.md#choose-a-capture-target"
     }
   ],
   "parameters": {

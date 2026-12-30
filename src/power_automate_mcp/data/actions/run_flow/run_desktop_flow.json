@@ -11,7 +11,7 @@
     {
       "title": "Power Automate MCP — Classic Robin serialization",
       "description": "Find the native reference and supply named inputs and outputs.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/serialization.md#call-a-desktop-flow"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/serialization.md#call-a-desktop-flow"
     }
   ],
   "parameters": {

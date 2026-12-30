@@ -77,7 +77,7 @@ Add a project guide only when it explains an MCP input structure, serialization 
     {
       "title": "Power Automate MCP — Regular expressions",
       "description": "Examples of .NET captures, UTF-16 positions and first versus all matches.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/regex.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/regex.md"
     }
   ]
 }

@@ -11,12 +11,12 @@
     {
       "title": "Power Automate MCP — .NET interoperability",
       "description": "Guidance on PAD-specific type conversions, binary objects, assembly resolution and integration with desktop flow variables.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/dotnet-script.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/dotnet-script.md"
     },
     {
       "title": "Power Automate MCP — .NET troubleshooting",
       "description": "Guidance on compilation errors, missing dependencies, incompatible assemblies and unexpected type conversions.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/dotnet/troubleshooting.md"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/dotnet/troubleshooting.md"
     }
   ],
   "parameters": {

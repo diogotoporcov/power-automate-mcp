@@ -11,7 +11,7 @@
     {
       "title": "Select the document and position",
       "description": "Bind a document variable and choose insertion points for text and images.",
-      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a8/docs/word.md#select-the-document-and-position"
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/v0.1.0a9/docs/word.md#select-the-document-and-position"
     }
   ],
   "parameters": {
