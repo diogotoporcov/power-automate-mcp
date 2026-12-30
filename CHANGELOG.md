@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Manage Classic [variables](docs/variables.md) in the Designer, clear text and numeric defaults, and author named subflow arguments.
+- Allow explicit native variable merging on rename with `merge_if_exists` and report confirmed merges.
+
 - Author [UI automation](docs/ui-automation.md) and [browser automation](docs/browser-automation.md) actions with reusable control variables, native references, window and browser instances, conditions, waits and desktop extraction.
 - Insert one structured action or an ordered batch directly into a draft.
 - Verify embedded local repositories when copying and editing Designer actions.

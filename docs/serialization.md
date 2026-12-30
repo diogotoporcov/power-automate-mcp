@@ -165,7 +165,7 @@ CALL Process
 **ENDREGION
 ```
 
-Supported comparisons are `=`, `<>`, `<`, `>`, `<=` and `>=`. Omit unused branches. Each body is a nonempty array. Nested regions keep their surrounding indentation. Use words separated by single spaces in region names. CALL accepts a simple target without arguments.
+Supported comparisons are `=`, `<>`, `<`, `>`, `<=` and `>=`. Omit unused branches. Each body is a nonempty array. Nested regions keep their surrounding indentation. Use words separated by single spaces in region names. CALL accepts a simple target with optional [named inputs and outputs](variables.md#call-a-local-subflow). Input expressions read caller variables before output assignments. Argument labels add no variable dependencies.
 
 `used` and `produced` list unique variable reads and possible writes in traversal order. Disabled assignments do not define a name. A read before a definite assignment requires an external variable. Regions share scope. A name assigned in every branch including ELSE becomes available afterward. Loop variables and assignments inside loops and error blocks stay local for this conservative check. The tool does not predict runtime reachability or effects of subflows.
 

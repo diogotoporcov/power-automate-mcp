@@ -215,6 +215,7 @@ _RUNTIME = {
     "automation/uia.py",
     "automation/windows.py",
     "automation/worker.py",
+    "automation/variables.py",
     "automation/workspace.py",
     "canvas.py",
     "catalog.py",
@@ -479,6 +480,7 @@ _DOCUMENTATION = {
     "docs/regex.md",
     "docs/serialization.md",
     "docs/tools.md",
+    "docs/variables.md",
 }
 
 _EXAMPLES = {
@@ -572,6 +574,7 @@ _TESTS = {
     "tests/python/test_stdio.py",
     "tests/python/test_subflows.py",
     "tests/python/test_text.py",
+    "tests/python/test_variables.py",
     "tests/python/test_view.py",
 }
 

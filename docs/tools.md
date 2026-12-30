@@ -26,7 +26,7 @@ Use JSON objects and omit unused options. Each entry lists the modes that actual
 - [Panels and UI elements](#panels-and-ui-elements) (6)
 - [Action editing](#action-editing) (16)
 - [Execution and debugging](#execution-and-debugging) (9)
-- [Variables](#variables) (4)
+- [Variables](#variables) (10)
 
 ## Catalog and authoring
 
@@ -77,7 +77,7 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 **`Assignment`** — object. Assign a value, a Classic expression or an ordered text composition.
 
 - `action` — string `"set"`, required.
-- `variable` — `Name`, required.
+- `variable` — `ScopedName`, required.
 - `value` — `InputValue`, required.
 - `metadata` — `Metadata`, default `{}`.
 
@@ -96,10 +96,12 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 - `condition` — `Condition`, required.
 - `then` — `Body`, required.
 
-**`Call`** — object. Call a subflow without arguments.
+**`Call`** — object. Call a subflow with named input values and output bindings.
 
 - `action` — string `"run_subflow"`, required.
 - `subflow` — `Name`, required.
+- `inputs` — object keys `Name` values `InputValue` keys ≤ `64`, default `{}`.
+- `outputs` — object keys `Name` values `ScopedName` keys ≤ `64`, default `{}`.
 
 **`Card`** — object. Describe one text field and its submit button.
 
@@ -168,7 +170,7 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 
 **`Context`** — object. Treat undeclared dependencies as external unless complete is true.
 
-- `variables` — array of (`Name`) items ≤ `500`, default `[]`.
+- `variables` — array of (`ScopedName`) items ≤ `500`, default `[]`.
 - `subflows` — array of (`Name`) items ≤ `500`, default `[]`.
 - `complete` — boolean, default `false`.
 
@@ -348,6 +350,8 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 
 - `action` — string `"exit_subflow"`, required.
 
+**`ScopedName`** — string pattern `^(?:[Gg][Ll][Oo][Bb][Aa][Ll]\.)?[A-Za-z][A-Za-z0-9_]{0,127}$`.
+
 **`ScriptMetadata`** — object. Attach an action note independently of the script description.
 
 - `note` — string length ≤ `1024`, default `""`.
@@ -408,7 +412,7 @@ Generate portable classic Robin. Prefer desktop_action_insert for edits. Use str
 
 **`Variable`** — object. Read a variable by identifier.
 
-- `var` — `Name`, required.
+- `var` — `ScopedName`, required.
 
 **`Wait`** — object. Wait a positive whole or fractional number of seconds.
 
@@ -1285,7 +1289,7 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 **`Assignment`** — object. Assign a value, a Classic expression or an ordered text composition.
 
 - `action` — string `"set"`, required.
-- `variable` — `power_automate_mcp__authoring__Name`, required.
+- `variable` — `ScopedName`, required.
 - `value` — `InputValue`, required.
 - `metadata` — `Metadata`, default `{}`.
 
@@ -1304,10 +1308,12 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 - `condition` — `Condition`, required.
 - `then` — `Body`, required.
 
-**`Call`** — object. Call a subflow without arguments.
+**`Call`** — object. Call a subflow with named input values and output bindings.
 
 - `action` — string `"run_subflow"`, required.
 - `subflow` — `power_automate_mcp__authoring__Name`, required.
+- `inputs` — object keys `power_automate_mcp__authoring__Name` values `InputValue` keys ≤ `64`, default `{}`.
+- `outputs` — object keys `power_automate_mcp__authoring__Name` values `ScopedName` keys ≤ `64`, default `{}`.
 
 **`Card`** — object. Describe one text field and its submit button.
 
@@ -1376,7 +1382,7 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 
 **`Context`** — object. Treat undeclared dependencies as external unless complete is true.
 
-- `variables` — array of (`power_automate_mcp__authoring__Name`) items ≤ `500`, default `[]`.
+- `variables` — array of (`ScopedName`) items ≤ `500`, default `[]`.
 - `subflows` — array of (`power_automate_mcp__authoring__Name`) items ≤ `500`, default `[]`.
 - `complete` — boolean, default `false`.
 
@@ -1558,6 +1564,8 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 
 - `action` — string `"exit_subflow"`, required.
 
+**`ScopedName`** — string pattern `^(?:[Gg][Ll][Oo][Bb][Aa][Ll]\.)?[A-Za-z][A-Za-z0-9_]{0,127}$`.
+
 **`ScriptMetadata`** — object. Attach an action note independently of the script description.
 
 - `note` — string length ≤ `1024`, default `""`.
@@ -1624,7 +1632,7 @@ Choose `actions` with optional `context` and `separator`, or `robin`.
 
 **`Variable`** — object. Read a variable by identifier.
 
-- `var` — `power_automate_mcp__authoring__Name`, required.
+- `var` — `ScopedName`, required.
 
 **`Wait`** — object. Wait a positive whole or fractional number of seconds.
 
@@ -2087,6 +2095,12 @@ Set one Ready Designer breakpoint. Check breakpoint_target. May navigate, select
 - [`desktop_variable_find_usages`](#desktop_variable_find_usages)
 - [`desktop_variable_read`](#desktop_variable_read)
 - [`desktop_variable_inspect`](#desktop_variable_inspect)
+- [`desktop_variable_create`](#desktop_variable_create)
+- [`desktop_variable_edit`](#desktop_variable_edit)
+- [`desktop_variable_delete`](#desktop_variable_delete)
+- [`desktop_variable_set_pinned`](#desktop_variable_set_pinned)
+- [`desktop_variable_reset`](#desktop_variable_reset)
+- [`desktop_variable_clear_values`](#desktop_variable_clear_values)
 
 ### desktop_variable_list
 
@@ -2148,11 +2162,11 @@ Focus named flow variables on the visible Designer tab. Returns potentially sens
 
 `full`
 
-Inspect one Designer variable. Use info, head, tail, page, row or cell. Page list items, property names or table rows with next_offset. Check clipped for cuts. Values may be sensitive. Requires foreground and selected scope. May move focus. Values can be residual. Check for open dialogs after interruption. Never retry automatically.
+Inspect one Designer variable. Use properties for configuration or info, head, tail, page, row or cell for values. Page list items, property names or table rows with next_offset. Check clipped for cuts. Values may be sensitive. Requires foreground and selected scope. May move focus. Values can be residual. Check for open dialogs after interruption. Never retry automatically.
 
 - `group` — `Group`, default `"flow"`. With name and scope only. A reference already identifies its group.
 - `path` — any of (array of (any of (integer ≥ `0` ≤ `2147483646` or string length ≤ `256`)) items ≥ `1` items ≤ `8` or null), default `null`. Literal keys and zero-based positions.
-- `operation` — any of (string `"info"` or `"head"` or `"tail"` or `"page"` or `"row"` or `"cell"` or null), default `null`. Tables default to info. Use row and column for a table cell.
+- `operation` — any of (string `"info"` or `"head"` or `"tail"` or `"page"` or `"row"` or `"cell"` or `"properties"` or null), default `null`. Tables default to info. Use row and column for a table cell.
 - `offset` — any of (integer ≥ `0` ≤ `2147483646` or null), default `null`. Zero-based start of a page.
 - `limit` — any of (integer ≥ `1` ≤ `25` or null), default `null`. Head, tail or page size. Defaults to five.
 - `columns` — any of (array of (any of (integer ≥ `0` ≤ `2147483646` or string length ≤ `256`)) items ≥ `1` items ≤ `16` or null), default `null`. Ordered, unique headers or positions.
@@ -2165,5 +2179,137 @@ Inspect one Designer variable. Use info, head, tail, page, row or cell. Page lis
 - `subflow` — any of (string length ≥ `1` length ≤ `128` or null), default `null`. Local owner only.
 
 **`Group`** — string `"input"` or `"output"` or `"flow"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_create
+
+`full`
+
+Designer. Create an input or output in the draft. Local arguments require subflow. May change the visible view.
+
+- `data_type` — any of (string `"text"` or `"number"` or `"boolean"` or `"list"` or `"custom_object"` or `"datatable"` or `"browser"` or `"excel"` or `"word"` or `"powerpoint"` or `"outlook"` or `"access"` or `"terminal"` or null), default `null`. Default type for Flow or declared global argument type.
+- `default_value` — any of (`DefaultValue` or null), default `null`. Literal default. Omit to preserve. Use JSON collections directly.
+- `external_name` — any of (`Name` or null), default `null`. External name of a global argument.
+- `description` — any of (string length ≤ `4096` or null), default `null`. Description of a global argument.
+- `sensitive` — any of (boolean or null), default `null`. Mark the variable as sensitive or explicitly remove the marking.
+- `optional` — any of (boolean or null), default `null`. Allow a global input to be omitted.
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `scope` — `Scope`, required. Global or local ownership. Omit with variable_ref.
+- `group` — string `"input"` or `"output"`, required. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+- `name` — `Name`, required. New internal name.
+
+**`DefaultValue`** — any of (string or integer or number or boolean or array of (`JsonValue`) or object values `JsonValue`).
+
+**`JsonValue`** — .
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_edit
+
+`full`
+
+Designer. Edit a variable in the draft. Supply name to rename. Merging requires explicit consent. May change the visible view.
+
+- `data_type` — any of (string `"text"` or `"number"` or `"boolean"` or `"list"` or `"custom_object"` or `"datatable"` or `"browser"` or `"excel"` or `"word"` or `"powerpoint"` or `"outlook"` or `"access"` or `"terminal"` or null), default `null`. Default type for Flow or declared global argument type.
+- `default_value` — any of (`DefaultValue` or null), default `null`. Literal default. Omit to preserve. Use JSON collections directly.
+- `external_name` — any of (`Name` or null), default `null`. External name of a global argument.
+- `description` — any of (string length ≤ `4096` or null), default `null`. Description of a global argument.
+- `sensitive` — any of (boolean or null), default `null`. Mark the variable as sensitive or explicitly remove the marking.
+- `optional` — any of (boolean or null), default `null`. Allow a global input to be omitted.
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `variable_ref` — any of (`Token` or null), default `null`. Opaque reference from the latest variable list in this session.
+- `target_name` — any of (`Name` or null), default `null`. Exact current name when addressing without variable_ref.
+- `scope` — any of (`Scope` or null), default `null`. Global or local ownership. Omit with variable_ref.
+- `group` — any of (`Group` or null), default `null`. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+- `name` — any of (`Name` or null), default `null`. New internal name. Conflicts require explicit merge consent.
+- `clear_default` — any of (boolean or null), default `false`. Clear a Text input or a Text or Number Flow default.
+- `merge_if_exists` — boolean, default `false`. Allow a native merge during rename. Requires name. Properties and sensitivity can be lost.
+
+**`DefaultValue`** — any of (string or integer or number or boolean or array of (`JsonValue`) or object values `JsonValue`).
+
+**`Group`** — string `"input"` or `"output"` or `"flow"`.
+
+**`JsonValue`** — .
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_delete
+
+`full`
+
+Designer. Delete one argument after exact confirmation. May break references. May change the visible view.
+
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `variable_ref` — any of (`Token` or null), default `null`. Opaque reference from the latest variable list in this session.
+- `target_name` — any of (`Name` or null), default `null`. Exact current name when addressing without variable_ref.
+- `scope` — any of (`Scope` or null), default `null`. Global or local ownership. Omit with variable_ref.
+- `group` — any of (string `"input"` or `"output"` or null), default `null`. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_set_pinned
+
+`full`
+
+Designer. Set the desired pin state of one variable. May change the visible view.
+
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `variable_ref` — any of (`Token` or null), default `null`. Opaque reference from the latest variable list in this session.
+- `target_name` — any of (`Name` or null), default `null`. Exact current name when addressing without variable_ref.
+- `scope` — any of (`Scope` or null), default `null`. Global or local ownership. Omit with variable_ref.
+- `group` — any of (`Group` or null), default `null`. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+- `pinned` — boolean, required. Desired pin state.
+
+**`Group`** — string `"input"` or `"output"` or `"flow"`.
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_reset
+
+`full`
+
+Designer. Reset a Flow variable when the native command is enabled. May change the visible view.
+
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
+- `variable_ref` — any of (`Token` or null), default `null`. Opaque reference from the latest variable list in this session.
+- `target_name` — any of (`Name` or null), default `null`. Exact current name when addressing without variable_ref.
+- `scope` — any of (`Scope` or null), default `null`. Global or local ownership. Omit with variable_ref.
+- `group` — any of (string `"flow"` or null), default `null`. Variable category. Omit with variable_ref.
+- `subflow` — any of (`Name` or null), default `null`. Exact owner of a local variable only.
+
+**`Name`** — string length ≥ `1` length ≤ `256` pattern `\S`.
+
+**`Scope`** — string `"global"` or `"local"`.
+
+**`Token`** — string length ≥ `1` length ≤ `100`.
+
+### desktop_variable_clear_values
+
+`full`
+
+Designer. Clear current Designer variable values while preserving defaults. May change the visible view.
+
+- `session_id` — `Token`, required. Opaque Designer session on this connection.
 
 **`Token`** — string length ≥ `1` length ≤ `100`.

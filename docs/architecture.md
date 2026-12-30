@@ -4,6 +4,10 @@ The server answers two questions about its packaged catalog. Search identifies a
 
 The [tool reference](tools.md) renders the public lists for each mode without opening a desktop session. The [configuration guide](configuration.md) covers startup and client settings.
 
+## Variable management
+
+The management route carries typed variable changes through the existing connection worker. The controller retains opaque references with private UIA row identifiers. The adapter selects an owner and checks a fresh item provider before acting. The editor, confirmation prompt and result are separate observations. Properties use the inspection route and omit current and default values. [Variable management](variables.md) describes the supported forms and the limits of row identity.
+
 ## Contract evolution
 
 Breaking changes are allowed when they improve architecture, maintainability, usability or correctness. Maintain only the current MCP contract. Remove superseded representations, validation rules, examples and tests together. Keep alternatives only when they serve a current functional purpose.
@@ -18,7 +22,7 @@ Consider a client looking for the native signature `Text.Replace.ReplaceTextWith
 
 1. **Startup.** The `power-automate-mcp` entry point calls `main()` in `__main__.py`. It resolves immutable settings in `modes.py`. Help and version exit before the catalog or MCP imports. The local `doctor.py` command uses `automation/diagnostics.py` for Windows evidence and the existing isolated regex runtime for a functional check. Server startup loads the catalog once.
 2. **Loading.** `load_catalog()` reads installed package resources. The loader checks for duplicate JSON keys. Typed records check references, conditions, argument membership, duplicates and output references. The record supplies the native argument order, which tests verify against the example. The catalog builds lookup terms from separate language packs.
-3. **Discovery.** `server.serve()` builds 84 tools using input and output schemas from their models. `policy.py` checks complete classification, adds behavioral annotations and filters the list. Dispatch checks exact membership in the frozen set of advertised names before validation. See [ADR 0012](decisions/0012-operational-modes.md).
+3. **Discovery.** `server.serve()` builds 90 tools using input and output schemas from their models. `policy.py` checks complete classification, adds behavioral annotations and filters the list. Dispatch checks exact membership in the frozen set of advertised names before validation. See [ADR 0012](decisions/0012-operational-modes.md).
 4. **Search.** The adapter validates a `Search` request. `Catalog.search()` recognizes the exact signature, returns `text.replace` and identifies its `regex` variant. Ranking and the result limit apply to distinct actions.
 5. **Description.** The client calls `desktop_action_describe` with `{"action":"text.replace","inputs":{"use_regex":true}}`. Search did not set any session state. The request supplies the selector explicitly.
 6. **Response.** The catalog reports the regex signature, its active fields, ordered arguments and output metadata. The adapter emits equivalent structured and JSON text results. Closing stdin ends the process.

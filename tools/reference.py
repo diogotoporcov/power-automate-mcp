@@ -50,7 +50,11 @@ GROUPS = {
         "designer_run designer_pause designer_resume designer_stop designer_wait "
         "designer_debug_status designer_step breakpoint_list breakpoint_set"
     ),
-    "Variables": "variable_list variable_find_usages variable_read variable_inspect",
+    "Variables": (
+        "variable_list variable_find_usages variable_read variable_inspect "
+        "variable_create variable_edit variable_delete variable_set_pinned "
+        "variable_reset variable_clear_values"
+    ),
 }
 BOUNDS = {
     "minLength": "length ≥",

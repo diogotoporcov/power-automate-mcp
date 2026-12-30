@@ -2,6 +2,8 @@
 
 Choose the shape according to the value the next action needs. In `desktop_action_describe`, check `authoring` for the selected variant. Use `references` for direct variable inputs and `compositions` for fields that also accept expression bodies and ordered text segments. For fields in `access_only`, use a direct `var` or an `expr` that reads a property or index, such as `Config.Timeout` or `Options[Index]`. A field in `modifies` needs a writable variable. Use the structured [serialization contract](serialization.md) for SET, IF and other blocks.
 
+Inside a locally scoped subflow, use `{"expr":"global.CustomerId"}` to read a global variable alongside a local `CustomerId`. The compiler records `GLOBAL.CustomerId` as a separate dependency. Additional property or index access applies to that variable. Each local caller resolves its own unqualified names, including in forwarded argument expressions. See [local arguments](variables.md#call-a-local-subflow).
+
 ## Preserve a value or build text
 
 A JSON string is literal, even when it looks like a variable. Use `var` to pass an existing value directly. Use `expr` for a calculation, property or index. Leave out the outer percent signs.
