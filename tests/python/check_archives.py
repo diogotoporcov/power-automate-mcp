@@ -79,6 +79,7 @@ _RUNTIME = {
     "data/actions/run_flow/run_desktop_flow.json",
     "data/actions/testing/assert.json",
     "data/actions/testing/test_a_desktop_flow.json",
+    "data/actions/variables/evaluate_power_fx_expression.json",
     "data/actions/word/attach_to_running_word.json",
     "data/actions/word/close_word.json",
     "data/actions/word/find_and_replace_words_in_word_document.json",

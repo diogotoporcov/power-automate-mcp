@@ -1,0 +1,42 @@
+{
+  "id": "language_constructs.evaluate_power_fx",
+  "automation_id": "LanguageConstructs.EvaluatePowerFx",
+  "description": "Evaluate a Power Fx formula in a Classic flow. The caller supplies the formula.",
+  "references": [
+    {
+      "title": "Microsoft Learn — Variable actions",
+      "description": "Find the expression field under Run Power Fx expression.",
+      "url": "https://learn.microsoft.com/en-us/power-automate/desktop-flows/actions-reference/variables#run-power-fx-expression"
+    },
+    {
+      "title": "Power Automate MCP — Classic expressions and text",
+      "description": "Pass formula source through Classic Robin without interpreting its contents.",
+      "url": "https://raw.githubusercontent.com/diogotoporcov/power-automate-mcp/main/docs/expressions.md#evaluate-a-power-fx-formula"
+    }
+  ],
+  "parameters": {
+    "expression": {
+      "kind": "power_fx",
+      "native_name": "Expression",
+      "description": "Literal Power Fx source without Robin delimiters."
+    }
+  },
+  "outputs": {
+    "result": {
+      "native_name": "Result",
+      "data_type": "value",
+      "default_variable": "Result"
+    }
+  },
+  "variants": {
+    "default": {
+      "signature": "External.EvaluatePowerFxExpression",
+      "when": {},
+      "parameter_order": ["expression"],
+      "outputs": ["result"],
+      "emission": {
+        "optional_outputs": ["result"]
+      }
+    }
+  }
+}

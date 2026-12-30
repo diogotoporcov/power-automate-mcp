@@ -186,6 +186,7 @@ class ParameterDefinition(Contract):
         "custom_form",
         "desktop_flow",
         "flow_inputs",
+        "power_fx",
         "filter_rules",
         "dotnet_parameters",
         "table_literal",
@@ -243,6 +244,7 @@ class ParameterDefinition(Contract):
 
         return isinstance(value, str) and self.kind in (
             "text",
+            "power_fx",
             "file",
             "folder",
             "file_collection",

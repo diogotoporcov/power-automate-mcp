@@ -457,7 +457,16 @@ class Document:
             if isinstance(node, a.DotNetScript) and key == "description":
                 continue
 
-            if isinstance(value, a.Expression):
+            if field.kind == "power_fx":
+                if not isinstance(value, str) or not value.strip():
+                    raise Invalid(
+                        "INVALID_TYPE", location, "Supply Power Fx source as a nonempty string."
+                    )
+
+                _text(value.replace("\t", " "), location)
+                encoded = "$fx'" + single_quoted(value) + "'"
+
+            elif isinstance(value, a.Expression):
                 encoded = self._expression(
                     value, location, scope, access_only=key not in policy.editors
                 )

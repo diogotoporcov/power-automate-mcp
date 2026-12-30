@@ -17,7 +17,7 @@ SCHEMA = Draft202012Validator(authoring.Request.model_json_schema())
 CASES: list[tuple[dict[str, Any], str]] = json.loads(
     (Path(__file__).parents[1] / "fixtures" / "classic_calls.json").read_bytes()
 )
-RUN, ASYNC, TEST, ASSERT = [case[0] for case in CASES]
+RUN, ASYNC, TEST, ASSERT, FX = [case[0] for case in CASES]
 
 
 @pytest.mark.parametrize(("node", "expected"), CASES)
@@ -67,6 +67,9 @@ def test_dynamic_arguments() -> None:
         RUN | {"outputs": {"quantity": "Other"}},
         RUN | {"parameters": RUN["parameters"] | {"inputs": {"Bad name": 1}}},
         ASSERT | {"parameters": {}},
+        FX | {"parameters": {"expression": {"expr": "Total"}}},
+        FX | {"parameters": {"expression": ["Sum(1,2)"]}},
+        FX | {"parameters": {"expression": " "}},
     ],
 )
 def test_atomic_failure(node: dict[str, Any]) -> None:
@@ -74,3 +77,19 @@ def test_atomic_failure(node: dict[str, Any]) -> None:
     result = serialize(CATALOG, {"actions": [TEST, node]})
     assert result.status == "invalid" and result.diagnostics and result.robin is None
     assert not result.dependencies.used and not result.dependencies.produced
+
+
+def test_language_boundary() -> None:
+    """Keep Power Fx opaque while checking Classic references."""
+    assert CATALOG.search(Search(query="Run Power Fx expression")).matches[0].id == FX["action"]
+
+    expression = "Sum(Amount,\n10)"
+    node = FX | {"parameters": {"expression": expression}, "outputs": {}}
+    closed = {"complete": True}
+    result = serialize(CATALOG, {"actions": node, "context": closed})
+    assert result.robin == f"External.EvaluatePowerFxExpression Expression: $fx'{expression}'"
+    assert not result.dependencies.used and not result.dependencies.produced
+
+    assert serialize(CATALOG, {"actions": ASSERT, "context": closed}).status == "invalid"
+    short = ASSERT | {"parameters": {"assert_expression": {"var": "Passed"}}}
+    assert serialize(CATALOG, {"actions": short}).robin == "Testing.Assert ValueToAssert: Passed"

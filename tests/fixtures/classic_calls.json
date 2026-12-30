@@ -44,5 +44,13 @@
       }
     },
     "Testing.Assert ValueToAssert: Total = 100 ErrorMessage: $'''Unexpected total: %Total%'''"
+  ],
+  [
+    {
+      "action": "language_constructs.evaluate_power_fx",
+      "parameters": { "expression": "\"O'Brien 50% \\x\"" },
+      "outputs": { "result": "Result" }
+    },
+    "External.EvaluatePowerFxExpression Expression: $fx'\"O\\'Brien 50% \\\\x\"' Result=> Result"
   ]
 ]
